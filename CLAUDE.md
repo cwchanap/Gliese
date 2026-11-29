@@ -344,14 +344,17 @@ block (`mountainRockWangIndex`), so the rock does not repeat every 8 tiles; the 
 mountain foot draw on the `edges` layer above it. A forest or pine patch of three tiles or fewer
 (`loneTreeTiles` in `grid/layers.ts`) draws as single tree sprites instead of a canopy cut, which
 would read as a pit; it still blocks. Keep a forest band at least 2 tiles deep where it should read
-as a wall. Forest and pine canopies end in baked round crowns with no drawn outline: near the
-outline, lit leaves of the art reach a few px further than the gaps between them, so the edge
-breaks up along the leaves (pines follow whole trees, with warmer tips; `LEAF_EDGES` in the bake).
-Some crowns hang over the open tiles around the forest, except cliffs: those tiles
-draw a fringe slot on the `canopy` layer (`FRINGE_ROW` in `grid/tileset.ts`, two rows per glyph:
-by side mask, then by corner mask), so the outline crosses the tile grid and Grik walks under the
-overhang. Under the crowns, the forest floor (`FLOOR_ROW`) shades the ground around a forest on
-the `edges` layer, fading out within a tile and reaching furthest to the south. The tree line
+as a wall. A tree line is drawn from whole crowns, never part of one: `bun run map:tileset` cuts
+the forest and pine textures into crowns, each lying within the 3×3 tiles around its home tile, and
+writes them to `grid/canopy-crowns.generated.json` (the pieces sit in `CROWN_ROW` of the tileset).
+`grid/canopy.ts` stands a crown when its home tile is forest of its glyph and at most 12% of it
+lies over a cliff, stairs, or falls; otherwise the whole crown stays out. So the edge follows the
+tree outlines, crowns hang over the open ground beside a forest (Grik walks under them), and gaps
+in the edge show the forest floor. Inside a forest every crown stands, and the tile draws the plain
+texture. Because crowns overlap, `canopy` is a stack of layers (about 7 on the overworld), all
+drawn above actors. The forest floor (`FLOOR_ROW`) lies under every forest tile and shades the
+ground around a forest on the `edges` layer, fading out within a tile and reaching furthest to
+the south. The tree line
 itself still follows the tiles, so one the player can walk up to must not run straight for 6
 tiles or more: step it in and out every few tiles and round its steps into slopes
 (`overworld/world.test.ts` checks the straight runs).

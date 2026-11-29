@@ -69,14 +69,7 @@ const SLOT_COLUMNS = 16;
  */
 export const MOUNTAIN_ROCK_ROW = 1 + AUTOTILE_GLYPHS.length;
 
-/**
- * Canopies whose crowns hang over the open tiles around them, so a tree line does not stop
- * on the tile grid. After the rock row, each gets two rows: crowns hanging in from its forest
- * sides (column = side mask, N = 1, E = 2, S = 4, W = 8), then a crown rounding a forest corner
- * that touches the tile only diagonally (column = corner mask, NE = 1, SE = 2, SW = 4, NW = 8).
- */
-export const FRINGE_GLYPHS = ['T', 'A'] as const satisfies readonly TerrainGlyph[];
-export const FRINGE_ROW = MOUNTAIN_ROCK_ROW + 1;
+/** Corner bits of the forest floor's neighbour masks: NE = 1, SE = 2, SW = 4, NW = 8. */
 export const CORNER_NE = 1;
 export const CORNER_SE = 2;
 export const CORNER_SW = 4;
@@ -87,9 +80,9 @@ export const CORNER_NW = 8;
  * layer under actors and fading out within one tile, so a tree line sinks into the grass. An
  * open tile's floor depends on which neighbours are forest. A corner only counts when neither
  * side next to it does (a side reaches further), which leaves 46 shapes; the 47th slot is the
- * full floor under a forest tile's own edge.
+ * full floor under every forest tile, which shows through the gaps between its crowns.
  */
-export const FLOOR_ROW = FRINGE_ROW + FRINGE_GLYPHS.length * 2;
+export const FLOOR_ROW = MOUNTAIN_ROCK_ROW + 1;
 /** Corner bits, as `sides | corners << 4`, that each side hides. */
 const HIDDEN_CORNERS = [
 	[EDGE_N, (CORNER_NE | CORNER_NW) << 4],
@@ -109,7 +102,19 @@ export const FLOOR_SHAPES: readonly number[] = [
 	)
 ].sort((a, b) => a - b);
 export const FLOOR_FULL = -1;
-const SLOT_ROWS = FLOOR_ROW + Math.ceil((FLOOR_SHAPES.length + 1) / SLOT_COLUMNS);
+
+/**
+ * The canopies cut into whole crowns (see `canopy.ts`): the forest and pine autotile rows only
+ * use their centre slot, the plain texture, and a tree line draws the crowns around it whole.
+ */
+export const CROWN_GLYPHS = ['T', 'A'] as const satisfies readonly TerrainGlyph[];
+/**
+ * The row after the floor holds the crown pieces: each piece is one 32px tile, the part of one
+ * crown that lies on one tile, packed row by row (`crownPieceTileId`).
+ */
+export const CROWN_ROW = FLOOR_ROW + Math.ceil((FLOOR_SHAPES.length + 1) / SLOT_COLUMNS);
+export const CROWN_PIECE_CAPACITY = SLOT_COLUMNS * TILE_VARIANTS * TILE_VARIANTS;
+const SLOT_ROWS = CROWN_ROW + 1;
 
 export const GRID_TILESET = {
 	key: 'grid-tiles',
@@ -134,19 +139,9 @@ export function slotFor(glyph: TerrainGlyph, mask = 0): number {
 	return column;
 }
 
-/** Slot of the overhanging crowns of `glyph` over an open tile. */
-export function fringeSlot(
-	glyph: (typeof FRINGE_GLYPHS)[number],
-	kind: 'side' | 'corner',
-	mask: number
-): number {
-	const row = FRINGE_ROW + FRINGE_GLYPHS.indexOf(glyph) * 2 + (kind === 'corner' ? 1 : 0);
-	return row * SLOT_COLUMNS + mask;
-}
-
 /**
  * Slot of the forest floor over an open tile with forest on its `sides` and `corners`, or under a
- * forest tile's own edge (`FLOOR_FULL`).
+ * forest tile (`FLOOR_FULL`).
  */
 export function floorSlot(sides: number, corners = 0): number {
 	const index =
@@ -158,6 +153,12 @@ export function floorSlot(sides: number, corners = 0): number {
 /** Tile id for a glyph with edge `mask` drawn at map tile (col, row). */
 export function tileIdFor(glyph: TerrainGlyph, mask: number, col: number, row: number): number {
 	return slotTileId(slotFor(glyph, mask), col, row);
+}
+
+/** Tile id of crown piece `index` (see `CROWN_ROW`). */
+export function crownPieceTileId(index: number): number {
+	const perRow = GRID_TILESET.columns;
+	return (CROWN_ROW * TILE_VARIANTS + Math.floor(index / perRow)) * perRow + (index % perRow);
 }
 
 /** Tile id of slot `slot` drawn at map tile (col, row). */

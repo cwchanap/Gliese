@@ -7,12 +7,15 @@
  * the grass underneath along a wobble that is also periodic at that size, so a
  * tile always lines up with its neighbours.
  *
+ * The forest and pine canopies are also cut into whole crowns (`cutCrowns`): their pieces fill
+ * the tileset's crown row, and where each crown sits goes to `canopy-crowns.generated.json`.
+ *
  * It also packs the sprite art in `art/overworld/objects/` into the object sheet
  * (`GRID_OBJECT_SHEET` in `content/maps/grid/objects.ts`).
  *
  *   bun run map:tileset
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 
@@ -29,11 +32,12 @@ import {
 	CORNER_NW,
 	CORNER_SE,
 	CORNER_SW,
+	CROWN_GLYPHS,
+	CROWN_PIECE_CAPACITY,
 	FLOOR_FULL,
 	FLOOR_SHAPES,
-	FRINGE_GLYPHS,
+	crownPieceTileId,
 	floorSlot,
-	fringeSlot,
 	SINGLE_TILE_GLYPHS,
 	TILE_VARIANTS,
 	slotFor
@@ -126,38 +130,7 @@ function wave(seed: number, t: number): number {
 	return sum / norm;
 }
 
-/**
- * A tree line seen along one edge: a row of round crowns of uneven size, some standing back
- * in the forest tile and some hanging out over the open tile beyond. Gives how far the
- * outline reaches past the tile edge at each px (negative: it sits inside the forest tile),
- * periodic over one slot so it runs on across tiles; the open tile's fringe reads the same
- * profile, so the two halves of a crown meet.
- */
-const crownProfiles = new Map<number, Float32Array>();
-function crownExtent(seed: number, t: number): number {
-	let profile = crownProfiles.get(seed);
-	if (!profile) {
-		profile = new Float32Array(PERIOD).fill(-14);
-		let state = 977 + seed * 7919;
-		const random = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-		for (let centre = 0; centre < PERIOD; ) {
-			const radius = 8 + random() ** 1.6 * 14;
-			const tip = -4 + random() * 17; // how far past the tile edge the crown reaches
-			for (let d = -Math.floor(radius); d <= radius; d += 1) {
-				const at = (((Math.round(centre) + d) % PERIOD) + PERIOD) % PERIOD;
-				const reach = tip - radius + Math.sqrt(radius * radius - d * d);
-				profile[at] = Math.max(profile[at]!, reach);
-			}
-			centre += radius * (0.75 + random() * 0.7);
-		}
-		crownProfiles.set(seed, profile);
-	}
-	return profile[((Math.round(t) % PERIOD) + PERIOD) % PERIOD]!;
-}
-
 interface EdgeStyle {
-	/** The edge is a row of leaf clumps (canopies only). */
-	readonly lobes?: boolean;
 	/** How far inside the tile the edge sits, in px. */
 	readonly inset: number;
 	/** Width of the fade, in px. */
@@ -176,12 +149,7 @@ function edgeDistance(mask: number, x: number, y: number, style: EdgeStyle): num
 	const lx = x % TILE;
 	const ly = y % TILE;
 	const reach = (open: boolean, from: number, seed: number, along: number) =>
-		open
-			? from -
-				style.inset -
-				style.wobble * wave(seed, along) -
-				(style.lobes ? -crownExtent(seed, along) : 0)
-			: Infinity;
+		open ? from - style.inset - style.wobble * wave(seed, along) : Infinity;
 	const n = reach(!(mask & EDGE_N), ly, 0, x);
 	const s = reach(!(mask & EDGE_S), TILE - 1 - ly, 1, x);
 	const w = reach(!(mask & EDGE_W), lx, 2, y);
@@ -207,7 +175,6 @@ const PATH_EDGE: EdgeStyle = { inset: 3, soft: 4, wobble: 2.5, radius: 10 };
 const BANK_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 2, radius: 10 };
 const WATER_EDGE: EdgeStyle = { inset: 4, soft: 2, wobble: 2, radius: 10 };
 const FOREST_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 3, radius: 12 };
-const CANOPY_EDGE: EdgeStyle = { inset: 0, soft: 1.2, wobble: 0, radius: 0, lobes: true };
 const MOUNTAIN_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 3, radius: 12 };
 /** Under the mountain foot the rock stops halfway down the tile, so grass shows below the scree. */
 const MOUNTAIN_FOOT_EDGE: EdgeStyle = { inset: 16, soft: 6, wobble: 3, radius: 12 };
@@ -248,80 +215,6 @@ function paintSingle(glyph: (typeof SINGLE_TILE_GLYPHS)[number], x: number, y: n
 	}
 }
 
-/**
- * How lit a canopy is at each px, from -1 (the darkest gaps) to 1 (the brightest leaves), blurred
- * over `blur` px so an edge follows whole crowns rather than single needles. Periodic over a slot.
- */
-function leafMap(picture: Picture, blur: number): Float32Array {
-	const size = picture.width;
-	let map = new Float32Array(size * size);
-	for (let index = 0; index < map.length; index += 1) {
-		map[index] =
-			picture.data[index * 4]! + picture.data[index * 4 + 1]! + picture.data[index * 4 + 2]!;
-	}
-	// Two box blurs each way: close enough to a gaussian.
-	for (let pass = 0; pass < 2 * Math.sign(blur); pass += 1) {
-		for (const horizontal of [true, false]) {
-			const next = new Float32Array(map.length);
-			for (let y = 0; y < size; y += 1) {
-				for (let x = 0; x < size; x += 1) {
-					let sum = 0;
-					for (let d = -blur; d <= blur; d += 1) {
-						const sx = horizontal ? (x + d + size) % size : x;
-						const sy = horizontal ? y : (y + d + size) % size;
-						sum += map[sy * size + sx]!;
-					}
-					next[y * size + x] = sum / (2 * blur + 1);
-				}
-			}
-			map = next;
-		}
-	}
-	const sorted = [...map].sort((a, b) => a - b);
-	const at = (share: number) => sorted[Math.floor(share * (sorted.length - 1))]!;
-	const median = at(0.5);
-	const spread = (at(0.9) - at(0.1)) / 2;
-	return map.map((value) => Math.max(-1, Math.min(1, (value - median) / spread)));
-}
-
-/**
- * How each canopy's edge breaks up: how far past the crowns' outline its lit parts reach (and its
- * gaps stop short), in px, and over how many px its light is blurred first. Broadleaf edges follow
- * single leaves; pine edges follow whole trees, since single needles read as a torn edge.
- */
-const LEAF_EDGES = new Map<
-	Picture,
-	{ reach: number; leaves: Float32Array; tips?: readonly [number, number, number] }
->([
-	[art.forest, { reach: 4, leaves: leafMap(art.forest, 0) }],
-	// Pine tips catch the light in a warmer green, which meets the grass instead of a blue wall.
-	[art.pines, { reach: 10, leaves: leafMap(art.pines, 7), tips: [1.3, 1.12, 0.7] }]
-]);
-
-/**
- * A canopy pixel `inside` px within the crowns' outline. Near the outline, lit leaves reach a
- * few px further out than the dark gaps between them, so the edge breaks up along the leaves of
- * the art instead of a drawn line. Beyond it is nothing: the forest floor on the layer below shows.
- */
-function canopyPixel(canopy: Picture, x: number, y: number, inside: number): Rgba {
-	const edge = LEAF_EDGES.get(canopy)!;
-	if (inside <= -edge.reach) return [0, 0, 0, 0];
-	const size = canopy.width;
-	const leaf = edge.leaves[(((y % size) + size) % size) * size + (((x % size) + size) % size)]!;
-	const reach = inside + edge.reach * leaf;
-	if (reach <= 0) return [0, 0, 0, 0];
-	const [r, g, b] = sample(canopy, x, y);
-	const shade = 0.8 + 0.2 * clamp01(inside / 6);
-	const tip = edge.tips ? 1 - clamp01(inside / 12) : 0;
-	const [tr, tg, tb] = edge.tips ?? [1, 1, 1];
-	return [
-		r * shade * (1 + (tr - 1) * tip),
-		g * shade * (1 + (tg - 1) * tip),
-		b * shade * (1 + (tb - 1) * tip),
-		clamp01(reach / 1.2)
-	];
-}
-
 /** Smooth value noise in [0, 1] on a lattice of `cell` px, periodic over one slot. */
 function valueNoise(seed: number, x: number, y: number, cell: number): number {
 	const cells = PERIOD / cell;
@@ -353,7 +246,7 @@ const FLOOR_REACH = { fromN: 22, fromS: 12, fromSide: 17 };
 /**
  * How close the open tile's pixel is to the forest around it, as a share of the floor's reach:
  * 0 at the forest's tile edge, 1 or more where the floor has faded out. `shape` is a
- * `FLOOR_SHAPES` entry (`sides | corners << 4`); FLOOR_FULL is under a forest tile's own edge.
+ * `FLOOR_SHAPES` entry (`sides | corners << 4`); FLOOR_FULL is under the forest tiles.
  */
 function floorReach(shape: number, x: number, y: number): number {
 	if (shape === FLOOR_FULL) return 0;
@@ -383,70 +276,6 @@ function floorPixel(x: number, y: number, reach: number): Rgba {
 	const nudged = reach * (0.8 + 0.4 * valueNoise(21, x, y, 16));
 	const near = clamp01(1 - nudged);
 	return [24, 42, 8, 0.46 * near * near * (3 - 2 * near)];
-}
-
-/** Seeds of a forest tile's own N, S, W and E edge profiles (see `edgeDistance`). */
-const SEED_N = 0;
-const SEED_S = 1;
-const SEED_W = 2;
-const SEED_E = 3;
-
-/**
- * An open tile under the crowns of the forest on its `sides`: each side's crowns reach in as
- * far as the forest tile's facing edge says, and an inner corner between two forest sides
- * fills in round.
- */
-function fringeInside(sides: number, x: number, y: number): number {
-	const lx = x % TILE;
-	const ly = y % TILE;
-	const beyond = { n: -Infinity, e: -Infinity, s: -Infinity, w: -Infinity };
-	if (sides & EDGE_N) beyond.n = crownExtent(SEED_S, x) - ly;
-	if (sides & EDGE_S) beyond.s = crownExtent(SEED_N, x) - (TILE - 1 - ly);
-	if (sides & EDGE_W) beyond.w = crownExtent(SEED_E, y) - lx;
-	if (sides & EDGE_E) beyond.e = crownExtent(SEED_W, y) - (TILE - 1 - lx);
-	let inside = Math.max(beyond.n, beyond.e, beyond.s, beyond.w);
-	const R = 11;
-	for (const [a, b] of [
-		[beyond.n, beyond.w],
-		[beyond.n, beyond.e],
-		[beyond.s, beyond.w],
-		[beyond.s, beyond.e]
-	] as const) {
-		const p = -a;
-		const q = -b;
-		if (p > 0 && q > 0 && p < R && q < R) inside = Math.max(inside, Math.hypot(R - p, R - q) - R);
-	}
-	return inside;
-}
-
-/**
- * An open tile touched only at its `corners` by forest: the crowns that hang past the forest's
- * corner, an ellipse joining the fringes of the two tiles beside it.
- */
-function cornerInside(corners: number, x: number, y: number): number {
-	const lx = x % TILE;
-	const ly = y % TILE;
-	const left = x - lx;
-	const top = y - ly;
-	let inside = -Infinity;
-	const add = (dx: number, dy: number, across: number, down: number) => {
-		if (across <= 0 || down <= 0) return;
-		const m = Math.hypot(dx / across, dy / down);
-		inside = Math.max(inside, (1 - m) * Math.min(across, down));
-	};
-	if (corners & CORNER_NE)
-		add(TILE - 1 - lx, ly, crownExtent(SEED_W, top), crownExtent(SEED_S, left + TILE));
-	if (corners & CORNER_NW) add(lx, ly, crownExtent(SEED_E, top), crownExtent(SEED_S, left));
-	if (corners & CORNER_SE)
-		add(
-			TILE - 1 - lx,
-			TILE - 1 - ly,
-			crownExtent(SEED_W, top + TILE),
-			crownExtent(SEED_N, left + TILE)
-		);
-	if (corners & CORNER_SW)
-		add(lx, TILE - 1 - ly, crownExtent(SEED_E, top + TILE), crownExtent(SEED_N, left));
-	return inside;
 }
 
 function paintAutotile(
@@ -493,12 +322,12 @@ function paintAutotile(
 		}
 		case 'T':
 		case 'A':
+			// Only the centre slot: a tree line draws its crowns whole from the crown pieces.
+			return mask === 15 ? sample(glyph === 'T' ? art.forest : art.pines, x, y) : [0, 0, 0, 0];
 		case '"': {
-			// Canopy layer: the forest, pines or reeds alone, fading out over the grass ground tile.
-			const canopy = { T: art.forest, A: art.pines, '"': art.reeds }[glyph];
-			const [r, g, b] = sample(canopy, x, y);
-			if (glyph === '"') return [r, g, b, coverage(mask, x, y, FOREST_EDGE)];
-			return canopyPixel(canopy, x, y, edgeDistance(mask, x, y, CANOPY_EDGE));
+			// Canopy layer: the reeds alone, fading out over the grass ground tile.
+			const [r, g, b] = sample(art.reeds, x, y);
+			return [r, g, b, coverage(mask, x, y, FOREST_EDGE)];
 		}
 		case '#': {
 			// Every cliff tile shows the rock face, ending where the band ends, so blocked ground
@@ -562,6 +391,293 @@ function mountainRock(wang: number, x: number, y: number): Rgba {
 	return [r / total, g / total, b / total, 1];
 }
 
+/**
+ * How a canopy is cut into crowns: its light is blurred over `seedBlur` px and every brightest
+ * spot within `window` px is a crown's top; the dark ground between them gets a crown every
+ * `spacing` px; each crown then grows downhill over the light blurred by `floodBlur` px, so the
+ * crowns meet in the dark gaps between trees. Crowns smaller than `MIN_CROWN_AREA` px join a
+ * neighbour.
+ */
+const CROWN_CUTS = {
+	T: { picture: art.forest, seedBlur: 3, window: 8, floodBlur: 1, spacing: 16 },
+	A: { picture: art.pines, seedBlur: 4, window: 11, floodBlur: 2, spacing: 18 }
+} as const satisfies Record<(typeof CROWN_GLYPHS)[number], unknown>;
+const MIN_CROWN_AREA = 150;
+
+interface CrownPiece {
+	/** Tile offset from the crown's home tile, -1 to 1. */
+	readonly dc: number;
+	readonly dr: number;
+	/** Which px of the tile are the crown's, row-major. */
+	readonly mask: Uint8Array;
+	readonly area: number;
+}
+
+interface Crown {
+	/** The texture tile (0-7, 0-7) holding the crown's middle: the crown draws when it is forest. */
+	readonly home: readonly [number, number];
+	readonly pieces: readonly CrownPiece[];
+}
+
+const wrapPx = (value: number) => ((value % PERIOD) + PERIOD) % PERIOD;
+/** The shortest signed distance from `a` to `b` around one slot. */
+const around = (a: number, b: number, period = PERIOD) =>
+	((((b - a) % period) + period + period / 2) % period) - period / 2;
+
+/** `values` blurred over `radius` px each way, three box passes (close to a gaussian), wrapping. */
+function blurred(values: Float32Array, radius: number): Float32Array {
+	let map = values;
+	for (let pass = 0; pass < 3 * Math.sign(radius); pass += 1) {
+		for (const horizontal of [true, false]) {
+			const next = new Float32Array(map.length);
+			for (let y = 0; y < PERIOD; y += 1) {
+				for (let x = 0; x < PERIOD; x += 1) {
+					let sum = 0;
+					for (let d = -radius; d <= radius; d += 1) {
+						sum += horizontal ? map[y * PERIOD + wrapPx(x + d)]! : map[wrapPx(y + d) * PERIOD + x]!;
+					}
+					next[y * PERIOD + x] = sum / (2 * radius + 1);
+				}
+			}
+			map = next;
+		}
+	}
+	return map;
+}
+
+/** A max-heap of px indices by priority. */
+class Queue {
+	private readonly items: { priority: number; index: number; crown: number }[] = [];
+	get size() {
+		return this.items.length;
+	}
+	push(priority: number, index: number, crown: number) {
+		const { items } = this;
+		items.push({ priority, index, crown });
+		for (let at = items.length - 1; at > 0; ) {
+			const parent = (at - 1) >> 1;
+			if (items[parent]!.priority >= items[at]!.priority) break;
+			[items[parent], items[at]] = [items[at]!, items[parent]!];
+			at = parent;
+		}
+	}
+	pop() {
+		const { items } = this;
+		const top = items[0]!;
+		const last = items.pop()!;
+		if (items.length === 0) return top;
+		items[0] = last;
+		for (let at = 0; ; ) {
+			const left = 2 * at + 1;
+			let largest = at;
+			if (left < items.length && items[left]!.priority > items[largest]!.priority) largest = left;
+			if (left + 1 < items.length && items[left + 1]!.priority > items[largest]!.priority)
+				largest = left + 1;
+			if (largest === at) break;
+			[items[largest], items[at]] = [items[at]!, items[largest]!];
+			at = largest;
+		}
+		return top;
+	}
+}
+
+/**
+ * The canopy texture cut into whole crowns that each lie within the 3×3 tiles around their home
+ * tile, so the map can decide from the terrain alone whether each crown stands (`canopy.ts`).
+ */
+function cutCrowns(cut: (typeof CROWN_CUTS)[keyof typeof CROWN_CUTS]): Crown[] {
+	const { picture } = cut;
+	const size = PERIOD * PERIOD;
+	const light = new Float32Array(size);
+	for (let index = 0; index < size; index += 1) {
+		const [r, g, b] = [0, 1, 2].map((channel) => picture.data[index * 4 + channel]!);
+		light[index] = 0.299 * r! + 0.587 * g! + 0.114 * b!;
+	}
+	const tops = blurred(light, cut.seedBlur);
+	const flow = blurred(light, cut.floodBlur);
+
+	const seeds: [number, number][] = [];
+	for (let y = 0; y < PERIOD; y += 1) {
+		for (let x = 0; x < PERIOD; x += 1) {
+			const value = tops[y * PERIOD + x]!;
+			let top = true;
+			for (let dy = -cut.window; dy <= cut.window && top; dy += 1) {
+				for (let dx = -cut.window; dx <= cut.window && top; dx += 1) {
+					if ((dx === 0 && dy === 0) || dx * dx + dy * dy > cut.window * cut.window) continue;
+					const other = tops[wrapPx(y + dy) * PERIOD + wrapPx(x + dx)]!;
+					// Ties go to the first px in reading order.
+					if (other > value || (other === value && (dy < 0 || (dy === 0 && dx < 0)))) top = false;
+				}
+			}
+			if (top) seeds.push([x, y]);
+		}
+	}
+	// The dark ground between the lit crowns: a crown at the px furthest from any crown, until
+	// none is `spacing` px away.
+	const nearest = new Float32Array(size).fill(Infinity);
+	const addDistances = ([sx, sy]: [number, number]) => {
+		for (let y = 0; y < PERIOD; y += 1) {
+			for (let x = 0; x < PERIOD; x += 1) {
+				const distance = Math.hypot(around(sx, x), around(sy, y));
+				if (distance < nearest[y * PERIOD + x]!) nearest[y * PERIOD + x] = distance;
+			}
+		}
+	};
+	seeds.forEach(addDistances);
+	for (;;) {
+		let furthest = 0;
+		for (let index = 1; index < size; index += 1) {
+			if (nearest[index]! > nearest[furthest]!) furthest = index;
+		}
+		if (nearest[furthest]! < cut.spacing) break;
+		const seed: [number, number] = [furthest % PERIOD, Math.floor(furthest / PERIOD)];
+		seeds.push(seed);
+		addDistances(seed);
+	}
+
+	const tileOf = (px: number) => Math.floor(px / TILE);
+	let homes = seeds.map(([x, y]) => [tileOf(x), tileOf(y)] as [number, number]);
+	let windowed = false;
+	const fits = (crown: number, x: number, y: number) =>
+		!windowed ||
+		(Math.abs(around(homes[crown]![0], tileOf(x), TILE_VARIANTS)) <= 1 &&
+			Math.abs(around(homes[crown]![1], tileOf(y), TILE_VARIANTS)) <= 1);
+	const label = new Int32Array(size);
+	const flood = () => {
+		label.fill(-1);
+		const queue = new Queue();
+		seeds.forEach(([x, y], crown) => {
+			if (!fits(crown, x, y)) return;
+			label[y * PERIOD + x] = crown;
+			queue.push(Infinity, y * PERIOD + x, crown);
+		});
+		while (queue.size > 0) {
+			const { index, crown } = queue.pop();
+			const x = index % PERIOD;
+			const y = Math.floor(index / PERIOD);
+			for (const [nx, ny] of [
+				[wrapPx(x + 1), y],
+				[wrapPx(x - 1), y],
+				[x, wrapPx(y + 1)],
+				[x, wrapPx(y - 1)]
+			] as const) {
+				const next = ny * PERIOD + nx;
+				if (label[next]! >= 0 || !fits(crown, nx, ny)) continue;
+				label[next] = crown;
+				queue.push(flow[next]!, next, crown);
+			}
+		}
+		// A px the window cut off from every crown that reached it joins the nearest that fits.
+		for (let index = 0; index < size; index += 1) {
+			if (label[index]! >= 0) continue;
+			const x = index % PERIOD;
+			const y = Math.floor(index / PERIOD);
+			let best = Infinity;
+			seeds.forEach(([sx, sy], crown) => {
+				const distance = Math.hypot(around(sx, x), around(sy, y));
+				if (distance < best && fits(crown, x, y)) {
+					best = distance;
+					label[index] = crown;
+				}
+			});
+		}
+	};
+	// Grow freely first to find where each crown's middle lies, and home it on that tile.
+	flood();
+	const sums = seeds.map(() => ({ x: 0, y: 0, count: 0 }));
+	for (let index = 0; index < size; index += 1) {
+		const crown = label[index]!;
+		const [sx, sy] = seeds[crown]!;
+		sums[crown]!.x += around(sx, index % PERIOD);
+		sums[crown]!.y += around(sy, Math.floor(index / PERIOD));
+		sums[crown]!.count += 1;
+	}
+	homes = seeds.map(([sx, sy], crown) => {
+		const { x, y, count } = sums[crown]!;
+		return [tileOf(wrapPx(sx + Math.round(x / count))), tileOf(wrapPx(sy + Math.round(y / count)))];
+	});
+	windowed = true;
+	flood();
+
+	// Crowns too small to read as a tree join the neighbour they share the most border with.
+	for (let pass = 0; pass < 4; pass += 1) {
+		const members = seeds.map((): number[] => []);
+		for (let index = 0; index < size; index += 1) members[label[index]!]!.push(index);
+		for (const [crown, own] of members.entries()) {
+			if (own.length === 0 || own.length >= MIN_CROWN_AREA) continue;
+			const border = new Map<number, number>();
+			for (const index of own) {
+				const x = index % PERIOD;
+				const y = Math.floor(index / PERIOD);
+				for (const next of [
+					y * PERIOD + wrapPx(x + 1),
+					y * PERIOD + wrapPx(x - 1),
+					wrapPx(y + 1) * PERIOD + x,
+					wrapPx(y - 1) * PERIOD + x
+				]) {
+					const other = label[next]!;
+					if (other !== crown) border.set(other, (border.get(other) ?? 0) + 1);
+				}
+			}
+			const target = [...border]
+				.sort((a, b) => b[1] - a[1])
+				.map(([other]) => other)
+				.find((other) =>
+					own.every((index) => fits(other, index % PERIOD, Math.floor(index / PERIOD)))
+				);
+			if (target === undefined) continue;
+			for (const index of own) label[index] = target;
+			members[target]!.push(...own);
+			own.length = 0;
+		}
+	}
+
+	const crowns: Crown[] = [];
+	for (const [crown, [hc, hr]] of homes.entries()) {
+		const mine = new Uint8Array(size);
+		for (let index = 0; index < size; index += 1) if (label[index] === crown) mine[index] = 1;
+		if (!mine.includes(1)) continue;
+		const ownTiles = new Set<number>();
+		for (let index = 0; index < size; index += 1) {
+			if (mine[index])
+				ownTiles.add(tileOf(Math.floor(index / PERIOD)) * 8 + tileOf(index % PERIOD));
+		}
+		// One px wider all round (on the tiles it already covers), so two crowns that both stand
+		// meet without a seam.
+		const grown = mine.slice();
+		for (let index = 0; index < size; index += 1) {
+			if (mine[index]) continue;
+			const x = index % PERIOD;
+			const y = Math.floor(index / PERIOD);
+			const touches =
+				mine[y * PERIOD + wrapPx(x + 1)] ||
+				mine[y * PERIOD + wrapPx(x - 1)] ||
+				mine[wrapPx(y + 1) * PERIOD + x] ||
+				mine[wrapPx(y - 1) * PERIOD + x];
+			if (touches && ownTiles.has(tileOf(y) * 8 + tileOf(x))) grown[index] = 1;
+		}
+		const pieces: CrownPiece[] = [];
+		for (let dr = -1; dr <= 1; dr += 1) {
+			for (let dc = -1; dc <= 1; dc += 1) {
+				const left = wrapPx((hc + dc) * TILE);
+				const top = wrapPx((hr + dr) * TILE);
+				const mask = new Uint8Array(TILE * TILE);
+				let area = 0;
+				for (let y = 0; y < TILE; y += 1) {
+					for (let x = 0; x < TILE; x += 1) {
+						if (!grown[(top + y) * PERIOD + left + x]) continue;
+						mask[y * TILE + x] = 1;
+						area += 1;
+					}
+				}
+				if (area > 0) pieces.push({ dc, dr, mask, area });
+			}
+		}
+		crowns.push({ home: [hc, hr], pieces });
+	}
+	return crowns;
+}
+
 const width = GRID_TILESET.columns * TILE;
 const height = GRID_TILESET.rows * TILE;
 const pixels = Buffer.alloc(width * height * 4);
@@ -589,17 +705,6 @@ for (const glyph of AUTOTILE_GLYPHS) {
 		paintSlot(slotFor(glyph, mask), (x, y) => paintAutotile(glyph, mask, x, y));
 	}
 }
-for (const glyph of FRINGE_GLYPHS) {
-	const canopy = glyph === 'T' ? art.forest : art.pines;
-	for (let mask = 1; mask < 16; mask += 1) {
-		paintSlot(fringeSlot(glyph, 'side', mask), (x, y) =>
-			canopyPixel(canopy, x, y, fringeInside(mask, x, y))
-		);
-		paintSlot(fringeSlot(glyph, 'corner', mask), (x, y) =>
-			canopyPixel(canopy, x, y, cornerInside(mask, x, y))
-		);
-	}
-}
 for (const shape of [...FLOOR_SHAPES, FLOOR_FULL]) {
 	paintSlot(floorSlot(shape === FLOOR_FULL ? FLOOR_FULL : shape & 15, shape >> 4), (x, y) =>
 		floorPixel(x, y, floorReach(shape, x, y))
@@ -610,6 +715,52 @@ for (let wang = 0; wang < 16; wang += 1) {
 		mountainRock(wang, x, y)
 	);
 }
+
+// The crown pieces, in `CROWN_GLYPHS` order, and where each crown sits for `canopy.ts`.
+const crownTable: Record<string, { home: readonly [number, number]; pieces: number[][] }[]> = {};
+let pieceCount = 0;
+for (const glyph of CROWN_GLYPHS) {
+	const { picture } = CROWN_CUTS[glyph];
+	crownTable[glyph] = cutCrowns(CROWN_CUTS[glyph]).map(({ home, pieces }) => ({
+		home,
+		pieces: pieces.map(({ dc, dr, mask, area }) => {
+			const index = pieceCount;
+			pieceCount += 1;
+			if (index >= CROWN_PIECE_CAPACITY) throw new Error('the crown row is full');
+			const id = crownPieceTileId(index);
+			const left = (id % GRID_TILESET.columns) * TILE;
+			const top = Math.floor(id / GRID_TILESET.columns) * TILE;
+			const sourceLeft = wrapPx((home[0] + dc) * TILE);
+			const sourceTop = wrapPx((home[1] + dr) * TILE);
+			for (let y = 0; y < TILE; y += 1) {
+				for (let x = 0; x < TILE; x += 1) {
+					if (!mask[y * TILE + x]) continue;
+					const [r, g, b] = sample(picture, sourceLeft + x, sourceTop + y);
+					const offset = ((top + y) * width + left + x) * 4;
+					pixels[offset] = r;
+					pixels[offset + 1] = g;
+					pixels[offset + 2] = b;
+					pixels[offset + 3] = 255;
+				}
+			}
+			return [dc, dr, index, area];
+		})
+	}));
+}
+const crownsOut = join(
+	process.cwd(),
+	'src/lib/game/content/maps/grid/canopy-crowns.generated.json'
+);
+writeFileSync(
+	crownsOut,
+	`{\n${CROWN_GLYPHS.map(
+		(glyph) =>
+			`\t"${glyph}": [\n${crownTable[glyph]!.map((crown) => `\t\t${JSON.stringify(crown)}`).join(',\n')}\n\t]`
+	).join(',\n')}\n}\n`
+);
+console.log(
+	`wrote ${crownsOut} (${CROWN_GLYPHS.map((glyph) => `${crownTable[glyph]!.length} ${glyph}`).join(', ')} crowns, ${pieceCount} pieces)`
+);
 
 const out = join(process.cwd(), 'public', GRID_TILESET.path);
 mkdirSync(dirname(out), { recursive: true });

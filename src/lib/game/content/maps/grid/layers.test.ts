@@ -21,7 +21,6 @@ import {
 	FLOOR_FULL,
 	FLOOR_SHAPES,
 	floorSlot,
-	fringeSlot,
 	mountainRockTileId,
 	slotTileId,
 	tileIdFor
@@ -46,46 +45,31 @@ describe('edgeMask', () => {
 });
 
 describe('buildGridTileLayers', () => {
-	it('puts canopy terrain above grass, with its crowns hanging into the tiles around it', () => {
+	it('puts canopy terrain above grass, with the forest floor under it and beside it', () => {
 		const layers = buildGridTileLayers(['.TT', 'RTT', '~..']);
 		expect(layers.ground).toEqual([
 			[tileIdFor('.', 0, 0, 0), tileIdFor('.', 0, 1, 0), tileIdFor('.', 0, 2, 0)],
 			[tileIdFor('R', 0, 0, 1), tileIdFor('.', 0, 1, 1), tileIdFor('.', 0, 2, 1)],
 			[tileIdFor('~', EDGE_S | EDGE_W, 0, 2), tileIdFor('.', 0, 1, 2), tileIdFor('.', 0, 2, 2)]
 		]);
-		const fringe = (kind: 'side' | 'corner', mask: number, col: number, row: number) =>
-			slotTileId(fringeSlot('T', kind, mask), col, row);
-		expect(layers.canopy).toEqual([
-			[
-				fringe('side', EDGE_E, 0, 0),
-				tileIdFor('T', EDGE_N | EDGE_E | EDGE_S, 1, 0),
-				tileIdFor('T', 15, 2, 0)
-			],
-			[
-				fringe('side', EDGE_E, 0, 1),
-				tileIdFor('T', EDGE_N | EDGE_E, 1, 1),
-				tileIdFor('T', EDGE_N | EDGE_E | EDGE_W, 2, 1)
-			],
-			[
-				fringe('corner', CORNER_NE, 0, 2),
-				fringe('side', EDGE_N, 1, 2),
-				fringe('side', EDGE_N, 2, 2)
-			]
-		]);
-		// The forest floor lies under the forest's open edges and on the ground beside them, not on water.
+		// The floor lies under the forest, where its crowns leave gaps, and on the ground beside
+		// it, but not on water.
 		const floor = (sides: number, col: number, row: number) =>
 			slotTileId(floorSlot(sides), col, row);
 		expect(layers.edges).toEqual([
-			[floor(EDGE_E, 0, 0), floor(FLOOR_FULL, 1, 0), -1],
+			[floor(EDGE_E, 0, 0), floor(FLOOR_FULL, 1, 0), floor(FLOOR_FULL, 2, 0)],
 			[floor(EDGE_E, 0, 1), floor(FLOOR_FULL, 1, 1), floor(FLOOR_FULL, 2, 1)],
 			[-1, floor(EDGE_N, 1, 2), floor(EDGE_N, 2, 2)]
 		]);
-	});
-
-	it('stops the crowns and the floor at a cliff', () => {
-		const layers = buildGridTileLayers(['TT', 'TT', '##']);
-		expect(layers.canopy[2]).toEqual([-1, -1]);
-		expect(layers.edges[2]).toEqual([-1, -1]);
+		// The crowns stand over the forest tiles, all of them on the canopy layers.
+		for (const [col, row] of [
+			[1, 0],
+			[2, 0],
+			[1, 1],
+			[2, 1]
+		] as const) {
+			expect(layers.canopy.some((canopy) => canopy[row]![col]! >= 0)).toBe(true);
+		}
 	});
 
 	it('keeps one forest floor shape per set of forest neighbours that reach the tile', () => {
@@ -99,8 +83,8 @@ describe('buildGridTileLayers', () => {
 		const terrain = ['TT..A', '.....', 'TT.AA', 'TT.A.'];
 		expect([...loneTreeTiles(terrain)].sort()).toEqual(['0,0', '1,0', '3,2', '3,3', '4,0', '4,2']);
 		const layers = buildGridTileLayers(terrain);
-		expect(layers.canopy[0]).toEqual([-1, -1, -1, -1, -1]);
-		expect(layers.canopy[2]![0]).toBe(tileIdFor('T', EDGE_E | EDGE_S | EDGE_W, 0, 2));
+		for (const canopy of layers.canopy) expect(canopy[0]).toEqual([-1, -1, -1, -1, -1]);
+		expect(layers.canopy.some((canopy) => canopy[2]![0]! >= 0)).toBe(true);
 	});
 
 	it('draws mountains as varied rock with their edges on the layer above', () => {
