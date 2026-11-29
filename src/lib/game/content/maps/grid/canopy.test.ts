@@ -1,3 +1,6 @@
+import { join } from 'node:path';
+
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 import { overworld } from '$lib/game/content/maps/overworld/world';
@@ -14,7 +17,8 @@ import {
 	tileIdFor
 } from './tileset';
 
-const TILE_PX = 32 * 32;
+const TILE = GRID_TILESET.tileSize;
+const TILE_PX = TILE * TILE;
 
 interface Piece {
 	readonly glyph: string;
@@ -90,22 +94,48 @@ describe('canopy crowns', () => {
 		expect(Math.max(...indices)).toBeLessThan(CROWN_PIECE_CAPACITY);
 	});
 
-	it('covers each texture tile exactly once with its crowns, so a whole forest has no holes', () => {
+	it('cuts the baked canopy into crowns with no holes, each piece a copy of the plain canopy', async () => {
+		const { data, info } = await sharp(join(process.cwd(), 'public', GRID_TILESET.path))
+			.ensureAlpha()
+			.raw()
+			.toBuffer({ resolveWithObject: true });
+		expect([info.width, info.height]).toEqual([
+			GRID_TILESET.columns * TILE,
+			GRID_TILESET.rows * TILE
+		]);
+		const pixel = (tile: number, x: number, y: number) => {
+			const left = (tile % GRID_TILESET.columns) * TILE;
+			const top = Math.floor(tile / GRID_TILESET.columns) * TILE;
+			const offset = ((top + y) * info.width + left + x) * 4;
+			return data.subarray(offset, offset + 4);
+		};
+		const textureSize = TILE_VARIANTS * TILE;
+		const wrong: string[] = [];
 		for (const glyph of CROWN_GLYPHS) {
-			const own = new Array(TILE_VARIANTS * TILE_VARIANTS).fill(0);
+			const covered = new Uint8Array(textureSize * textureSize);
 			for (const { home, pieces } of crownCuts[glyph]) {
-				for (const [dc, dr, , area] of pieces) {
+				for (const [dc, dr, index, area] of pieces) {
 					const col = (home[0]! + dc! + TILE_VARIANTS) % TILE_VARIANTS;
 					const row = (home[1]! + dr! + TILE_VARIANTS) % TILE_VARIANTS;
-					own[row * TILE_VARIANTS + col] += area!;
+					const plain = tileIdFor(glyph, 15, col, row);
+					let opaque = 0;
+					for (let y = 0; y < TILE; y += 1) {
+						for (let x = 0; x < TILE; x += 1) {
+							const piece = pixel(crownPieceTileId(index!), x, y);
+							if (piece[3] === 0) continue;
+							opaque += 1;
+							if (!piece.equals(pixel(plain, x, y)))
+								wrong.push(`${glyph} piece ${index} at ${x},${y}`);
+							covered[(row * TILE + y) * textureSize + col * TILE + x] = 1;
+						}
+					}
+					if (opaque !== area) wrong.push(`${glyph} piece ${index} has ${opaque}px, not ${area}`);
 				}
 			}
-			// The pieces overlap only along the 1px rim that lets two standing crowns meet.
-			for (const px of own) {
-				expect(px).toBeGreaterThanOrEqual(TILE_PX);
-				expect(px).toBeLessThan(TILE_PX * 1.6);
-			}
+			// Pieces of neighbouring crowns overlap along a 1px rim, but no px is left out.
+			expect(covered.every((value) => value === 1)).toBe(true);
 		}
+		expect(wrong.slice(0, 5)).toEqual([]);
 	});
 
 	it('draws a solid forest as the plain canopy, one tile deep', () => {
