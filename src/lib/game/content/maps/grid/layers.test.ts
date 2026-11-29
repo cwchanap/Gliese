@@ -12,10 +12,15 @@ import {
 } from './layers';
 import {
 	CORNER_NE,
+	CORNER_NW,
+	CORNER_SE,
 	EDGE_E,
 	EDGE_N,
 	EDGE_S,
 	EDGE_W,
+	FLOOR_FULL,
+	FLOOR_SHAPES,
+	floorSlot,
 	fringeSlot,
 	mountainRockTileId,
 	slotTileId,
@@ -67,6 +72,21 @@ describe('buildGridTileLayers', () => {
 				fringe('side', EDGE_N, 2, 2)
 			]
 		]);
+		// The forest floor lies under the forest's open edges and on the ground beside them, not on water.
+		const floor = (sides: number, col: number, row: number) =>
+			slotTileId(floorSlot(sides), col, row);
+		expect(layers.edges).toEqual([
+			[floor(EDGE_E, 0, 0), floor(FLOOR_FULL, 1, 0), -1],
+			[floor(EDGE_E, 0, 1), floor(FLOOR_FULL, 1, 1), floor(FLOOR_FULL, 2, 1)],
+			[-1, floor(EDGE_N, 1, 2), floor(EDGE_N, 2, 2)]
+		]);
+	});
+
+	it('keeps one forest floor shape per set of forest neighbours that reach the tile', () => {
+		// A corner next to a forest side adds nothing: the side's floor already covers it.
+		expect(floorSlot(EDGE_N, CORNER_NE | CORNER_NW)).toBe(floorSlot(EDGE_N));
+		expect(floorSlot(EDGE_N, CORNER_SE)).not.toBe(floorSlot(EDGE_N));
+		expect(FLOOR_SHAPES).toHaveLength(46);
 	});
 
 	it('draws a forest or pine patch of up to three tiles as single trees, with no canopy', () => {

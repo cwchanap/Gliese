@@ -344,13 +344,16 @@ block (`mountainRockWangIndex`), so the rock does not repeat every 8 tiles; the 
 mountain foot draw on the `edges` layer above it. A forest or pine patch of three tiles or fewer
 (`loneTreeTiles` in `grid/layers.ts`) draws as single tree sprites instead of a canopy cut, which
 would read as a pit; it still blocks. Keep a forest band at least 2 tiles deep where it should read
-as a wall. Forest and pine canopies end in baked round crowns with a dark outline and a shadow.
-Some crowns hang over the open tiles around the forest: those tiles draw a fringe slot on the
-`canopy` layer (`FRINGE_ROW` in `grid/tileset.ts`, two rows per glyph: by side mask, then by
-corner mask), so the outline crosses the tile grid and Grik walks under the overhang. The tree
-line itself still follows the tiles, so one the player can walk up to must not run straight for
-6 tiles or more: step it in and out every few tiles, round its steps into slopes, and stand a lone
-tree a tile out in front of it now and then (`overworld/world.test.ts` checks the straight runs).
+as a wall. Forest and pine canopies end in baked round crowns with no drawn outline: near the
+outline, lit leaves of the art reach a few px further than the gaps between them, so the edge
+breaks up along the leaves. Some crowns hang over the open tiles around the forest: those tiles
+draw a fringe slot on the `canopy` layer (`FRINGE_ROW` in `grid/tileset.ts`, two rows per glyph:
+by side mask, then by corner mask), so the outline crosses the tile grid and Grik walks under the
+overhang. Under the crowns, the forest floor (`FLOOR_ROW`) shades the ground around a forest on
+the `edges` layer, fading out within a tile and reaching furthest to the south. The tree line
+itself still follows the tiles, so one the player can walk up to must not run straight for 6
+tiles or more: step it in and out every few tiles and round its steps into slopes
+(`overworld/world.test.ts` checks the straight runs).
 
 The field camera zooms in steps of 0.25 so a window bigger than 1280×720 frames about the same
 area (`core/field-camera.ts`). The overworld takes a colour grade from the story

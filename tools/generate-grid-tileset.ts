@@ -29,7 +29,10 @@ import {
 	CORNER_NW,
 	CORNER_SE,
 	CORNER_SW,
+	FLOOR_FULL,
+	FLOOR_SHAPES,
 	FRINGE_GLYPHS,
+	floorSlot,
 	fringeSlot,
 	SINGLE_TILE_GLYPHS,
 	TILE_VARIANTS,
@@ -245,16 +248,98 @@ function paintSingle(glyph: (typeof SINGLE_TILE_GLYPHS)[number], x: number, y: n
 	}
 }
 
+/** Median and spread of a picture's brightness (sum of r, g and b), to read its leaves from its gaps. */
+function brightness(picture: Picture): { median: number; spread: number } {
+	const sums: number[] = [];
+	for (let offset = 0; offset < picture.data.length; offset += 4) {
+		sums.push(picture.data[offset]! + picture.data[offset + 1]! + picture.data[offset + 2]!);
+	}
+	sums.sort((a, b) => a - b);
+	const at = (share: number) => sums[Math.floor(share * (sums.length - 1))]!;
+	return { median: at(0.5), spread: (at(0.9) - at(0.1)) / 2 };
+}
+const canopyBrightness = new Map<Picture, { median: number; spread: number }>();
+
 /**
- * A canopy pixel `inside` px within the crowns' outline: leaves with a hard dark outline and a
- * darker rim, and outside it a shadow on whatever lies beneath.
+ * A canopy pixel `inside` px within the crowns' outline. Near the outline, lit leaves reach a
+ * few px further out than the dark gaps between them, so the edge breaks up along the leaves of
+ * the art instead of a drawn line. Beyond it is nothing: the forest floor on the layer below shows.
  */
 function canopyPixel(canopy: Picture, x: number, y: number, inside: number): Rgba {
-	if (inside <= 0) return [14, 24, 12, 0.5 * clamp01(1 + inside / 9)];
+	if (inside <= -LEAF_REACH) return [0, 0, 0, 0];
+	let tone = canopyBrightness.get(canopy);
+	if (!tone) canopyBrightness.set(canopy, (tone = brightness(canopy)));
 	const [r, g, b] = sample(canopy, x, y);
-	if (inside < 1.6) return [r * 0.32, g * 0.36, b * 0.3, 1];
-	const shade = 0.66 + 0.34 * clamp01((inside - 1.6) / 6);
-	return [r * shade, g * shade, b * shade, 1];
+	const leaf = Math.max(-1, Math.min(1, (r + g + b - tone.median) / tone.spread));
+	const reach = inside + LEAF_REACH * leaf;
+	if (reach <= 0) return [0, 0, 0, 0];
+	const shade = 0.8 + 0.2 * clamp01(inside / 6);
+	return [r * shade, g * shade, b * shade, clamp01(reach / 1.2)];
+}
+/** How far past the crowns' outline a lit leaf reaches, and a gap between leaves stops short, in px. */
+const LEAF_REACH = 4;
+
+/** Smooth value noise in [0, 1] on a lattice of `cell` px, periodic over one slot. */
+function valueNoise(seed: number, x: number, y: number, cell: number): number {
+	const cells = PERIOD / cell;
+	const corner = (i: number, j: number) => {
+		let hash =
+			Math.imul((i + cells) % cells, 374_761_393) ^ Math.imul((j + cells) % cells, 668_265_263);
+		hash = Math.imul(hash ^ Math.imul(seed + 1, 1_274_126_177), 1_103_515_245);
+		hash = Math.imul(hash ^ (hash >>> 15), 2_246_822_519);
+		return ((hash ^ (hash >>> 13)) >>> 0) / 0xffffffff;
+	};
+	const fx = x / cell;
+	const fy = y / cell;
+	const i = Math.floor(fx);
+	const j = Math.floor(fy);
+	const smooth = (t: number) => t * t * (3 - 2 * t);
+	const u = smooth(fx - i);
+	const v = smooth(fy - j);
+	const top = corner(i, j) + (corner(i + 1, j) - corner(i, j)) * u;
+	const bottom = corner(i, j + 1) + (corner(i + 1, j + 1) - corner(i, j + 1)) * u;
+	return top + (bottom - top) * v;
+}
+
+/**
+ * How far the forest floor reaches from forest on each side of an open tile, in px. It reaches
+ * furthest south of a forest, where the trees' shade falls, and least north of it.
+ */
+const FLOOR_REACH = { fromN: 22, fromS: 12, fromSide: 17 };
+
+/**
+ * How close the open tile's pixel is to the forest around it, as a share of the floor's reach:
+ * 0 at the forest's tile edge, 1 or more where the floor has faded out. `shape` is a
+ * `FLOOR_SHAPES` entry (`sides | corners << 4`); FLOOR_FULL is under a forest tile's own edge.
+ */
+function floorReach(shape: number, x: number, y: number): number {
+	if (shape === FLOOR_FULL) return 0;
+	const cx = (x % TILE) + 0.5;
+	const cy = (y % TILE) + 0.5;
+	const { fromN, fromS, fromSide } = FLOOR_REACH;
+	const sides = shape & 15;
+	const corners = shape >> 4;
+	let reach = Infinity;
+	if (sides & EDGE_N) reach = Math.min(reach, cy / fromN);
+	if (sides & EDGE_S) reach = Math.min(reach, (TILE - cy) / fromS);
+	if (sides & EDGE_W) reach = Math.min(reach, cx / fromSide);
+	if (sides & EDGE_E) reach = Math.min(reach, (TILE - cx) / fromSide);
+	if (corners & CORNER_NE) reach = Math.min(reach, Math.hypot((TILE - cx) / fromSide, cy / fromN));
+	if (corners & CORNER_NW) reach = Math.min(reach, Math.hypot(cx / fromSide, cy / fromN));
+	if (corners & CORNER_SE)
+		reach = Math.min(reach, Math.hypot((TILE - cx) / fromSide, (TILE - cy) / fromS));
+	if (corners & CORNER_SW) reach = Math.min(reach, Math.hypot(cx / fromSide, (TILE - cy) / fromS));
+	return reach;
+}
+
+/**
+ * The forest floor at `reach` (see `floorReach`): the trees' shade on the ground, deepening toward
+ * the forest. The reach is nudged by noise so the fade does not follow the tiles.
+ */
+function floorPixel(x: number, y: number, reach: number): Rgba {
+	const nudged = reach * (0.8 + 0.4 * valueNoise(21, x, y, 16));
+	const near = clamp01(1 - nudged);
+	return [24, 42, 8, 0.46 * near * near * (3 - 2 * near)];
 }
 
 /** Seeds of a forest tile's own N, S, W and E edge profiles (see `edgeDistance`). */
@@ -471,6 +556,11 @@ for (const glyph of FRINGE_GLYPHS) {
 			canopyPixel(canopy, x, y, cornerInside(mask, x, y))
 		);
 	}
+}
+for (const shape of [...FLOOR_SHAPES, FLOOR_FULL]) {
+	paintSlot(floorSlot(shape === FLOOR_FULL ? FLOOR_FULL : shape & 15, shape >> 4), (x, y) =>
+		floorPixel(x, y, floorReach(shape, x, y))
+	);
 }
 for (let wang = 0; wang < 16; wang += 1) {
 	paintSlot(MOUNTAIN_ROCK_ROW * GRID_TILESET.slotColumns + wang, (x, y) =>

@@ -23,7 +23,9 @@ import {
 	EDGE_N,
 	EDGE_S,
 	EDGE_W,
+	FLOOR_FULL,
 	FRINGE_GLYPHS,
+	floorSlot,
 	fringeSlot,
 	mountainRockTileId,
 	slotTileId,
@@ -118,13 +120,22 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 			let canopyTile = -1;
 			if (definition.layer === 'canopy') {
 				groundTile = tileIdFor(BASE_GLYPH, 0, col, row);
-				if (!loneTrees.has(`${col},${row}`)) canopyTile = tile;
+				if (!loneTrees.has(`${col},${row}`)) {
+					canopyTile = tile;
+					// Where its crowns stand back from the tile edge, the floor shows between them.
+					if (isFringeGlyph(glyph) && mask !== FULL_MASK) {
+						edgesTile = slotTileId(floorSlot(FLOOR_FULL), col, row);
+					}
+				}
 			} else if (glyph === MOUNTAIN_GLYPH) {
 				groundTile = mountainRockTileId(col, row);
 				if (mask !== FULL_MASK) edgesTile = tile;
 			}
 			if (definition.layer !== 'canopy') {
 				canopyTile = fringeTileId(terrain, loneTrees, col, row);
+				if (edgesTile < 0 && !NO_FLOOR_GLYPHS.includes(glyph)) {
+					edgesTile = floorTileId(terrain, loneTrees, col, row);
+				}
 			}
 			groundRow.push(groundTile);
 			edgesRow.push(edgesTile);
@@ -135,6 +146,34 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 		canopy.push(canopyRow);
 	}
 	return { ground, edges, canopy };
+}
+
+/** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */
+const NO_FLOOR_GLYPHS = '~;#^V=HD';
+
+const isFringeGlyph = (glyph: string): glyph is (typeof FRINGE_GLYPHS)[number] =>
+	(FRINGE_GLYPHS as readonly string[]).includes(glyph);
+
+/** The forest floor spreading onto the open tile at (col, row) from the forest around it, or -1. */
+function floorTileId(
+	terrain: readonly string[],
+	loneTrees: ReadonlySet<string>,
+	col: number,
+	row: number
+): number {
+	const forestAt = (c: number, r: number) =>
+		isFringeGlyph(terrain[r]?.[c] ?? '') && !loneTrees.has(`${c},${r}`);
+	const sides =
+		(forestAt(col, row - 1) ? EDGE_N : 0) |
+		(forestAt(col + 1, row) ? EDGE_E : 0) |
+		(forestAt(col, row + 1) ? EDGE_S : 0) |
+		(forestAt(col - 1, row) ? EDGE_W : 0);
+	const corners =
+		(forestAt(col + 1, row - 1) ? CORNER_NE : 0) |
+		(forestAt(col + 1, row + 1) ? CORNER_SE : 0) |
+		(forestAt(col - 1, row + 1) ? CORNER_SW : 0) |
+		(forestAt(col - 1, row - 1) ? CORNER_NW : 0);
+	return sides || corners ? slotTileId(floorSlot(sides, corners), col, row) : -1;
 }
 
 /**
