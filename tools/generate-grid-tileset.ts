@@ -25,6 +25,12 @@ import {
 	EDGE_W,
 	GRID_TILESET,
 	MOUNTAIN_ROCK_ROW,
+	CORNER_NE,
+	CORNER_NW,
+	CORNER_SE,
+	CORNER_SW,
+	FRINGE_GLYPHS,
+	fringeSlot,
 	SINGLE_TILE_GLYPHS,
 	TILE_VARIANTS,
 	slotFor
@@ -118,27 +124,30 @@ function wave(seed: number, t: number): number {
 }
 
 /**
- * A tree line seen along one edge: a row of round leaf clumps of uneven size. Gives how far
- * the canopy's outline sits inside the tile edge at each px, periodic over one slot.
+ * A tree line seen along one edge: a row of round crowns of uneven size, some standing back
+ * in the forest tile and some hanging out over the open tile beyond. Gives how far the
+ * outline reaches past the tile edge at each px (negative: it sits inside the forest tile),
+ * periodic over one slot so it runs on across tiles; the open tile's fringe reads the same
+ * profile, so the two halves of a crown meet.
  */
-const clumpProfiles = new Map<number, Float32Array>();
-function clumpInset(seed: number, t: number): number {
-	let profile = clumpProfiles.get(seed);
+const crownProfiles = new Map<number, Float32Array>();
+function crownExtent(seed: number, t: number): number {
+	let profile = crownProfiles.get(seed);
 	if (!profile) {
-		profile = new Float32Array(PERIOD).fill(Infinity);
+		profile = new Float32Array(PERIOD).fill(-14);
 		let state = 977 + seed * 7919;
 		const random = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 		for (let centre = 0; centre < PERIOD; ) {
-			const radius = 8 + random() * 9;
-			const depth = radius + random() * 5; // the clump's tip sits 0-5px inside the tile edge
+			const radius = 8 + random() ** 1.6 * 14;
+			const tip = -4 + random() * 17; // how far past the tile edge the crown reaches
 			for (let d = -Math.floor(radius); d <= radius; d += 1) {
 				const at = (((Math.round(centre) + d) % PERIOD) + PERIOD) % PERIOD;
-				profile[at] = Math.min(profile[at]!, depth - Math.sqrt(radius * radius - d * d));
+				const reach = tip - radius + Math.sqrt(radius * radius - d * d);
+				profile[at] = Math.max(profile[at]!, reach);
 			}
-			centre += radius * (0.9 + random() * 0.7);
+			centre += radius * (0.75 + random() * 0.7);
 		}
-		for (let at = 0; at < PERIOD; at += 1) profile[at] = Math.min(profile[at]!, 15);
-		clumpProfiles.set(seed, profile);
+		crownProfiles.set(seed, profile);
 	}
 	return profile[((Math.round(t) % PERIOD) + PERIOD) % PERIOD]!;
 }
@@ -168,7 +177,7 @@ function edgeDistance(mask: number, x: number, y: number, style: EdgeStyle): num
 			? from -
 				style.inset -
 				style.wobble * wave(seed, along) -
-				(style.lobes ? clumpInset(seed, along) : 0)
+				(style.lobes ? -crownExtent(seed, along) : 0)
 			: Infinity;
 	const n = reach(!(mask & EDGE_N), ly, 0, x);
 	const s = reach(!(mask & EDGE_S), TILE - 1 - ly, 1, x);
@@ -195,7 +204,7 @@ const PATH_EDGE: EdgeStyle = { inset: 3, soft: 4, wobble: 2.5, radius: 10 };
 const BANK_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 2, radius: 10 };
 const WATER_EDGE: EdgeStyle = { inset: 4, soft: 2, wobble: 2, radius: 10 };
 const FOREST_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 3, radius: 12 };
-const CANOPY_EDGE: EdgeStyle = { inset: 0, soft: 1.2, wobble: 0, radius: 13, lobes: true };
+const CANOPY_EDGE: EdgeStyle = { inset: 0, soft: 1.2, wobble: 0, radius: 0, lobes: true };
 const MOUNTAIN_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 3, radius: 12 };
 /** Under the mountain foot the rock stops halfway down the tile, so grass shows below the scree. */
 const MOUNTAIN_FOOT_EDGE: EdgeStyle = { inset: 16, soft: 6, wobble: 3, radius: 12 };
@@ -234,6 +243,82 @@ function paintSingle(glyph: (typeof SINGLE_TILE_GLYPHS)[number], x: number, y: n
 		default:
 			return grass(x, y);
 	}
+}
+
+/**
+ * A canopy pixel `inside` px within the crowns' outline: leaves with a hard dark outline and a
+ * darker rim, and outside it a shadow on whatever lies beneath.
+ */
+function canopyPixel(canopy: Picture, x: number, y: number, inside: number): Rgba {
+	if (inside <= 0) return [14, 24, 12, 0.5 * clamp01(1 + inside / 9)];
+	const [r, g, b] = sample(canopy, x, y);
+	if (inside < 1.6) return [r * 0.32, g * 0.36, b * 0.3, 1];
+	const shade = 0.66 + 0.34 * clamp01((inside - 1.6) / 6);
+	return [r * shade, g * shade, b * shade, 1];
+}
+
+/** Seeds of a forest tile's own N, S, W and E edge profiles (see `edgeDistance`). */
+const SEED_N = 0;
+const SEED_S = 1;
+const SEED_W = 2;
+const SEED_E = 3;
+
+/**
+ * An open tile under the crowns of the forest on its `sides`: each side's crowns reach in as
+ * far as the forest tile's facing edge says, and an inner corner between two forest sides
+ * fills in round.
+ */
+function fringeInside(sides: number, x: number, y: number): number {
+	const lx = x % TILE;
+	const ly = y % TILE;
+	const beyond = { n: -Infinity, e: -Infinity, s: -Infinity, w: -Infinity };
+	if (sides & EDGE_N) beyond.n = crownExtent(SEED_S, x) - ly;
+	if (sides & EDGE_S) beyond.s = crownExtent(SEED_N, x) - (TILE - 1 - ly);
+	if (sides & EDGE_W) beyond.w = crownExtent(SEED_E, y) - lx;
+	if (sides & EDGE_E) beyond.e = crownExtent(SEED_W, y) - (TILE - 1 - lx);
+	let inside = Math.max(beyond.n, beyond.e, beyond.s, beyond.w);
+	const R = 11;
+	for (const [a, b] of [
+		[beyond.n, beyond.w],
+		[beyond.n, beyond.e],
+		[beyond.s, beyond.w],
+		[beyond.s, beyond.e]
+	] as const) {
+		const p = -a;
+		const q = -b;
+		if (p > 0 && q > 0 && p < R && q < R) inside = Math.max(inside, Math.hypot(R - p, R - q) - R);
+	}
+	return inside;
+}
+
+/**
+ * An open tile touched only at its `corners` by forest: the crowns that hang past the forest's
+ * corner, an ellipse joining the fringes of the two tiles beside it.
+ */
+function cornerInside(corners: number, x: number, y: number): number {
+	const lx = x % TILE;
+	const ly = y % TILE;
+	const left = x - lx;
+	const top = y - ly;
+	let inside = -Infinity;
+	const add = (dx: number, dy: number, across: number, down: number) => {
+		if (across <= 0 || down <= 0) return;
+		const m = Math.hypot(dx / across, dy / down);
+		inside = Math.max(inside, (1 - m) * Math.min(across, down));
+	};
+	if (corners & CORNER_NE)
+		add(TILE - 1 - lx, ly, crownExtent(SEED_W, top), crownExtent(SEED_S, left + TILE));
+	if (corners & CORNER_NW) add(lx, ly, crownExtent(SEED_E, top), crownExtent(SEED_S, left));
+	if (corners & CORNER_SE)
+		add(
+			TILE - 1 - lx,
+			TILE - 1 - ly,
+			crownExtent(SEED_W, top + TILE),
+			crownExtent(SEED_N, left + TILE)
+		);
+	if (corners & CORNER_SW)
+		add(lx, TILE - 1 - ly, crownExtent(SEED_E, top + TILE), crownExtent(SEED_N, left));
+	return inside;
 }
 
 function paintAutotile(
@@ -285,17 +370,7 @@ function paintAutotile(
 			const canopy = { T: art.forest, A: art.pines, '"': art.reeds }[glyph];
 			const [r, g, b] = sample(canopy, x, y);
 			if (glyph === '"') return [r, g, b, coverage(mask, x, y, FOREST_EDGE)];
-			// Trees end in clumps of leaves with a hard outline, a darker underside and a shadow on the grass.
-			const inside = edgeDistance(mask, x, y, CANOPY_EDGE);
-			if (inside <= 0) {
-				// The shadow fades out over the last 4px before an open tile edge: the grass tile beyond
-				// draws no shadow, so a shadow reaching the edge would stop in a straight line.
-				const toEdge = edgeDistance(mask, x, y, STRAIGHT_EDGE);
-				return [14, 24, 12, 0.5 * clamp01(1 + inside / 9) * clamp01(toEdge / 4)];
-			}
-			if (inside < 1.6) return [r * 0.32, g * 0.36, b * 0.3, 1];
-			const shade = 0.66 + 0.34 * clamp01((inside - 1.6) / 6);
-			return [r * shade, g * shade, b * shade, 1];
+			return canopyPixel(canopy, x, y, edgeDistance(mask, x, y, CANOPY_EDGE));
 		}
 		case '#': {
 			// Every cliff tile shows the rock face, ending where the band ends, so blocked ground
@@ -384,6 +459,17 @@ for (const glyph of SINGLE_TILE_GLYPHS) {
 for (const glyph of AUTOTILE_GLYPHS) {
 	for (let mask = 0; mask < 16; mask += 1) {
 		paintSlot(slotFor(glyph, mask), (x, y) => paintAutotile(glyph, mask, x, y));
+	}
+}
+for (const glyph of FRINGE_GLYPHS) {
+	const canopy = glyph === 'T' ? art.forest : art.pines;
+	for (let mask = 1; mask < 16; mask += 1) {
+		paintSlot(fringeSlot(glyph, 'side', mask), (x, y) =>
+			canopyPixel(canopy, x, y, fringeInside(mask, x, y))
+		);
+		paintSlot(fringeSlot(glyph, 'corner', mask), (x, y) =>
+			canopyPixel(canopy, x, y, cornerInside(mask, x, y))
+		);
 	}
 }
 for (let wang = 0; wang < 16; wang += 1) {

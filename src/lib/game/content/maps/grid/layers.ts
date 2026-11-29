@@ -14,7 +14,21 @@ import {
 	type TerrainDefinition,
 	type TerrainGlyph
 } from './legend';
-import { EDGE_E, EDGE_N, EDGE_S, EDGE_W, mountainRockTileId, tileIdFor } from './tileset';
+import {
+	CORNER_NE,
+	CORNER_NW,
+	CORNER_SE,
+	CORNER_SW,
+	EDGE_E,
+	EDGE_N,
+	EDGE_S,
+	EDGE_W,
+	FRINGE_GLYPHS,
+	fringeSlot,
+	mountainRockTileId,
+	slotTileId,
+	tileIdFor
+} from './tileset';
 
 const MOUNTAIN_GLYPH: TerrainGlyph = '^';
 const FULL_MASK = EDGE_N | EDGE_E | EDGE_S | EDGE_W;
@@ -109,6 +123,9 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 				groundTile = mountainRockTileId(col, row);
 				if (mask !== FULL_MASK) edgesTile = tile;
 			}
+			if (definition.layer !== 'canopy') {
+				canopyTile = fringeTileId(terrain, loneTrees, col, row);
+			}
 			groundRow.push(groundTile);
 			edgesRow.push(edgesTile);
 			canopyRow.push(canopyTile);
@@ -118,6 +135,37 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 		canopy.push(canopyRow);
 	}
 	return { ground, edges, canopy };
+}
+
+/**
+ * The crowns of a neighbouring forest that hang over the open tile at (col, row), or -1.
+ * Forest on a side wins over forest that only touches a corner, and `T` over `A`.
+ */
+function fringeTileId(
+	terrain: readonly string[],
+	loneTrees: ReadonlySet<string>,
+	col: number,
+	row: number
+): number {
+	const canopyAt = (glyph: string, c: number, r: number) =>
+		terrain[r]?.[c] === glyph && !loneTrees.has(`${c},${r}`);
+	for (const glyph of FRINGE_GLYPHS) {
+		const sides =
+			(canopyAt(glyph, col, row - 1) ? EDGE_N : 0) |
+			(canopyAt(glyph, col + 1, row) ? EDGE_E : 0) |
+			(canopyAt(glyph, col, row + 1) ? EDGE_S : 0) |
+			(canopyAt(glyph, col - 1, row) ? EDGE_W : 0);
+		if (sides) return slotTileId(fringeSlot(glyph, 'side', sides), col, row);
+	}
+	for (const glyph of FRINGE_GLYPHS) {
+		const corners =
+			(canopyAt(glyph, col + 1, row - 1) ? CORNER_NE : 0) |
+			(canopyAt(glyph, col + 1, row + 1) ? CORNER_SE : 0) |
+			(canopyAt(glyph, col - 1, row + 1) ? CORNER_SW : 0) |
+			(canopyAt(glyph, col - 1, row - 1) ? CORNER_NW : 0);
+		if (corners) return slotTileId(fringeSlot(glyph, 'corner', corners), col, row);
+	}
+	return -1;
 }
 
 /**
