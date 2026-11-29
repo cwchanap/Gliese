@@ -2039,7 +2039,7 @@ export class WorldScene extends Phaser.Scene {
 		for (const [data, depth] of [
 			[layers.ground, -10],
 			[layers.edges, -9],
-			[layers.canopy, WorldScene.gridCanopyDepth]
+			...layers.canopy.map((canopy) => [canopy, WorldScene.gridCanopyDepth] as const)
 		] as const) {
 			const tilemap = this.make.tilemap({
 				data,

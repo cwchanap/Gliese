@@ -18,3 +18,6 @@ src/lib/game/content/generated/navigation-grids.generated.ts
 
 # The browser story catalog is emitted by story:check; regenerate it instead of reflowing it.
 src/lib/game/story/browser-catalog.generated.json
+
+# Crown cuts are emitted by map:tileset, one crown per line; regenerate them instead of reflowing.
+src/lib/game/content/maps/grid/canopy-crowns.generated.json
