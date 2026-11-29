@@ -132,7 +132,10 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 				if (mask !== FULL_MASK) edgesTile = tile;
 			}
 			if (definition.layer !== 'canopy') {
-				canopyTile = fringeTileId(terrain, loneTrees, col, row);
+				// Crowns stop at a cliff's edge rather than hang over its face.
+				if (!NO_FRINGE_GLYPHS.includes(glyph)) {
+					canopyTile = fringeTileId(terrain, loneTrees, col, row);
+				}
 				if (edgesTile < 0 && !NO_FLOOR_GLYPHS.includes(glyph)) {
 					edgesTile = floorTileId(terrain, loneTrees, col, row);
 				}
@@ -150,6 +153,8 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 
 /** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */
 const NO_FLOOR_GLYPHS = '~;#^V=HD';
+/** Terrain the forest's crowns do not hang over: cliff faces, the stairs in them, and the falls. */
+const NO_FRINGE_GLYPHS = '#HV';
 
 const isFringeGlyph = (glyph: string): glyph is (typeof FRINGE_GLYPHS)[number] =>
 	(FRINGE_GLYPHS as readonly string[]).includes(glyph);
