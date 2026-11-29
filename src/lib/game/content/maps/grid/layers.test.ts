@@ -47,18 +47,32 @@ describe('edgeMask', () => {
 describe('buildGridTileLayers', () => {
 	it('puts canopy terrain above grass, with the forest floor under it and beside it', () => {
 		const layers = buildGridTileLayers(['.TT', 'RTT', '~..']);
+		// A forest tile under the plain canopy shows nothing beneath it, so it draws no ground.
+		const plain = (col: number, row: number) =>
+			layers.canopy.some((canopy) => canopy[row]![col] === tileIdFor('T', 15, col, row));
+		const unlessPlain = (tile: number, col: number, row: number) => (plain(col, row) ? -1 : tile);
 		expect(layers.ground).toEqual([
-			[tileIdFor('.', 0, 0, 0), tileIdFor('.', 0, 1, 0), tileIdFor('.', 0, 2, 0)],
-			[tileIdFor('R', 0, 0, 1), tileIdFor('.', 0, 1, 1), tileIdFor('.', 0, 2, 1)],
+			[
+				tileIdFor('.', 0, 0, 0),
+				unlessPlain(tileIdFor('.', 0, 1, 0), 1, 0),
+				unlessPlain(tileIdFor('.', 0, 2, 0), 2, 0)
+			],
+			[
+				tileIdFor('R', 0, 0, 1),
+				unlessPlain(tileIdFor('.', 0, 1, 1), 1, 1),
+				unlessPlain(tileIdFor('.', 0, 2, 1), 2, 1)
+			],
 			[tileIdFor('~', EDGE_S | EDGE_W, 0, 2), tileIdFor('.', 0, 1, 2), tileIdFor('.', 0, 2, 2)]
 		]);
 		// The floor lies under the forest, where its crowns leave gaps, and on the ground beside
 		// it, but not on water.
 		const floor = (sides: number, col: number, row: number) =>
 			slotTileId(floorSlot(sides), col, row);
+		const forestFloor = (col: number, row: number) =>
+			unlessPlain(floor(FLOOR_FULL, col, row), col, row);
 		expect(layers.edges).toEqual([
-			[floor(EDGE_E, 0, 0), floor(FLOOR_FULL, 1, 0), floor(FLOOR_FULL, 2, 0)],
-			[floor(EDGE_E, 0, 1), floor(FLOOR_FULL, 1, 1), floor(FLOOR_FULL, 2, 1)],
+			[floor(EDGE_E, 0, 0), forestFloor(1, 0), forestFloor(2, 0)],
+			[floor(EDGE_E, 0, 1), forestFloor(1, 1), forestFloor(2, 1)],
 			[-1, floor(EDGE_N, 1, 2), floor(EDGE_N, 2, 2)]
 		]);
 		// The crowns stand over the forest tiles, all of them on the canopy layers.
@@ -70,6 +84,14 @@ describe('buildGridTileLayers', () => {
 		] as const) {
 			expect(layers.canopy.some((canopy) => canopy[row]![col]! >= 0)).toBe(true);
 		}
+	});
+
+	it('draws no ground or floor under the plain canopy inside a forest', () => {
+		const terrain = Array.from({ length: 9 }, () => 'TTTTTTTTT');
+		const layers = buildGridTileLayers(terrain);
+		expect(layers.canopy.some((canopy) => canopy[4]![4] === tileIdFor('T', 15, 4, 4))).toBe(true);
+		expect(layers.ground[4]![4]).toBe(-1);
+		expect(layers.edges[4]![4]).toBe(-1);
 	});
 
 	it('keeps one forest floor shape per set of forest neighbours that reach the tile', () => {

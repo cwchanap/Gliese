@@ -133,9 +133,14 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 			if (edgesTile < 0 && definition.layer !== 'canopy' && !NO_FLOOR_GLYPHS.includes(glyph)) {
 				edgesTile = floorTileId(terrain, loneTrees, col, row);
 			}
-			canopy.push(...crowns[row]![col]!);
-			groundRow.push(groundTile);
-			edgesRow.push(edgesTile);
+			const tileCrowns = crowns[row]![col]!;
+			canopy.push(...tileCrowns);
+			// Under a plain (opaque) canopy tile nothing shows, so the ground and floor stay empty.
+			const covered = CROWN_GLYPHS.some((crown) =>
+				tileCrowns.includes(tileIdFor(crown, FULL_MASK, col, row))
+			);
+			groundRow.push(covered ? -1 : groundTile);
+			edgesRow.push(covered ? -1 : edgesTile);
 			canopyRow.push(canopy);
 		}
 		ground.push(groundRow);

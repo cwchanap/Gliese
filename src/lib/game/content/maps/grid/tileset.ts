@@ -80,7 +80,8 @@ export const CORNER_NW = 8;
  * layer under actors and fading out within one tile, so a tree line sinks into the grass. An
  * open tile's floor depends on which neighbours are forest. A corner only counts when neither
  * side next to it does (a side reaches further), which leaves 46 shapes; the 47th slot is the
- * full floor under every forest tile, which shows through the gaps between its crowns.
+ * full floor under a forest tile, which shows through the gaps between its crowns (a tile under
+ * the opaque plain canopy draws none).
  */
 export const FLOOR_ROW = MOUNTAIN_ROCK_ROW + 1;
 /** Corner bits, as `sides | corners << 4`, that each side hides. */
