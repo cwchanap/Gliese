@@ -351,10 +351,10 @@ writes them to `grid/canopy-crowns.generated.json` (the pieces sit in `CROWN_ROW
 lies over a cliff, stairs, or falls; otherwise the whole crown stays out. So the edge follows the
 tree outlines, crowns hang over the open ground beside a forest (Grik walks under them), and gaps
 in the edge show the forest floor. Inside a forest every crown stands, and the tile draws the plain
-texture. Because crowns overlap, `canopy` is a stack of layers (about 7 on the overworld), all
-drawn above actors. The forest floor (`FLOOR_ROW`) lies under every forest tile and shades the
-ground around a forest on the `edges` layer, fading out within a tile and reaching furthest to
-the south. The tree line
+texture, which is opaque, so that tile draws no ground or floor under it. Because crowns overlap,
+`canopy` is a stack of layers (about 7 on the overworld), all drawn above actors. The forest floor
+(`FLOOR_ROW`) lies under the other forest tiles and shades the ground around a forest on the
+`edges` layer, fading out within a tile and reaching furthest to the south. The tree line
 itself still follows the tiles, so one the player can walk up to must not run straight for 6
 tiles or more: step it in and out every few tiles and round its steps into slopes
 (`overworld/world.test.ts` checks the straight runs).
