@@ -96,13 +96,15 @@ function blitTile(id: number, col: number, row: number) {
 	}
 }
 
-for (let row = view.row; row < view.row + view.height; row += 1) {
-	for (let col = view.col; col < view.col + view.width; col += 1) {
-		blitTile(layers.ground[row]![col]!, col, row);
-		blitTile(layers.edges[row]![col]!, col, row);
-		for (const canopy of layers.canopy) blitTile(canopy[row]![col]!, col, row);
+const blitLayers = (grids: readonly (readonly (readonly number[])[])[]) => {
+	for (let row = view.row; row < view.row + view.height; row += 1) {
+		for (let col = view.col; col < view.col + view.width; col += 1) {
+			for (const grid of grids) blitTile(grid[row]![col]!, col, row);
+		}
 	}
-}
+};
+
+blitLayers([layers.ground, layers.edges]);
 
 // Buildings and props, north to south, at the preview's scale.
 const scale = tile / GRID_TILESET.tileSize;
@@ -120,28 +122,44 @@ function objectArt(frame: string, width: number, height: number): Promise<Buffer
 	}
 	return art;
 }
-for (const object of buildGridObjects(terrain, overworld.grid.buildings)) {
-	const objectWidth = Math.max(1, Math.round(object.width * scale));
-	const objectHeight = Math.max(1, Math.round(object.height * scale));
-	const left = Math.round((object.x - object.width / 2) * scale) - view.col * tile;
-	const top = Math.round((object.y - object.height) * scale) - view.row * tile;
-	if (left >= width || top >= height || left + objectWidth <= 0 || top + objectHeight <= 0)
-		continue;
-	const art = await objectArt(object.frame, objectWidth, objectHeight);
-	for (let y = Math.max(0, -top); y < objectHeight && top + y < height; y += 1) {
-		for (let x = Math.max(0, -left); x < objectWidth && left + x < width; x += 1) {
-			const source = (y * objectWidth + x) * 4;
-			const alpha = art[source + 3]! / 255;
-			if (alpha === 0) continue;
-			const target = ((top + y) * width + left + x) * 4;
-			for (let channel = 0; channel < 3; channel += 1) {
-				pixels[target + channel] = Math.round(
-					art[source + channel]! * alpha + pixels[target + channel]! * (1 - alpha)
-				);
+const objects = buildGridObjects(terrain, overworld.grid.buildings);
+/**
+ * Draws the part of each object below its overhead line (`lower`, under the canopy, as actors
+ * see it) or above it (`upper`, over the canopy), like `WorldScene.renderGridObject`.
+ */
+const drawObjects = async (part: 'lower' | 'upper') => {
+	for (const object of objects) {
+		const objectWidth = Math.max(1, Math.round(object.width * scale));
+		const objectHeight = Math.max(1, Math.round(object.height * scale));
+		const left = Math.round((object.x - object.width / 2) * scale) - view.col * tile;
+		const top = Math.round((object.y - object.height) * scale) - view.row * tile;
+		if (left >= width || top >= height || left + objectWidth <= 0 || top + objectHeight <= 0)
+			continue;
+		const art = await objectArt(object.frame, objectWidth, objectHeight);
+		const split = Math.min(
+			Math.max(Math.round((object.overheadY - (object.y - object.height)) * scale), 0),
+			objectHeight
+		);
+		const [from, to] = part === 'upper' ? [0, split] : [split, objectHeight];
+		for (let y = Math.max(from, -top); y < to && top + y < height; y += 1) {
+			for (let x = Math.max(0, -left); x < objectWidth && left + x < width; x += 1) {
+				const source = (y * objectWidth + x) * 4;
+				const alpha = art[source + 3]! / 255;
+				if (alpha === 0) continue;
+				const target = ((top + y) * width + left + x) * 4;
+				for (let channel = 0; channel < 3; channel += 1) {
+					pixels[target + channel] = Math.round(
+						art[source + channel]! * alpha + pixels[target + channel]! * (1 - alpha)
+					);
+				}
 			}
 		}
 	}
-}
+};
+
+await drawObjects('lower');
+blitLayers(layers.canopy);
+await drawObjects('upper');
 
 const fontSize = Math.max(8, Math.round(tile * 0.6));
 const inView = (col: number, row: number) =>
