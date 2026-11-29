@@ -81,7 +81,35 @@ export const CORNER_NE = 1;
 export const CORNER_SE = 2;
 export const CORNER_SW = 4;
 export const CORNER_NW = 8;
-const SLOT_ROWS = FRINGE_ROW + FRINGE_GLYPHS.length * 2;
+
+/**
+ * The forest floor: shade and undergrowth on the ground around a forest, drawn on the `edges`
+ * layer under actors and fading out within one tile, so a tree line sinks into the grass. An
+ * open tile's floor depends on which neighbours are forest. A corner only counts when neither
+ * side next to it does (a side reaches further), which leaves 46 shapes; the 47th slot is the
+ * full floor under a forest tile's own edge.
+ */
+export const FLOOR_ROW = FRINGE_ROW + FRINGE_GLYPHS.length * 2;
+/** Corner bits, as `sides | corners << 4`, that each side hides. */
+const HIDDEN_CORNERS = [
+	[EDGE_N, (CORNER_NE | CORNER_NW) << 4],
+	[EDGE_E, (CORNER_NE | CORNER_SE) << 4],
+	[EDGE_S, (CORNER_SE | CORNER_SW) << 4],
+	[EDGE_W, (CORNER_SW | CORNER_NW) << 4]
+] as const;
+function floorShape(sides: number, corners: number): number {
+	let shape = sides | (corners << 4);
+	for (const [side, hidden] of HIDDEN_CORNERS) if (sides & side) shape &= ~hidden;
+	return shape;
+}
+/** Every floor shape (`sides | corners << 4`) in slot order; `FLOOR_FULL` is the last. */
+export const FLOOR_SHAPES: readonly number[] = [
+	...new Set(
+		Array.from({ length: 255 }, (_, index) => floorShape((index + 1) & 15, (index + 1) >> 4))
+	)
+].sort((a, b) => a - b);
+export const FLOOR_FULL = -1;
+const SLOT_ROWS = FLOOR_ROW + Math.ceil((FLOOR_SHAPES.length + 1) / SLOT_COLUMNS);
 
 export const GRID_TILESET = {
 	key: 'grid-tiles',
@@ -114,6 +142,17 @@ export function fringeSlot(
 ): number {
 	const row = FRINGE_ROW + FRINGE_GLYPHS.indexOf(glyph) * 2 + (kind === 'corner' ? 1 : 0);
 	return row * SLOT_COLUMNS + mask;
+}
+
+/**
+ * Slot of the forest floor over an open tile with forest on its `sides` and `corners`, or under a
+ * forest tile's own edge (`FLOOR_FULL`).
+ */
+export function floorSlot(sides: number, corners = 0): number {
+	const index =
+		sides === FLOOR_FULL ? FLOOR_SHAPES.length : FLOOR_SHAPES.indexOf(floorShape(sides, corners));
+	if (index < 0) throw new Error(`no forest floor without forest (${sides}, ${corners})`);
+	return FLOOR_ROW * SLOT_COLUMNS + index;
 }
 
 /** Tile id for a glyph with edge `mask` drawn at map tile (col, row). */
