@@ -346,7 +346,8 @@ mountain foot draw on the `edges` layer above it. A forest or pine patch of thre
 would read as a pit; it still blocks. Keep a forest band at least 2 tiles deep where it should read
 as a wall. Forest and pine canopies end in baked round crowns with no drawn outline: near the
 outline, lit leaves of the art reach a few px further than the gaps between them, so the edge
-breaks up along the leaves. Some crowns hang over the open tiles around the forest: those tiles
+breaks up along the leaves (pines follow whole trees, with warmer tips; `LEAF_EDGES` in the bake).
+Some crowns hang over the open tiles around the forest, except cliffs: those tiles
 draw a fringe slot on the `canopy` layer (`FRINGE_ROW` in `grid/tileset.ts`, two rows per glyph:
 by side mask, then by corner mask), so the outline crosses the tile grid and Grik walks under the
 overhang. Under the crowns, the forest floor (`FLOOR_ROW`) shades the ground around a forest on
