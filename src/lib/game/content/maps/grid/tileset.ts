@@ -68,7 +68,20 @@ const SLOT_COLUMNS = 16;
  * foot over transparent rock), drawn on the `edges` layer above the rock.
  */
 export const MOUNTAIN_ROCK_ROW = 1 + AUTOTILE_GLYPHS.length;
-const SLOT_ROWS = MOUNTAIN_ROCK_ROW + 1;
+
+/**
+ * Canopies whose crowns hang over the open tiles around them, so a tree line does not stop
+ * on the tile grid. After the rock row, each gets two rows: crowns hanging in from its forest
+ * sides (column = side mask, N = 1, E = 2, S = 4, W = 8), then a crown rounding a forest corner
+ * that touches the tile only diagonally (column = corner mask, NE = 1, SE = 2, SW = 4, NW = 8).
+ */
+export const FRINGE_GLYPHS = ['T', 'A'] as const satisfies readonly TerrainGlyph[];
+export const FRINGE_ROW = MOUNTAIN_ROCK_ROW + 1;
+export const CORNER_NE = 1;
+export const CORNER_SE = 2;
+export const CORNER_SW = 4;
+export const CORNER_NW = 8;
+const SLOT_ROWS = FRINGE_ROW + FRINGE_GLYPHS.length * 2;
 
 export const GRID_TILESET = {
 	key: 'grid-tiles',
@@ -93,9 +106,23 @@ export function slotFor(glyph: TerrainGlyph, mask = 0): number {
 	return column;
 }
 
+/** Slot of the overhanging crowns of `glyph` over an open tile. */
+export function fringeSlot(
+	glyph: (typeof FRINGE_GLYPHS)[number],
+	kind: 'side' | 'corner',
+	mask: number
+): number {
+	const row = FRINGE_ROW + FRINGE_GLYPHS.indexOf(glyph) * 2 + (kind === 'corner' ? 1 : 0);
+	return row * SLOT_COLUMNS + mask;
+}
+
 /** Tile id for a glyph with edge `mask` drawn at map tile (col, row). */
 export function tileIdFor(glyph: TerrainGlyph, mask: number, col: number, row: number): number {
-	const slot = slotFor(glyph, mask);
+	return slotTileId(slotFor(glyph, mask), col, row);
+}
+
+/** Tile id of slot `slot` drawn at map tile (col, row). */
+export function slotTileId(slot: number, col: number, row: number): number {
 	const tileRow = Math.floor(slot / SLOT_COLUMNS) * TILE_VARIANTS + (row % TILE_VARIANTS);
 	const tileCol = (slot % SLOT_COLUMNS) * TILE_VARIANTS + (col % TILE_VARIANTS);
 	return tileRow * GRID_TILESET.columns + tileCol;

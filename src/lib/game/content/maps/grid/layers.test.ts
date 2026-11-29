@@ -10,7 +10,17 @@ import {
 	findUnreachablePoints,
 	loneTreeTiles
 } from './layers';
-import { EDGE_E, EDGE_N, EDGE_S, EDGE_W, mountainRockTileId, tileIdFor } from './tileset';
+import {
+	CORNER_NE,
+	EDGE_E,
+	EDGE_N,
+	EDGE_S,
+	EDGE_W,
+	fringeSlot,
+	mountainRockTileId,
+	slotTileId,
+	tileIdFor
+} from './tileset';
 
 const tileCentre = (col: number, row: number) => ({ x: col * 32 + 16, y: row * 32 + 16 });
 
@@ -31,17 +41,31 @@ describe('edgeMask', () => {
 });
 
 describe('buildGridTileLayers', () => {
-	it('puts canopy terrain above grass and leaves the rest of the canopy empty', () => {
+	it('puts canopy terrain above grass, with its crowns hanging into the tiles around it', () => {
 		const layers = buildGridTileLayers(['.TT', 'RTT', '~..']);
 		expect(layers.ground).toEqual([
 			[tileIdFor('.', 0, 0, 0), tileIdFor('.', 0, 1, 0), tileIdFor('.', 0, 2, 0)],
 			[tileIdFor('R', 0, 0, 1), tileIdFor('.', 0, 1, 1), tileIdFor('.', 0, 2, 1)],
 			[tileIdFor('~', EDGE_S | EDGE_W, 0, 2), tileIdFor('.', 0, 1, 2), tileIdFor('.', 0, 2, 2)]
 		]);
+		const fringe = (kind: 'side' | 'corner', mask: number, col: number, row: number) =>
+			slotTileId(fringeSlot('T', kind, mask), col, row);
 		expect(layers.canopy).toEqual([
-			[-1, tileIdFor('T', EDGE_N | EDGE_E | EDGE_S, 1, 0), tileIdFor('T', 15, 2, 0)],
-			[-1, tileIdFor('T', EDGE_N | EDGE_E, 1, 1), tileIdFor('T', EDGE_N | EDGE_E | EDGE_W, 2, 1)],
-			[-1, -1, -1]
+			[
+				fringe('side', EDGE_E, 0, 0),
+				tileIdFor('T', EDGE_N | EDGE_E | EDGE_S, 1, 0),
+				tileIdFor('T', 15, 2, 0)
+			],
+			[
+				fringe('side', EDGE_E, 0, 1),
+				tileIdFor('T', EDGE_N | EDGE_E, 1, 1),
+				tileIdFor('T', EDGE_N | EDGE_E | EDGE_W, 2, 1)
+			],
+			[
+				fringe('corner', CORNER_NE, 0, 2),
+				fringe('side', EDGE_N, 1, 2),
+				fringe('side', EDGE_N, 2, 2)
+			]
 		]);
 	});
 
