@@ -747,6 +747,14 @@ for (const glyph of CROWN_GLYPHS) {
 		})
 	}));
 }
+const out = join(process.cwd(), 'public', GRID_TILESET.path);
+mkdirSync(dirname(out), { recursive: true });
+await sharp(pixels, { raw: { width, height, channels: 4 } })
+	.png({ compressionLevel: 9 })
+	.toFile(out);
+console.log(`wrote ${out} (${width}×${height})`);
+
+// The crown cuts index into the tileset, so they are written only once the tileset is.
 const crownsOut = join(
 	process.cwd(),
 	'src/lib/game/content/maps/grid/canopy-crowns.generated.json'
@@ -761,13 +769,6 @@ writeFileSync(
 console.log(
 	`wrote ${crownsOut} (${CROWN_GLYPHS.map((glyph) => `${crownTable[glyph]!.length} ${glyph}`).join(', ')} crowns, ${pieceCount} pieces)`
 );
-
-const out = join(process.cwd(), 'public', GRID_TILESET.path);
-mkdirSync(dirname(out), { recursive: true });
-await sharp(pixels, { raw: { width, height, channels: 4 } })
-	.png({ compressionLevel: 9 })
-	.toFile(out);
-console.log(`wrote ${out} (${width}×${height})`);
 
 // The object sheet: every piece of object art, at the position `GRID_OBJECT_SHEET` gives it.
 const sheetOut = join(process.cwd(), 'public', GRID_OBJECT_SHEET.path);
