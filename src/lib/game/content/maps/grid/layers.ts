@@ -6,6 +6,7 @@ import {
 	type NavigationMaskSource
 } from '$lib/game/core/navigation';
 
+import { crownTiles } from './canopy';
 import { GRID_TILE_SIZE } from './compile';
 import {
 	BASE_GLYPH,
@@ -19,14 +20,13 @@ import {
 	CORNER_NW,
 	CORNER_SE,
 	CORNER_SW,
+	CROWN_GLYPHS,
 	EDGE_E,
 	EDGE_N,
 	EDGE_S,
 	EDGE_W,
 	FLOOR_FULL,
-	FRINGE_GLYPHS,
 	floorSlot,
-	fringeSlot,
 	mountainRockTileId,
 	slotTileId,
 	tileIdFor
@@ -42,12 +42,13 @@ export const GRID_NAVIGATION_CLEARANCE = 12;
 /**
  * Phaser tile data: one tile id per cell, -1 for an empty cell. `edges` draws over
  * `ground` and under actors: a mountain's ground is varied rock (see
- * `mountainRockTileId`) and its grass edges and foot draw on top.
+ * `mountainRockTileId`) and its grass edges and foot draw on top. `canopy` is a stack of
+ * layers over actors, as many as the most crown pieces one tile draws (see `canopy.ts`).
  */
 export interface GridTileLayers {
 	readonly ground: number[][];
 	readonly edges: number[][];
-	readonly canopy: number[][];
+	readonly canopy: number[][][];
 }
 
 /** The terrain with each overlay's cells written over it, in order. */
@@ -104,12 +105,13 @@ export function loneTreeTiles(terrain: readonly string[]): Set<string> {
 export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers {
 	const ground: number[][] = [];
 	const edges: number[][] = [];
-	const canopy: number[][] = [];
+	const canopyStacks: number[][][] = [];
 	const loneTrees = loneTreeTiles(terrain);
+	const crowns = crownTiles(terrain, loneTrees);
 	for (const [row, line] of terrain.entries()) {
 		const groundRow: number[] = [];
 		const edgesRow: number[] = [];
-		const canopyRow: number[] = [];
+		const canopyRow: number[][] = [];
 		for (let col = 0; col < line.length; col += 1) {
 			const glyph = terrainGlyphAt(terrain, col, row);
 			const definition = TERRAIN_LEGEND[glyph];
@@ -117,47 +119,42 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 			const tile = tileIdFor(glyph, mask, col, row);
 			let groundTile = tile;
 			let edgesTile = -1;
-			let canopyTile = -1;
+			const canopy: number[] = [];
 			if (definition.layer === 'canopy') {
 				groundTile = tileIdFor(BASE_GLYPH, 0, col, row);
-				if (!loneTrees.has(`${col},${row}`)) {
-					canopyTile = tile;
-					// Where its crowns stand back from the tile edge, the floor shows between them.
-					if (isFringeGlyph(glyph) && mask !== FULL_MASK) {
-						edgesTile = slotTileId(floorSlot(FLOOR_FULL), col, row);
-					}
-				}
+				if (!isCrownGlyph(glyph)) canopy.push(tile);
+				// The floor shows wherever a forest's crowns leave a gap.
+				else if (!loneTrees.has(`${col},${row}`))
+					edgesTile = slotTileId(floorSlot(FLOOR_FULL), col, row);
 			} else if (glyph === MOUNTAIN_GLYPH) {
 				groundTile = mountainRockTileId(col, row);
 				if (mask !== FULL_MASK) edgesTile = tile;
 			}
-			if (definition.layer !== 'canopy') {
-				// Crowns stop at a cliff's edge rather than hang over its face.
-				if (!NO_FRINGE_GLYPHS.includes(glyph)) {
-					canopyTile = fringeTileId(terrain, loneTrees, col, row);
-				}
-				if (edgesTile < 0 && !NO_FLOOR_GLYPHS.includes(glyph)) {
-					edgesTile = floorTileId(terrain, loneTrees, col, row);
-				}
+			if (edgesTile < 0 && definition.layer !== 'canopy' && !NO_FLOOR_GLYPHS.includes(glyph)) {
+				edgesTile = floorTileId(terrain, loneTrees, col, row);
 			}
+			canopy.push(...crowns[row]![col]!);
 			groundRow.push(groundTile);
 			edgesRow.push(edgesTile);
-			canopyRow.push(canopyTile);
+			canopyRow.push(canopy);
 		}
 		ground.push(groundRow);
 		edges.push(edgesRow);
-		canopy.push(canopyRow);
+		canopyStacks.push(canopyRow);
 	}
+	let depth = 1;
+	for (const line of canopyStacks) for (const stack of line) depth = Math.max(depth, stack.length);
+	const canopy = Array.from({ length: depth }, (_, level) =>
+		canopyStacks.map((line) => line.map((stack) => stack[level] ?? -1))
+	);
 	return { ground, edges, canopy };
 }
 
 /** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */
 const NO_FLOOR_GLYPHS = '~;#^V=HD';
-/** Terrain the forest's crowns do not hang over: cliff faces, the stairs in them, and the falls. */
-const NO_FRINGE_GLYPHS = '#HV';
 
-const isFringeGlyph = (glyph: string): glyph is (typeof FRINGE_GLYPHS)[number] =>
-	(FRINGE_GLYPHS as readonly string[]).includes(glyph);
+const isCrownGlyph = (glyph: string): glyph is (typeof CROWN_GLYPHS)[number] =>
+	(CROWN_GLYPHS as readonly string[]).includes(glyph);
 
 /** The forest floor spreading onto the open tile at (col, row) from the forest around it, or -1. */
 function floorTileId(
@@ -167,7 +164,7 @@ function floorTileId(
 	row: number
 ): number {
 	const forestAt = (c: number, r: number) =>
-		isFringeGlyph(terrain[r]?.[c] ?? '') && !loneTrees.has(`${c},${r}`);
+		isCrownGlyph(terrain[r]?.[c] ?? '') && !loneTrees.has(`${c},${r}`);
 	const sides =
 		(forestAt(col, row - 1) ? EDGE_N : 0) |
 		(forestAt(col + 1, row) ? EDGE_E : 0) |
@@ -179,37 +176,6 @@ function floorTileId(
 		(forestAt(col - 1, row + 1) ? CORNER_SW : 0) |
 		(forestAt(col - 1, row - 1) ? CORNER_NW : 0);
 	return sides || corners ? slotTileId(floorSlot(sides, corners), col, row) : -1;
-}
-
-/**
- * The crowns of a neighbouring forest that hang over the open tile at (col, row), or -1.
- * Forest on a side wins over forest that only touches a corner, and `T` over `A`.
- */
-function fringeTileId(
-	terrain: readonly string[],
-	loneTrees: ReadonlySet<string>,
-	col: number,
-	row: number
-): number {
-	const canopyAt = (glyph: string, c: number, r: number) =>
-		terrain[r]?.[c] === glyph && !loneTrees.has(`${c},${r}`);
-	for (const glyph of FRINGE_GLYPHS) {
-		const sides =
-			(canopyAt(glyph, col, row - 1) ? EDGE_N : 0) |
-			(canopyAt(glyph, col + 1, row) ? EDGE_E : 0) |
-			(canopyAt(glyph, col, row + 1) ? EDGE_S : 0) |
-			(canopyAt(glyph, col - 1, row) ? EDGE_W : 0);
-		if (sides) return slotTileId(fringeSlot(glyph, 'side', sides), col, row);
-	}
-	for (const glyph of FRINGE_GLYPHS) {
-		const corners =
-			(canopyAt(glyph, col + 1, row - 1) ? CORNER_NE : 0) |
-			(canopyAt(glyph, col + 1, row + 1) ? CORNER_SE : 0) |
-			(canopyAt(glyph, col - 1, row + 1) ? CORNER_SW : 0) |
-			(canopyAt(glyph, col - 1, row - 1) ? CORNER_NW : 0);
-		if (corners) return slotTileId(fringeSlot(glyph, 'corner', corners), col, row);
-	}
-	return -1;
 }
 
 /**
