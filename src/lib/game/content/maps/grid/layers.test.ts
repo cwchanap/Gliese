@@ -82,6 +82,12 @@ describe('buildGridTileLayers', () => {
 		]);
 	});
 
+	it('stops the crowns and the floor at a cliff', () => {
+		const layers = buildGridTileLayers(['TT', 'TT', '##']);
+		expect(layers.canopy[2]).toEqual([-1, -1]);
+		expect(layers.edges[2]).toEqual([-1, -1]);
+	});
+
 	it('keeps one forest floor shape per set of forest neighbours that reach the tile', () => {
 		// A corner next to a forest side adds nothing: the side's floor already covers it.
 		expect(floorSlot(EDGE_N, CORNER_NE | CORNER_NW)).toBe(floorSlot(EDGE_N));

@@ -248,17 +248,55 @@ function paintSingle(glyph: (typeof SINGLE_TILE_GLYPHS)[number], x: number, y: n
 	}
 }
 
-/** Median and spread of a picture's brightness (sum of r, g and b), to read its leaves from its gaps. */
-function brightness(picture: Picture): { median: number; spread: number } {
-	const sums: number[] = [];
-	for (let offset = 0; offset < picture.data.length; offset += 4) {
-		sums.push(picture.data[offset]! + picture.data[offset + 1]! + picture.data[offset + 2]!);
+/**
+ * How lit a canopy is at each px, from -1 (the darkest gaps) to 1 (the brightest leaves), blurred
+ * over `blur` px so an edge follows whole crowns rather than single needles. Periodic over a slot.
+ */
+function leafMap(picture: Picture, blur: number): Float32Array {
+	const size = picture.width;
+	let map = new Float32Array(size * size);
+	for (let index = 0; index < map.length; index += 1) {
+		map[index] =
+			picture.data[index * 4]! + picture.data[index * 4 + 1]! + picture.data[index * 4 + 2]!;
 	}
-	sums.sort((a, b) => a - b);
-	const at = (share: number) => sums[Math.floor(share * (sums.length - 1))]!;
-	return { median: at(0.5), spread: (at(0.9) - at(0.1)) / 2 };
+	// Two box blurs each way: close enough to a gaussian.
+	for (let pass = 0; pass < 2 * Math.sign(blur); pass += 1) {
+		for (const horizontal of [true, false]) {
+			const next = new Float32Array(map.length);
+			for (let y = 0; y < size; y += 1) {
+				for (let x = 0; x < size; x += 1) {
+					let sum = 0;
+					for (let d = -blur; d <= blur; d += 1) {
+						const sx = horizontal ? (x + d + size) % size : x;
+						const sy = horizontal ? y : (y + d + size) % size;
+						sum += map[sy * size + sx]!;
+					}
+					next[y * size + x] = sum / (2 * blur + 1);
+				}
+			}
+			map = next;
+		}
+	}
+	const sorted = [...map].sort((a, b) => a - b);
+	const at = (share: number) => sorted[Math.floor(share * (sorted.length - 1))]!;
+	const median = at(0.5);
+	const spread = (at(0.9) - at(0.1)) / 2;
+	return map.map((value) => Math.max(-1, Math.min(1, (value - median) / spread)));
 }
-const canopyBrightness = new Map<Picture, { median: number; spread: number }>();
+
+/**
+ * How each canopy's edge breaks up: how far past the crowns' outline its lit parts reach (and its
+ * gaps stop short), in px, and over how many px its light is blurred first. Broadleaf edges follow
+ * single leaves; pine edges follow whole trees, since single needles read as a torn edge.
+ */
+const LEAF_EDGES = new Map<
+	Picture,
+	{ reach: number; leaves: Float32Array; tips?: readonly [number, number, number] }
+>([
+	[art.forest, { reach: 4, leaves: leafMap(art.forest, 0) }],
+	// Pine tips catch the light in a warmer green, which meets the grass instead of a blue wall.
+	[art.pines, { reach: 10, leaves: leafMap(art.pines, 7), tips: [1.3, 1.12, 0.7] }]
+]);
 
 /**
  * A canopy pixel `inside` px within the crowns' outline. Near the outline, lit leaves reach a
@@ -266,18 +304,23 @@ const canopyBrightness = new Map<Picture, { median: number; spread: number }>();
  * the art instead of a drawn line. Beyond it is nothing: the forest floor on the layer below shows.
  */
 function canopyPixel(canopy: Picture, x: number, y: number, inside: number): Rgba {
-	if (inside <= -LEAF_REACH) return [0, 0, 0, 0];
-	let tone = canopyBrightness.get(canopy);
-	if (!tone) canopyBrightness.set(canopy, (tone = brightness(canopy)));
-	const [r, g, b] = sample(canopy, x, y);
-	const leaf = Math.max(-1, Math.min(1, (r + g + b - tone.median) / tone.spread));
-	const reach = inside + LEAF_REACH * leaf;
+	const edge = LEAF_EDGES.get(canopy)!;
+	if (inside <= -edge.reach) return [0, 0, 0, 0];
+	const size = canopy.width;
+	const leaf = edge.leaves[(((y % size) + size) % size) * size + (((x % size) + size) % size)]!;
+	const reach = inside + edge.reach * leaf;
 	if (reach <= 0) return [0, 0, 0, 0];
+	const [r, g, b] = sample(canopy, x, y);
 	const shade = 0.8 + 0.2 * clamp01(inside / 6);
-	return [r * shade, g * shade, b * shade, clamp01(reach / 1.2)];
+	const tip = edge.tips ? 1 - clamp01(inside / 12) : 0;
+	const [tr, tg, tb] = edge.tips ?? [1, 1, 1];
+	return [
+		r * shade * (1 + (tr - 1) * tip),
+		g * shade * (1 + (tg - 1) * tip),
+		b * shade * (1 + (tb - 1) * tip),
+		clamp01(reach / 1.2)
+	];
 }
-/** How far past the crowns' outline a lit leaf reaches, and a gap between leaves stops short, in px. */
-const LEAF_REACH = 4;
 
 /** Smooth value noise in [0, 1] on a lattice of `cell` px, periodic over one slot. */
 function valueNoise(seed: number, x: number, y: number, cell: number): number {
