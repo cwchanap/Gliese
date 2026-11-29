@@ -2041,10 +2041,12 @@ export class WorldScene extends Phaser.Scene {
 			[layers.edges, -9],
 			...layers.canopy.map((canopy) => [canopy, WorldScene.gridCanopyDepth] as const)
 		] as const) {
+			// Empty cells stay null rather than a Tile each: most of the canopy layers are empty.
 			const tilemap = this.make.tilemap({
 				data,
 				tileWidth: GRID_TILESET.tileSize,
-				tileHeight: GRID_TILESET.tileSize
+				tileHeight: GRID_TILESET.tileSize,
+				insertNull: true
 			});
 			const tileset = tilemap.addTilesetImage(
 				GRID_TILESET.key,

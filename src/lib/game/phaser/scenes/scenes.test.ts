@@ -3553,6 +3553,9 @@ describe('WorldScene', () => {
 			layers.edges,
 			...layers.canopy
 		]);
+		for (const [config] of vi.mocked(scene.make.tilemap).mock.calls) {
+			expect(config?.insertNull).toBe(true);
+		}
 		expect(phaserState.tilemap.addTilesetImage).toHaveBeenCalledWith(
 			GRID_TILESET.key,
 			GRID_TILESET.key,
