@@ -362,14 +362,15 @@ tiles or more: step it in and out every few tiles and round its steps into slope
 (`overworld/world.test.ts` checks the straight runs).
 
 Open sea, `~` four or more tiles from anything but water, draws the deep-sea texture and fades
-back into the river texture over the three tiles before it (`deepSeaLevels` in `grid/layers.ts`,
-the fade on the `edges` layer), so rivers and ponds keep the river look. Silverpine's walkable
+back into the river texture over the three tiles before it (`deepSeaLevels` in `grid/layers.ts`),
+so rivers and ponds keep the river look. The fade is baked over still river on the ground layer,
+so the sea draws no extra tiles and only the water next to land animates. Silverpine's walkable
 ground is highland grass (`'`) and the Mistfen basin's is wet meadow (`+`).
 
 Water, fire, and the falls animate on one field clock in `WorldScene` (loops in
 `core/field-animation.ts`), which stops while the game is paused or a dialogue is open. Water
 swaps its visible tiles through four frame rows in the tileset (`WATER_FRAME_ROW`, Phaser tile
-animation); fires and falls step through sprite frames, each starting at a frame picked from its
+animation; the deep sea and its fade stay still); fires and falls step through sprite frames, each starting at a frame picked from its
 position so neighbours do not move in step. Caches draw `cache` art (`offering` when the pickup's
 `marker` says so), other pickups their item icon, and discoveries a glint that loops and rests
 (`content/maps/markers.ts`).

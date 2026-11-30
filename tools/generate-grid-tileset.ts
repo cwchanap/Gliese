@@ -342,7 +342,8 @@ function paintWater(picture: Picture, mask: number, x: number, y: number): Rgba 
 
 /**
  * The deep sea at `level` with `lowerCorners` one level lower (see `DEEP_SEA_ROW`): the deep sea
- * texture over transparent, as opaque as the depth, which runs bilinearly between the corners.
+ * texture over open river (frame 0, which these tiles hold still), as opaque as the depth, which
+ * runs bilinearly between the corners.
  */
 function paintDeepSea(level: number, lowerCorners: number, x: number, y: number): Rgba {
 	const depth = (corner: number) => (lowerCorners & corner ? level - 1 : level) / DEEP_SEA_LEVELS;
@@ -350,8 +351,7 @@ function paintDeepSea(level: number, lowerCorners: number, x: number, y: number)
 	const v = ((y % TILE) + 0.5) / TILE;
 	const north = depth(CORNER_NW) + (depth(CORNER_NE) - depth(CORNER_NW)) * u;
 	const south = depth(CORNER_SW) + (depth(CORNER_SE) - depth(CORNER_SW)) * u;
-	const [r, g, b] = sample(art.deepSea, x, y);
-	return [r, g, b, north + (south - north) * v];
+	return over(sample(art.water, x, y), sample(art.deepSea, x, y), north + (south - north) * v);
 }
 
 function paintAutotile(
