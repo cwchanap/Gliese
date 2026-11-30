@@ -50,7 +50,11 @@ import {
 	buildMapNavigationObstacles,
 	resolveMapNavigationGrid
 } from '$lib/game/content/maps/navigation';
-import { GRID_OBJECT_SHEET, type GridObject } from '$lib/game/content/maps/grid/objects';
+import {
+	GRID_OBJECT_SHEET,
+	type GridObject,
+	type GridObjectAnimation
+} from '$lib/game/content/maps/grid/objects';
 import {
 	facesSealedGate,
 	isGridWorldMap,
@@ -58,7 +62,15 @@ import {
 	resolveGridTileLayers,
 	type GridWorldMap
 } from '$lib/game/content/maps/grid/runtime';
-import { GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
+import { GRID_TILESET, waterTileFrames } from '$lib/game/content/maps/grid/tileset';
+import { DISCOVERY_MARKER, pickupMarkerArt } from '$lib/game/content/maps/markers';
+import {
+	FieldAnimationClock,
+	WATER_LOOP,
+	frameMs,
+	loopFrame,
+	loopMs
+} from '$lib/game/core/field-animation';
 import { getItem, type EquipmentSlot } from '$lib/game/content/items';
 import { startingPlayer } from '$lib/game/content/player';
 import { isQuestId, type QuestEffect } from '$lib/game/content/quests';
@@ -321,6 +333,21 @@ type EnemyMovementMode = 'idle' | 'chase' | 'return';
 
 type TilemapLayer = {
 	setDepth?: (depth: number) => unknown;
+	/** The layer's own animation timer, which the field clock drives (see `updateFieldAnimation`). */
+	timeElapsed?: number;
+	setTimerPaused?: (paused: boolean) => unknown;
+};
+
+type TileAnimationData = {
+	animation: { tileid: number; duration: number; startTime: number }[];
+	animationDuration: number;
+};
+
+/** A grid prop that loops through its art, and the frame it shows now. */
+type AnimatedGridObject = {
+	images: Phaser.GameObjects.Image[];
+	animation: GridObjectAnimation;
+	shown: number;
 };
 
 type EnemyInstance = {
@@ -455,10 +482,11 @@ export class WorldScene extends Phaser.Scene {
 	private collisionDebugGraphics?: Phaser.GameObjects.Graphics;
 	private collectedPickupIds = new Set<string>();
 	private seenDiscoveryIds = new Set<string>();
-	private discoveryMarkers = new Map<string, Phaser.GameObjects.Arc>();
-	// Pulse tweens for discovery markers, paused while their marker is invisible so
-	// off-screen markers don't keep ticking `repeat: -1` tweens every frame.
-	private discoveryTweens = new Map<string, Phaser.Tweens.Tween>();
+	private discoveryMarkers = new Map<string, Phaser.GameObjects.Image>();
+	/** Drives the field's loops: fire, river water, waterfalls and the discovery glint. */
+	private fieldClock = new FieldAnimationClock();
+	private animatedGridObjects: AnimatedGridObject[] = [];
+	private animatedWaterLayer: TilemapLayer | null = null;
 	private cursorKeys?: Partial<Record<'left' | 'right' | 'up' | 'down', DirectionKey>>;
 	private enemies: EnemyInstance[] = [];
 	private facing: Direction = 'down';
@@ -669,7 +697,8 @@ export class WorldScene extends Phaser.Scene {
 		this.npcMarkers.clear();
 		this.pickupMarkers.clear();
 		this.discoveryMarkers.clear();
-		this.discoveryTweens.clear();
+		this.animatedGridObjects = [];
+		this.animatedWaterLayer = null;
 		this.playerProgress = {
 			level: activeSave?.player.level ?? 1,
 			xp: activeSave?.player.xp ?? 0,
@@ -695,6 +724,7 @@ export class WorldScene extends Phaser.Scene {
 		this.registerAssetFrames(environmentDressingAsset);
 		this.registerAssetFrames(interiorPropAsset);
 		this.registerAssetFrames(animationPackAsset);
+		this.registerAssetFrames(GRID_OBJECT_SHEET);
 		this.ensureActorAnimations();
 		this.ensureTerrainTilesetTexture();
 		const packageRender = this.renderRegionalBackgroundPackage(
@@ -956,6 +986,9 @@ export class WorldScene extends Phaser.Scene {
 		const interactPressed = this.hasInteractJustDown();
 
 		this.updateHeroOcclusion();
+		// The field's loops stop with the world while the game is paused or a dialogue is open.
+		this.fieldClock.advance(delta, this.simulationPaused || this.dialogueSession !== null);
+		this.updateFieldAnimation();
 
 		if (this.simulationPaused) {
 			return;
@@ -2055,12 +2088,59 @@ export class WorldScene extends Phaser.Scene {
 				GRID_TILESET.tileSize
 			);
 			if (!tileset) continue;
+			const ground = data === layers.ground;
+			// River water cycles its frames: Phaser's tile animation swaps the frame as it draws the
+			// tiles in view, on the layer's timer, which the field clock sets each step.
+			if (ground) tileset.tileData = WorldScene.waterTileAnimations();
 			const layer = tilemap.createLayer(0, tileset, 0, 0) as TilemapLayer | null;
 			layer?.setDepth?.(depth);
+			if (ground && layer) {
+				layer.setTimerPaused?.(true);
+				this.animatedWaterLayer = layer;
+			}
 		}
 
-		this.registerAssetFrames(GRID_OBJECT_SHEET);
 		for (const object of resolveGridObjects(map)) this.renderGridObject(object);
+	}
+
+	private static waterTileData?: Record<number, TileAnimationData>;
+
+	/** Phaser tile animation data for every river tile (see `waterTileFrames`). */
+	private static waterTileAnimations(): Record<number, TileAnimationData> {
+		if (!WorldScene.waterTileData) {
+			const duration = frameMs(WATER_LOOP);
+			WorldScene.waterTileData = {};
+			for (const [tile, frames] of waterTileFrames()) {
+				WorldScene.waterTileData[tile] = {
+					animation: frames.map((tileid, frame) => ({
+						tileid,
+						duration,
+						startTime: frame * duration
+					})),
+					animationDuration: loopMs(WATER_LOOP)
+				};
+			}
+		}
+		return WorldScene.waterTileData;
+	}
+
+	/** Moves the field's loops to the field clock's time. */
+	private updateFieldAnimation() {
+		const elapsed = this.fieldClock.elapsedMs;
+		if (this.animatedWaterLayer) this.animatedWaterLayer.timeElapsed = elapsed;
+		for (const object of this.animatedGridObjects) {
+			const { frames, loop, offset } = object.animation;
+			const frame = loopFrame(loop, elapsed, offset);
+			if (frame === object.shown) continue;
+			object.shown = frame;
+			for (const image of object.images) image.setFrame(frames[frame]!, false, false);
+		}
+		const glint = loopFrame(DISCOVERY_MARKER.loop, elapsed);
+		for (const marker of this.discoveryMarkers.values()) {
+			// Between blooms the glint rests, drawn as nothing.
+			if (glint < 0) marker.setAlpha(0);
+			else marker.setAlpha(1).setFrame(DISCOVERY_MARKER.frames[glint]!, false, false);
+		}
 	}
 
 	/**
@@ -2073,17 +2153,24 @@ export class WorldScene extends Phaser.Scene {
 		const top = object.y - object.height;
 		const scale = frame.h / object.height;
 		const split = Math.min(Math.max(Math.round((object.overheadY - top) * scale), 0), frame.h);
+		const images: Phaser.GameObjects.Image[] = [];
 		for (const [cropTop, cropHeight, depth] of [
 			[0, split, WorldScene.gridCanopyDepth],
 			[split, frame.h - split, WorldScene.gridObjectDepth]
 		] as const) {
 			if (cropHeight <= 0) continue;
-			this.add
-				.image(left, top, GRID_OBJECT_SHEET.key, object.frame)
-				.setOrigin(0, 0)
-				.setDisplaySize(object.width, object.height)
-				.setCrop(0, cropTop, frame.w, cropHeight)
-				.setDepth(depth);
+			images.push(
+				this.add
+					.image(left, top, GRID_OBJECT_SHEET.key, object.frame)
+					.setOrigin(0, 0)
+					.setDisplaySize(object.width, object.height)
+					.setCrop(0, cropTop, frame.w, cropHeight)
+					.setDepth(depth)
+			);
+		}
+		// Every frame of a loop is the first frame's size, so the crop holds as the frame swaps.
+		if (object.animation) {
+			this.animatedGridObjects.push({ images, animation: object.animation, shown: 0 });
 		}
 	}
 
@@ -2693,36 +2780,26 @@ export class WorldScene extends Phaser.Scene {
 				continue;
 			}
 
-			const marker = this.add.image(
-				pickup.x,
-				pickup.y,
-				starterPackAsset.key,
-				'healFlask'
-			) as PickupMarker;
-			marker.setDisplaySize(28, 32);
+			const art = pickupMarkerArt(pickup);
+			const marker = this.add.image(pickup.x, pickup.y, art.texture, art.frame) as PickupMarker;
+			marker.setDisplaySize(art.width, art.height);
 			this.pickupMarkers.set(pickup.id, marker);
 		}
 	}
 
 	private renderDiscoveries(map: WorldMapDefinition) {
 		this.discoveryMarkers.clear();
-		this.discoveryTweens.clear();
 		for (const discovery of map.discoveries ?? []) {
-			const marker = this.add.circle(discovery.x, discovery.y, 10, 0xfff2b0, 0.55);
-			marker.setStrokeStyle(2, 0xffd24d, 0.9);
+			// A gold glint that blooms and rests on the field clock (`updateFieldAnimation`).
+			const marker = this.add.image(
+				discovery.x,
+				discovery.y,
+				DISCOVERY_MARKER.texture,
+				DISCOVERY_MARKER.frames[0]
+			);
 			marker.setDepth(1000);
 			// Hidden until the player approaches; updateDiscoveryMarkers() toggles visibility.
 			marker.setVisible(false);
-			const tween = this.tweens.add({
-				targets: marker,
-				alpha: { from: 0.25, to: 0.7 },
-				duration: 900,
-				yoyo: true,
-				repeat: -1
-			});
-			// Marker starts hidden, so pause the pulse until updateDiscoveryMarkers() reveals it.
-			tween.pause();
-			this.discoveryTweens.set(discovery.id, tween);
 			this.discoveryMarkers.set(discovery.id, marker);
 		}
 	}
@@ -3282,18 +3359,7 @@ export class WorldScene extends Phaser.Scene {
 			}
 
 			const distance = Phaser.Math.Distance.Between(playerX, playerY, discovery.x, discovery.y);
-			const visible = distance <= WorldScene.discoveryRevealRadius;
-			marker.setVisible(visible);
-			// Keep the pulse tween running only while the marker is on screen; otherwise it
-			// would tick forever on an invisible object.
-			const tween = this.discoveryTweens.get(discovery.id);
-			if (tween) {
-				if (visible) {
-					tween.resume();
-				} else {
-					tween.pause();
-				}
-			}
+			marker.setVisible(distance <= WorldScene.discoveryRevealRadius);
 		}
 	}
 

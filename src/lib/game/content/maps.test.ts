@@ -2039,13 +2039,15 @@ describe('opening map content', () => {
 					id: 'mistfen-salve',
 					...anchorPoint('mistfen-salve'),
 					itemId: 'sunleaf-salve',
-					quantity: 1
+					quantity: 1,
+					marker: 'cache'
 				},
 				{
 					id: 'silverpine-tonic',
 					...anchorPoint('silverpine-tonic'),
 					itemId: 'field-potion',
-					quantity: 1
+					quantity: 1,
+					marker: 'cache'
 				}
 			])
 		);

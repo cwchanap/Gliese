@@ -38,6 +38,7 @@ import * as questRuntime from '$lib/game/core/quests';
 import { VILLAGE_INTERIOR_LAYOUTS } from '$lib/game/content/maps/layouts/village-interiors-v2';
 import { buildGridTileLayers } from '$lib/game/content/maps/grid/layers';
 import { buildGridObjects, GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
+import { itemIconTextureKey } from '$lib/game/content/maps/markers';
 import { GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
 import { overworldMap } from '$lib/game/content/maps/overworld/map';
 import { caveArrival, overworldDoorArrival } from '$lib/game/content/maps/overworld/places';
@@ -450,6 +451,9 @@ const phaserState = vi.hoisted(() => {
 		setOrigin: ReturnType<typeof vi.fn>;
 		setCrop: ReturnType<typeof vi.fn>;
 		setVisible: ReturnType<typeof vi.fn>;
+		alpha: number;
+		setAlpha: ReturnType<typeof vi.fn>;
+		setFrame: ReturnType<typeof vi.fn>;
 		destroy: ReturnType<typeof vi.fn>;
 	}> = [];
 	const tileSpriteMarkers: Array<{
@@ -672,6 +676,15 @@ const phaserState = vi.hoisted(() => {
 			setCrop: vi.fn(() => marker),
 			setVisible: vi.fn((visible: boolean) => {
 				marker.visible = visible;
+				return marker;
+			}),
+			alpha: 1,
+			setAlpha: vi.fn((alpha: number) => {
+				marker.alpha = alpha;
+				return marker;
+			}),
+			setFrame: vi.fn((name: string) => {
+				marker.frame = name;
 				return marker;
 			}),
 			destroy: vi.fn(() => marker)
@@ -4562,7 +4575,7 @@ describe('WorldScene', () => {
 		}
 	});
 
-	it('reveals a discovery marker only when the hero is within range', async () => {
+	it('reveals a discovery glint only when the hero is within range, looping on the field clock', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
@@ -4573,31 +4586,26 @@ describe('WorldScene', () => {
 		);
 		expect(discovery).toBeDefined();
 		const state = scene as unknown as {
-			discoveryMarkers: Map<string, { visible: boolean }>;
-			discoveryTweens: Map<
-				string,
-				{ pause: ReturnType<typeof vi.fn>; resume: ReturnType<typeof vi.fn> }
-			>;
+			discoveryMarkers: Map<string, { visible: boolean; frame?: string; alpha: number }>;
 		};
 		const marker = state.discoveryMarkers.get(discovery!.id);
-		expect(marker).toBeDefined();
-		const tween = state.discoveryTweens.get(discovery!.id);
-		expect(tween).toBeDefined();
-		// The pulse tween starts paused because the marker is hidden at render time.
-		expect(tween!.pause).toHaveBeenCalled();
-		expect(tween!.resume).not.toHaveBeenCalled();
+		expect(marker).toMatchObject({ texture: GRID_OBJECT_SHEET.key, frame: 'glint-0' });
 
-		// Out of range: the marker stays hidden so the camera view is not littered with pulses.
+		// Out of range: the marker stays hidden so the camera view is not littered with glints.
 		Object.assign(phaserState.playerMarker, { x: discovery!.x, y: discovery!.y - 1_500 });
 		scene.update(0, 16);
 		expect(marker!.visible).toBe(false);
-		expect(tween!.resume).not.toHaveBeenCalled();
 
 		// Within range: the marker reveals so the discovery is still findable.
 		Object.assign(phaserState.playerMarker, { x: discovery!.x, y: discovery!.y });
 		scene.update(16, 16);
 		expect(marker!.visible).toBe(true);
-		expect(tween!.resume).toHaveBeenCalledTimes(1);
+
+		// The glint blooms through its frames, then rests drawn as nothing.
+		for (let step = 0; step < 12; step += 1) scene.update(32 + step * 16, 16);
+		expect(marker!.frame).toBe('glint-1');
+		for (let step = 0; step < 60; step += 1) scene.update(300 + step * 16, 16);
+		expect(marker!.alpha).toBe(0);
 	});
 
 	it('renders authored ground patches and stair markers from map metadata', async () => {
@@ -8237,7 +8245,7 @@ describe('WorldScene', () => {
 		);
 	});
 
-	it('renders uncollected pickups using flask art and skips pickups collected in a save', async () => {
+	it('renders uncollected pickups as their item icons and skips pickups collected in a save', async () => {
 		const { createNewSaveState } = await import('$lib/game/save/save-state');
 		const { ruinsThresholdMap } = await import('$lib/game/content/maps');
 		const { WorldScene } = await import('./WorldScene');
@@ -8256,14 +8264,34 @@ describe('WorldScene', () => {
 			}
 		});
 
-		expect(scene.add.image).not.toHaveBeenCalledWith(1_728, 2_112, 'starter-pack', 'healFlask');
-		expect(scene.add.image).toHaveBeenCalledWith(3_584, 4_384, 'starter-pack', 'healFlask');
-		expect(scene.add.image).toHaveBeenCalledWith(2_048, 4_800, 'starter-pack', 'healFlask');
-		const pickupMarkers = phaserState.imageMarkers.filter((marker) => marker.frame === 'healFlask');
-		expect(pickupMarkers).toHaveLength(ruinsThresholdMap.pickups!.length - 1);
-		expect(pickupMarkers.every((marker) => marker.setDisplaySize.mock.calls[0]![0] === 28)).toBe(
-			true
+		const icons = phaserState.imageMarkers.filter((marker) =>
+			marker.texture.startsWith('item-icon:')
 		);
+		expect(icons.map((marker) => [marker.x, marker.y, marker.texture])).toEqual([
+			[3_584, 4_384, itemIconTextureKey('threshold-rune')],
+			[2_048, 4_800, itemIconTextureKey('sunleaf-salve')]
+		]);
+		expect(icons.every((marker) => marker.setDisplaySize.mock.calls[0]![0] === 24)).toBe(true);
+	});
+
+	it('renders overworld supply caches and the Silverpine offering from their own art', async () => {
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+
+		scene.create({ mapId: overworldMap.id });
+
+		const marker = (id: string) => {
+			const pickup = overworldMap.pickups!.find((entry) => entry.id === id)!;
+			return phaserState.imageMarkers.find((image) => image.x === pickup.x && image.y === pickup.y);
+		};
+		expect(marker('sundrop-market-cache')).toMatchObject({
+			texture: GRID_OBJECT_SHEET.key,
+			frame: 'cache'
+		});
+		expect(marker('silverpine-offering-cache')).toMatchObject({
+			texture: GRID_OBJECT_SHEET.key,
+			frame: 'offering'
+		});
 	});
 
 	it('renders NPC markers for maps with NPC definitions', async () => {

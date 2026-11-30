@@ -325,6 +325,8 @@ or opens it with a story overlay if the story keeps it shut for a while;
 | `_`   | rock terrace    | no     | autotile                           |
 | `V`   | waterfall       | yes    | sprite over the whole patch        |
 | `/`   | broken palisade | yes    | sprite; for raid overlays          |
+| `'`   | highland grass  | no     | autotile, blends into `.`          |
+| `+`   | wet meadow      | no     | autotile, blends into `.`          |
 
 The tileset image is `public/game/assets/overworld/tiles.png`, baked by `bun run map:tileset`
 (`tools/generate-grid-tileset.ts`) from the tile-ready pieces in `art/overworld/`: 256px seamless
@@ -359,6 +361,19 @@ itself still follows the tiles, so one the player can walk up to must not run st
 tiles or more: step it in and out every few tiles and round its steps into slopes
 (`overworld/world.test.ts` checks the straight runs).
 
+Open sea, `~` four or more tiles from anything but water, draws the deep-sea texture and fades
+back into the river texture over the three tiles before it (`deepSeaLevels` in `grid/layers.ts`,
+the fade on the `edges` layer), so rivers and ponds keep the river look. Silverpine's walkable
+ground is highland grass (`'`) and the Mistfen basin's is wet meadow (`+`).
+
+Water, fire, and the falls animate on one field clock in `WorldScene` (loops in
+`core/field-animation.ts`), which stops while the game is paused or a dialogue is open. Water
+swaps its visible tiles through four frame rows in the tileset (`WATER_FRAME_ROW`, Phaser tile
+animation); fires and falls step through sprite frames, each starting at a frame picked from its
+position so neighbours do not move in step. Caches draw `cache` art (`offering` when the pickup's
+`marker` says so), other pickups their item icon, and discoveries a glint that loops and rests
+(`content/maps/markers.ts`).
+
 The field camera zooms in steps of 0.25 so a window bigger than 1280×720 frames about the same
 area (`core/field-camera.ts`). The overworld takes a colour grade from the story
 (`content/lighting.ts`): dusk for the evening, red smoke for the raid. The Map screen and the
@@ -374,7 +389,7 @@ plain ground under them and `grid/objects.ts` draws them as sprites from a secon
 `public/game/assets/overworld/objects.png`, which the same `bun run map:tileset` packs from
 `art/overworld/objects/` (one PNG per frame, at the size it is drawn). A building's art comes
 from its type's `frames` in `grid/buildings.ts`; while a story overlay covers its whole footprint
-with fire (`&`), a type with `burning` art draws that instead, with a smoke plume over the roof; while one covers it with path (`,`), a type with `opened` art draws that (the Whispering Cave on the escape). A sealed gate `!` is drawn as one sprite across its whole patch. Each sprite stands on the bottom edge of its
+with fire (`&`), a type with `burning` art draws that instead, with a smoke plume over the roof; while one covers it with path (`,`), a type with `opened` art draws that (the Whispering Cave on the escape). A sealed gate `!` is drawn as one sprite across its whole patch, the side view (`gate-side`) when the patch is taller than wide. A palisade tile (`P` or `/`) in a north–south run, with wall above or below and none beside it, draws the side strip; corners and east–west runs draw the front. Each sprite stands on the bottom edge of its
 footprint; the part above the footprint's top edge draws over actors, so Grik walks behind
 roofs and treetops, and the rest draws under them. To add object art: drop the PNG in
 `art/overworld/objects/`, add its size to `GRID_OBJECT_SIZES`, and rebake.
