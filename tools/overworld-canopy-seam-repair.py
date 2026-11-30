@@ -1,12 +1,14 @@
-"""Repaint the straight seam cross of tex-forest.png / tex-pines.png by patch quilting.
+"""Repaint the straight seam cross of a ground texture by patch quilting.
 
-The crown textures were cut with a half-offset blend that leaves a flat cut along row 127|128 and
-column 127|128 (where the offset copy's own wrap shows). Everything within 16 px of those two
-lines is repainted from patches of the rest of the texture (and blended into the 8 px beyond);
-every other pixel is kept.
+Textures cut with a half-offset blend (tex-forest, tex-pines, tex-grass...) have a flat cut along
+row 127|128 and column 127|128, where the offset copy's own wrap shows. Everything within 16 px of
+those two lines is repainted from patches of the rest of the texture (and blended into the 8 px
+beyond); every other pixel is kept.
 
 usage: python3 -I tools/overworld-canopy-seam-repair.py <in.png> <out.png> [seed]
-(HPA-1371 ran it on main's art/overworld/tex-forest.png and tex-pines.png with seed 1, writing over them)
+(HPA-1371 ran it with seed 1 on main's art/overworld/tex-forest.png, tex-pines.png and tex-grass.png,
+writing over them. It suits foliage and grass, where a patch from elsewhere looks the same; it does
+not suit water, where it cuts through the big stones.)
 """
 import sys
 
@@ -61,10 +63,16 @@ def place(by, bx, bh, bw):
     have = ndimage.uniform_filter(hp, (bh, bw), mode='wrap')
     have = have[(cand[:, 0] + bh // 2) % N, (cand[:, 1] + bw // 2) % N]
     bright = ndimage.uniform_filter(lum, (bh, bw), mode='wrap')[(cand[:, 0] + bh // 2) % N, (cand[:, 1] + bw // 2) % N]
-    ok = (have > 0.85 * want) & (have < 1.2 * want) & (abs(bright - lum[iy[oy], ix[ox]].mean()) < 0.1 * lum.mean())
+    sharp = (have > 0.85 * want) & (have < 1.2 * want)
+    bright_enough = abs(bright - lum[iy[oy], ix[ox]].mean()) < 0.1 * lum.mean()
+    # If no donor is sharp and bright enough, drop the brightness test, then the sharpness test.
+    for ok in (sharp & bright_enough, sharp, np.ones_like(sharp)):
+        if ok.any():
+            break
     err = np.where(ok, err, np.inf)
     order = np.argsort(err)
-    pick = rng.choice(order[: max(3, int(ok.sum()) // 100)])
+    passing = int(ok.sum())
+    pick = rng.choice(order[: max(min(3, passing), passing // 100)])  # never a rejected donor
     cy, cx = cand[pick]
     patch = img_src[np.ix_((cy + np.arange(bh)) % N, (cx + np.arange(bw)) % N)]
     w = np.where(k, np.clip(1 - d / OV, 0, 1), 1.0)[..., None]
