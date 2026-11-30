@@ -138,10 +138,9 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 				groundTile = mountainRockTileId(col, row);
 				if (mask !== FULL_MASK) edgesTile = tile;
 			} else if (glyph === WATER_GLYPH) {
-				// Open sea: deep sea over the river, which shows through as it fades toward the shore.
+				// Open sea: deep sea baked over the river, fading back to it toward the shore.
 				const sea = deepSeaTileId(depth, col, row);
-				if (sea.opaque) groundTile = sea.tile;
-				else edgesTile = sea.tile;
+				if (sea >= 0) groundTile = sea;
 			}
 			if (edgesTile < 0 && definition.layer !== 'canopy' && !NO_FLOOR_GLYPHS.includes(glyph)) {
 				edgesTile = floorTileId(terrain, loneTrees, col, row);
@@ -262,17 +261,12 @@ export function deepSeaLevels(terrain: readonly string[]): number[][] {
 }
 
 /**
- * The deep sea on the water tile at (col, row): `opaque` when it covers the whole tile (it then
- * replaces the river on the ground layer), otherwise a fade over the river for the `edges` layer,
- * or -1 where the tile is all river. A corner's level is the lowest of the four tiles around it.
+ * The deep sea tile for the water at (col, row), which replaces the river on the ground layer, or
+ * -1 where the tile is all river. A corner's level is the lowest of the four tiles around it.
  */
-function deepSeaTileId(
-	levels: readonly (readonly number[])[],
-	col: number,
-	row: number
-): { readonly tile: number; readonly opaque: boolean } {
+function deepSeaTileId(levels: readonly (readonly number[])[], col: number, row: number): number {
 	const level = levels[row]![col]!;
-	if (level === 0) return { tile: -1, opaque: false };
+	if (level === 0) return -1;
 	const at = (c: number, r: number) => levels[r]?.[c] ?? level;
 	const corner = (dc: number, dr: number) =>
 		Math.min(level, at(col + dc, row), at(col, row + dr), at(col + dc, row + dr));
@@ -282,11 +276,8 @@ function deepSeaTileId(
 		(corner(-1, 1) < level ? CORNER_SW : 0) |
 		(corner(-1, -1) < level ? CORNER_NW : 0);
 	// The first level with every corner lower is river all over.
-	if (level === 1 && lower === 15) return { tile: -1, opaque: false };
-	return {
-		tile: slotTileId(deepSeaSlot(level, lower), col, row),
-		opaque: level === DEEP_SEA_LEVELS && lower === 0
-	};
+	if (level === 1 && lower === 15) return -1;
+	return slotTileId(deepSeaSlot(level, lower), col, row);
 }
 
 /** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */

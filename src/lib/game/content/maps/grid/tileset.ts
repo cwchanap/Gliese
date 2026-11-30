@@ -124,8 +124,9 @@ export const CROWN_PIECE_CAPACITY = SLOT_COLUMNS * TILE_VARIANTS * TILE_VARIANTS
  * Every water tile has a depth level from 0 (river) to `DEEP_SEA_LEVELS` (deep sea), and so does
  * every tile corner (the lowest of the four tiles around it); a tile's deep sea fades between its
  * corners. A tile at level `L` has corners at `L` or `L - 1`, so the three rows after the crowns
- * hold its deep sea over transparent: row `L - 1`, column the corners at `L - 1` (`CORNER_*` bits).
- * Column 0 of the last row is the opaque deep sea.
+ * hold its deep sea over open river: row `L - 1`, column the corners at `L - 1` (`CORNER_*` bits).
+ * Column 0 of the last row is the deep sea alone. The river under them is frame 0 and does not
+ * animate, so the sea adds no tiles on top of the ground.
  */
 export const DEEP_SEA_REACH = 4;
 export const DEEP_SEA_LEVELS = DEEP_SEA_REACH - 1;
