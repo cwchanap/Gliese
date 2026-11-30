@@ -27,8 +27,8 @@ NEW = ('gate-side', 'cliff-end', 'palisade-side', 'palisade-broken-side', 'fire-
 PICK = {
     'gate-side': 'c',
     'cliff-end': 'a',
-    'palisade-side': ('b', 0),
-    'palisade-broken-side': ('a', 0),
+    'palisade-side': ('c', 2),
+    'palisade-broken-side': ('c', 1),
     'fire-tall': 'a',
     'fire-low': 'a',
     'cache': 'b',
@@ -146,11 +146,17 @@ def loop(im, n, prefix, size, first=0):
 
 
 def grade(im, mean):
-    """Gain each colour channel so the opaque pixels' mean colour is `mean`."""
+    """Bring the opaque pixels' mean colour to `mean` by scaling every colour's distance from its grey
+    (so the saturation matches) and then its brightness. Per-channel gains would tint the whites."""
     a = np.asarray(im).astype(np.float32)
     solid = a[..., 3] > 200
-    gain = np.array(mean, np.float32) / a[solid][:, :3].mean(0)
-    a[..., :3] = np.clip(a[..., :3] * gain, 0, 255)
+    weights = np.array([0.299, 0.587, 0.114], np.float32)
+    cur, want = a[solid][:, :3].mean(0), np.array(mean, np.float32)
+    cur_lum, want_lum = (cur * weights).sum(), (want * weights).sum()
+    cur_off, want_off = cur - cur_lum, want - want_lum
+    saturation = float(np.clip((cur_off * want_off).sum() / (cur_off * cur_off).sum(), 0.3, 1.2))
+    lum = (a[..., :3] * weights).sum(-1, keepdims=True)
+    a[..., :3] = np.clip((lum + saturation * (a[..., :3] - lum)) * (want_lum / cur_lum), 0, 255)
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
@@ -180,7 +186,8 @@ def band_to_slices(lane, prefix, height, mean, period=448, step=32, close=24, sh
         for s in range(0, rows - shortest - close + 1)
         for e in range(s + shortest, rows - close + 1)
     )
-    print(f'{prefix}: strip rows {start + close}..{stop + close} of {rows}, join cost {cost:.0f}')
+    stretch = (period / (stop - start)) / (32 / a.shape[1])  # how much taller than wide the art is squeezed to
+    print(f'{prefix}: strip rows {start + close}..{stop + close} of {rows}, join cost {cost:.0f}, vertical stretch {stretch:.2f}x')
     strip = a[start + close : stop + close].copy()
     ramp = (np.arange(1, close + 1) / close)[:, None, None]
     strip[-close:] = a[stop : stop + close] * (1 - ramp) + a[start : start + close] * ramp

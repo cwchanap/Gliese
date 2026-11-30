@@ -28,9 +28,14 @@ Walls seen from the side, for the wall pieces that run north to south. The camer
 logs are the same logs (sharpened, rope-lashed, with the same bone and feather charms), but the wall
 now runs up the picture, away from the viewer, instead of across it.
 
+Re-runs: the first `gate-side` tries (`a/b`) came out only 36% as wide as tall instead of the 55% of the
+final box, so `c/d` redraw them wider (more logs across, same log thickness). The first palisade bands
+(`palisade-side-strip-a/b`, `palisade-broken-side-strip-a/b`) were about 1/9 as wide as the image is tall;
+a band is cut to 1/14, so `c/d` redraw them narrower (two logs across) to keep the logs from being stretched.
+
 | File | Final size | Content |
 | --- | --- | --- |
-| `gate-side-a/b` | 72 × 132 | The sealed gate of `gate.png` **turned 90°**, set in a north to south wall: the same bound logs, iron straps, locking beam, rope, bone charm and horned skull, with the two gate posts at the north and south ends of the picture. It fills the image height; the wall ends on its top and bottom edges in plain palisade logs at full height so it joins the plain side wall. |
+| `gate-side-a/b` (re-run as `c/d`) | 72 × 132 | The sealed gate of `gate.png` **turned 90°**, set in a north to south wall: the same bound logs, iron straps, locking beam, rope, bone charm and horned skull, with the two gate posts at the north and south ends of the picture. It fills the image height; the wall ends on its top and bottom edges in plain palisade logs at full height so it joins the plain side wall. |
 | `palisade-side-strip-a/b` | 32 × 448 | A **north to south palisade** drawn as one vertical band, the width of one tile. Upright sharpened logs in two staggered rows so the band reads as a thick wall, rope lashings, a few charms. **Seamless top to bottom**: the bottom edge continues into the top edge, with no seam, no log cut in half at the wrap, and no feature that marks the join. The 14 slices are cut from it later, so no single feature may repeat more often than once per slice. Drawn as a single band that fills the image height; draw 4 such bands side by side with wide magenta gaps, each a different variant of the same wall. |
 | `palisade-broken-side-strip-a/b` | 32 × 448 | The same wall **after the raid** (matches `palisade-broken-*.png`): charred, snapped stakes at different heights, a few leaning, some fallen across the foot of the wall, torn lashings, embers and ash. Still a barrier, never an open gap. **Seamless top to bottom** as above, a band the width of one tile that fills the image height, 4 bands side by side with wide magenta gaps. |
 | `cliff-end-a/b` | 32 × 32 each end | A short length of `cliff-face.png` whose **two ends are rounded**: the rock face tapers and curls back into the ground, as a ledge does when it stops, with a little rubble and grass at the foot. Same rock, moss and brown earth as `cliff-face.png`. Draw one piece about 6 tiles long, level, centred, with room on both sides. |
