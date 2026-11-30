@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { overworld } from '$lib/game/content/maps/overworld/world';
 
+import { FIRE_LOOP, WATERFALL_LOOP } from '$lib/game/core/field-animation';
+
 import { applyTileOverlays } from './layers';
 import { buildGridObjects, GRID_OBJECT_SHEET, GRID_OBJECT_SIZES } from './objects';
 
@@ -57,6 +59,62 @@ describe('grid objects', () => {
 		expect(gates[0]!.width).toBe(3 * 32 + 8);
 		// Four palisade tiles on each row, none on the gate.
 		expect(objects.filter((object) => object.frame.startsWith('palisade-'))).toHaveLength(8);
+	});
+
+	it('draws a gate set in a north-south wall from the side', () => {
+		const frames = buildGridObjects(['.PP.', '.!!.', '.!!.', '.!!.', '.PP.'], []).map(
+			(object) => object.frame
+		);
+		expect(frames).toContain('gate-side');
+		expect(frames).not.toContain('gate');
+		// The east mountains gate is the overworld's one gate taller than wide.
+		const gates = buildGridObjects(overworld.grid.terrain, overworld.grid.buildings).filter(
+			(object) => object.frame.startsWith('gate')
+		);
+		expect(gates.filter((gate) => gate.frame === 'gate-side')).toHaveLength(1);
+		expect(gates.find((gate) => gate.frame === 'gate-side')!.x).toBe(256 * 32);
+	});
+
+	it('draws a north-south palisade run from the side, slice by row, and its corner from the front', () => {
+		const objects = buildGridObjects(['PPP', 'P..', 'P..', 'P..'], []);
+		const at = (col: number, row: number) =>
+			objects.find((object) => object.x === col * 32 + 16 && Math.floor(object.y / 32) === row + 1)!
+				.frame;
+		expect([at(0, 0), at(1, 0), at(2, 0)]).toEqual(['palisade-0', 'palisade-1', 'palisade-2']);
+		expect([at(0, 1), at(0, 2), at(0, 3)]).toEqual([
+			'palisade-side-1',
+			'palisade-side-2',
+			'palisade-side-3'
+		]);
+	});
+
+	it('draws a broken north-south palisade from the side too', () => {
+		const frames = buildGridObjects(['./.', './.', './.'], []).map((object) => object.frame);
+		expect(frames.every((frame) => frame.startsWith('palisade-broken-side-'))).toBe(true);
+		expect(buildGridObjects(['///'], []).map((object) => object.frame)).toEqual([
+			'palisade-broken-0',
+			'palisade-broken-1',
+			'palisade-broken-2'
+		]);
+	});
+
+	it('loops fire and falls, each fire starting at a frame picked from its position', () => {
+		// West to east along the row (the sheet is sorted by y, which the jitter moves).
+		const fires = () =>
+			buildGridObjects(['&&&&'], [])
+				.sort((a, b) => a.x - b.x)
+				.map((object) => object.animation!);
+		const [first, second] = fires();
+		expect(first!.loop).toBe(FIRE_LOOP);
+		expect(first!.frames).toHaveLength(FIRE_LOOP.frames);
+		expect(first!.frames[0]).toMatch(/^fire-(tall|low)-0$/);
+		expect(fires().map((fire) => fire.offset)).toEqual(fires().map((fire) => fire.offset));
+		expect(first!.offset).not.toBe(second!.offset);
+		const [falls] = buildGridObjects(['VV', 'VV'], []);
+		expect(falls!.animation).toMatchObject({
+			loop: WATERFALL_LOOP,
+			frames: ['waterfall', 'waterfall-1', 'waterfall-2', 'waterfall-3']
+		});
 	});
 
 	it('draws the Whispering Cave shut until the escape overlay covers it with path', () => {

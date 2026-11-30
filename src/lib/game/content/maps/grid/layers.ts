@@ -10,6 +10,7 @@ import { crownTiles } from './canopy';
 import { GRID_TILE_SIZE } from './compile';
 import {
 	BASE_GLYPH,
+	GRASS_GLYPHS,
 	TERRAIN_LEGEND,
 	isTerrainGlyph,
 	type TerrainDefinition,
@@ -21,11 +22,14 @@ import {
 	CORNER_SE,
 	CORNER_SW,
 	CROWN_GLYPHS,
+	DEEP_SEA_LEVELS,
+	DEEP_SEA_REACH,
 	EDGE_E,
 	EDGE_N,
 	EDGE_S,
 	EDGE_W,
 	FLOOR_FULL,
+	deepSeaSlot,
 	floorSlot,
 	mountainRockTileId,
 	slotTileId,
@@ -33,6 +37,7 @@ import {
 } from './tileset';
 
 const MOUNTAIN_GLYPH: TerrainGlyph = '^';
+const WATER_GLYPH: TerrainGlyph = '~';
 const FULL_MASK = EDGE_N | EDGE_E | EDGE_S | EDGE_W;
 
 /** Collision is resolved on half-tile cells, with the same clearance as the interiors. */
@@ -108,6 +113,8 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 	const canopyStacks: number[][][] = [];
 	const loneTrees = loneTreeTiles(terrain);
 	const crowns = crownTiles(terrain, loneTrees);
+	const depth = deepSeaLevels(terrain);
+	const canopyGround = canopyGrounds(terrain);
 	for (const [row, line] of terrain.entries()) {
 		const groundRow: number[] = [];
 		const edgesRow: number[] = [];
@@ -121,7 +128,8 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 			let edgesTile = -1;
 			const canopy: number[] = [];
 			if (definition.layer === 'canopy') {
-				groundTile = tileIdFor(BASE_GLYPH, 0, col, row);
+				const grass = canopyGround[row]![col]!;
+				groundTile = tileIdFor(grass, grass === BASE_GLYPH ? 0 : FULL_MASK, col, row);
 				if (!isCrownGlyph(glyph)) canopy.push(tile);
 				// The floor shows wherever a forest's crowns leave a gap.
 				else if (!loneTrees.has(`${col},${row}`))
@@ -129,6 +137,11 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 			} else if (glyph === MOUNTAIN_GLYPH) {
 				groundTile = mountainRockTileId(col, row);
 				if (mask !== FULL_MASK) edgesTile = tile;
+			} else if (glyph === WATER_GLYPH) {
+				// Open sea: deep sea over the river, which shows through as it fades toward the shore.
+				const sea = deepSeaTileId(depth, col, row);
+				if (sea.opaque) groundTile = sea.tile;
+				else edgesTile = sea.tile;
 			}
 			if (edgesTile < 0 && definition.layer !== 'canopy' && !NO_FLOOR_GLYPHS.includes(glyph)) {
 				edgesTile = floorTileId(terrain, loneTrees, col, row);
@@ -147,12 +160,133 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 		edges.push(edgesRow);
 		canopyStacks.push(canopyRow);
 	}
-	let depth = 1;
-	for (const line of canopyStacks) for (const stack of line) depth = Math.max(depth, stack.length);
-	const canopy = Array.from({ length: depth }, (_, level) =>
+	let canopyDepth = 1;
+	for (const line of canopyStacks)
+		for (const stack of line) canopyDepth = Math.max(canopyDepth, stack.length);
+	const canopy = Array.from({ length: canopyDepth }, (_, level) =>
 		canopyStacks.map((line) => line.map((stack) => stack[level] ?? -1))
 	);
 	return { ground, edges, canopy };
+}
+
+/**
+ * The grass each canopy tile stands on, by `[row][col]` (`BASE_GLYPH` elsewhere): the grass
+ * nearest it through the canopy, so the ground under a tree line or reed bed runs on from the
+ * open ground beside it.
+ */
+export function canopyGrounds(terrain: readonly string[]): TerrainGlyph[][] {
+	const grounds = terrain.map((line) => [...line].map((): TerrainGlyph => BASE_GLYPH));
+	const canopy = (col: number, row: number) => {
+		const glyph = terrain[row]?.[col];
+		return glyph !== undefined && isTerrainGlyph(glyph) && TERRAIN_LEGEND[glyph].layer === 'canopy';
+	};
+	const seen = terrain.map((line) => new Uint8Array(line.length));
+	const queue: [number, number][] = [];
+	for (const [row, line] of terrain.entries()) {
+		for (let col = 0; col < line.length; col += 1) {
+			const glyph = line[col]!;
+			if (!(GRASS_GLYPHS as readonly string[]).includes(glyph)) continue;
+			grounds[row]![col] = glyph as TerrainGlyph;
+			seen[row]![col] = 1;
+			queue.push([col, row]);
+		}
+	}
+	for (let index = 0; index < queue.length; index += 1) {
+		const [col, row] = queue[index]!;
+		for (const [c, r] of [
+			[col + 1, row],
+			[col - 1, row],
+			[col, row + 1],
+			[col, row - 1]
+		] as const) {
+			if (!canopy(c, r) || seen[r]![c]) continue;
+			seen[r]![c] = 1;
+			grounds[r]![c] = grounds[row]![col]!;
+			queue.push([c, r]);
+		}
+	}
+	return grounds;
+}
+
+/**
+ * How deep each tile's water is, by `[row][col]`: `DEEP_SEA_LEVELS` on water `DEEP_SEA_REACH` or
+ * more tiles from any other glyph (counting diagonals), one level less per tile away from that deep
+ * water, and 0 on the rest. Rivers and ponds never lie that far from land, so they stay 0.
+ */
+export function deepSeaLevels(terrain: readonly string[]): number[][] {
+	const height = terrain.length;
+	const width = terrain[0]?.length ?? 0;
+	const water = (col: number, row: number) => terrain[row]?.[col] === WATER_GLYPH;
+	/** Breadth-first over the water's 8 neighbours; tiles `last` away go no further. */
+	const sweep = (distance: number[][], queue: [number, number][], last: number) => {
+		for (let index = 0; index < queue.length; index += 1) {
+			const [col, row] = queue[index]!;
+			const next = distance[row]![col]! + 1;
+			if (next > last) continue;
+			for (let dr = -1; dr <= 1; dr += 1) {
+				for (let dc = -1; dc <= 1; dc += 1) {
+					const c = col + dc;
+					const r = row + dr;
+					if (!water(c, r) || distance[r]![c]! >= 0) continue;
+					distance[r]![c] = next;
+					queue.push([c, r]);
+				}
+			}
+		}
+	};
+	const grid = () => Array.from({ length: height }, () => Array<number>(width).fill(-1));
+	const fromLand = grid();
+	const land: [number, number][] = [];
+	for (let row = 0; row < height; row += 1) {
+		for (let col = 0; col < width; col += 1) {
+			if (water(col, row)) continue;
+			fromLand[row]![col] = 0;
+			land.push([col, row]);
+		}
+	}
+	sweep(fromLand, land, DEEP_SEA_REACH - 1);
+	// The water the first sweep left is the deep sea; the fade spreads from it.
+	const fromDeep = grid();
+	const deep: [number, number][] = [];
+	for (let row = 0; row < height; row += 1) {
+		for (let col = 0; col < width; col += 1) {
+			if (!water(col, row) || fromLand[row]![col]! >= 0) continue;
+			fromDeep[row]![col] = 0;
+			deep.push([col, row]);
+		}
+	}
+	sweep(fromDeep, deep, DEEP_SEA_LEVELS - 1);
+	return fromDeep.map((line) =>
+		line.map((distance) => (distance < 0 ? 0 : DEEP_SEA_LEVELS - distance))
+	);
+}
+
+/**
+ * The deep sea on the water tile at (col, row): `opaque` when it covers the whole tile (it then
+ * replaces the river on the ground layer), otherwise a fade over the river for the `edges` layer,
+ * or -1 where the tile is all river. A corner's level is the lowest of the four tiles around it.
+ */
+function deepSeaTileId(
+	levels: readonly (readonly number[])[],
+	col: number,
+	row: number
+): { readonly tile: number; readonly opaque: boolean } {
+	const level = levels[row]![col]!;
+	if (level === 0) return { tile: -1, opaque: false };
+	const at = (c: number, r: number) => levels[r]?.[c] ?? level;
+	const corner = (dc: number, dr: number) =>
+		Math.min(level, at(col + dc, row), at(col, row + dr), at(col + dc, row + dr));
+	const lower =
+		(corner(1, -1) < level ? CORNER_NE : 0) |
+		(corner(1, 1) < level ? CORNER_SE : 0) |
+		(corner(-1, 1) < level ? CORNER_SW : 0) |
+		(corner(-1, -1) < level ? CORNER_NW : 0);
+	// The first level with every corner lower is river all over.
+	if (level === 1 && lower === 15) return { tile: -1, opaque: false };
+	return {
+		tile: slotTileId(deepSeaSlot(level, lower), col, row),
+		opaque: level === DEEP_SEA_LEVELS && lower === 0
+	};
 }
 
 /** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */

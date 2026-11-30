@@ -45,13 +45,21 @@ export const TERRAIN_LEGEND = {
 	A: { name: 'pine forest', blocks: true, layer: 'canopy', autotile: true },
 	_: { name: 'rock terrace', blocks: false, layer: 'ground', autotile: true },
 	V: { name: 'waterfall', blocks: true, layer: 'ground', autotile: false },
-	'/': { name: 'broken palisade', blocks: true, layer: 'ground', autotile: false }
+	'/': { name: 'broken palisade', blocks: true, layer: 'ground', autotile: false },
+	"'": { name: 'highland grass', blocks: false, layer: 'ground', autotile: true, connects: 'A' },
+	'+': { name: 'wet meadow', blocks: false, layer: 'ground', autotile: true, connects: ';"' }
 } as const satisfies Record<string, TerrainDefinition>;
 
 export type TerrainGlyph = keyof typeof TERRAIN_LEGEND;
 
 /** The ground drawn under canopy tiles, buildings, and anchors with no walkable neighbour. */
 export const BASE_GLYPH: TerrainGlyph = '.';
+
+/**
+ * The grasses: a canopy tile stands on the one nearest it (see `layers.ts`), so the pines of
+ * Silverpine stand on highland grass and the Mistfen reeds on wet meadow.
+ */
+export const GRASS_GLYPHS = [BASE_GLYPH, "'", '+'] as const satisfies readonly TerrainGlyph[];
 
 /** In a story overlay, keeps the terrain underneath. */
 export const OVERLAY_KEEP_GLYPH = '-';

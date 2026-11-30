@@ -34,13 +34,18 @@ import {
 	CORNER_SW,
 	CROWN_GLYPHS,
 	CROWN_PIECE_CAPACITY,
+	cliffEnd,
+	DEEP_SEA_LEVELS,
 	FLOOR_FULL,
 	FLOOR_SHAPES,
 	crownPieceTileId,
+	deepSeaSlot,
 	floorSlot,
 	SINGLE_TILE_GLYPHS,
 	TILE_VARIANTS,
-	slotFor
+	WATER_FRAMES,
+	slotFor,
+	waterFrameSlot
 } from '$lib/game/content/maps/grid/tileset';
 
 type Rgba = readonly [number, number, number, number];
@@ -74,7 +79,17 @@ const art = {
 	reeds: await load('tex-reeds'),
 	pines: await load('tex-pines'),
 	ledge: await load('tex-ledge'),
+	highlandGrass: await load('tex-highland-grass'),
+	wetMeadow: await load('tex-wet-meadow'),
+	deepSea: await load('tex-deep-sea'),
+	waterFrames: await Promise.all(
+		Array.from({ length: WATER_FRAMES }, (_, frame) =>
+			load(frame === 0 ? 'tex-water' : `tex-water-${frame}`)
+		)
+	),
 	cliffFace: await load('cliff-face'),
+	cliffEndWest: await load('objects/cliff-end-west'),
+	cliffEndEast: await load('objects/cliff-end-east'),
 	mountainFoot: await load('mountain-foot'),
 	bridgeDeck: await load('bridge-deck'),
 	stairs: await load('stairs')
@@ -89,10 +104,51 @@ for (const name of [
 	'marsh',
 	'reeds',
 	'pines',
-	'ledge'
+	'ledge',
+	'highlandGrass',
+	'wetMeadow',
+	'deepSea'
 ] as const) {
 	if (art[name].width !== PERIOD || art[name].height !== PERIOD) {
-		throw new Error(`art/overworld/tex-${name}.png must be ${PERIOD}×${PERIOD}`);
+		throw new Error(`art/overworld texture ${name} must be ${PERIOD}×${PERIOD}`);
+	}
+}
+for (const [frame, picture] of art.waterFrames.entries()) {
+	if (picture.width !== PERIOD || picture.height !== PERIOD) {
+		throw new Error(`water frame ${frame} must be ${PERIOD}×${PERIOD}`);
+	}
+	if (frame > 0) matchColours(picture, art.waterFrames[0]!);
+}
+for (const end of [art.cliffEndWest, art.cliffEndEast]) {
+	if (end.width !== TILE || end.height !== TILE) {
+		throw new Error(`art/overworld/objects/cliff-end-*.png must be ${TILE}×${TILE}`);
+	}
+}
+
+/**
+ * Shifts and scales each colour channel of `picture` to the mean and spread of `reference`'s.
+ * The river's later frames lack the haze of `tex-water.png`, so without this the water would
+ * brighten and dull once a loop.
+ */
+function matchColours(picture: Picture, reference: Picture) {
+	const stats = ({ data }: Picture, channel: number) => {
+		let sum = 0;
+		let squares = 0;
+		const count = data.length / 4;
+		for (let index = channel; index < data.length; index += 4) {
+			sum += data[index]!;
+			squares += data[index]! * data[index]!;
+		}
+		const mean = sum / count;
+		return { mean, spread: Math.sqrt(squares / count - mean * mean) };
+	};
+	for (let channel = 0; channel < 3; channel += 1) {
+		const from = stats(picture, channel);
+		const to = stats(reference, channel);
+		for (let index = channel; index < picture.data.length; index += 4) {
+			const value = (picture.data[index]! - from.mean) * (to.spread / from.spread) + to.mean;
+			picture.data[index] = Math.min(255, Math.max(0, Math.round(value)));
+		}
 	}
 }
 
@@ -278,6 +334,26 @@ function floorPixel(x: number, y: number, reach: number): Rgba {
 	return [24, 42, 8, 0.46 * near * near * (3 - 2 * near)];
 }
 
+/** Water (`picture`) with edge `mask`, inside a muddy bank that fades out to the grass around it. */
+function paintWater(picture: Picture, mask: number, x: number, y: number): Rgba {
+	const bank = over(grass(x, y), BANK, coverage(mask, x, y, BANK_EDGE));
+	return over(bank, sample(picture, x, y), coverage(mask, x, y, WATER_EDGE));
+}
+
+/**
+ * The deep sea at `level` with `lowerCorners` one level lower (see `DEEP_SEA_ROW`): the deep sea
+ * texture over transparent, as opaque as the depth, which runs bilinearly between the corners.
+ */
+function paintDeepSea(level: number, lowerCorners: number, x: number, y: number): Rgba {
+	const depth = (corner: number) => (lowerCorners & corner ? level - 1 : level) / DEEP_SEA_LEVELS;
+	const u = ((x % TILE) + 0.5) / TILE;
+	const v = ((y % TILE) + 0.5) / TILE;
+	const north = depth(CORNER_NW) + (depth(CORNER_NE) - depth(CORNER_NW)) * u;
+	const south = depth(CORNER_SW) + (depth(CORNER_SE) - depth(CORNER_SW)) * u;
+	const [r, g, b] = sample(art.deepSea, x, y);
+	return [r, g, b, north + (south - north) * v];
+}
+
 function paintAutotile(
 	glyph: (typeof AUTOTILE_GLYPHS)[number],
 	mask: number,
@@ -291,6 +367,10 @@ function paintAutotile(
 			return over(grass(x, y), sample(art.sand, x, y), coverage(mask, x, y, PATH_EDGE));
 		case '_':
 			return over(grass(x, y), sample(art.ledge, x, y), coverage(mask, x, y, PATH_EDGE));
+		case "'":
+			return over(grass(x, y), sample(art.highlandGrass, x, y), coverage(mask, x, y, PATH_EDGE));
+		case '+':
+			return over(grass(x, y), sample(art.wetMeadow, x, y), coverage(mask, x, y, PATH_EDGE));
 		case '^': {
 			// Only the mountain's edges: the rock itself is on the ground layer (`mountainRock`), so
 			// this is grass where the rock fades out, and on an open south side the mountain foot,
@@ -315,11 +395,9 @@ function paintAutotile(
 			];
 		}
 		case '~':
-		case ';': {
-			const water = glyph === '~' ? sample(art.water, x, y) : marsh(x, y);
-			const bank = over(grass(x, y), BANK, coverage(mask, x, y, BANK_EDGE));
-			return over(bank, water, coverage(mask, x, y, WATER_EDGE));
-		}
+			return paintWater(art.water, mask, x, y);
+		case ';':
+			return paintWater(art.marsh, mask, x, y);
 		case 'T':
 		case 'A':
 			// Only the centre slot: a tree line draws its crowns whole from the crown pieces.
@@ -330,13 +408,22 @@ function paintAutotile(
 			return [r, g, b, coverage(mask, x, y, FOREST_EDGE)];
 		}
 		case '#': {
-			// Every cliff tile shows the rock face, ending where the band ends, so blocked ground
-			// never draws as grass. A band more than one tile deep stands as tiers of face, one per
-			// row, each shifted along the strip so its rocks do not line up with the tier below.
-			const top = over(grass(x, y), CLIFF_TOP, 0.3 * coverage(mask, x, y, CLIFF_END));
-			const ends = coverage(mask | EDGE_N | EDGE_S, x, y, CLIFF_END);
+			// Every cliff tile shows the rock face, so blocked ground never draws as grass. Where the
+			// band stops (no cliff or stairs to the west or east) the face curls down into the ground
+			// (`cliff-end-*.png`); a one-tile ledge takes the west end's curl on its west half and the
+			// east end's on its east half. A band more than one tile deep stands as tiers of face, one
+			// per row, each shifted along the strip so its rocks do not line up with the tier below.
+			const lx = x % TILE;
+			const ly = y % TILE;
+			const end = cliffEnd(mask);
+			if (end === 'both') {
+				const half = lx < TILE / 2 ? art.cliffEndWest : art.cliffEndEast;
+				return over(grass(x, y), sample(half, (lx * 2) % TILE, ly));
+			}
+			if (end === 'west') return over(grass(x, y), sample(art.cliffEndWest, lx, ly));
+			if (end === 'east') return over(grass(x, y), sample(art.cliffEndEast, lx, ly));
 			const tier = Math.floor(y / TILE);
-			return over(top, sample(art.cliffFace, x + tier * 101, y % TILE), ends);
+			return over(over(grass(x, y), CLIFF_TOP, 0.3), sample(art.cliffFace, x + tier * 101, ly));
 		}
 		case '=': {
 			const lx = x % TILE;
@@ -714,6 +801,18 @@ for (let wang = 0; wang < 16; wang += 1) {
 	paintSlot(MOUNTAIN_ROCK_ROW * GRID_TILESET.slotColumns + wang, (x, y) =>
 		mountainRock(wang, x, y)
 	);
+}
+for (let level = 1; level <= DEEP_SEA_LEVELS; level += 1) {
+	for (let lower = 0; lower < 16; lower += 1) {
+		paintSlot(deepSeaSlot(level, lower), (x, y) => paintDeepSea(level, lower, x, y));
+	}
+}
+for (let frame = 1; frame < WATER_FRAMES; frame += 1) {
+	for (let mask = 0; mask < 16; mask += 1) {
+		paintSlot(waterFrameSlot(frame, mask), (x, y) =>
+			paintWater(art.waterFrames[frame]!, mask, x, y)
+		);
+	}
 }
 
 // The crown pieces, in `CROWN_GLYPHS` order, and where each crown sits for `canopy.ts`.

@@ -47,7 +47,9 @@ export const AUTOTILE_GLYPHS = [
 	';',
 	'"',
 	'A',
-	'_'
+	'_',
+	"'",
+	'+'
 ] as const satisfies readonly TerrainGlyph[];
 
 export const EDGE_N = 1;
@@ -115,7 +117,27 @@ export const CROWN_GLYPHS = ['T', 'A'] as const satisfies readonly TerrainGlyph[
  */
 export const CROWN_ROW = FLOOR_ROW + Math.ceil((FLOOR_SHAPES.length + 1) / SLOT_COLUMNS);
 export const CROWN_PIECE_CAPACITY = SLOT_COLUMNS * TILE_VARIANTS * TILE_VARIANTS;
-const SLOT_ROWS = CROWN_ROW + 1;
+
+/**
+ * Open sea: water `DEEP_SEA_REACH` or more tiles from land draws the deep sea texture, and the
+ * tiles between it and the shore fade from it to the river, so the coast keeps its shallows.
+ * Every water tile has a depth level from 0 (river) to `DEEP_SEA_LEVELS` (deep sea), and so does
+ * every tile corner (the lowest of the four tiles around it); a tile's deep sea fades between its
+ * corners. A tile at level `L` has corners at `L` or `L - 1`, so the three rows after the crowns
+ * hold its deep sea over transparent: row `L - 1`, column the corners at `L - 1` (`CORNER_*` bits).
+ * Column 0 of the last row is the opaque deep sea.
+ */
+export const DEEP_SEA_REACH = 4;
+export const DEEP_SEA_LEVELS = DEEP_SEA_REACH - 1;
+export const DEEP_SEA_ROW = CROWN_ROW + 1;
+
+/**
+ * River water `~` animates: frame 0 is its autotile row, and frames 1 to `WATER_FRAMES - 1` are
+ * the rows after the deep sea, each with the same 16 edge masks.
+ */
+export const WATER_FRAMES = 4;
+export const WATER_FRAME_ROW = DEEP_SEA_ROW + DEEP_SEA_LEVELS;
+const SLOT_ROWS = WATER_FRAME_ROW + WATER_FRAMES - 1;
 
 export const GRID_TILESET = {
 	key: 'grid-tiles',
@@ -149,6 +171,47 @@ export function floorSlot(sides: number, corners = 0): number {
 		sides === FLOOR_FULL ? FLOOR_SHAPES.length : FLOOR_SHAPES.indexOf(floorShape(sides, corners));
 	if (index < 0) throw new Error(`no forest floor without forest (${sides}, ${corners})`);
 	return FLOOR_ROW * SLOT_COLUMNS + index;
+}
+
+/**
+ * Which end of a cliff band a `#` tile with edge `mask` is: where no cliff or stairs lies to its
+ * west or east, the rock face curls down into the ground there (`cliff-end-*.png`).
+ */
+export function cliffEnd(mask: number): 'west' | 'east' | 'both' | null {
+	const west = !(mask & EDGE_W);
+	const east = !(mask & EDGE_E);
+	if (west && east) return 'both';
+	return west ? 'west' : east ? 'east' : null;
+}
+
+/** Slot of the deep sea at `level` (1 to `DEEP_SEA_LEVELS`) with `lowerCorners` one level lower. */
+export function deepSeaSlot(level: number, lowerCorners: number): number {
+	if (level < 1 || level > DEEP_SEA_LEVELS) throw new Error(`no deep sea level ${level}`);
+	return (DEEP_SEA_ROW + level - 1) * SLOT_COLUMNS + lowerCorners;
+}
+
+/** Slot of river water with edge `mask` in animation frame `frame`. */
+export function waterFrameSlot(frame: number, mask: number): number {
+	return frame === 0 ? slotFor('~', mask) : (WATER_FRAME_ROW + frame - 1) * SLOT_COLUMNS + mask;
+}
+
+/**
+ * Every river tile id the ground layer can hold, with the ids of its frames in order (frame 0 is
+ * the id itself), so the field can cycle them (see `WorldScene.renderTileGrid`).
+ */
+export function waterTileFrames(): Map<number, number[]> {
+	const frames = new Map<number, number[]>();
+	for (let mask = 0; mask < 16; mask += 1) {
+		for (let row = 0; row < TILE_VARIANTS; row += 1) {
+			for (let col = 0; col < TILE_VARIANTS; col += 1) {
+				const ids = Array.from({ length: WATER_FRAMES }, (_, frame) =>
+					slotTileId(waterFrameSlot(frame, mask), col, row)
+				);
+				frames.set(ids[0]!, ids);
+			}
+		}
+	}
+	return frames;
 }
 
 /** Tile id for a glyph with edge `mask` drawn at map tile (col, row). */

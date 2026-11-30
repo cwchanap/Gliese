@@ -70,11 +70,16 @@ const transitions: MapTransition[] = [
 	}
 ];
 
-const cache = (anchor: string, itemId: string): MapPickup => ({
+const cache = (
+	anchor: string,
+	itemId: string,
+	marker: MapPickup['marker'] = 'cache'
+): MapPickup => ({
 	id: anchor,
 	...anchorPoint(anchor),
 	itemId,
-	quantity: 1
+	quantity: 1,
+	marker
 });
 
 const local = (anchor: string, frameName: NpcFrameName): MapAmbientNpc => ({
@@ -100,7 +105,7 @@ export const overworldPlaces = {
 		cache('mistfen-salve', 'sunleaf-salve'),
 		cache('mistfen-cache', 'field-potion'),
 		cache('silverpine-tonic', 'field-potion'),
-		cache('silverpine-offering-cache', 'sunleaf-salve')
+		cache('silverpine-offering-cache', 'sunleaf-salve', 'offering')
 	],
 	ambientNpcs: [
 		local('sundrop-wanderer', 'travelerNpc'),
