@@ -53,8 +53,9 @@ horizon, no perspective, no single focal object. Light from the upper left, soft
 | `tex-highland-grass-a/b` | Silverpine's ground: **cooler, shorter grass** than `tex-grass.png`, blue-green with grey-green moss patches, a few small grey stones and pine needles. Same drawing style as `tex-grass.png`. |
 | `tex-wet-meadow-a/b` | The Mistfen basin's ground: **damp, dark green grass** with small shallow puddles that reflect the sky, a few reed tufts, and darker mud patches. Same drawing style as `tex-grass.png`. |
 
-The two canopy textures `tex-forest.png` and `tex-pines.png` are not redrawn: only the 16 px nearest
-each edge is repainted so they wrap without a line.
+The ground textures `tex-forest.png`, `tex-pines.png` and `tex-grass.png` are not redrawn: they have a
+flat seam on their middle cross (row and column 128, left by the old half-offset blend), so only the 16 px
+around those two lines are repainted (`tools/overworld-canopy-seam-repair.py`).
 
 ## C. Animation frames (sprites on magenta)
 
@@ -66,8 +67,8 @@ frame must lead smoothly back into the first.
 | --- | --- | --- |
 | `fire-tall-sheet-a/b` | 44 × 55 each, 4 frames | A flame loop in the look of `fire-a` and `fire-b` (orange body, yellow core, red tips, a few sparks): the flame licks upward, leans, shrinks and flares across the four frames. |
 | `fire-low-sheet-a/b` | 44 × 47 each, 4 frames | The same in the look of `fire-c` and `fire-d`: a lower, wider bed of flame. |
-| `waterfall-frames` | 144 × 132 each, 3 frames | Edit the reference `waterfall.png`: **identical rocks, trees, outline and framing**, only the falling water, foam and splash move. One image per frame. |
-| `tex-water-frames` | 256 × 256 each, 3 frames | Edit the reference `tex-water.png`: **identical stones and colours**, with the ripples moved downstream by a quarter of the way to the next ripple. One image per frame. Seamless. |
+| `waterfall-frame-1..3` | 144 × 132 each | Edit the reference `waterfall.png`: **identical rocks, trees, outline and framing**, only the falling water, foam and splash move. One image per frame. |
+| `tex-water-frame-1..3` | 256 × 256 each | Edit the reference `tex-water.png`: **identical stones and colours**, with the ripples moved downstream by a quarter of the way to the next ripple. One image per frame. Seamless. |
 
 ## D. Markers (sprites on magenta)
 
@@ -81,7 +82,8 @@ frame must lead smoothly back into the first.
 
 `tools/overworld-art-pass-process.py` keys the magenta (min(r, b) − g) with the edge
 decontamination used by the earlier batches, cuts each sprite by connected blob, trims to its box and
-resizes it with Lanczos to the final size above. Textures are scaled to 384 px and cut to the 256 px
-period with a half-offset seam blend. The palisade side bands become 14 slices of 32 × 66 (intact) and
+resizes it with Lanczos to the final size above. A texture is the whole generation scaled to the 256 px
+period (the generations come out seamless; the `tex-water-frame-*` wraps are healed with a 10 px mirror
+blend). The palisade side bands become 14 slices of 32 × 66 (intact) and
 32 × 78 (broken); slice `i` is the band's rows `32 i` to `32 i + 66` (or `+ 78`) with the band wrapping,
 so slice `i + 1` placed one tile row lower lines up exactly with slice `i`.
