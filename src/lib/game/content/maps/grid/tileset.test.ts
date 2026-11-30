@@ -3,14 +3,18 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { edgeMask } from './layers';
 import { TERRAIN_LEGEND, type TerrainGlyph } from './legend';
 import {
 	AUTOTILE_GLYPHS,
 	GRID_TILESET,
 	SINGLE_TILE_GLYPHS,
 	TILE_VARIANTS,
+	WATER_FRAMES,
+	cliffEnd,
 	slotFor,
-	tileIdFor
+	tileIdFor,
+	waterTileFrames
 } from './tileset';
 
 const legendGlyphs = Object.keys(TERRAIN_LEGEND) as TerrainGlyph[];
@@ -40,6 +44,28 @@ describe('grid tileset', () => {
 		expect(tileIdFor('.', 0, TILE_VARIANTS + 3, TILE_VARIANTS * 5 + 2)).toBe(2 * columns + 3);
 		// The dirt slot with mask 15 is slot row 1, slot column 15.
 		expect(tileIdFor(',', 15, 1, 1)).toBe((TILE_VARIANTS + 1) * columns + 15 * TILE_VARIANTS + 1);
+	});
+
+	it('curls a cliff band down at the ends it stops at, but runs on into stairs', () => {
+		const ends = (line: string) =>
+			[...line].flatMap((glyph, col) =>
+				glyph === '#' ? [cliffEnd(edgeMask([line], col, 0, '#'))] : []
+			);
+		expect(ends('.###.')).toEqual(['west', null, 'east']);
+		expect(ends('.#.')).toEqual(['both']);
+		expect(ends('.##H##.')).toEqual(['west', null, null, 'east']);
+	});
+
+	it('gives every river tile four frames, the first being the tile itself', () => {
+		const frames = waterTileFrames();
+		const tile = tileIdFor('~', 6, 3, 5);
+		expect(frames.get(tile)).toHaveLength(WATER_FRAMES);
+		expect(frames.get(tile)![0]).toBe(tile);
+		expect(new Set(frames.get(tile)).size).toBe(WATER_FRAMES);
+		// Marsh water and the deep sea do not cycle.
+		expect(frames.has(tileIdFor(';', 6, 3, 5))).toBe(false);
+		const ids = [...frames.values()].flat();
+		expect(Math.max(...ids)).toBeLessThan(GRID_TILESET.columns * GRID_TILESET.rows);
 	});
 
 	it('ships a tileset image with the declared grid', () => {

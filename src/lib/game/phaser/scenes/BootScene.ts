@@ -10,7 +10,9 @@ import {
 	starterPackAsset,
 	terrainTilesAsset
 } from '$lib/game/content/assets';
+import { itemList } from '$lib/game/content/items';
 import { findMap, maps } from '$lib/game/content/maps';
+import { itemIconTextureKey } from '$lib/game/content/maps/markers';
 import { GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
 import { GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
 import { createNewSaveState } from '$lib/game/save/save-state';
@@ -152,6 +154,8 @@ export class BootScene extends Phaser.Scene {
 		this.load.image(npcPackAsset.key, npcPackAsset.path);
 		this.load.image(interiorPropAsset.key, interiorPropAsset.path);
 		this.load.image(environmentDressingAsset.key, environmentDressingAsset.path);
+		// Pickups that are not caches draw their item's icon in the field.
+		for (const item of itemList) this.load.image(itemIconTextureKey(item.id), item.iconPath);
 		preloadAudio(this.load);
 		for (const asset of Object.values(snareEffectAssets)) {
 			if ('frameWidth' in asset) {

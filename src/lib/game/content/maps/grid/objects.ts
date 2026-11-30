@@ -1,4 +1,5 @@
 import type { MapGridBuilding } from '$lib/game/content/maps/types';
+import { FIRE_LOOP, WATERFALL_LOOP, type AnimationLoop } from '$lib/game/core/field-animation';
 
 import { GRID_BUILDING_TYPES, type GridBuildingArt, type GridBuildingType } from './buildings';
 import { GRID_TILE_SIZE } from './compile';
@@ -13,6 +14,12 @@ import { loneTreeTiles } from './layers';
  * The art lives in `art/overworld/objects/<frame>.png` at the size drawn here, and
  * `bun run map:tileset` packs it into one sheet (`GRID_OBJECT_SHEET`).
  */
+
+/** Art frames `<base>-<from>` to `<base>-<count - 1>`, all at one size. */
+const series = (base: string, count: number, size: readonly [number, number], from = 0) =>
+	Object.fromEntries(
+		Array.from({ length: count - from }, (_, index) => [`${base}-${from + index}`, size])
+	);
 
 /** Width and height in px of each piece of object art. */
 export const GRID_OBJECT_SIZES: Readonly<Record<string, readonly [number, number]>> = {
@@ -43,32 +50,41 @@ export const GRID_OBJECT_SIZES: Readonly<Record<string, readonly [number, number
 	'dead-tree-b': [72, 104],
 	'dead-tree-c': [83, 96],
 	'dead-tree-d': [63, 84],
+	// The falls' first frame is `waterfall`, the rest `waterfall-1` to `waterfall-3`.
 	waterfall: [144, 132],
+	...series('waterfall', 4, [144, 132], 1),
 	'cave-mouth': [192, 130],
 	'cave-mouth-open': [192, 130],
 	gate: [104, 124],
-	'fire-a': [44, 55],
-	'fire-b': [44, 55],
-	'fire-c': [44, 47],
-	'fire-d': [44, 47],
+	'gate-side': [72, 132],
+	...series('fire-tall', 4, [44, 55]),
+	...series('fire-low', 4, [44, 47]),
 	'smoke-a': [108, 216],
 	'smoke-b': [118, 224],
 	'hut-burning': [215, 236],
-	...Object.fromEntries(
-		Array.from({ length: 14 }, (_, index) => [`palisade-${index}`, [32, 66] as const])
-	),
-	...Object.fromEntries(
-		Array.from({ length: 14 }, (_, index) => [`palisade-broken-${index}`, [32, 78] as const])
-	)
+	...series('palisade', 14, [32, 66]),
+	...series('palisade-broken', 14, [32, 78]),
+	...series('palisade-side', 14, [32, 66]),
+	...series('palisade-broken-side', 14, [32, 78]),
+	// Field markers (`content/maps/markers.ts`), packed on the same sheet.
+	cache: [28, 24],
+	offering: [30, 26],
+	...series('glint', 4, [24, 24])
 };
+
+interface TileProp {
+	readonly frames: readonly string[];
+	readonly drop: number;
+	readonly jitter?: number;
+	/** Each frame above is the base of a loop of art `<frame>-0` to `<frame>-<frames - 1>`. */
+	readonly loop?: AnimationLoop;
+}
 
 /**
  * Props drawn on every tile of a glyph: art variants (picked by map position), drop in px,
  * and how far in px each one may shift off the tile centre, so a patch is not a grid.
  */
-const TILE_PROPS: Readonly<
-	Record<string, { frames: readonly string[]; drop: number; jitter?: number }>
-> = {
+const TILE_PROPS: Readonly<Record<string, TileProp>> = {
 	Y: {
 		frames: ['tree-broad', 'tree-broad', 'tree-pine', 'tree-pine', 'tree-twisted', 'bush'],
 		drop: 4
@@ -78,27 +94,52 @@ const TILE_PROPS: Readonly<
 	X: { frames: ['drying-rack'], drop: 2 },
 	'*': { frames: ['fire-pit'], drop: 6 },
 	D: { frames: ['dead-tree-a', 'dead-tree-b', 'dead-tree-c', 'dead-tree-d'], drop: 4 },
-	'&': { frames: ['fire-a', 'fire-b', 'fire-c', 'fire-d'], drop: 4, jitter: 5 }
+	'&': {
+		frames: ['fire-tall', 'fire-tall', 'fire-low', 'fire-low'],
+		drop: 4,
+		jitter: 5,
+		loop: FIRE_LOOP
+	}
 };
 
 /** The tree a forest or pine tile draws as when its patch is too small for canopy art. */
-const LONE_TREE_PROPS: Readonly<
-	Record<string, { frames: readonly string[]; drop: number; jitter?: number }>
-> = {
+const LONE_TREE_PROPS: Readonly<Record<string, TileProp>> = {
 	T: { frames: ['tree-broad', 'tree-broad', 'tree-twisted'], drop: 4 },
 	A: { frames: ['tree-pine'], drop: 4 }
 };
 
 /**
  * Walls cut from a seamless strip, one slice per tile (`slices` per repeat): the palisade, and
- * the palisade the raid broke through.
+ * the palisade the raid broke through. A wall running north to south draws the side view of the
+ * strip (`<frame>-side-<slice>`), whose slices run on down a column.
  */
 const STRIPS: Readonly<Record<string, { frame: string; slices: number; drop: number }>> = {
 	P: { frame: 'palisade', slices: 14, drop: 4 },
 	'/': { frame: 'palisade-broken', slices: 14, drop: 0 }
 };
 
+/** The glyphs a wall runs on into: either palisade, and the sealed gate set in it. */
+const WALL_GLYPHS = 'P/!';
+
+/**
+ * True for a wall tile in a north-south run: wall above or below it and none to its west or
+ * east. Corners and east-west runs draw the front of the strip.
+ */
+function runsNorthSouth(terrain: readonly string[], col: number, row: number): boolean {
+	const wall = (c: number, r: number) => WALL_GLYPHS.includes(terrain[r]?.[c] ?? '.');
+	return (wall(col, row - 1) || wall(col, row + 1)) && !wall(col - 1, row) && !wall(col + 1, row);
+}
+
+/** A prop that loops through its art (see `core/field-animation.ts`). */
+export interface GridObjectAnimation {
+	readonly frames: readonly string[];
+	readonly loop: AnimationLoop;
+	/** How many frames ahead of the clock it runs, so neighbours do not move in step. */
+	readonly offset: number;
+}
+
 export interface GridObject {
+	/** The art drawn first; an animated object then follows `animation`. */
 	readonly frame: string;
 	/** Centre of the sprite's bottom edge, in map px. */
 	readonly x: number;
@@ -107,6 +148,7 @@ export interface GridObject {
 	readonly height: number;
 	/** Map y in px: the part of the sprite above it draws over actors, the rest under them. */
 	readonly overheadY: number;
+	readonly animation?: GridObjectAnimation;
 }
 
 interface Box {
@@ -152,11 +194,21 @@ export function buildGridObjects(
 	}
 	for (const box of components(terrain, 'V')) {
 		// The falls pour over the cliff band and splash into the river below it.
-		objects.push(standing('waterfall', box, 12, { width: box.width * GRID_TILE_SIZE * 1.5 }));
+		const frames = ['waterfall', 'waterfall-1', 'waterfall-2', 'waterfall-3'];
+		objects.push({
+			...standing(frames[0]!, box, 12, { width: box.width * GRID_TILE_SIZE * 1.5 }),
+			animation: {
+				frames,
+				loop: WATERFALL_LOOP,
+				offset: variantIndex(box.col, box.row, frames.length)
+			}
+		});
 	}
 	for (const box of components(terrain, '!')) {
-		// A sealed gate is one piece across its patch, a little wider than the tiles it shuts.
-		objects.push(standing('gate', box, 6, { width: box.width * GRID_TILE_SIZE + 8 }));
+		// A sealed gate is one piece across its patch, a little wider than the tiles it shuts. A
+		// patch taller than it is wide is set in a north-south wall, so it shows the gate's side.
+		const frame = box.height > box.width ? 'gate-side' : 'gate';
+		objects.push(standing(frame, box, 6, { width: box.width * GRID_TILE_SIZE + 8 }));
 	}
 	for (const box of components(terrain, '%')) {
 		objects.push(
@@ -174,23 +226,29 @@ export function buildGridObjects(
 			const tile = { col, row, width: 1, height: 1 };
 			const strip = STRIPS[glyph];
 			if (strip) {
-				// Consecutive slices along a row, so a wall reads as one strip.
-				const slice = (col + 3 * row) % strip.slices;
-				objects.push(standing(`${strip.frame}-${slice}`, tile, strip.drop));
+				// Consecutive slices along a row (or down a column for the side view), so a wall reads
+				// as one strip.
+				const frame = runsNorthSouth(terrain, col, row)
+					? `${strip.frame}-side-${(row + 3 * col) % strip.slices}`
+					: `${strip.frame}-${(col + 3 * row) % strip.slices}`;
+				objects.push(standing(frame, tile, strip.drop));
 				continue;
 			}
 			const prop = loneTrees.has(`${col},${row}`) ? LONE_TREE_PROPS[glyph] : TILE_PROPS[glyph];
 			if (!prop || burnt.has(`${col},${row}`)) continue;
-			const object = standing(
-				prop.frames[variantIndex(col, row, prop.frames.length)]!,
-				tile,
-				prop.drop
-			);
+			const variant = prop.frames[variantIndex(col, row, prop.frames.length)]!;
+			const frames = prop.loop
+				? Array.from({ length: prop.loop.frames }, (_, index) => `${variant}-${index}`)
+				: [variant];
+			const object = standing(frames[0]!, tile, prop.drop);
 			const jitter = prop.jitter ?? 0;
 			objects.push({
 				...object,
 				x: object.x + (variantIndex(row, col, 2 * jitter + 1) - jitter),
-				y: object.y + (variantIndex(col + 7, row, jitter + 1) - jitter)
+				y: object.y + (variantIndex(col + 7, row, jitter + 1) - jitter),
+				...(prop.loop
+					? { animation: { frames, loop: prop.loop, offset: loopOffset(col, row, frames.length) } }
+					: {})
 			});
 		}
 	}
@@ -253,6 +311,13 @@ function smokeRising(roof: GridObject, variant: number): GridObject {
 /** A stable pseudo-random variant for a tile, so neighbouring props differ. */
 function variantIndex(col: number, row: number, count: number): number {
 	return (((col * 73_856_093) ^ (row * 19_349_663)) >>> 0) % count;
+}
+
+/** Where in its loop an animated tile prop starts, picked from its position. */
+export function loopOffset(col: number, row: number, frames: number): number {
+	let hash = Math.imul(col, 0x27d4eb2d) ^ Math.imul(row, 0x165667b1);
+	hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d);
+	return ((hash ^ (hash >>> 12)) >>> 0) % frames;
 }
 
 /** The 4-connected groups of a glyph, with their bounding boxes. */

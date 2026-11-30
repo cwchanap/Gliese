@@ -29,7 +29,9 @@ export const GRID_MAP_COLORS: Readonly<Record<TerrainGlyph, number>> = {
 	A: 0x2b4a4a,
 	_: 0x9a9a90,
 	V: 0xa8d8e8,
-	'/': 0x5a3a22
+	'/': 0x5a3a22,
+	"'": 0x4f8270,
+	'+': 0x41632f
 };
 
 /** Building footprints on the map: a roof colour. */

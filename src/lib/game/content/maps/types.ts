@@ -63,6 +63,8 @@ export interface MapPickup extends StoryGated {
 	itemId: string;
 	quantity: number;
 	label?: string;
+	/** A supply cache draws its own art; any other pickup draws its item's icon. */
+	marker?: 'cache' | 'offering';
 }
 
 export type MapNpcRole = 'guild' | 'shopkeeper' | 'villager' | 'home';

@@ -6,6 +6,8 @@ import {
 	applyTileOverlays,
 	buildGridNavigationGrid,
 	buildGridTileLayers,
+	canopyGrounds,
+	deepSeaLevels,
 	edgeMask,
 	findUnreachablePoints,
 	loneTreeTiles
@@ -14,12 +16,15 @@ import {
 	CORNER_NE,
 	CORNER_NW,
 	CORNER_SE,
+	CORNER_SW,
+	DEEP_SEA_LEVELS,
 	EDGE_E,
 	EDGE_N,
 	EDGE_S,
 	EDGE_W,
 	FLOOR_FULL,
 	FLOOR_SHAPES,
+	deepSeaSlot,
 	floorSlot,
 	mountainRockTileId,
 	slotTileId,
@@ -123,6 +128,77 @@ describe('buildGridTileLayers', () => {
 		const layers = buildGridTileLayers(['.'.repeat(9)]);
 		expect(new Set(layers.ground[0]!.slice(0, 8)).size).toBe(8);
 		expect(layers.ground[0]![8]).toBe(layers.ground[0]![0]);
+	});
+});
+
+describe('deep sea', () => {
+	// A coast on the west edge, then open water out to the east.
+	const coast = Array.from({ length: 12 }, () => '.' + '~'.repeat(11));
+
+	it('goes deep four tiles out and fades back to river over the three tiles before', () => {
+		const levels = deepSeaLevels(coast)[6]!;
+		// Land, then river one tile out, then the fade, deep from four tiles out.
+		expect(levels.slice(0, 7)).toEqual([
+			0,
+			0,
+			1,
+			2,
+			DEEP_SEA_LEVELS,
+			DEEP_SEA_LEVELS,
+			DEEP_SEA_LEVELS
+		]);
+	});
+
+	it('keeps river water next to land, and lays the deep sea over it further out', () => {
+		const layers = buildGridTileLayers(coast);
+		const river = (col: number, row: number) =>
+			tileIdFor('~', edgeMask(coast, col, row, '~'), col, row);
+		// One tile out: the river texture, with nothing over it.
+		expect(layers.ground[6]![1]).toBe(river(1, 6));
+		expect(layers.edges[6]![1]).toBe(-1);
+		// The fade lies over the river on the edges layer.
+		expect(layers.ground[6]![3]).toBe(river(3, 6));
+		expect(layers.edges[6]![3]).toBe(slotTileId(deepSeaSlot(2, CORNER_NW | CORNER_SW), 3, 6));
+		// Deep water all round: the deep sea replaces the river on the ground.
+		expect(layers.ground[6]![8]).toBe(slotTileId(deepSeaSlot(DEEP_SEA_LEVELS, 0), 8, 6));
+		expect(layers.edges[6]![8]).toBe(-1);
+	});
+
+	it('leaves a three-wide river and a pond as river', () => {
+		const river = Array.from({ length: 10 }, () => '..~~~..');
+		expect(
+			deepSeaLevels(river)
+				.flat()
+				.every((level) => level === 0)
+		).toBe(true);
+		const pond = ['.......', '.~~~~~.', '.~~~~~.', '.~~~~~.', '.~~~~~.', '.~~~~~.', '.......'];
+		expect(
+			deepSeaLevels(pond)
+				.flat()
+				.every((level) => level === 0)
+		).toBe(true);
+	});
+});
+
+describe('highland grass and wet meadow', () => {
+	it('walks like grass and blends into it at the edge', () => {
+		for (const glyph of ["'", '+'] as const) {
+			const terrain = ['....', `.${glyph}${glyph}.`, `.${glyph}${glyph}.`, '....'];
+			const grid = buildGridNavigationGrid('test', terrain, []);
+			expect(isWalkable(grid, tileCentre(1, 1).x, tileCentre(1, 1).y), glyph).toBe(true);
+			// Grass on its north and west sides: the tile's slot draws the blend there.
+			expect(edgeMask(terrain, 1, 1, glyph), glyph).toBe(EDGE_E | EDGE_S);
+			expect(buildGridTileLayers(terrain).ground[1]![1]).toBe(
+				tileIdFor(glyph, EDGE_E | EDGE_S, 1, 1)
+			);
+		}
+	});
+
+	it('runs on under the pines and reeds beside it', () => {
+		const grounds = canopyGrounds(["''AA", "''AA", '..TT', '++""']);
+		expect(grounds[0]!.slice(2)).toEqual(["'", "'"]);
+		expect(grounds[2]!.slice(2)).toEqual(['.', '.']);
+		expect(grounds[3]!.slice(2)).toEqual(['+', '+']);
 	});
 });
 
