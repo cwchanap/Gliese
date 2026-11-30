@@ -149,19 +149,16 @@ describe('deep sea', () => {
 		]);
 	});
 
-	it('keeps river water next to land, and lays the deep sea over it further out', () => {
+	it('keeps river water next to land, and draws the deep sea on the ground further out', () => {
 		const layers = buildGridTileLayers(coast);
 		const river = (col: number, row: number) =>
 			tileIdFor('~', edgeMask(coast, col, row, '~'), col, row);
-		// One tile out: the river texture, with nothing over it.
+		// One tile out: the river texture.
 		expect(layers.ground[6]![1]).toBe(river(1, 6));
-		expect(layers.edges[6]![1]).toBe(-1);
-		// The fade lies over the river on the edges layer.
-		expect(layers.ground[6]![3]).toBe(river(3, 6));
-		expect(layers.edges[6]![3]).toBe(slotTileId(deepSeaSlot(2, CORNER_NW | CORNER_SW), 3, 6));
-		// Deep water all round: the deep sea replaces the river on the ground.
+		// The fade (baked over the river) and the deep sea replace the river, with nothing on top.
+		expect(layers.ground[6]![3]).toBe(slotTileId(deepSeaSlot(2, CORNER_NW | CORNER_SW), 3, 6));
 		expect(layers.ground[6]![8]).toBe(slotTileId(deepSeaSlot(DEEP_SEA_LEVELS, 0), 8, 6));
-		expect(layers.edges[6]![8]).toBe(-1);
+		for (const col of [1, 3, 8]) expect(layers.edges[6]![col]).toBe(-1);
 	});
 
 	it('leaves a three-wide river and a pond as river', () => {
