@@ -102,8 +102,11 @@ export const overworldPlaces = {
 		cache('sundrop-market-cache', 'field-potion'),
 		cache('sundrop-hidden-chest', 'sunleaf-salve'),
 		cache('wildwood-grove-cache', 'sunleaf-salve'),
+		cache('wildwood-thicket-cache', 'field-potion'),
+		cache('wildwood-stream-cache', 'sunleaf-salve'),
 		cache('mistfen-salve', 'sunleaf-salve'),
 		cache('mistfen-cache', 'field-potion'),
+		cache('mistfen-reed-cache', 'field-potion'),
 		cache('silverpine-tonic', 'field-potion'),
 		cache('silverpine-offering-cache', 'sunleaf-salve', 'offering')
 	],
