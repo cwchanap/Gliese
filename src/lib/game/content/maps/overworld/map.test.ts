@@ -19,7 +19,7 @@ import { questStateAt } from '$lib/game/core/quests.fixtures';
 import { applyStoryGates, storyGateSignature } from '$lib/game/core/story-gates';
 
 import { overworldMap } from './map';
-import { caveArrival, overworldDoorArrival } from './places';
+import { caveArrival, overworldDoorArrival, overworldPlaces } from './places';
 import { prologuePlacements } from './prologue';
 
 type Point = { x: number; y: number };
@@ -159,6 +159,15 @@ describe('overworld placements', () => {
 				door.id
 			).toBe(true);
 		}
+	});
+
+	it('reaches every cache from Grik’s door on the proving day, side trails included', () => {
+		const provingDay = quests[mainQuestIds[0]].objectives[0]!.id;
+		const { withinReach } = reachableAt(provingDay);
+		const unreachable = overworldPlaces.pickups
+			.filter((cache) => !withinReach(cache, PLAYER_COLLISION_RADIUS + PICKUP_RADIUS))
+			.map((cache) => cache.id);
+		expect(unreachable).toEqual([]);
 	});
 
 	it('opens the tunnel mouth only on the escape, next to where Grik comes out', () => {
