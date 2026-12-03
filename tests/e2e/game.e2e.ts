@@ -2249,10 +2249,11 @@ async function saveInteriorCanvas(page: Page, evidenceRoot: string, styleId: str
 	}
 }
 
-// Registered first on purpose: at ~3 minutes this sweep is the longest tail
-// in the suite, so a worker takes it at t=0 and the rest overlap it.
+// Registered first on purpose: at ~4 minutes locally, and close to 9 on CI, this sweep is the
+// longest tail in the suite, so a worker takes it at t=0 and the rest overlap it. The field
+// keeps drawing the coast behind every overlay, so its time follows the overworld's tile count.
 test('HPA-840 overlay evidence sweep across the required viewport matrix', async ({ page }) => {
-	test.setTimeout(testTimeout(540_000));
+	test.setTimeout(testTimeout(660_000));
 	// Every overlay also runs a real journey once at 640×360 (the most
 	// clip-prone viewport): scroll the inner panel to the last control, then
 	// activate a real action with a locator click or keyboard Enter and observe
