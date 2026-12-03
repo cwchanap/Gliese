@@ -194,9 +194,9 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
  * The grass each tile stands on, by `[row][col]`: a grass tile's own glyph, and for every other
  * tile the grass nearest it (`BASE_GLYPH` where there is none). A tree line or reed bed stands on
  * the grass nearest it through the canopy, so its ground runs on from the open ground beside it;
- * the open ground (a path, sand) on the grass nearest it over open ground; and what is left (a
+ * the open ground (a path, sand) on the grass nearest it over open ground; and what blocks (a
  * cliff, a river, rock) on the grass of the ground nearest it, so a grass never reaches across a
- * mountain range into the region beyond.
+ * mountain range into the region beyond. Open ground no grass reaches keeps `BASE_GLYPH`.
  */
 export function grassUnder(terrain: readonly string[]): TerrainGlyph[][] {
 	const grounds = terrain.map((line) => [...line].map((): TerrainGlyph => BASE_GLYPH));
@@ -232,7 +232,7 @@ export function grassUnder(terrain: readonly string[]): TerrainGlyph[][] {
 	};
 	spread((definition) => definition.layer === 'canopy');
 	spread((definition) => !definition.blocks);
-	spread(() => true);
+	spread((definition) => definition.blocks);
 	return grounds;
 }
 
