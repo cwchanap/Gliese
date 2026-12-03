@@ -62,7 +62,11 @@ import {
 	resolveGridTileLayers,
 	type GridWorldMap
 } from '$lib/game/content/maps/grid/runtime';
-import { GRID_TILESET, waterTileFrames } from '$lib/game/content/maps/grid/tileset';
+import {
+	GRID_SEA_TILESET,
+	GRID_TILESET,
+	waterTileFrames
+} from '$lib/game/content/maps/grid/tileset';
 import { DISCOVERY_MARKER, pickupMarkerArt } from '$lib/game/content/maps/markers';
 import {
 	FieldAnimationClock,
@@ -486,7 +490,7 @@ export class WorldScene extends Phaser.Scene {
 	/** Drives the field's loops: fire, river water, waterfalls and the discovery glint. */
 	private fieldClock = new FieldAnimationClock();
 	private animatedGridObjects: AnimatedGridObject[] = [];
-	private animatedWaterLayer: TilemapLayer | null = null;
+	private animatedWaterLayers: TilemapLayer[] = [];
 	private cursorKeys?: Partial<Record<'left' | 'right' | 'up' | 'down', DirectionKey>>;
 	private enemies: EnemyInstance[] = [];
 	private facing: Direction = 'down';
@@ -698,7 +702,7 @@ export class WorldScene extends Phaser.Scene {
 		this.pickupMarkers.clear();
 		this.discoveryMarkers.clear();
 		this.animatedGridObjects = [];
-		this.animatedWaterLayer = null;
+		this.animatedWaterLayers = [];
 		this.playerProgress = {
 			level: activeSave?.player.level ?? 1,
 			xp: activeSave?.player.xp ?? 0,
@@ -2071,6 +2075,7 @@ export class WorldScene extends Phaser.Scene {
 		const layers = resolveGridTileLayers(map);
 		for (const [data, depth] of [
 			[layers.ground, -10],
+			[layers.terrain, -9.5],
 			[layers.edges, -9],
 			...layers.canopy.map((canopy) => [canopy, WorldScene.gridCanopyDepth] as const)
 		] as const) {
@@ -2088,15 +2093,34 @@ export class WorldScene extends Phaser.Scene {
 				GRID_TILESET.tileSize
 			);
 			if (!tileset) continue;
-			const ground = data === layers.ground;
 			// River water cycles its frames: Phaser's tile animation swaps the frame as it draws the
-			// tiles in view, on the layer's timer, which the field clock sets each step.
-			if (ground) tileset.tileData = WorldScene.waterTileAnimations();
-			const layer = tilemap.createLayer(0, tileset, 0, 0) as TilemapLayer | null;
+			// tiles in view, on the layer's timer, which the field clock sets each step. Open water is
+			// on the ground layer and the river's banks on the terrain layer.
+			const water = data === layers.ground || data === layers.terrain;
+			if (water) tileset.tileData = WorldScene.waterTileAnimations();
+			// The deep sea draws from its own sheet, whose ids follow the main sheet's.
+			const sea =
+				data === layers.ground
+					? tilemap.addTilesetImage(
+							GRID_SEA_TILESET.key,
+							GRID_SEA_TILESET.key,
+							GRID_TILESET.tileSize,
+							GRID_TILESET.tileSize,
+							0,
+							0,
+							GRID_SEA_TILESET.firstId
+						)
+					: null;
+			const layer = tilemap.createLayer(
+				0,
+				sea ? [tileset, sea] : tileset,
+				0,
+				0
+			) as TilemapLayer | null;
 			layer?.setDepth?.(depth);
-			if (ground && layer) {
+			if (water && layer) {
 				layer.setTimerPaused?.(true);
-				this.animatedWaterLayer = layer;
+				this.animatedWaterLayers.push(layer);
 			}
 		}
 
@@ -2127,7 +2151,7 @@ export class WorldScene extends Phaser.Scene {
 	/** Moves the field's loops to the field clock's time. */
 	private updateFieldAnimation() {
 		const elapsed = this.fieldClock.elapsedMs;
-		if (this.animatedWaterLayer) this.animatedWaterLayer.timeElapsed = elapsed;
+		for (const layer of this.animatedWaterLayers) layer.timeElapsed = elapsed;
 		for (const object of this.animatedGridObjects) {
 			const { frames, loop, offset } = object.animation;
 			const frame = loopFrame(loop, elapsed, offset);

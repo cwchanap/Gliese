@@ -6,10 +6,10 @@ import {
 	applyTileOverlays,
 	buildGridNavigationGrid,
 	buildGridTileLayers,
-	canopyGrounds,
 	deepSeaLevels,
 	edgeMask,
 	findUnreachablePoints,
+	grassUnder,
 	loneTreeTiles
 } from './layers';
 import {
@@ -24,8 +24,10 @@ import {
 	EDGE_W,
 	FLOOR_FULL,
 	FLOOR_SHAPES,
-	deepSeaSlot,
+	deepSeaTileId,
 	floorSlot,
+	grassTileId,
+	mountainEdgeSlot,
 	mountainRockTileId,
 	slotTileId,
 	tileIdFor
@@ -63,11 +65,18 @@ describe('buildGridTileLayers', () => {
 				unlessPlain(tileIdFor('.', 0, 2, 0), 2, 0)
 			],
 			[
-				tileIdFor('R', 0, 0, 1),
+				// The rock is a sprite (see `objects.ts`) standing on the grass.
+				tileIdFor('.', 0, 0, 1),
 				unlessPlain(tileIdFor('.', 0, 1, 1), 1, 1),
 				unlessPlain(tileIdFor('.', 0, 2, 1), 2, 1)
 			],
-			[tileIdFor('~', EDGE_S | EDGE_W, 0, 2), tileIdFor('.', 0, 1, 2), tileIdFor('.', 0, 2, 2)]
+			// The river's bank fades into the grass under it.
+			[tileIdFor('.', 0, 0, 2), tileIdFor('.', 0, 1, 2), tileIdFor('.', 0, 2, 2)]
+		]);
+		expect(layers.terrain).toEqual([
+			[-1, -1, -1],
+			[-1, -1, -1],
+			[tileIdFor('~', EDGE_S | EDGE_W, 0, 2), -1, -1]
 		]);
 		// The floor lies under the forest, where its crowns leave gaps, and on the ground beside
 		// it, but not on water.
@@ -120,8 +129,36 @@ describe('buildGridTileLayers', () => {
 		expect(layers.ground[0]).toEqual([0, 1, 2].map((col) => mountainRockTileId(col, 0)));
 		// The surrounded tile has no edge to draw; the bottom row shows the mountain foot.
 		expect(layers.edges[0]![1]).toBe(-1);
-		expect(layers.edges[1]![1]).toBe(tileIdFor('^', EDGE_N | EDGE_E | EDGE_W, 1, 1));
+		expect(layers.edges[1]![1]).toBe(
+			slotTileId(mountainEdgeSlot(EDGE_N | EDGE_E | EDGE_W, '.'), 1, 1)
+		);
 		expect(layers.edges[2]).toEqual([-1, -1, -1]);
+		// The edges take the grass the mountain stands on.
+		const highland = buildGridTileLayers(['^^^', '^^^', "'''"]);
+		expect(highland.edges[1]![1]).toBe(
+			slotTileId(mountainEdgeSlot(EDGE_N | EDGE_E | EDGE_W, "'"), 1, 1)
+		);
+	});
+
+	it('draws a terrain that fades out over the grass it stands on', () => {
+		const terrain = ["''''", "',,'", "',,'", '....'];
+		const layers = buildGridTileLayers(terrain);
+		// The path's edge tiles lie over highland grass on the terrain layer.
+		expect(layers.ground[1]![1]).toBe(grassTileId("'", 1, 1));
+		expect(layers.terrain[1]![1]).toBe(tileIdFor(',', edgeMask(terrain, 1, 1, ','), 1, 1));
+		// Highland grass runs up to the path and only fades into the base grass below it.
+		expect(edgeMask(terrain, 0, 1, "'")).toBe(EDGE_N | EDGE_E | EDGE_S | EDGE_W);
+		expect(layers.ground[0]![0]).toBe(grassTileId("'", 0, 0));
+		expect(layers.terrain[0]![0]).toBe(-1);
+		expect(edgeMask(terrain, 0, 2, "'")).toBe(EDGE_N | EDGE_E | EDGE_W);
+		expect(layers.ground[2]![0]).toBe(grassTileId('.', 0, 2));
+		expect(layers.terrain[2]![0]).toBe(tileIdFor("'", EDGE_N | EDGE_E | EDGE_W, 0, 2));
+	});
+
+	it('draws a terrain that fills its tile on the ground, with nothing over it', () => {
+		const layers = buildGridTileLayers([',,,', ',,,', ',,,']);
+		expect(layers.ground[1]![1]).toBe(tileIdFor(',', 15, 1, 1));
+		expect(layers.terrain[1]![1]).toBe(-1);
 	});
 
 	it('draws the same terrain with a different variant on each tile', () => {
@@ -154,11 +191,13 @@ describe('deep sea', () => {
 		const river = (col: number, row: number) =>
 			tileIdFor('~', edgeMask(coast, col, row, '~'), col, row);
 		// One tile out: the river texture.
-		expect(layers.ground[6]![1]).toBe(river(1, 6));
+		expect(layers.ground[6]![1]).toBe(tileIdFor('.', 0, 1, 6));
+		expect(layers.terrain[6]![1]).toBe(river(1, 6));
 		// The fade (baked over the river) and the deep sea replace the river, with nothing on top.
-		expect(layers.ground[6]![3]).toBe(slotTileId(deepSeaSlot(2, CORNER_NW | CORNER_SW), 3, 6));
-		expect(layers.ground[6]![8]).toBe(slotTileId(deepSeaSlot(DEEP_SEA_LEVELS, 0), 8, 6));
+		expect(layers.ground[6]![3]).toBe(deepSeaTileId(2, CORNER_NW | CORNER_SW, 3, 6));
+		expect(layers.ground[6]![8]).toBe(deepSeaTileId(DEEP_SEA_LEVELS, 0, 8, 6));
 		for (const col of [1, 3, 8]) expect(layers.edges[6]![col]).toBe(-1);
+		for (const col of [3, 8]) expect(layers.terrain[6]![col]).toBe(-1);
 	});
 
 	it('leaves a three-wide river and a pond as river', () => {
@@ -183,19 +222,28 @@ describe('highland grass and wet meadow', () => {
 			const terrain = ['....', `.${glyph}${glyph}.`, `.${glyph}${glyph}.`, '....'];
 			const grid = buildGridNavigationGrid('test', terrain, []);
 			expect(isWalkable(grid, tileCentre(1, 1).x, tileCentre(1, 1).y), glyph).toBe(true);
-			// Grass on its north and west sides: the tile's slot draws the blend there.
+			// Grass on its north and west sides: the tile fades into it over the grass tile.
 			expect(edgeMask(terrain, 1, 1, glyph), glyph).toBe(EDGE_E | EDGE_S);
-			expect(buildGridTileLayers(terrain).ground[1]![1]).toBe(
-				tileIdFor(glyph, EDGE_E | EDGE_S, 1, 1)
-			);
+			const layers = buildGridTileLayers(terrain);
+			expect(layers.ground[1]![1]).toBe(tileIdFor('.', 0, 1, 1));
+			expect(layers.terrain[1]![1]).toBe(tileIdFor(glyph, EDGE_E | EDGE_S, 1, 1));
 		}
 	});
 
 	it('runs on under the pines and reeds beside it', () => {
-		const grounds = canopyGrounds(["''AA", "''AA", '..TT', '++""']);
+		const grounds = grassUnder(["''AA", "''AA", '..TT', '++""']);
 		expect(grounds[0]!.slice(2)).toEqual(["'", "'"]);
 		expect(grounds[2]!.slice(2)).toEqual(['.', '.']);
 		expect(grounds[3]!.slice(2)).toEqual(['+', '+']);
+	});
+
+	it('lies under the paths, banks and cliffs nearest it, but never across a mountain range', () => {
+		const grounds = grassUnder(["'',,..", "'',,..", '^^^^^^', '^^^^^^', '##....']);
+		expect(grounds[0]!.slice(2, 4)).toEqual(["'", '.']);
+		// The cliffs below the range stand on the grass beside them, not the highland grass above.
+		expect(grounds[4]!.slice(0, 2)).toEqual(['.', '.']);
+		expect(grounds[2]![0]).toBe("'");
+		expect(grounds[3]![5]).toBe('.');
 	});
 });
 

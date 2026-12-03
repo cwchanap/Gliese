@@ -334,16 +334,26 @@ textures, the cliff and mountain-foot strips, and 32px sprites cut from the appr
 (briefs in `docs/art/`). `grid/tileset.ts` fixes the layout as a sheet of slots: row 0 holds the
 single tiles, and each autotile terrain owns one row of 16 slots indexed by its N=1/E=2/S=4/W=8 edge
 mask. Each slot is 8×8 tiles cut from one piece of art, and the map tile at (col, row) draws variant
-(col % 8, row % 8), so textures repeat every 8 tiles instead of every tile. Both glyph lists are
-append-only, because art is drawn against those positions. To add a glyph: add it to
-`TERRAIN_LEGEND` in `grid/legend.ts`, append it to one list in `grid/tileset.ts`, give it art or a
-placeholder colour in the bake, run `bun run map:tileset`, and add a row to the table above
-(`grid/tileset.test.ts` checks the table).
+(col % 8, row % 8), so textures repeat every 8 tiles instead of every tile. Every glyph draws from
+exactly one place: `SINGLE_TILE_GLYPHS`, `AUTOTILE_GLYPHS`, `GRASS_PROP_GLYPHS` (props drawn as
+sprites over plain grass, with no slot of their own), or the mountain rows. The bake rewrites the
+whole sheet, so the lists may be reordered. To add a glyph: add it to `TERRAIN_LEGEND` in
+`grid/legend.ts`, add it to one of those lists, give it art or a placeholder colour in the bake, run
+`bun run map:tileset`, and add a row to the table above (`grid/tileset.test.ts` checks both).
+
+Every tile stands on a grass: `grassUnder` in `grid/layers.ts` gives each tile the grass nearest it
+(`.`, `'`, or `+`), without reaching across a mountain range. Under actors the field draws three
+tile layers: `ground` (that grass, or a terrain that fills its whole tile), `terrain` (the edges of
+paths, sand, water, marsh, terraces, and cliffs, baked see-through so they fade into the grass
+beneath; `overGrass` in `grid/tileset.ts` picks those slots), and `edges` (mountain feet and the
+forest floor). So a Silverpine path fades into highland grass rather than a rim of lowland grass.
+`'` and `+` themselves fade only into the base grass `.`.
 
 Mountains (`^`) draw on two layers: the ground is rock from a 16-slot row after the autotile
 rows (`MOUNTAIN_ROCK_ROW`), one of two rock textures per 8×8 block edge, picked by a hash of the
 block (`mountainRockWangIndex`), so the rock does not repeat every 8 tiles; the grass edges and the
-mountain foot draw on the `edges` layer above it. A forest or pine patch of three tiles or fewer
+mountain foot draw on the `edges` layer above it, from one row per grass (`MOUNTAIN_EDGE_ROW`), so
+the foot meets the grass the mountain stands on. A forest or pine patch of three tiles or fewer
 (`loneTreeTiles` in `grid/layers.ts`) draws as single tree sprites instead of a canopy cut, which
 would read as a pit; it still blocks. Keep a forest band at least 2 tiles deep where it should read
 as a wall. A tree line is drawn from whole crowns, never part of one: `bun run map:tileset` cuts
@@ -364,8 +374,11 @@ tiles or more: step it in and out every few tiles and round its steps into slope
 Open sea, `~` four or more tiles from anything but water, draws the deep-sea texture and fades
 back into the river texture over the three tiles before it (`deepSeaLevels` in `grid/layers.ts`),
 so rivers and ponds keep the river look. The fade is baked over still river on the ground layer,
-so the sea draws no extra tiles and only the water next to land animates. Silverpine's walkable
-ground is highland grass (`'`) and the Mistfen basin's is wet meadow (`+`).
+so the sea draws no extra tiles and only the water next to land animates. The deep sea and its fade
+sit on their own sheet, `public/game/assets/overworld/sea.jpg` (`GRID_SEA_TILESET`, drawn by the
+ground layer with ids after the main sheet's): they are opaque, noisy texture that PNG stores
+badly, so the bake writes them as a JPEG at quality 92 and keeps everything else lossless.
+Silverpine's walkable ground is highland grass (`'`) and the Mistfen basin's is wet meadow (`+`).
 
 Water, fire, and the falls animate on one field clock in `WorldScene` (loops in
 `core/field-animation.ts`), which stops while the game is paused or a dialogue is open. Water
