@@ -14,7 +14,7 @@ import { itemList } from '$lib/game/content/items';
 import { findMap, maps } from '$lib/game/content/maps';
 import { itemIconTextureKey } from '$lib/game/content/maps/markers';
 import { GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
-import { GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
+import { GRID_SEA_TILESET, GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
 import { createNewSaveState } from '$lib/game/save/save-state';
 import {
 	MAP_BACKGROUND_DEFAULT_SELECTIONS,
@@ -149,6 +149,7 @@ export class BootScene extends Phaser.Scene {
 		this.load.image(starterPackAsset.key, starterPackAsset.path);
 		this.load.image(terrainTilesAsset.key, terrainTilesAsset.path);
 		this.load.image(GRID_TILESET.key, GRID_TILESET.path);
+		this.load.image(GRID_SEA_TILESET.key, GRID_SEA_TILESET.path);
 		this.load.image(GRID_OBJECT_SHEET.key, GRID_OBJECT_SHEET.path);
 		this.load.image(animationPackAsset.key, animationPackAsset.path);
 		this.load.image(npcPackAsset.key, npcPackAsset.path);

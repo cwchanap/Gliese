@@ -1,75 +1,119 @@
-import { TERRAIN_LEGEND, type TerrainGlyph } from './legend';
+import { BASE_GLYPH, GRASS_GLYPHS, type TerrainGlyph } from './legend';
 
 /**
  * Fixed tile ids for the grid-map tileset image (`GRID_TILESET.path`).
  *
  * The image is a sheet of slots, 16 wide. Row 0 holds the single-tile
- * terrains, one per column in `SINGLE_TILE_GLYPHS` order. Every autotile
- * terrain owns a full row after that, in `AUTOTILE_GLYPHS` order, and its
- * column is the edge mask: N = 1, E = 2, S = 4, W = 8, with a bit set when
- * that neighbour is the same terrain (so column 15 is the fully surrounded
- * centre tile and column 0 an isolated tile).
+ * terrains, one per column in `SINGLE_TILE_GLYPHS` order: terrains that look the same
+ * whatever their neighbours, and the forest and pine canopies, which only use their plain
+ * texture (a tree line draws whole crowns instead, see `CROWN_ROW`). Every other autotile
+ * terrain owns a full row after that, in `AUTOTILE_GLYPHS` order, and its column is the edge
+ * mask: N = 1, E = 2, S = 4, W = 8, with a bit set when that neighbour is the same terrain (so
+ * column 15 is the fully surrounded centre tile and column 0 an isolated tile).
  *
  * Each slot is a square of `TILE_VARIANTS` × `TILE_VARIANTS` tiles cut from one
  * continuous piece of art, and the map tile at (col, row) draws variant
  * (col % TILE_VARIANTS, row % TILE_VARIANTS). Ground textures therefore repeat
  * every `TILE_VARIANTS` tiles instead of every tile.
  *
- * Both lists are append-only: art is drawn against these positions, so
- * reordering them would scramble every map.
+ * Where a terrain fades out into the grass around it, its slot is see-through, and the map
+ * draws the grass the tile stands on under it (`overGrass`, `layers.ts`), so a path in
+ * Silverpine fades into highland grass and one in Sundrop into grass from the same slot.
+ *
+ * `bun run map:tileset` bakes the whole sheet from these lists, so changing them only needs a
+ * rebake: maps store glyphs, never tile ids.
  */
 export const SINGLE_TILE_GLYPHS = [
 	'.',
-	'Y',
 	'H',
 	'!',
-	'R',
 	'*',
-	'I',
-	'X',
 	'&',
 	'D',
 	'V',
-	'/'
+	'/',
+	'T',
+	'A',
+	'O'
 ] as const satisfies readonly TerrainGlyph[];
 
 export const AUTOTILE_GLYPHS = [
 	',',
 	':',
-	'T',
 	'~',
 	'=',
 	'#',
-	'^',
-	'P',
-	'%',
-	'O',
 	';',
 	'"',
-	'A',
 	'_',
 	"'",
 	'+'
 ] as const satisfies readonly TerrainGlyph[];
 
+/**
+ * Props drawn as sprites (see `objects.ts`) that stand on the grass: their tile is the grass
+ * the cell stands on, so they need no slot of their own.
+ */
+export const GRASS_PROP_GLYPHS = [
+	'Y',
+	'R',
+	'I',
+	'X',
+	'P',
+	'%'
+] as const satisfies readonly TerrainGlyph[];
+
+/** The mountain draws its rock and its edges from rows of its own (`MOUNTAIN_EDGE_ROW`). */
+export const MOUNTAIN_GLYPH = '^' satisfies TerrainGlyph;
+
 export const EDGE_N = 1;
 export const EDGE_E = 2;
 export const EDGE_S = 4;
 export const EDGE_W = 8;
+const FULL_MASK = EDGE_N | EDGE_E | EDGE_S | EDGE_W;
 
 export const TILE_VARIANTS = 8;
 
 const SLOT_COLUMNS = 16;
 
 /**
- * The row after the autotiles holds 16 Wang tiles of mountain rock. Every mountain
+ * Terrains whose edge tiles fade out into the grass beneath them, and those whose every tile
+ * shows grass (the cliff's top, between the stairs' steps).
+ */
+const FADES_AT_EDGES = ",:~;_'+";
+const ALWAYS_OVER_GRASS = '#H';
+
+/**
+ * Whether the slot of `glyph` with edge `mask` is see-through, so the map draws the grass under
+ * it. A highland grass or wet meadow tile fades into the base grass; every other one into the
+ * grass the cell stands on.
+ */
+export function overGrass(glyph: TerrainGlyph, mask: number): boolean {
+	return (
+		ALWAYS_OVER_GRASS.includes(glyph) || (FADES_AT_EDGES.includes(glyph) && mask !== FULL_MASK)
+	);
+}
+
+/** The grass slot drawn under a see-through tile, or as the tile of a prop that stands on it. */
+export function grassTileId(grass: TerrainGlyph, col: number, row: number): number {
+	return tileIdFor(grass, grass === BASE_GLYPH ? 0 : FULL_MASK, col, row);
+}
+
+/**
+ * The mountain's edges, one row per grass (`GRASS_GLYPHS` order): the grass where the rock fades
+ * out and, on an open south side, the mountain foot, all over transparent rock. They draw on
+ * the `edges` layer over the rock (`MOUNTAIN_ROCK_ROW`); the grass is the one the mountain
+ * stands on, which cannot show through from under the rock.
+ */
+export const MOUNTAIN_EDGE_ROW = 1 + AUTOTILE_GLYPHS.length;
+
+/**
+ * The row after the mountain edges holds 16 Wang tiles of mountain rock. Every mountain
  * tile draws its rock from them, so peaks do not repeat on a fixed 8-tile lattice:
  * the map is cut into 8×8-tile blocks, each block edge gets one of two kinds from
- * its position, and a block draws the Wang tile whose four edges match. The
- * mountain's own autotile row then only holds its edges (grass and the mountain
- * foot over transparent rock), drawn on the `edges` layer above the rock.
+ * its position, and a block draws the Wang tile whose four edges match.
  */
-export const MOUNTAIN_ROCK_ROW = 1 + AUTOTILE_GLYPHS.length;
+export const MOUNTAIN_ROCK_ROW = MOUNTAIN_EDGE_ROW + GRASS_GLYPHS.length;
 
 /** Corner bits of the forest floor's neighbour masks: NE = 1, SE = 2, SW = 4, NW = 8. */
 export const CORNER_NE = 1;
@@ -107,8 +151,8 @@ export const FLOOR_SHAPES: readonly number[] = [
 export const FLOOR_FULL = -1;
 
 /**
- * The canopies cut into whole crowns (see `canopy.ts`): the forest and pine autotile rows only
- * use their centre slot, the plain texture, and a tree line draws the crowns around it whole.
+ * The canopies cut into whole crowns (see `canopy.ts`): the forest and pine slots on row 0 hold
+ * the plain texture, and a tree line draws the crowns around it whole.
  */
 export const CROWN_GLYPHS = ['T', 'A'] as const satisfies readonly TerrainGlyph[];
 /**
@@ -119,25 +163,11 @@ export const CROWN_ROW = FLOOR_ROW + Math.ceil((FLOOR_SHAPES.length + 1) / SLOT_
 export const CROWN_PIECE_CAPACITY = SLOT_COLUMNS * TILE_VARIANTS * TILE_VARIANTS;
 
 /**
- * Open sea: water `DEEP_SEA_REACH` or more tiles from land draws the deep sea texture, and the
- * tiles between it and the shore fade from it to the river, so the coast keeps its shallows.
- * Every water tile has a depth level from 0 (river) to `DEEP_SEA_LEVELS` (deep sea), and so does
- * every tile corner (the lowest of the four tiles around it); a tile's deep sea fades between its
- * corners. A tile at level `L` has corners at `L` or `L - 1`, so the three rows after the crowns
- * hold its deep sea over open river: row `L - 1`, column the corners at `L - 1` (`CORNER_*` bits).
- * Column 0 of the last row is the deep sea alone. The river under them is frame 0 and does not
- * animate, so the sea adds no tiles on top of the ground.
- */
-export const DEEP_SEA_REACH = 4;
-export const DEEP_SEA_LEVELS = DEEP_SEA_REACH - 1;
-export const DEEP_SEA_ROW = CROWN_ROW + 1;
-
-/**
  * River water `~` animates: frame 0 is its autotile row, and frames 1 to `WATER_FRAMES - 1` are
- * the rows after the deep sea, each with the same 16 edge masks.
+ * the rows after the crowns, each with the same 16 edge masks.
  */
 export const WATER_FRAMES = 4;
-export const WATER_FRAME_ROW = DEEP_SEA_ROW + DEEP_SEA_LEVELS;
+export const WATER_FRAME_ROW = CROWN_ROW + 1;
 const SLOT_ROWS = WATER_FRAME_ROW + WATER_FRAMES - 1;
 
 export const GRID_TILESET = {
@@ -151,16 +181,47 @@ export const GRID_TILESET = {
 	rows: SLOT_ROWS * TILE_VARIANTS
 } as const;
 
+/**
+ * Open sea: water `DEEP_SEA_REACH` or more tiles from land draws the deep sea texture, and the
+ * tiles between it and the shore fade from it to the river, so the coast keeps its shallows.
+ * Every water tile has a depth level from 0 (river) to `DEEP_SEA_LEVELS` (deep sea), and so does
+ * every tile corner (the lowest of the four tiles around it); a tile's deep sea fades between its
+ * corners. A tile at level `L` has corners at `L` or `L - 1`, so the sea sheet holds one row per
+ * level of deep sea over open river: row `L - 1`, column the corners at `L - 1` (`CORNER_*` bits).
+ * Column 0 of the last row is the deep sea alone. The river under them is frame 0 and does not
+ * animate, so the sea adds no tiles on top of the ground.
+ *
+ * Each of these slots blends the two textures its own way, so unlike the other rows they share
+ * nothing a PNG can reuse, and they cost 6 MB there. They live in a JPEG of their own, under a
+ * third of that and alike to the eye; their tile ids follow the main sheet's (`firstId`), so the
+ * ground layer draws from both sheets.
+ */
+export const DEEP_SEA_REACH = 4;
+export const DEEP_SEA_LEVELS = DEEP_SEA_REACH - 1;
+
+export const GRID_SEA_TILESET = {
+	key: 'grid-sea',
+	path: '/game/assets/overworld/sea.jpg',
+	quality: 92,
+	firstId: GRID_TILESET.columns * GRID_TILESET.rows,
+	columns: SLOT_COLUMNS * TILE_VARIANTS,
+	rows: DEEP_SEA_LEVELS * TILE_VARIANTS
+} as const;
+
 /** Slot index (row-major on the 16-wide slot sheet) of a glyph; `mask` only matters for autotiles. */
 export function slotFor(glyph: TerrainGlyph, mask = 0): number {
-	if (TERRAIN_LEGEND[glyph].autotile) {
-		const row = (AUTOTILE_GLYPHS as readonly string[]).indexOf(glyph);
-		if (row < 0) throw new Error(`autotile glyph "${glyph}" has no tileset row`);
-		return (row + 1) * SLOT_COLUMNS + mask;
-	}
 	const column = (SINGLE_TILE_GLYPHS as readonly string[]).indexOf(glyph);
-	if (column < 0) throw new Error(`glyph "${glyph}" has no tileset column`);
-	return column;
+	if (column >= 0) return column;
+	const row = (AUTOTILE_GLYPHS as readonly string[]).indexOf(glyph);
+	if (row >= 0) return (row + 1) * SLOT_COLUMNS + mask;
+	throw new Error(`glyph "${glyph}" has no tileset slot`);
+}
+
+/** Slot of the mountain's edges with edge `mask`, over `grass`. */
+export function mountainEdgeSlot(mask: number, grass: TerrainGlyph): number {
+	const row = (GRASS_GLYPHS as readonly string[]).indexOf(grass);
+	if (row < 0) throw new Error(`"${grass}" is not a grass`);
+	return (MOUNTAIN_EDGE_ROW + row) * SLOT_COLUMNS + mask;
 }
 
 /**
@@ -185,10 +246,23 @@ export function cliffEnd(mask: number): 'west' | 'east' | 'both' | null {
 	return west ? 'west' : east ? 'east' : null;
 }
 
-/** Slot of the deep sea at `level` (1 to `DEEP_SEA_LEVELS`) with `lowerCorners` one level lower. */
+/**
+ * Slot on the sea sheet (`GRID_SEA_TILESET`) of the deep sea at `level` (1 to `DEEP_SEA_LEVELS`)
+ * with `lowerCorners` one level lower.
+ */
 export function deepSeaSlot(level: number, lowerCorners: number): number {
 	if (level < 1 || level > DEEP_SEA_LEVELS) throw new Error(`no deep sea level ${level}`);
-	return (DEEP_SEA_ROW + level - 1) * SLOT_COLUMNS + lowerCorners;
+	return (level - 1) * SLOT_COLUMNS + lowerCorners;
+}
+
+/** Tile id of the deep sea at `level` with `lowerCorners` one level lower, drawn at map tile (col, row). */
+export function deepSeaTileId(
+	level: number,
+	lowerCorners: number,
+	col: number,
+	row: number
+): number {
+	return GRID_SEA_TILESET.firstId + slotTileId(deepSeaSlot(level, lowerCorners), col, row);
 }
 
 /** Slot of river water with edge `mask` in animation frame `frame`. */

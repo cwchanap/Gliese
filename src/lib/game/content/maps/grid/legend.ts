@@ -46,8 +46,8 @@ export const TERRAIN_LEGEND = {
 	_: { name: 'rock terrace', blocks: false, layer: 'ground', autotile: true },
 	V: { name: 'waterfall', blocks: true, layer: 'ground', autotile: false },
 	'/': { name: 'broken palisade', blocks: true, layer: 'ground', autotile: false },
-	"'": { name: 'highland grass', blocks: false, layer: 'ground', autotile: true, connects: 'A' },
-	'+': { name: 'wet meadow', blocks: false, layer: 'ground', autotile: true, connects: ';"' }
+	"'": { name: 'highland grass', blocks: false, layer: 'ground', autotile: true },
+	'+': { name: 'wet meadow', blocks: false, layer: 'ground', autotile: true }
 } as const satisfies Record<string, TerrainDefinition>;
 
 export type TerrainGlyph = keyof typeof TERRAIN_LEGEND;
@@ -56,8 +56,10 @@ export type TerrainGlyph = keyof typeof TERRAIN_LEGEND;
 export const BASE_GLYPH: TerrainGlyph = '.';
 
 /**
- * The grasses: a canopy tile stands on the one nearest it (see `layers.ts`), so the pines of
- * Silverpine stand on highland grass and the Mistfen reeds on wet meadow.
+ * The grasses. Every other tile stands on the one nearest it (`grassUnder` in `layers.ts`), so
+ * the pines of Silverpine stand on highland grass, the Mistfen reeds on wet meadow, and a path
+ * fades out into the grass around it. Highland grass and wet meadow only fade out into the base
+ * grass: every other terrain beside them draws its own edge over them.
  */
 export const GRASS_GLYPHS = [BASE_GLYPH, "'", '+'] as const satisfies readonly TerrainGlyph[];
 

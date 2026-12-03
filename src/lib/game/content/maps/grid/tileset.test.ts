@@ -1,17 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 import { edgeMask } from './layers';
 import { TERRAIN_LEGEND, type TerrainGlyph } from './legend';
 import {
 	AUTOTILE_GLYPHS,
+	EDGE_N,
+	GRASS_PROP_GLYPHS,
+	GRID_SEA_TILESET,
 	GRID_TILESET,
+	MOUNTAIN_GLYPH,
 	SINGLE_TILE_GLYPHS,
 	TILE_VARIANTS,
 	WATER_FRAMES,
 	cliffEnd,
+	overGrass,
 	slotFor,
 	tileIdFor,
 	waterTileFrames
@@ -20,21 +26,34 @@ import {
 const legendGlyphs = Object.keys(TERRAIN_LEGEND) as TerrainGlyph[];
 
 describe('grid tileset', () => {
-	it('gives every legend glyph exactly one slot of the right kind', () => {
-		const slotted = [...SINGLE_TILE_GLYPHS, ...AUTOTILE_GLYPHS];
-		expect(new Set(slotted).size).toBe(slotted.length);
-		expect([...slotted].sort()).toEqual([...legendGlyphs].sort());
+	it('draws every legend glyph from exactly one place in the tileset', () => {
+		const placed = [
+			...SINGLE_TILE_GLYPHS,
+			...AUTOTILE_GLYPHS,
+			...GRASS_PROP_GLYPHS,
+			MOUNTAIN_GLYPH
+		];
+		expect(new Set(placed).size).toBe(placed.length);
+		expect([...placed].sort()).toEqual([...legendGlyphs].sort());
 		for (const glyph of AUTOTILE_GLYPHS) expect(TERRAIN_LEGEND[glyph].autotile, glyph).toBe(true);
-		for (const glyph of SINGLE_TILE_GLYPHS)
-			expect(TERRAIN_LEGEND[glyph].autotile, glyph).toBe(false);
 		expect(SINGLE_TILE_GLYPHS.length).toBeLessThanOrEqual(GRID_TILESET.slotColumns);
 	});
 
-	it('keeps slots fixed: singles on row 0, one row per autotile with the mask as column', () => {
+	it('puts singles on row 0 and one row per autotile with the mask as column', () => {
 		expect(slotFor('.')).toBe(0);
 		expect(slotFor(',', 0)).toBe(16);
 		expect(slotFor(',', 15)).toBe(31);
-		expect(slotFor('O', 5)).toBe(10 * GRID_TILESET.slotColumns + 5);
+		// A single looks the same whatever its neighbours; a prop on the grass has no slot.
+		expect(slotFor('O', 5)).toBe(slotFor('O'));
+		expect(() => slotFor('R')).toThrow();
+	});
+
+	it('bakes see-through only the slots that fade out into the grass beneath', () => {
+		expect(overGrass(',', 15)).toBe(false);
+		expect(overGrass(',', EDGE_N)).toBe(true);
+		expect(overGrass('#', 15)).toBe(true);
+		expect(overGrass('=', EDGE_N)).toBe(false);
+		expect(overGrass('.', 0)).toBe(false);
 	});
 
 	it('picks the variant inside a slot from the map position', () => {
@@ -73,6 +92,15 @@ describe('grid tileset', () => {
 		expect(bytes.subarray(1, 4).toString('ascii')).toBe('PNG');
 		expect(bytes.readUInt32BE(16)).toBe(GRID_TILESET.columns * GRID_TILESET.tileSize);
 		expect(bytes.readUInt32BE(20)).toBe(GRID_TILESET.rows * GRID_TILESET.tileSize);
+	});
+
+	it('ships the deep sea sheet as a JPEG of the declared grid', async () => {
+		const { format, width, height } = await sharp(
+			resolve('public', `.${GRID_SEA_TILESET.path}`)
+		).metadata();
+		expect(format).toBe('jpeg');
+		expect(width).toBe(GRID_SEA_TILESET.columns * GRID_TILESET.tileSize);
+		expect(height).toBe(GRID_SEA_TILESET.rows * GRID_TILESET.tileSize);
 	});
 
 	it('documents every legend glyph in CLAUDE.md', () => {
