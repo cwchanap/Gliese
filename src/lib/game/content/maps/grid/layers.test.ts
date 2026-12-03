@@ -244,6 +244,8 @@ describe('highland grass and wet meadow', () => {
 		expect(grounds[4]!.slice(0, 2)).toEqual(['.', '.']);
 		expect(grounds[2]![0]).toBe("'");
 		expect(grounds[3]![5]).toBe('.');
+		// Open ground with no grass of its own keeps the base grass, not one from across the range.
+		expect(grassUnder(["'^^,,", "'^^,,"])[0]!.slice(3)).toEqual(['.', '.']);
 	});
 });
 
