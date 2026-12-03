@@ -3,9 +3,10 @@
  * layout (which tile id draws what) lives in `content/maps/grid/tileset.ts`.
  *
  * Every slot is one square of TILE_VARIANTS × TILE_VARIANTS tiles, painted as a
- * single piece: textures are seamless at that size, and terrain edges fade to
- * the grass underneath along a wobble that is also periodic at that size, so a
- * tile always lines up with its neighbours.
+ * single piece: textures are seamless at that size, and terrain edges fade out
+ * along a wobble that is also periodic at that size, so a tile always lines up
+ * with its neighbours. Where a terrain fades out the slot is see-through: the map
+ * draws the grass the tile stands on under it (`overGrass` in `grid/tileset.ts`).
  *
  * The forest and pine canopies are also cut into whole crowns (`cutCrowns`): their pieces fill
  * the tileset's crown row, and where each crown sits goes to `canopy-crowns.generated.json`.
@@ -19,6 +20,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 
+import { GRASS_GLYPHS } from '$lib/game/content/maps/grid/legend';
 import { GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
 import {
 	AUTOTILE_GLYPHS,
@@ -26,6 +28,7 @@ import {
 	EDGE_N,
 	EDGE_S,
 	EDGE_W,
+	GRID_SEA_TILESET,
 	GRID_TILESET,
 	MOUNTAIN_ROCK_ROW,
 	CORNER_NE,
@@ -41,6 +44,7 @@ import {
 	crownPieceTileId,
 	deepSeaSlot,
 	floorSlot,
+	mountainEdgeSlot,
 	SINGLE_TILE_GLYPHS,
 	TILE_VARIANTS,
 	WATER_FRAMES,
@@ -161,14 +165,20 @@ function sample(picture: Picture, x: number, y: number): Rgba {
 	return [data[offset]!, data[offset + 1]!, data[offset + 2]!, data[offset + 3]! / 255];
 }
 
+/** A see-through pixel: the grass under the tile shows there. */
+const CLEAR: Rgba = [0, 0, 0, 0];
+
 /** `top` laid over `bottom` at `amount` (times top's own alpha). */
 function over(bottom: Rgba, top: Rgba, amount = 1): Rgba {
 	const a = top[3] * amount;
+	const below = bottom[3] * (1 - a);
+	const alpha = a + below;
+	if (alpha <= 0) return CLEAR;
 	return [
-		bottom[0] + (top[0] - bottom[0]) * a,
-		bottom[1] + (top[1] - bottom[1]) * a,
-		bottom[2] + (top[2] - bottom[2]) * a,
-		bottom[3] + (1 - bottom[3]) * a
+		(top[0] * a + bottom[0] * below) / alpha,
+		(top[1] * a + bottom[1] * below) / alpha,
+		(top[2] * a + bottom[2] * below) / alpha,
+		alpha
 	];
 }
 
@@ -249,14 +259,20 @@ const grass = (x: number, y: number) => sample(art.grass, x, y);
 const dirt = (x: number, y: number) => sample(art.dirt, x, y);
 const marsh = (x: number, y: number) => sample(art.marsh, x, y);
 
-/** Props drawn as sprites over their tile (see `objects.ts`) bake as the ground they stand on. */
+/**
+ * Props drawn as sprites over their tile (see `objects.ts`) bake as the ground they stand on; the
+ * forest and pines bake their plain canopy.
+ */
 function paintSingle(glyph: (typeof SINGLE_TILE_GLYPHS)[number], x: number, y: number): Rgba {
 	const lx = x % TILE;
 	const ly = y % TILE;
 	switch (glyph) {
-		case 'H':
-			return over(grass(x, y), sample(art.stairs, lx, ly));
+		case '.':
+			return grass(x, y);
+		case 'H': // the steps alone: the grass shows between them
+			return sample(art.stairs, lx, ly);
 		case '*':
+		case 'O': // the well stands in the dirt of the village square
 		case '!': // the sealed gate's rockfall lies across the road
 			return dirt(x, y);
 		case 'D': // a dead tree stands in the marsh, which joins it on every side
@@ -266,8 +282,10 @@ function paintSingle(glyph: (typeof SINGLE_TILE_GLYPHS)[number], x: number, y: n
 		case '&': // flames and the broken palisade stand on scorched earth, darkest in the middle
 		case '/':
 			return over(dirt(x, y), SOOT, 0.5 * Math.max(0, 1 - Math.hypot(lx - 15.5, ly - 15.5) / 22));
-		default:
-			return grass(x, y);
+		case 'T':
+			return sample(art.forest, x, y);
+		case 'A':
+			return sample(art.pines, x, y);
 	}
 }
 
@@ -334,14 +352,14 @@ function floorPixel(x: number, y: number, reach: number): Rgba {
 	return [24, 42, 8, 0.46 * near * near * (3 - 2 * near)];
 }
 
-/** Water (`picture`) with edge `mask`, inside a muddy bank that fades out to the grass around it. */
+/** Water (`picture`) with edge `mask`, inside a muddy bank that fades out into the grass under it. */
 function paintWater(picture: Picture, mask: number, x: number, y: number): Rgba {
-	const bank = over(grass(x, y), BANK, coverage(mask, x, y, BANK_EDGE));
+	const bank = over(CLEAR, BANK, coverage(mask, x, y, BANK_EDGE));
 	return over(bank, sample(picture, x, y), coverage(mask, x, y, WATER_EDGE));
 }
 
 /**
- * The deep sea at `level` with `lowerCorners` one level lower (see `DEEP_SEA_ROW`): the deep sea
+ * The deep sea at `level` with `lowerCorners` one level lower (see `GRID_SEA_TILESET`): the deep sea
  * texture over open river (frame 0, which these tiles hold still), as opaque as the depth, which
  * runs bilinearly between the corners.
  */
@@ -360,48 +378,23 @@ function paintAutotile(
 	x: number,
 	y: number
 ): Rgba {
+	const fade = (picture: Picture) =>
+		over(CLEAR, sample(picture, x, y), coverage(mask, x, y, PATH_EDGE));
 	switch (glyph) {
 		case ',':
-			return over(grass(x, y), dirt(x, y), coverage(mask, x, y, PATH_EDGE));
+			return fade(art.dirt);
 		case ':':
-			return over(grass(x, y), sample(art.sand, x, y), coverage(mask, x, y, PATH_EDGE));
+			return fade(art.sand);
 		case '_':
-			return over(grass(x, y), sample(art.ledge, x, y), coverage(mask, x, y, PATH_EDGE));
+			return fade(art.ledge);
 		case "'":
-			return over(grass(x, y), sample(art.highlandGrass, x, y), coverage(mask, x, y, PATH_EDGE));
+			return fade(art.highlandGrass);
 		case '+':
-			return over(grass(x, y), sample(art.wetMeadow, x, y), coverage(mask, x, y, PATH_EDGE));
-		case '^': {
-			// Only the mountain's edges: the rock itself is on the ground layer (`mountainRock`), so
-			// this is grass where the rock fades out, and on an open south side the mountain foot,
-			// a rock face standing on the grass, all over transparent rock.
-			if (mask & EDGE_S) {
-				const [r, g, b] = grass(x, y);
-				return [r, g, b, 1 - coverage(mask, x, y, MOUNTAIN_EDGE)];
-			}
-			const rockCover = coverage(mask, x, y, MOUNTAIN_FOOT_EDGE);
-			const foot = sample(art.mountainFoot, x, y % TILE);
-			const footCover = foot[3] * coverage(mask | EDGE_N | EDGE_S, x, y, CLIFF_END);
-			// Laid over rock, this gives foot over (rock fading to grass), as one layer.
-			const alpha = 1 - rockCover * (1 - footCover);
-			if (alpha <= 0) return [0, 0, 0, 0];
-			const grassShare = (1 - rockCover) * (1 - footCover);
-			const [gr, gg, gb] = grass(x, y);
-			return [
-				(foot[0] * footCover + gr * grassShare) / alpha,
-				(foot[1] * footCover + gg * grassShare) / alpha,
-				(foot[2] * footCover + gb * grassShare) / alpha,
-				alpha
-			];
-		}
+			return fade(art.wetMeadow);
 		case '~':
 			return paintWater(art.water, mask, x, y);
 		case ';':
 			return paintWater(art.marsh, mask, x, y);
-		case 'T':
-		case 'A':
-			// Only the centre slot: a tree line draws its crowns whole from the crown pieces.
-			return mask === 15 ? sample(glyph === 'T' ? art.forest : art.pines, x, y) : [0, 0, 0, 0];
 		case '"': {
 			// Canopy layer: the reeds alone, fading out over the grass ground tile.
 			const [r, g, b] = sample(art.reeds, x, y);
@@ -418,12 +411,12 @@ function paintAutotile(
 			const end = cliffEnd(mask);
 			if (end === 'both') {
 				const half = lx < TILE / 2 ? art.cliffEndWest : art.cliffEndEast;
-				return over(grass(x, y), sample(half, (lx * 2) % TILE, ly));
+				return sample(half, (lx * 2) % TILE, ly);
 			}
-			if (end === 'west') return over(grass(x, y), sample(art.cliffEndWest, lx, ly));
-			if (end === 'east') return over(grass(x, y), sample(art.cliffEndEast, lx, ly));
+			if (end === 'west') return sample(art.cliffEndWest, lx, ly);
+			if (end === 'east') return sample(art.cliffEndEast, lx, ly);
 			const tier = Math.floor(y / TILE);
-			return over(over(grass(x, y), CLIFF_TOP, 0.3), sample(art.cliffFace, x + tier * 101, ly));
+			return over(over(CLEAR, CLIFF_TOP, 0.3), sample(art.cliffFace, x + tier * 101, ly));
 		}
 		case '=': {
 			const lx = x % TILE;
@@ -437,12 +430,34 @@ function paintAutotile(
 			if (toSide < 3) return RAIL;
 			return over(sample(art.water, x, y), planks);
 		}
-		case 'O': // the well stands in the dirt of the village square
-			return dirt(x, y);
-		case 'P':
-		case '%':
-			return grass(x, y);
 	}
+}
+
+/**
+ * The mountain's edges with edge `mask` over `grass` (see `MOUNTAIN_EDGE_ROW`): the rock itself
+ * is on the ground layer (`mountainRock`), so this is the grass where the rock fades out, and on
+ * an open south side the mountain foot, a rock face standing on the grass, all over transparent
+ * rock.
+ */
+function paintMountainEdge(grass: Picture, mask: number, x: number, y: number): Rgba {
+	if (mask & EDGE_S) {
+		const [r, g, b] = sample(grass, x, y);
+		return [r, g, b, 1 - coverage(mask, x, y, MOUNTAIN_EDGE)];
+	}
+	const rockCover = coverage(mask, x, y, MOUNTAIN_FOOT_EDGE);
+	const foot = sample(art.mountainFoot, x, y % TILE);
+	const footCover = foot[3] * coverage(mask | EDGE_N | EDGE_S, x, y, CLIFF_END);
+	// Laid over rock, this gives foot over (rock fading to grass), as one layer.
+	const alpha = 1 - rockCover * (1 - footCover);
+	if (alpha <= 0) return CLEAR;
+	const grassShare = (1 - rockCover) * (1 - footCover);
+	const [gr, gg, gb] = sample(grass, x, y);
+	return [
+		(foot[0] * footCover + gr * grassShare) / alpha,
+		(foot[1] * footCover + gg * grassShare) / alpha,
+		(foot[2] * footCover + gb * grassShare) / alpha,
+		alpha
+	];
 }
 
 /**
@@ -768,18 +783,24 @@ function cutCrowns(cut: (typeof CROWN_CUTS)[keyof typeof CROWN_CUTS]): Crown[] {
 const width = GRID_TILESET.columns * TILE;
 const height = GRID_TILESET.rows * TILE;
 const pixels = Buffer.alloc(width * height * 4);
+/** The sea sheet: the same 16 slots a row, but only the deep sea's rows. */
+const seaHeight = GRID_SEA_TILESET.rows * TILE;
+const seaPixels = Buffer.alloc(width * seaHeight * 4);
 
-function paintSlot(slot: number, paint: (x: number, y: number) => Rgba) {
+/** Paints one slot of `sheet`; both sheets share the main sheet's width. */
+function paintSlot(slot: number, paint: (x: number, y: number) => Rgba, sheet = pixels) {
 	const left = (slot % GRID_TILESET.slotColumns) * PERIOD;
 	const top = Math.floor(slot / GRID_TILESET.slotColumns) * PERIOD;
 	for (let y = 0; y < PERIOD; y += 1) {
 		for (let x = 0; x < PERIOD; x += 1) {
 			const [r, g, b, a] = paint(x, y);
 			const offset = ((top + y) * width + left + x) * 4;
-			pixels[offset] = Math.round(r);
-			pixels[offset + 1] = Math.round(g);
-			pixels[offset + 2] = Math.round(b);
-			pixels[offset + 3] = Math.round(a * 255);
+			// A see-through pixel keeps no colour, which the PNG stores for next to nothing.
+			const alpha = Math.round(a * 255);
+			sheet[offset] = alpha ? Math.round(r) : 0;
+			sheet[offset + 1] = alpha ? Math.round(g) : 0;
+			sheet[offset + 2] = alpha ? Math.round(b) : 0;
+			sheet[offset + 3] = alpha;
 		}
 	}
 }
@@ -790,6 +811,18 @@ for (const glyph of SINGLE_TILE_GLYPHS) {
 for (const glyph of AUTOTILE_GLYPHS) {
 	for (let mask = 0; mask < 16; mask += 1) {
 		paintSlot(slotFor(glyph, mask), (x, y) => paintAutotile(glyph, mask, x, y));
+	}
+}
+const grassArt = {
+	'.': art.grass,
+	"'": art.highlandGrass,
+	'+': art.wetMeadow
+} as const satisfies Record<(typeof GRASS_GLYPHS)[number], Picture>;
+for (const grass of GRASS_GLYPHS) {
+	for (let mask = 0; mask < 16; mask += 1) {
+		paintSlot(mountainEdgeSlot(mask, grass), (x, y) =>
+			paintMountainEdge(grassArt[grass], mask, x, y)
+		);
 	}
 }
 for (const shape of [...FLOOR_SHAPES, FLOOR_FULL]) {
@@ -804,7 +837,7 @@ for (let wang = 0; wang < 16; wang += 1) {
 }
 for (let level = 1; level <= DEEP_SEA_LEVELS; level += 1) {
 	for (let lower = 0; lower < 16; lower += 1) {
-		paintSlot(deepSeaSlot(level, lower), (x, y) => paintDeepSea(level, lower, x, y));
+		paintSlot(deepSeaSlot(level, lower), (x, y) => paintDeepSea(level, lower, x, y), seaPixels);
 	}
 }
 for (let frame = 1; frame < WATER_FRAMES; frame += 1) {
@@ -849,9 +882,15 @@ for (const glyph of CROWN_GLYPHS) {
 const out = join(process.cwd(), 'public', GRID_TILESET.path);
 mkdirSync(dirname(out), { recursive: true });
 await sharp(pixels, { raw: { width, height, channels: 4 } })
-	.png({ compressionLevel: 9 })
+	.png({ compressionLevel: 9, adaptiveFiltering: true })
 	.toFile(out);
 console.log(`wrote ${out} (${width}×${height})`);
+const seaOut = join(process.cwd(), 'public', GRID_SEA_TILESET.path);
+await sharp(seaPixels, { raw: { width, height: seaHeight, channels: 4 } })
+	.removeAlpha()
+	.jpeg({ quality: GRID_SEA_TILESET.quality, chromaSubsampling: '4:4:4', mozjpeg: true })
+	.toFile(seaOut);
+console.log(`wrote ${seaOut} (${width}×${seaHeight})`);
 
 // The crown cuts index into the tileset, so they are written only once the tileset is.
 const crownsOut = join(

@@ -22,7 +22,7 @@ import {
 	findUnreachablePoints
 } from '$lib/game/content/maps/grid/layers';
 import { buildGridObjects } from '$lib/game/content/maps/grid/objects';
-import { GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
+import { GRID_SEA_TILESET, GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
 import { overworldMap } from '$lib/game/content/maps/overworld/map';
 import { overworld } from '$lib/game/content/maps/overworld/world';
 
@@ -63,11 +63,14 @@ const terrain = applyTileOverlays(overworld.grid.terrain, overlays);
 const layers = buildGridTileLayers(terrain);
 
 const tilesetWidth = GRID_TILESET.columns * tile;
-const tileset = await sharp(join(process.cwd(), 'public', GRID_TILESET.path))
-	.resize(tilesetWidth, GRID_TILESET.rows * tile, { kernel: 'nearest' })
-	.ensureAlpha()
-	.raw()
-	.toBuffer();
+const loadSheet = (path: string, rows: number) =>
+	sharp(join(process.cwd(), 'public', path))
+		.resize(tilesetWidth, rows * tile, { kernel: 'nearest' })
+		.ensureAlpha()
+		.raw()
+		.toBuffer();
+const tileset = await loadSheet(GRID_TILESET.path, GRID_TILESET.rows);
+const seaTileset = await loadSheet(GRID_SEA_TILESET.path, GRID_SEA_TILESET.rows);
 
 const width = view.width * tile;
 const height = view.height * tile;
@@ -78,17 +81,21 @@ const py = (row: number) => (row - view.row) * tile;
 
 function blitTile(id: number, col: number, row: number) {
 	if (id < 0) return;
-	const sourceLeft = (id % GRID_TILESET.columns) * tile;
-	const sourceTop = Math.floor(id / GRID_TILESET.columns) * tile;
+	// Ids past the main sheet are the deep sea's, on its own sheet of the same width.
+	const sea = id >= GRID_SEA_TILESET.firstId;
+	const sheet = sea ? seaTileset : tileset;
+	const local = sea ? id - GRID_SEA_TILESET.firstId : id;
+	const sourceLeft = (local % GRID_TILESET.columns) * tile;
+	const sourceTop = Math.floor(local / GRID_TILESET.columns) * tile;
 	for (let y = 0; y < tile; y += 1) {
 		for (let x = 0; x < tile; x += 1) {
 			const source = ((sourceTop + y) * tilesetWidth + sourceLeft + x) * 4;
-			const alpha = tileset[source + 3]! / 255;
+			const alpha = sheet[source + 3]! / 255;
 			if (alpha === 0) continue;
 			const target = ((py(row) + y) * width + px(col) + x) * 4;
 			for (let channel = 0; channel < 3; channel += 1) {
 				pixels[target + channel] = Math.round(
-					tileset[source + channel]! * alpha + pixels[target + channel]! * (1 - alpha)
+					sheet[source + channel]! * alpha + pixels[target + channel]! * (1 - alpha)
 				);
 			}
 			pixels[target + 3] = 255;
@@ -104,7 +111,7 @@ const blitLayers = (grids: readonly (readonly (readonly number[])[])[]) => {
 	}
 };
 
-blitLayers([layers.ground, layers.edges]);
+blitLayers([layers.ground, layers.terrain, layers.edges]);
 
 // Buildings and props, north to south, at the preview's scale.
 const scale = tile / GRID_TILESET.tileSize;

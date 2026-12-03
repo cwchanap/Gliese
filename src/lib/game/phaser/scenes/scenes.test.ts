@@ -39,7 +39,7 @@ import { VILLAGE_INTERIOR_LAYOUTS } from '$lib/game/content/maps/layouts/village
 import { buildGridTileLayers } from '$lib/game/content/maps/grid/layers';
 import { buildGridObjects, GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
 import { itemIconTextureKey } from '$lib/game/content/maps/markers';
-import { GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
+import { GRID_SEA_TILESET, GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
 import { overworldMap } from '$lib/game/content/maps/overworld/map';
 import { caveArrival, overworldDoorArrival } from '$lib/game/content/maps/overworld/places';
 import { anchorPoint, overworld } from '$lib/game/content/maps/overworld/world';
@@ -1293,6 +1293,7 @@ describe('BootScene', () => {
 		);
 		expect(scene.load.image).toHaveBeenCalledWith(terrainTilesAsset.key, terrainTilesAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(GRID_TILESET.key, GRID_TILESET.path);
+		expect(scene.load.image).toHaveBeenCalledWith(GRID_SEA_TILESET.key, GRID_SEA_TILESET.path);
 		for (const asset of Object.values(battleBackgroundAssets)) {
 			expect(scene.load.image).toHaveBeenCalledWith(asset.key, asset.path);
 		}
@@ -3554,7 +3555,7 @@ describe('WorldScene', () => {
 		expect(scene.cameras.main.setBackgroundColor).toHaveBeenCalledWith('#1a1f2b');
 	});
 
-	it('renders a text-grid map as ground, edge, and canopy tile layers with building sprites', async () => {
+	it('renders a text-grid map as ground, terrain, edge, and canopy tile layers with building sprites', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
@@ -3563,6 +3564,7 @@ describe('WorldScene', () => {
 		const layers = buildGridTileLayers(overworld.grid.terrain);
 		expect(vi.mocked(scene.make.tilemap).mock.calls.map(([config]) => config?.data)).toEqual([
 			layers.ground,
+			layers.terrain,
 			layers.edges,
 			...layers.canopy
 		]);
@@ -3575,7 +3577,18 @@ describe('WorldScene', () => {
 			32,
 			32
 		);
+		// The ground layer also draws the deep sea from its own sheet.
+		expect(phaserState.tilemap.addTilesetImage).toHaveBeenCalledWith(
+			GRID_SEA_TILESET.key,
+			GRID_SEA_TILESET.key,
+			32,
+			32,
+			0,
+			0,
+			GRID_SEA_TILESET.firstId
+		);
 		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(-10);
+		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(-9.5);
 		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(-9);
 		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(100);
 		const building = overworld.grid.buildings[0]!;

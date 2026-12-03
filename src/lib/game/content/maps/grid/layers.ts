@@ -29,14 +29,18 @@ import {
 	EDGE_S,
 	EDGE_W,
 	FLOOR_FULL,
-	deepSeaSlot,
+	GRASS_PROP_GLYPHS,
+	MOUNTAIN_GLYPH,
+	deepSeaTileId,
 	floorSlot,
+	grassTileId,
+	mountainEdgeSlot,
 	mountainRockTileId,
+	overGrass,
 	slotTileId,
 	tileIdFor
 } from './tileset';
 
-const MOUNTAIN_GLYPH: TerrainGlyph = '^';
 const WATER_GLYPH: TerrainGlyph = '~';
 const FULL_MASK = EDGE_N | EDGE_E | EDGE_S | EDGE_W;
 
@@ -45,13 +49,17 @@ export const GRID_NAVIGATION_CELL_SIZE = 16;
 export const GRID_NAVIGATION_CLEARANCE = 12;
 
 /**
- * Phaser tile data: one tile id per cell, -1 for an empty cell. `edges` draws over
- * `ground` and under actors: a mountain's ground is varied rock (see
- * `mountainRockTileId`) and its grass edges and foot draw on top. `canopy` is a stack of
- * layers over actors, as many as the most crown pieces one tile draws (see `canopy.ts`).
+ * Phaser tile data: one tile id per cell, -1 for an empty cell. Every `ground` tile is opaque:
+ * the grass the cell stands on, or a terrain that fills its tile. `terrain` draws over it the
+ * terrains that fade out into that grass (a path's edge, a river bank, a cliff; see
+ * `overGrass`). `edges` draws over both and under actors: a mountain's ground is varied rock
+ * (see `mountainRockTileId`) and its grass edges and foot draw on top, and the forest floor
+ * shades the ground around a forest. `canopy` is a stack of layers over actors, as many as the
+ * most crown pieces one tile draws (see `canopy.ts`).
  */
 export interface GridTileLayers {
 	readonly ground: number[][];
+	readonly terrain: number[][];
 	readonly edges: number[][];
 	readonly canopy: number[][][];
 }
@@ -109,38 +117,50 @@ export function loneTreeTiles(terrain: readonly string[]): Set<string> {
 
 export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers {
 	const ground: number[][] = [];
+	const terrainLayer: number[][] = [];
 	const edges: number[][] = [];
 	const canopyStacks: number[][][] = [];
 	const loneTrees = loneTreeTiles(terrain);
 	const crowns = crownTiles(terrain, loneTrees);
 	const depth = deepSeaLevels(terrain);
-	const canopyGround = canopyGrounds(terrain);
+	const grasses = grassUnder(terrain);
 	for (const [row, line] of terrain.entries()) {
 		const groundRow: number[] = [];
+		const terrainRow: number[] = [];
 		const edgesRow: number[] = [];
 		const canopyRow: number[][] = [];
 		for (let col = 0; col < line.length; col += 1) {
 			const glyph = terrainGlyphAt(terrain, col, row);
 			const definition = TERRAIN_LEGEND[glyph];
 			const mask = definition.autotile ? edgeMask(terrain, col, row, glyph) : 0;
-			const tile = tileIdFor(glyph, mask, col, row);
-			let groundTile = tile;
+			const grass = grasses[row]![col]!;
+			const sea = glyph === WATER_GLYPH ? seaTileAt(depth, col, row) : -1;
+			let groundTile: number;
+			let terrainTile = -1;
 			let edgesTile = -1;
 			const canopy: number[] = [];
 			if (definition.layer === 'canopy') {
-				const grass = canopyGround[row]![col]!;
-				groundTile = tileIdFor(grass, grass === BASE_GLYPH ? 0 : FULL_MASK, col, row);
+				groundTile = grassTileId(grass, col, row);
+				const tile = tileIdFor(glyph, mask, col, row);
 				if (!isCrownGlyph(glyph)) canopy.push(tile);
 				// The floor shows wherever a forest's crowns leave a gap.
 				else if (!loneTrees.has(`${col},${row}`))
 					edgesTile = slotTileId(floorSlot(FLOOR_FULL), col, row);
+			} else if ((GRASS_PROP_GLYPHS as readonly string[]).includes(glyph)) {
+				groundTile = grassTileId(grass, col, row);
 			} else if (glyph === MOUNTAIN_GLYPH) {
 				groundTile = mountainRockTileId(col, row);
-				if (mask !== FULL_MASK) edgesTile = tile;
-			} else if (glyph === WATER_GLYPH) {
+				if (mask !== FULL_MASK) edgesTile = slotTileId(mountainEdgeSlot(mask, grass), col, row);
+			} else if (sea >= 0) {
 				// Open sea: deep sea baked over the river, fading back to it toward the shore.
-				const sea = deepSeaTileId(depth, col, row);
-				if (sea >= 0) groundTile = sea;
+				groundTile = sea;
+			} else if (overGrass(glyph, mask)) {
+				// A grass only fades into the base grass; everything else into the grass it stands on.
+				const under = (GRASS_GLYPHS as readonly string[]).includes(glyph) ? BASE_GLYPH : grass;
+				groundTile = grassTileId(under, col, row);
+				terrainTile = tileIdFor(glyph, mask, col, row);
+			} else {
+				groundTile = tileIdFor(glyph, mask, col, row);
 			}
 			if (edgesTile < 0 && definition.layer !== 'canopy' && !NO_FLOOR_GLYPHS.includes(glyph)) {
 				edgesTile = floorTileId(terrain, loneTrees, col, row);
@@ -152,10 +172,12 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 				tileCrowns.includes(tileIdFor(crown, FULL_MASK, col, row))
 			);
 			groundRow.push(covered ? -1 : groundTile);
+			terrainRow.push(covered ? -1 : terrainTile);
 			edgesRow.push(covered ? -1 : edgesTile);
 			canopyRow.push(canopy);
 		}
 		ground.push(groundRow);
+		terrainLayer.push(terrainRow);
 		edges.push(edgesRow);
 		canopyStacks.push(canopyRow);
 	}
@@ -165,20 +187,19 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 	const canopy = Array.from({ length: canopyDepth }, (_, level) =>
 		canopyStacks.map((line) => line.map((stack) => stack[level] ?? -1))
 	);
-	return { ground, edges, canopy };
+	return { ground, terrain: terrainLayer, edges, canopy };
 }
 
 /**
- * The grass each canopy tile stands on, by `[row][col]` (`BASE_GLYPH` elsewhere): the grass
- * nearest it through the canopy, so the ground under a tree line or reed bed runs on from the
- * open ground beside it.
+ * The grass each tile stands on, by `[row][col]`: a grass tile's own glyph, and for every other
+ * tile the grass nearest it (`BASE_GLYPH` where there is none). A tree line or reed bed stands on
+ * the grass nearest it through the canopy, so its ground runs on from the open ground beside it;
+ * the open ground (a path, sand) on the grass nearest it over open ground; and what is left (a
+ * cliff, a river, rock) on the grass of the ground nearest it, so a grass never reaches across a
+ * mountain range into the region beyond.
  */
-export function canopyGrounds(terrain: readonly string[]): TerrainGlyph[][] {
+export function grassUnder(terrain: readonly string[]): TerrainGlyph[][] {
 	const grounds = terrain.map((line) => [...line].map((): TerrainGlyph => BASE_GLYPH));
-	const canopy = (col: number, row: number) => {
-		const glyph = terrain[row]?.[col];
-		return glyph !== undefined && isTerrainGlyph(glyph) && TERRAIN_LEGEND[glyph].layer === 'canopy';
-	};
 	const seen = terrain.map((line) => new Uint8Array(line.length));
 	const queue: [number, number][] = [];
 	for (const [row, line] of terrain.entries()) {
@@ -190,20 +211,28 @@ export function canopyGrounds(terrain: readonly string[]): TerrainGlyph[][] {
 			queue.push([col, row]);
 		}
 	}
-	for (let index = 0; index < queue.length; index += 1) {
-		const [col, row] = queue[index]!;
-		for (const [c, r] of [
-			[col + 1, row],
-			[col - 1, row],
-			[col, row + 1],
-			[col, row - 1]
-		] as const) {
-			if (!canopy(c, r) || seen[r]![c]) continue;
-			seen[r]![c] = 1;
-			grounds[r]![c] = grounds[row]![col]!;
-			queue.push([c, r]);
+	/** Breadth-first from every tile found so far, into the tiles `enters` lets it. */
+	const spread = (enters: (definition: TerrainDefinition) => boolean) => {
+		for (let index = 0; index < queue.length; index += 1) {
+			const [col, row] = queue[index]!;
+			for (const [c, r] of [
+				[col + 1, row],
+				[col - 1, row],
+				[col, row + 1],
+				[col, row - 1]
+			] as const) {
+				const glyph = terrain[r]?.[c];
+				if (glyph === undefined || seen[r]![c] || !isTerrainGlyph(glyph)) continue;
+				if (!enters(TERRAIN_LEGEND[glyph])) continue;
+				seen[r]![c] = 1;
+				grounds[r]![c] = grounds[row]![col]!;
+				queue.push([c, r]);
+			}
 		}
-	}
+	};
+	spread((definition) => definition.layer === 'canopy');
+	spread((definition) => !definition.blocks);
+	spread(() => true);
 	return grounds;
 }
 
@@ -264,7 +293,7 @@ export function deepSeaLevels(terrain: readonly string[]): number[][] {
  * The deep sea tile for the water at (col, row), which replaces the river on the ground layer, or
  * -1 where the tile is all river. A corner's level is the lowest of the four tiles around it.
  */
-function deepSeaTileId(levels: readonly (readonly number[])[], col: number, row: number): number {
+function seaTileAt(levels: readonly (readonly number[])[], col: number, row: number): number {
 	const level = levels[row]![col]!;
 	if (level === 0) return -1;
 	const at = (c: number, r: number) => levels[r]?.[c] ?? level;
@@ -277,7 +306,7 @@ function deepSeaTileId(levels: readonly (readonly number[])[], col: number, row:
 		(corner(-1, -1) < level ? CORNER_NW : 0);
 	// The first level with every corner lower is river all over.
 	if (level === 1 && lower === 15) return -1;
-	return slotTileId(deepSeaSlot(level, lower), col, row);
+	return deepSeaTileId(level, lower, col, row);
 }
 
 /** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */
@@ -310,7 +339,9 @@ function floorTileId(
 
 /**
  * Which neighbours an autotile joins: the same glyph, a glyph in its `connects`
- * list, or the map edge (so terrain runs off the map without a border).
+ * list, or the map edge (so terrain runs off the map without a border). Highland grass and wet
+ * meadow join everything but the base grass, since every other terrain draws its own edge over
+ * them.
  */
 export function edgeMask(
 	terrain: readonly string[],
@@ -319,8 +350,12 @@ export function edgeMask(
 	glyph: TerrainGlyph
 ): number {
 	const connects = (TERRAIN_LEGEND[glyph] as TerrainDefinition).connects ?? '';
+	// A grass other than the base one fades only into the base grass (see `GRASS_GLYPHS`).
+	const grass = glyph !== BASE_GLYPH && (GRASS_GLYPHS as readonly string[]).includes(glyph);
 	const joins = (neighbour: string | undefined) =>
-		neighbour === undefined || neighbour === glyph || connects.includes(neighbour);
+		grass
+			? neighbour !== BASE_GLYPH
+			: neighbour === undefined || neighbour === glyph || connects.includes(neighbour);
 	return (
 		(joins(neighbourAt(terrain, col, row - 1)) ? EDGE_N : 0) |
 		(joins(neighbourAt(terrain, col + 1, row)) ? EDGE_E : 0) |
