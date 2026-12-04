@@ -119,7 +119,7 @@ blitLayers([layers.ground, layers.terrain]);
 // The corner fills lie half a tile up and left of the tiles, one more row and column of them.
 for (let row = view.row; row <= view.row + view.height; row += 1) {
 	for (let col = view.col; col <= view.col + view.width; col += 1) {
-		blitTile(layers.corners[row]![col]!, col, row, -tile / 2);
+		blitTile(layers.corners[row]![col]!, col, row, -Math.floor(tile / 2));
 	}
 }
 blitLayers([layers.edges]);
