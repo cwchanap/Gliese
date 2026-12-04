@@ -21,6 +21,7 @@ import {
 	CORNER_NW,
 	CORNER_SE,
 	CORNER_SW,
+	CORNER_FILL_GLYPHS,
 	CROWN_GLYPHS,
 	DEEP_SEA_LEVELS,
 	DEEP_SEA_REACH,
@@ -31,6 +32,7 @@ import {
 	FLOOR_FULL,
 	GRASS_PROP_GLYPHS,
 	MOUNTAIN_GLYPH,
+	cornerFillSlot,
 	deepSeaTileId,
 	floorSlot,
 	grassTileId,
@@ -42,6 +44,7 @@ import {
 } from './tileset';
 
 const WATER_GLYPH: TerrainGlyph = '~';
+const SAND_GLYPH: TerrainGlyph = ':';
 const FULL_MASK = EDGE_N | EDGE_E | EDGE_S | EDGE_W;
 
 /** Collision is resolved on half-tile cells, with the same clearance as the interiors. */
@@ -56,10 +59,16 @@ export const GRID_NAVIGATION_CLEARANCE = 12;
  * (see `mountainRockTileId`) and its grass edges and foot draw on top, and the forest floor
  * shades the ground around a forest. `canopy` is a stack of layers over actors, as many as the
  * most crown pieces one tile draws (see `canopy.ts`).
+ *
+ * `corners` is one row and column larger and lies half a tile up and left of the others, so its
+ * cell (col, row) is centred on the corner the tiles (col - 1, row - 1) and (col, row) share. It
+ * draws over `terrain` the fills that round the inner corners of path, sand, water and marsh
+ * (`cornerFills`).
  */
 export interface GridTileLayers {
 	readonly ground: number[][];
 	readonly terrain: number[][];
+	readonly corners: number[][];
 	readonly edges: number[][];
 	readonly canopy: number[][][];
 }
@@ -155,9 +164,12 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 				// Open sea: deep sea baked over the river, fading back to it toward the shore.
 				groundTile = sea;
 			} else if (overGrass(glyph, mask)) {
-				// A grass only fades into the base grass; everything else into the grass it stands on.
+				// A grass only fades into the base grass; everything else into the grass it stands on,
+				// and the sea into the beach.
 				const under = (GRASS_GLYPHS as readonly string[]).includes(glyph) ? BASE_GLYPH : grass;
-				groundTile = grassTileId(under, col, row);
+				groundTile = onBeach(terrain, col, row, glyph)
+					? tileIdFor(SAND_GLYPH, FULL_MASK, col, row)
+					: grassTileId(under, col, row);
 				terrainTile = tileIdFor(glyph, mask, col, row);
 			} else {
 				groundTile = tileIdFor(glyph, mask, col, row);
@@ -187,7 +199,54 @@ export function buildGridTileLayers(terrain: readonly string[]): GridTileLayers 
 	const canopy = Array.from({ length: canopyDepth }, (_, level) =>
 		canopyStacks.map((line) => line.map((stack) => stack[level] ?? -1))
 	);
-	return { ground, terrain: terrainLayer, edges, canopy };
+	const corners = cornerFills(terrain).map((line, row) =>
+		line.map((fill, col) =>
+			fill ? slotTileId(cornerFillSlot(fill.glyph, fill.open), col, row) : -1
+		)
+	);
+	return { ground, terrain: terrainLayer, corners, edges, canopy };
+}
+
+/** An inner corner of `glyph` whose open tile is `open` (a `CORNER_*` bit). */
+export interface CornerFill {
+	readonly glyph: (typeof CORNER_FILL_GLYPHS)[number];
+	readonly open: number;
+}
+
+/**
+ * The inner corners, by tile corner: entry (col, row) is the corner the tiles (col - 1, row - 1)
+ * and (col, row) share, so the grid is one larger each way. A corner is inner where three of its
+ * tiles are one of `CORNER_FILL_GLYPHS` and the fourth neither that glyph nor one it joins; a
+ * corner of the map is never inner, since the terrain runs on off the map.
+ */
+export function cornerFills(terrain: readonly string[]): (CornerFill | null)[][] {
+	const height = terrain.length;
+	const width = terrain[0]?.length ?? 0;
+	const fills: (CornerFill | null)[][] = [];
+	for (let row = 0; row <= height; row += 1) {
+		const line: (CornerFill | null)[] = [];
+		for (let col = 0; col <= width; col += 1) {
+			const around = [
+				[col, row - 1, CORNER_NE],
+				[col, row, CORNER_SE],
+				[col - 1, row, CORNER_SW],
+				[col - 1, row - 1, CORNER_NW]
+			] as const;
+			let fill: CornerFill | null = null;
+			for (const glyph of CORNER_FILL_GLYPHS) {
+				const open = around.filter(([c, r]) => terrain[r]?.[c] !== glyph);
+				if (open.length !== 1) continue;
+				const [c, r, corner] = open[0]!;
+				const connects = (TERRAIN_LEGEND[glyph] as TerrainDefinition).connects ?? '';
+				const other = terrain[r]?.[c];
+				if (other !== undefined && !connects.includes(other)) fill = { glyph, open: corner };
+				break;
+			}
+			line.push(fill);
+		}
+		fills.push(line);
+	}
+	return fills;
 }
 
 /**
@@ -307,6 +366,29 @@ function seaTileAt(levels: readonly (readonly number[])[], col: number, row: num
 	// The first level with every corner lower is river all over.
 	if (level === 1 && lower === 15) return -1;
 	return deepSeaTileId(level, lower, col, row);
+}
+
+/**
+ * Whether the water at (col, row) washes onto a beach: at least as many of the sides it fades out
+ * at are sand as are not. Its edge then fades into sand, as the sand runs on under the water, not
+ * into the grass beyond the beach.
+ */
+function onBeach(terrain: readonly string[], col: number, row: number, glyph: TerrainGlyph) {
+	if (glyph !== WATER_GLYPH) return false;
+	const mask = edgeMask(terrain, col, row, glyph);
+	let sand = 0;
+	let other = 0;
+	for (const [bit, c, r] of [
+		[EDGE_N, col, row - 1],
+		[EDGE_E, col + 1, row],
+		[EDGE_S, col, row + 1],
+		[EDGE_W, col - 1, row]
+	] as const) {
+		if (mask & bit) continue;
+		if (terrain[r]?.[c] === SAND_GLYPH) sand += 1;
+		else other += 1;
+	}
+	return sand > 0 && sand >= other;
 }
 
 /** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */

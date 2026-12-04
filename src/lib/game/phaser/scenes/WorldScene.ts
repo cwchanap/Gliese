@@ -2073,9 +2073,12 @@ export class WorldScene extends Phaser.Scene {
 
 	private renderTileGrid(map: GridWorldMap) {
 		const layers = resolveGridTileLayers(map);
-		for (const [data, depth] of [
+		// The corner fills lie half a tile up and left of the other layers (see `GridTileLayers`).
+		const halfTile = GRID_TILESET.tileSize / 2;
+		for (const [data, depth, offset = 0] of [
 			[layers.ground, -10],
 			[layers.terrain, -9.5],
+			[layers.corners, -9.4, -halfTile],
 			[layers.edges, -9],
 			...layers.canopy.map((canopy) => [canopy, WorldScene.gridCanopyDepth] as const)
 		] as const) {
@@ -2095,8 +2098,9 @@ export class WorldScene extends Phaser.Scene {
 			if (!tileset) continue;
 			// River water cycles its frames: Phaser's tile animation swaps the frame as it draws the
 			// tiles in view, on the layer's timer, which the field clock sets each step. Open water is
-			// on the ground layer and the river's banks on the terrain layer.
-			const water = data === layers.ground || data === layers.terrain;
+			// on the ground layer, the river's banks on the terrain layer and their inner corners on the
+			// corner layer.
+			const water = data === layers.ground || data === layers.terrain || data === layers.corners;
 			if (water) tileset.tileData = WorldScene.waterTileAnimations();
 			// The deep sea draws from its own sheet, whose ids follow the main sheet's.
 			const sea =
@@ -2114,8 +2118,8 @@ export class WorldScene extends Phaser.Scene {
 			const layer = tilemap.createLayer(
 				0,
 				sea ? [tileset, sea] : tileset,
-				0,
-				0
+				offset,
+				offset
 			) as TilemapLayer | null;
 			layer?.setDepth?.(depth);
 			if (water && layer) {

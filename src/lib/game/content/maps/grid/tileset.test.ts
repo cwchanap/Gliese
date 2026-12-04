@@ -8,6 +8,10 @@ import { edgeMask } from './layers';
 import { TERRAIN_LEGEND, type TerrainGlyph } from './legend';
 import {
 	AUTOTILE_GLYPHS,
+	CORNER_FILL_GLYPHS,
+	CORNER_FILL_ROW,
+	CORNER_NE,
+	CORNER_NW,
 	EDGE_N,
 	GRASS_PROP_GLYPHS,
 	GRID_SEA_TILESET,
@@ -17,8 +21,10 @@ import {
 	TILE_VARIANTS,
 	WATER_FRAMES,
 	cliffEnd,
+	cornerFillSlot,
 	overGrass,
 	slotFor,
+	slotTileId,
 	tileIdFor,
 	waterTileFrames
 } from './tileset';
@@ -85,6 +91,32 @@ describe('grid tileset', () => {
 		expect(frames.has(tileIdFor(';', 6, 3, 5))).toBe(false);
 		const ids = [...frames.values()].flat();
 		expect(Math.max(...ids)).toBeLessThan(GRID_TILESET.columns * GRID_TILESET.rows);
+	});
+
+	it('packs the corner fills four to a terrain, with the river frames on the row after', () => {
+		const { slotColumns } = GRID_TILESET;
+		expect(cornerFillSlot(',', CORNER_NE)).toBe(CORNER_FILL_ROW * slotColumns);
+		expect(cornerFillSlot(';', CORNER_NW)).toBe(CORNER_FILL_ROW * slotColumns + 15);
+		expect(cornerFillSlot('~', CORNER_NE, WATER_FRAMES - 1)).toBe(
+			(CORNER_FILL_ROW + 1) * slotColumns + (WATER_FRAMES - 2) * 4
+		);
+		expect(() => cornerFillSlot(',', CORNER_NE, 1)).toThrow();
+		const slots = CORNER_FILL_GLYPHS.flatMap((glyph) =>
+			[1, 2, 4, 8].flatMap((open) =>
+				Array.from({ length: glyph === '~' ? WATER_FRAMES : 1 }, (_, frame) =>
+					cornerFillSlot(glyph, open, frame)
+				)
+			)
+		);
+		expect(new Set(slots).size).toBe(slots.length);
+		expect(Math.max(...slots)).toBeLessThan(GRID_TILESET.slotColumns * GRID_TILESET.slotRows);
+		// The river's corner fills cycle with its other tiles.
+		const fill = slotTileId(cornerFillSlot('~', CORNER_NE), 2, 3);
+		expect(waterTileFrames().get(fill)).toEqual(
+			Array.from({ length: WATER_FRAMES }, (_, frame) =>
+				slotTileId(cornerFillSlot('~', CORNER_NE, frame), 2, 3)
+			)
+		);
 	});
 
 	it('ships a tileset image with the declared grid', () => {

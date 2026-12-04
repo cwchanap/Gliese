@@ -6,6 +6,7 @@ import {
 	applyTileOverlays,
 	buildGridNavigationGrid,
 	buildGridTileLayers,
+	cornerFills,
 	deepSeaLevels,
 	edgeMask,
 	findUnreachablePoints,
@@ -24,6 +25,7 @@ import {
 	EDGE_W,
 	FLOOR_FULL,
 	FLOOR_SHAPES,
+	cornerFillSlot,
 	deepSeaTileId,
 	floorSlot,
 	grassTileId,
@@ -165,6 +167,70 @@ describe('buildGridTileLayers', () => {
 		const layers = buildGridTileLayers(['.'.repeat(9)]);
 		expect(new Set(layers.ground[0]!.slice(0, 8)).size).toBe(8);
 		expect(layers.ground[0]![8]).toBe(layers.ground[0]![0]);
+	});
+});
+
+describe('inner corners', () => {
+	/** Every inner corner, as `col,row glyph open`. */
+	const filled = (terrain: readonly string[]) =>
+		cornerFills(terrain).flatMap((line, row) =>
+			line.flatMap((fill, col) => (fill ? [`${col},${row} ${fill.glyph} ${fill.open}`] : []))
+		);
+
+	it('fills the inside corner of an L-shaped path, on its corner tile', () => {
+		// The path turns at tile (1, 0): its inner corner is that tile's south-west corner, where the
+		// grass at (0, 1) is the open tile, south-west of the corner.
+		const terrain = [',,.', '.,.', '.,.'];
+		expect(filled(terrain)).toEqual([`1,1 , ${CORNER_SW}`]);
+		const layers = buildGridTileLayers(terrain);
+		expect(layers.corners).toHaveLength(terrain.length + 1);
+		expect(layers.corners[0]).toHaveLength(terrain[0]!.length + 1);
+		expect(layers.corners[1]![1]).toBe(slotTileId(cornerFillSlot(',', CORNER_SW), 1, 1));
+		expect(layers.corners.flat().filter((tile) => tile >= 0)).toHaveLength(1);
+	});
+
+	it('rounds every step of a diagonal, from either side', () => {
+		const stairs = ['~~~...', '.~~~..', '..~~~.', '...~~~'];
+		expect(filled(stairs)).toEqual([
+			`1,1 ~ ${CORNER_SW}`,
+			`3,1 ~ ${CORNER_NE}`,
+			`2,2 ~ ${CORNER_SW}`,
+			`4,2 ~ ${CORNER_NE}`,
+			`3,3 ~ ${CORNER_SW}`,
+			`5,3 ~ ${CORNER_NE}`
+		]);
+	});
+
+	it('leaves a lone tile, straight runs and corners with no open tile as they were', () => {
+		// A lone tile rounds all four of its own corners and needs no fill.
+		expect(filled(['...', '.:.', '...'])).toEqual([]);
+		expect(buildGridTileLayers(['...', '.:.', '...']).terrain[1]![1]).toBe(tileIdFor(':', 0, 1, 1));
+		// A straight path and a full block draw the same tiles as ever, with no fills.
+		const straight = ['...', ',,,', '...'];
+		expect(filled(straight)).toEqual([]);
+		expect(buildGridTileLayers(straight).terrain[1]![1]).toBe(
+			tileIdFor(',', EDGE_E | EDGE_W, 1, 1)
+		);
+		expect(filled(['~~~', '~~~', '~~~'])).toEqual([]);
+		// Two tiles meeting only at a corner are not an inner corner.
+		expect(filled([';.', '.;'])).toEqual([]);
+	});
+
+	it('leaves a corner whose fourth tile the terrain joins', () => {
+		// The path runs onto the bridge, and the sand into the sea: neither turns a corner there.
+		expect(filled([',,', ',='])).toEqual([]);
+		expect(filled([':~', '::'])).toEqual([]);
+		// The map edge joins every terrain, so a corner of the map is never an inner corner.
+		expect(filled([',,', ',,'])).toEqual([]);
+	});
+
+	it('fades the sea into the beach it washes onto, and a river into the grass', () => {
+		const beach = ['~~::', '~~::', '~~::'];
+		const layers = buildGridTileLayers(beach);
+		expect(layers.terrain[1]![1]).toBe(tileIdFor('~', EDGE_N | EDGE_S | EDGE_W, 1, 1));
+		expect(layers.ground[1]![1]).toBe(tileIdFor(':', 15, 1, 1));
+		const bank = buildGridTileLayers(['~~..', '~~..', '~~..']);
+		expect(bank.ground[1]![1]).toBe(grassTileId('.', 1, 1));
 	});
 });
 

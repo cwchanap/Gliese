@@ -3565,6 +3565,7 @@ describe('WorldScene', () => {
 		expect(vi.mocked(scene.make.tilemap).mock.calls.map(([config]) => config?.data)).toEqual([
 			layers.ground,
 			layers.terrain,
+			layers.corners,
 			layers.edges,
 			...layers.canopy
 		]);
@@ -3589,8 +3590,11 @@ describe('WorldScene', () => {
 		);
 		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(-10);
 		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(-9.5);
+		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(-9.4);
 		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(-9);
 		expect(phaserState.tilemapLayer.setDepth).toHaveBeenCalledWith(100);
+		// The corner fills lie half a tile up and left of the tiles they round.
+		expect(phaserState.tilemap.createLayer).toHaveBeenCalledWith(0, expect.anything(), -16, -16);
 		const building = overworld.grid.buildings[0]!;
 		const sprite = buildGridObjects(overworld.grid.terrain, overworld.grid.buildings).find(
 			({ x, overheadY }) =>
