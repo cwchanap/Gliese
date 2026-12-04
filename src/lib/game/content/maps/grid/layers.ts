@@ -391,8 +391,12 @@ function onBeach(terrain: readonly string[], col: number, row: number, glyph: Te
 	return sand > 0 && sand >= other;
 }
 
-/** Ground the forest floor does not spread onto: water, cliffs and the crossings over them. */
-const NO_FLOOR_GLYPHS = '~;#^V=HD';
+/**
+ * Ground the forest floor does not spread onto: cliffs, mountains, the falls and the crossings
+ * over them. It does shade water and marsh, so a bank beside a forest darkens with the tree line
+ * instead of staying bright in tile-sized steps.
+ */
+const NO_FLOOR_GLYPHS = '#^V=HD';
 
 const isCrownGlyph = (glyph: string): glyph is (typeof CROWN_GLYPHS)[number] =>
 	(CROWN_GLYPHS as readonly string[]).includes(glyph);
