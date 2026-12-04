@@ -79,7 +79,8 @@ const pixels = Buffer.alloc(width * height * 4);
 const px = (col: number) => (col - view.col) * tile;
 const py = (row: number) => (row - view.row) * tile;
 
-function blitTile(id: number, col: number, row: number) {
+/** Draws tile `id` at world tile (col, row), `shift` px down and right of its place. */
+function blitTile(id: number, col: number, row: number, shift = 0) {
 	if (id < 0) return;
 	// Ids past the main sheet are the deep sea's, on its own sheet of the same width.
 	const sea = id >= GRID_SEA_TILESET.firstId;
@@ -92,7 +93,10 @@ function blitTile(id: number, col: number, row: number) {
 			const source = ((sourceTop + y) * tilesetWidth + sourceLeft + x) * 4;
 			const alpha = sheet[source + 3]! / 255;
 			if (alpha === 0) continue;
-			const target = ((py(row) + y) * width + px(col) + x) * 4;
+			const targetX = px(col) + x + shift;
+			const targetY = py(row) + y + shift;
+			if (targetX < 0 || targetY < 0 || targetX >= width || targetY >= height) continue;
+			const target = (targetY * width + targetX) * 4;
 			for (let channel = 0; channel < 3; channel += 1) {
 				pixels[target + channel] = Math.round(
 					sheet[source + channel]! * alpha + pixels[target + channel]! * (1 - alpha)
@@ -111,7 +115,14 @@ const blitLayers = (grids: readonly (readonly (readonly number[])[])[]) => {
 	}
 };
 
-blitLayers([layers.ground, layers.terrain, layers.edges]);
+blitLayers([layers.ground, layers.terrain]);
+// The corner fills lie half a tile up and left of the tiles, one more row and column of them.
+for (let row = view.row; row <= view.row + view.height; row += 1) {
+	for (let col = view.col; col <= view.col + view.width; col += 1) {
+		blitTile(layers.corners[row]![col]!, col, row, -tile / 2);
+	}
+}
+blitLayers([layers.edges]);
 
 // Buildings and props, north to south, at the preview's scale.
 const scale = tile / GRID_TILESET.tileSize;
