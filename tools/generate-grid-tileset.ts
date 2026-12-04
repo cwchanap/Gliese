@@ -35,9 +35,11 @@ import {
 	CORNER_NW,
 	CORNER_SE,
 	CORNER_SW,
+	CORNER_FILL_GLYPHS,
 	CROWN_GLYPHS,
 	CROWN_PIECE_CAPACITY,
 	cliffEnd,
+	cornerFillSlot,
 	DEEP_SEA_LEVELS,
 	FLOOR_FULL,
 	FLOOR_SHAPES,
@@ -205,6 +207,11 @@ interface EdgeStyle {
 	readonly wobble: number;
 	/** Radius of the rounded corner where two open edges meet, in px. */
 	readonly radius: number;
+	/**
+	 * Whether the corner shrinks to fit a tile that is open on both sides along one of its edges,
+	 * to at most half the tile, so the two corners at a path's end round it off together.
+	 */
+	readonly fit?: boolean;
 }
 
 /**
@@ -221,13 +228,14 @@ function edgeDistance(mask: number, x: number, y: number, style: EdgeStyle): num
 	const w = reach(!(mask & EDGE_W), lx, 2, y);
 	const e = reach(!(mask & EDGE_E), TILE - 1 - lx, 3, y);
 	let distance = Math.min(n, s, w, e);
-	const r = style.radius;
-	for (const [a, b] of [
-		[n, w],
-		[n, e],
-		[s, w],
-		[s, e]
+	const half = TILE / 2 - style.inset;
+	for (const [a, b, across] of [
+		[n, w, s !== Infinity || e !== Infinity],
+		[n, e, s !== Infinity || w !== Infinity],
+		[s, w, n !== Infinity || e !== Infinity],
+		[s, e, n !== Infinity || w !== Infinity]
 	] as const) {
+		const r = style.fit && across ? Math.min(style.radius, half) : style.radius;
 		if (a < r && b < r) distance = Math.min(distance, r - Math.hypot(r - a, r - b));
 	}
 	return distance;
@@ -238,8 +246,21 @@ const coverage = (mask: number, x: number, y: number, style: EdgeStyle) =>
 	clamp01(edgeDistance(mask, x, y, style) / style.soft);
 
 const PATH_EDGE: EdgeStyle = { inset: 3, soft: 4, wobble: 2.5, radius: 10 };
-const BANK_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 2, radius: 10 };
-const WATER_EDGE: EdgeStyle = { inset: 4, soft: 2, wobble: 2, radius: 10 };
+/**
+ * Path, sand, water and marsh (`CORNER_FILL_GLYPHS`) round their outer corners wide, about an
+ * arc around a point `ROUND_CORNER` px in from both edges, which is the same point for the bank and
+ * the water, so a river's bank keeps its width around a bend. With the corner fills rounding the
+ * inner corners, a diagonal of one-tile steps then reads as a slope.
+ */
+const ROUND_CORNER = 23;
+const round = (style: Omit<EdgeStyle, 'radius' | 'fit'>): EdgeStyle => ({
+	...style,
+	radius: ROUND_CORNER - style.inset,
+	fit: true
+});
+const ROUND_PATH_EDGE = round({ inset: 3, soft: 4, wobble: 2.5 });
+const BANK_EDGE = round({ inset: 1, soft: 3, wobble: 2 });
+const WATER_EDGE = round({ inset: 4, soft: 2, wobble: 2 });
 const FOREST_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 3, radius: 12 };
 const MOUNTAIN_EDGE: EdgeStyle = { inset: 1, soft: 3, wobble: 3, radius: 12 };
 /** Under the mountain foot the rock stops halfway down the tile, so grass shows below the scree. */
@@ -359,6 +380,97 @@ function paintWater(picture: Picture, mask: number, x: number, y: number): Rgba 
 }
 
 /**
+ * The distances (as `edgeDistance`) at px (x, y) of a corner fill whose open tile is `open` (see
+ * `CORNER_FILL_ROW`): `base` from the straight edge the tile under the px draws itself, and
+ * `filled` from that edge rounded around the corner. Null on the tile across the corner from the
+ * open one, which runs on to the corner unbroken, so the fill draws nothing there.
+ *
+ * Mirrored so the open tile is the north-west one, the edges facing it are the north-east tile's
+ * west edge and the south-west tile's north edge. They would meet square inside the south-east
+ * tile; the fill joins them with a quarter circle centred near the open tile's middle, as wide as
+ * fits in the fill's tile, so it meets each straight edge where the fill's tile ends. The curve
+ * passes a little way over the open tile's corner, as a slope would.
+ */
+function cornerFillDistances(open: number, x: number, y: number, style: EdgeStyle) {
+	const half = TILE / 2;
+	const east = (open & (CORNER_NE | CORNER_SE)) !== 0;
+	const south = (open & (CORNER_SE | CORNER_SW)) !== 0;
+	const u = east ? TILE - 1 - (x % TILE) : x % TILE;
+	const v = south ? TILE - 1 - (y % TILE) : y % TILE;
+	if (u >= half && v >= half) return null;
+	// The fill is drawn half a tile up and left of the tiles, so its px lies on map px (x, y) - half.
+	const vertical = u - half - style.inset - style.wobble * wave(east ? 3 : 2, y - half);
+	const horizontal = v - half - style.inset - style.wobble * wave(south ? 1 : 0, x - half);
+	const r = half + style.inset - style.wobble;
+	let filled = Math.max(vertical, horizontal);
+	if (-vertical < r && -horizontal < r) {
+		filled = Math.max(filled, Math.hypot(r + vertical, r + horizontal) - r);
+	}
+	// The open tile draws none of this terrain.
+	const base = u < half ? (v < half ? -Infinity : horizontal) : vertical;
+	return { base, filled };
+}
+
+/**
+ * What to lay over `base` so it shows `filled`. A fill only adds terrain, so this is see-through
+ * wherever the tile below already draws what the fill would.
+ */
+function difference(base: Rgba, filled: Rgba): Rgba {
+	const below = base[3];
+	const want = filled[3];
+	if (below < 0.98) {
+		// alpha + below·(1 - alpha) = want, and the colours add up the same way.
+		const alpha = (want - below) / (1 - below);
+		if (alpha * 255 < 0.5) return CLEAR;
+		const channel = (index: number) =>
+			Math.min(
+				255,
+				Math.max(0, (want * filled[index]! - below * (1 - alpha) * base[index]!) / alpha)
+			);
+		return [channel(0), channel(1), channel(2), alpha];
+	}
+	// Over a tile that hides the grass: the least alpha that turns its colour into the filled one.
+	let alpha = 0;
+	for (let index = 0; index < 3; index += 1) {
+		const from = base[index]!;
+		const to = filled[index]!;
+		if (to > from) alpha = Math.max(alpha, (to - from) / (255 - from));
+		if (to < from) alpha = Math.max(alpha, (from - to) / from);
+	}
+	if (alpha * 255 < 0.5) return CLEAR;
+	const channel = (index: number) => base[index]! + (filled[index]! - base[index]!) / alpha;
+	return [channel(0), channel(1), channel(2), alpha];
+}
+
+/** The corner fill of `glyph` whose open tile is `open`, in river frame `frame` (see `CORNER_FILL_ROW`). */
+function paintCornerFill(
+	glyph: (typeof CORNER_FILL_GLYPHS)[number],
+	open: number,
+	frame: number,
+	x: number,
+	y: number
+): Rgba {
+	const mapX = x - TILE / 2;
+	const mapY = y - TILE / 2;
+	const layers: [EdgeStyle, Rgba][] =
+		glyph === ',' || glyph === ':'
+			? [[ROUND_PATH_EDGE, sample(glyph === ',' ? art.dirt : art.sand, mapX, mapY)]]
+			: [
+					[BANK_EDGE, BANK],
+					[WATER_EDGE, sample(glyph === '~' ? art.waterFrames[frame]! : art.marsh, mapX, mapY)]
+				];
+	let base = CLEAR;
+	let filled = CLEAR;
+	for (const [style, colour] of layers) {
+		const distances = cornerFillDistances(open, x, y, style);
+		if (!distances) return CLEAR;
+		base = over(base, colour, clamp01(distances.base / style.soft));
+		filled = over(filled, colour, clamp01(distances.filled / style.soft));
+	}
+	return difference(base, filled);
+}
+
+/**
  * The deep sea at `level` with `lowerCorners` one level lower (see `GRID_SEA_TILESET`): the deep sea
  * texture over open river (frame 0, which these tiles hold still), as opaque as the depth, which
  * runs bilinearly between the corners.
@@ -378,13 +490,13 @@ function paintAutotile(
 	x: number,
 	y: number
 ): Rgba {
-	const fade = (picture: Picture) =>
-		over(CLEAR, sample(picture, x, y), coverage(mask, x, y, PATH_EDGE));
+	const fade = (picture: Picture, style = PATH_EDGE) =>
+		over(CLEAR, sample(picture, x, y), coverage(mask, x, y, style));
 	switch (glyph) {
 		case ',':
-			return fade(art.dirt);
+			return fade(art.dirt, ROUND_PATH_EDGE);
 		case ':':
-			return fade(art.sand);
+			return fade(art.sand, ROUND_PATH_EDGE);
 		case '_':
 			return fade(art.ledge);
 		case "'":
@@ -845,6 +957,15 @@ for (let frame = 1; frame < WATER_FRAMES; frame += 1) {
 		paintSlot(waterFrameSlot(frame, mask), (x, y) =>
 			paintWater(art.waterFrames[frame]!, mask, x, y)
 		);
+	}
+}
+for (const glyph of CORNER_FILL_GLYPHS) {
+	for (const open of [CORNER_NE, CORNER_SE, CORNER_SW, CORNER_NW]) {
+		for (let frame = 0; frame < (glyph === '~' ? WATER_FRAMES : 1); frame += 1) {
+			paintSlot(cornerFillSlot(glyph, open, frame), (x, y) =>
+				paintCornerFill(glyph, open, frame, x, y)
+			);
+		}
 	}
 }
 

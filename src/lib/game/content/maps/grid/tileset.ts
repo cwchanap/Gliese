@@ -168,7 +168,23 @@ export const CROWN_PIECE_CAPACITY = SLOT_COLUMNS * TILE_VARIANTS * TILE_VARIANTS
  */
 export const WATER_FRAMES = 4;
 export const WATER_FRAME_ROW = CROWN_ROW + 1;
-const SLOT_ROWS = WATER_FRAME_ROW + WATER_FRAMES - 1;
+
+/**
+ * Inner corners. Where three tiles of path, sand, water or marsh meet one tile that is neither
+ * (nor a terrain it joins), the terrain's edge turns a corner; on its own each tile's edge would
+ * turn it square, so a diagonal of one-tile steps would show every step. A corner fill rounds it:
+ * one 32px tile drawn half a tile up and left of its own grid, so it is centred on the corner
+ * and lies over the corners of all four tiles (`GridTileLayers.corners`). It adds the terrain
+ * between their straight edges and a quarter circle around the open tile, and draws nothing on
+ * the open tile itself. The outer corners need no fill: each tile's own edge already rounds them.
+ *
+ * `CORNER_FILL_ROW` holds the fills in `CORNER_FILL_GLYPHS` order, four to a terrain, one per
+ * open tile (`CORNER_NE` to `CORNER_NW`, the corner's tile that is open); the row after it
+ * holds river water's frames 1 to `WATER_FRAMES - 1` the same way.
+ */
+export const CORNER_FILL_GLYPHS = [',', ':', '~', ';'] as const satisfies readonly TerrainGlyph[];
+export const CORNER_FILL_ROW = WATER_FRAME_ROW + WATER_FRAMES - 1;
+const SLOT_ROWS = CORNER_FILL_ROW + 2;
 
 export const GRID_TILESET = {
 	key: 'grid-tiles',
@@ -265,14 +281,33 @@ export function deepSeaTileId(
 	return GRID_SEA_TILESET.firstId + slotTileId(deepSeaSlot(level, lowerCorners), col, row);
 }
 
+const OPEN_CORNERS = [CORNER_NE, CORNER_SE, CORNER_SW, CORNER_NW] as const;
+
+/**
+ * Slot of the corner fill of `glyph` whose open tile is `open` (a `CORNER_*` bit), in water
+ * animation frame `frame` (river water only).
+ */
+export function cornerFillSlot(
+	glyph: (typeof CORNER_FILL_GLYPHS)[number],
+	open: number,
+	frame = 0
+): number {
+	const corner = (OPEN_CORNERS as readonly number[]).indexOf(open);
+	if (corner < 0) throw new Error(`no open corner ${open}`);
+	if (frame === 0)
+		return CORNER_FILL_ROW * SLOT_COLUMNS + CORNER_FILL_GLYPHS.indexOf(glyph) * 4 + corner;
+	if (glyph !== '~') throw new Error(`only river water animates, not "${glyph}"`);
+	return (CORNER_FILL_ROW + 1) * SLOT_COLUMNS + (frame - 1) * 4 + corner;
+}
+
 /** Slot of river water with edge `mask` in animation frame `frame`. */
 export function waterFrameSlot(frame: number, mask: number): number {
 	return frame === 0 ? slotFor('~', mask) : (WATER_FRAME_ROW + frame - 1) * SLOT_COLUMNS + mask;
 }
 
 /**
- * Every river tile id the ground layer can hold, with the ids of its frames in order (frame 0 is
- * the id itself), so the field can cycle them (see `WorldScene.renderTileGrid`).
+ * Every river tile id the ground, terrain and corner layers can hold, with the ids of its frames in
+ * order (frame 0 is the id itself), so the field can cycle them (see `WorldScene.renderTileGrid`).
  */
 export function waterTileFrames(): Map<number, number[]> {
 	const frames = new Map<number, number[]>();
@@ -281,6 +316,16 @@ export function waterTileFrames(): Map<number, number[]> {
 			for (let col = 0; col < TILE_VARIANTS; col += 1) {
 				const ids = Array.from({ length: WATER_FRAMES }, (_, frame) =>
 					slotTileId(waterFrameSlot(frame, mask), col, row)
+				);
+				frames.set(ids[0]!, ids);
+			}
+		}
+	}
+	for (const open of OPEN_CORNERS) {
+		for (let row = 0; row < TILE_VARIANTS; row += 1) {
+			for (let col = 0; col < TILE_VARIANTS; col += 1) {
+				const ids = Array.from({ length: WATER_FRAMES }, (_, frame) =>
+					slotTileId(cornerFillSlot('~', open, frame), col, row)
 				);
 				frames.set(ids[0]!, ids);
 			}

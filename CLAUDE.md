@@ -342,12 +342,23 @@ whole sheet, so the lists may be reordered. To add a glyph: add it to `TERRAIN_L
 `bun run map:tileset`, and add a row to the table above (`grid/tileset.test.ts` checks both).
 
 Every tile stands on a grass: `grassUnder` in `grid/layers.ts` gives each tile the grass nearest it
-(`.`, `'`, or `+`), without reaching across a mountain range. Under actors the field draws three
+(`.`, `'`, or `+`), without reaching across a mountain range. Under actors the field draws four
 tile layers: `ground` (that grass, or a terrain that fills its whole tile), `terrain` (the edges of
 paths, sand, water, marsh, terraces, and cliffs, baked see-through so they fade into the grass
-beneath; `overGrass` in `grid/tileset.ts` picks those slots), and `edges` (mountain feet and the
-forest floor). So a Silverpine path fades into highland grass rather than a rim of lowland grass.
-`'` and `+` themselves fade only into the base grass `.`.
+beneath; `overGrass` in `grid/tileset.ts` picks those slots), `corners` (below), and `edges`
+(mountain feet and the forest floor). So a Silverpine path fades into highland grass rather than a
+rim of lowland grass. `'` and `+` themselves fade only into the base grass `.`. Water whose open
+sides are mostly sand stands on sand instead (`onBeach`), so a beach meets the sea with no grass
+between.
+
+Paths, sand, water, and marsh (`CORNER_FILL_GLYPHS`) round their corners, so a diagonal of
+one-tile steps reads as a slope. Their outer corners are baked round (radius about 23px less the
+edge inset). Their inner corners are filled by the `corners` layer, which sits half a tile up and
+left of the grid so each cell is centred on a tile corner: `cornerFills` in `grid/layers.ts` puts a
+fill where three of the four tiles around a corner are the terrain and the fourth is open ground,
+and the fill rounds the notch across both side tiles. Each terrain has 4 fill slots, one per open
+corner (`cornerFillSlot`, with river water's frames on the row after), so a new rounded terrain
+costs 4 slots rather than a 47-shape row.
 
 Mountains (`^`) draw on two layers: the ground is rock from a 16-slot row after the autotile
 rows (`MOUNTAIN_ROCK_ROW`), one of two rock textures per 8×8 block edge, picked by a hash of the
