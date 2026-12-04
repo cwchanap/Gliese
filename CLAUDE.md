@@ -377,9 +377,9 @@ in the edge show the forest floor. Inside a forest every crown stands, and the t
 texture, which is opaque, so that tile draws no ground or floor under it. Because crowns overlap,
 `canopy` is a stack of layers (about 7 on the overworld), all drawn above actors. The forest floor
 (`FLOOR_ROW`) lies under the other forest tiles and shades the ground around a forest on the
-`edges` layer, fading out within a tile and reaching furthest to the south. The tree line
-itself still follows the tiles, so one the player can walk up to must not run straight for 6
-tiles or more: step it in and out every few tiles and round its steps into slopes
+`edges` layer, water and marsh included, fading out within a tile and reaching furthest to the
+south. The tree line itself still follows the tiles, so one the player can walk up to must not
+run straight for 6 tiles or more: step it in and out every few tiles and round its steps into slopes
 (`overworld/world.test.ts` checks the straight runs).
 
 Open sea, `~` four or more tiles from anything but water, draws the deep-sea texture and fades

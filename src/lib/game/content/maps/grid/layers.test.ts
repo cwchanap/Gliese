@@ -81,7 +81,7 @@ describe('buildGridTileLayers', () => {
 			[tileIdFor('~', EDGE_S | EDGE_W, 0, 2), -1, -1]
 		]);
 		// The floor lies under the forest, where its crowns leave gaps, and on the ground beside
-		// it, but not on water.
+		// it, the river included.
 		const floor = (sides: number, col: number, row: number) =>
 			slotTileId(floorSlot(sides), col, row);
 		const forestFloor = (col: number, row: number) =>
@@ -89,7 +89,7 @@ describe('buildGridTileLayers', () => {
 		expect(layers.edges).toEqual([
 			[floor(EDGE_E, 0, 0), forestFloor(1, 0), forestFloor(2, 0)],
 			[floor(EDGE_E, 0, 1), forestFloor(1, 1), forestFloor(2, 1)],
-			[-1, floor(EDGE_N, 1, 2), floor(EDGE_N, 2, 2)]
+			[slotTileId(floorSlot(0, CORNER_NE), 0, 2), floor(EDGE_N, 1, 2), floor(EDGE_N, 2, 2)]
 		]);
 		// The crowns stand over the forest tiles, all of them on the canopy layers.
 		for (const [col, row] of [
