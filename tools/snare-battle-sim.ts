@@ -12,7 +12,9 @@
 import { parseArgs } from 'node:util';
 
 import {
+	circleCentre,
 	createSnareBattle,
+	getEnemyProfile,
 	healSnareHero,
 	isBehind,
 	isSnared,
@@ -84,14 +86,21 @@ function createPlayer(style: Style): Policy {
 		const prey =
 			style === 'loop'
 				? living
-						.filter((enemy) => now >= enemy.snareImmuneUntil && !isSnared(enemy, now))
+						.filter(
+							(enemy) =>
+								!getEnemyProfile(enemy).snareProof &&
+								now >= enemy.snareImmuneUntil &&
+								!isSnared(enemy, now)
+						)
 						.sort((a, b) => distance(hero, a) - distance(hero, b))[0]
 				: undefined;
 
-		// Every attack is aimed at Grik's spot, so circling the attacker is a dodge too.
+		// Every attack is aimed at Grik's spot, so circling the attacker is a dodge too, except
+		// inside a swing that cuts the line: that one is stepped out of.
 		const threat = findThreat(state);
 		if (sees('threat', threat !== null, now, random)) {
-			const circling = prey && threat!.unitId === prey.unitId && hasRoomToLoop(prey);
+			const circling =
+				prey && threat!.unitId === prey.unitId && !threat!.cutsArc && hasRoomToLoop(prey);
 			return circling ? circle(hero, prey, loopRadius(prey)) : dodge(hero, threat!);
 		}
 
@@ -125,7 +134,7 @@ function createPlayer(style: Style): Policy {
 
 /** Tight around the feet: Grik can run through an enemy, and a short loop closes fast. */
 function loopRadius(enemy: SnareEnemy): number {
-	return enemy.enemyId === 'boar-king' ? 50 : 40;
+	return getEnemyProfile(enemy).radius >= 40 ? 50 : 40;
 }
 
 /** A spot toward the arena's middle that the enemy will walk to. */
@@ -151,7 +160,7 @@ function behind(enemy: SnareEnemy): Vec {
 	return { x: Math.min(Math.max(x, snareArenaBox.minX), snareArenaBox.maxX), y: enemy.y };
 }
 
-type Threat = { unitId: string; from: Vec; aim: Vec };
+type Threat = { unitId: string; from: Vec; aim: Vec; cutsArc: boolean };
 
 function findThreat(state: SnareBattleState): Threat | null {
 	const margin = 14;
@@ -161,16 +170,38 @@ function findThreat(state: SnareBattleState): Threat | null {
 		if (enemy.defeated || !attack || attack.stage === 'recovery') continue;
 
 		const { pattern, origin, aim, length } = attack;
-		const covered =
-			pattern.shape === 'arc'
-				? pointInArc(state.hero, origin, aim, pattern.reach + margin, pattern.halfAngleDeg + 10)
-				: distanceToSegment(state.hero, origin, {
+		let covered: boolean;
+		switch (pattern.shape) {
+			case 'arc':
+				covered = pointInArc(
+					state.hero,
+					origin,
+					aim,
+					pattern.reach + margin,
+					pattern.halfAngleDeg + 10
+				);
+				break;
+			case 'circle':
+				covered = distance(state.hero, circleCentre(attack)) <= pattern.radius + margin;
+				break;
+			case 'lane':
+				covered =
+					distanceToSegment(state.hero, origin, {
 						x: origin.x + aim.x * length,
 						y: origin.y + aim.y * length
 					}) <=
 					pattern.width / 2 + margin;
+				break;
+		}
 
-		if (covered) return { unitId: enemy.unitId, from: origin, aim };
+		if (covered) {
+			return {
+				unitId: enemy.unitId,
+				from: origin,
+				aim,
+				cutsArc: pattern.shape === 'arc' && pattern.cutsLine
+			};
+		}
 	}
 
 	return null;
@@ -264,6 +295,8 @@ function summarize(label: string, results: RunResult[]) {
 
 	const wins = results.filter((result) => result.outcome === 'victory');
 	const seconds = median(wins.map((result) => result.seconds));
+	// A fight nobody wins (the captain) reports how long Grik lasts instead.
+	const lastedFor = median(results.map((result) => result.seconds));
 	const phaseTwo = median(
 		wins.map((result) => result.phaseTwoSeconds).filter((value): value is number => value !== null)
 	);
@@ -273,7 +306,9 @@ function summarize(label: string, results: RunResult[]) {
 		[
 			label.padEnd(36),
 			`won ${wins.length}/${results.length}`.padEnd(10),
-			seconds === undefined ? 'median -     ' : `median ${seconds.toFixed(1).padStart(5)} s`,
+			seconds !== undefined
+				? `median ${seconds.toFixed(1).padStart(5)} s`
+				: `falls  ${lastedFor!.toFixed(1).padStart(5)} s`,
 			phaseTwo === undefined ? '' : `phase 2 ${phaseTwo.toFixed(1)} s`,
 			`loops ${mean('loop-closed').toFixed(1)}`,
 			`snares ${mean('snared').toFixed(1)} (in ${snaredIn}/${results.length} fights)`

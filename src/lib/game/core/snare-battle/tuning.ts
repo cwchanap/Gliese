@@ -1,8 +1,8 @@
 /**
- * Every number of the Snare, Flank, Loose prototype (HPA-747) lives here, so a
- * playtest can retune the fight from one file. Times are ms, distances are
- * arena px, speeds are px/s. They started as the ticket's paper values; a value
- * changed after measuring keeps the paper value in a comment.
+ * Every number of Snare, Flank, Loose lives here, so a playtest can retune the
+ * fight from one file. Times are ms, distances are arena px, speeds are px/s.
+ * They started as the design note's paper values; a value changed after
+ * measuring keeps the paper value in a comment.
  */
 
 export type SnareEnemyId =
@@ -20,7 +20,7 @@ export type LanePattern = {
 	name: 'lunge' | 'charge';
 	windupMs: number;
 	speed: number;
-	/** Lane length; leave it out and the lane runs to the arena edge. */
+	/** Lane length, cut short at the arena edge; leave it out and the lane runs to the edge. */
 	length?: number;
 	width: number;
 	damage: number;
@@ -42,7 +42,7 @@ export type LanePattern = {
 /** A swing that lands on a cone in front of the enemy when the wind-up ends. */
 export type ArcPattern = {
 	shape: 'arc';
-	name: 'gore';
+	name: 'gore' | 'slash';
 	windupMs: number;
 	reach: number;
 	halfAngleDeg: number;
@@ -54,7 +54,22 @@ export type ArcPattern = {
 	cutsLine: boolean;
 };
 
-export type AttackPattern = LanePattern | ArcPattern;
+/** A blow that lands on a circle around the spot Grik stood on when the wind-up began. */
+export type CirclePattern = {
+	shape: 'circle';
+	name: 'spit' | 'finisher';
+	windupMs: number;
+	radius: number;
+	damage: number;
+	recoveryMs: number;
+	/** The first one is ready this long into the fight, like every pattern. */
+	intervalMs: number;
+	range: number;
+	/** Landing on any part of the snare line cuts all of it. */
+	cutsLine: boolean;
+};
+
+export type AttackPattern = LanePattern | ArcPattern | CirclePattern;
 
 export type EnemyProfile = {
 	hp: number;
@@ -66,6 +81,8 @@ export type EnemyProfile = {
 	turnDelayMs: number;
 	/** Loops needed to snare it; every loop short of that adds a Bound ring. */
 	loopsToSnare: number;
+	/** No loop holds it: the Sun Crest captain. */
+	snareProof?: true;
 	snareMs: number;
 	/** Bound rings fall off this long after the last loop. */
 	ringsFallOffMs: number;
@@ -116,25 +133,110 @@ const boarCharge: LanePattern = {
 	cutsLine: true
 };
 
+/** Mistfen: spat from range onto Grik's spot. Never cuts the line. */
+const toadSpit: CirclePattern = {
+	shape: 'circle',
+	name: 'spit',
+	windupMs: 800,
+	radius: 40,
+	damage: 5,
+	recoveryMs: 700,
+	intervalMs: 2_400,
+	range: 320,
+	cutsLine: false
+};
+
+/** The thornback boar's charge: short, and it cuts the line it runs over. */
+const thornbackCharge: LanePattern = {
+	shape: 'lane',
+	name: 'charge',
+	windupMs: 800,
+	speed: 420,
+	length: 220,
+	width: 64,
+	damage: 10, // paper 6: standing still won
+	recoveryMs: 1_000,
+	intervalMs: 3_500,
+	range: 200,
+	cutsLine: true
+};
+
+/** Up close the thornback boar gores like its king, smaller and quicker. */
+const thornbackGore: ArcPattern = {
+	...boarGore,
+	windupMs: 800,
+	reach: 70,
+	damage: 6,
+	intervalMs: 2_500,
+	range: 65
+};
+
+/** A soldier's sword across its front: it cuts a line passing in front of him. */
+const soldierSlash: ArcPattern = {
+	shape: 'arc',
+	name: 'slash',
+	windupMs: 700,
+	reach: 70,
+	halfAngleDeg: 55,
+	damage: 7,
+	recoveryMs: 700,
+	// Room to lay a loop between two slashes: at 2.2 s, wider and longer, no loop closed.
+	intervalMs: 2_800,
+	range: 65,
+	cutsLine: true
+};
+
+/** A tunnel crawler's lunge: the wolf's, quicker off the mark and shorter. */
+const crawlerLunge: LanePattern = {
+	...wolfLunge,
+	windupMs: 500,
+	length: 140,
+	damage: 6,
+	recoveryMs: 700,
+	intervalMs: 2_200,
+	range: 140
+};
+
 /**
- * The five enemies that have no fight of their own yet fight like the forest
- * wolf: one lunge, scaled from their old definitions the way the wolf scaled
- * (HP x4.8, damage x4/3, their own walk speed). Placeholders until the full
- * build gives each of them a pattern to be taught.
+ * The raid's captain cuts every line he touches and no loop holds him. Past
+ * `intervalMs` he lands the finisher: a blow on a circle that covers the whole
+ * arena, so a Grik who only dodges still loses the scripted fight.
  */
-function wolfLike(stats: { hp: number; walkSpeed: number; damage: number }): EnemyProfile {
-	return {
-		hp: stats.hp,
-		walkSpeed: stats.walkSpeed,
-		holdDistance: 90,
-		radius: 28,
-		turnDelayMs: 400,
-		loopsToSnare: 1,
-		snareMs: 6_000,
-		ringsFallOffMs: 10_000,
-		patterns: [{ ...wolfLunge, damage: stats.damage }]
-	};
-}
+const captainFinisher: CirclePattern = {
+	shape: 'circle',
+	name: 'finisher',
+	windupMs: 1_200,
+	radius: 1_100,
+	damage: 999,
+	recoveryMs: 0,
+	intervalMs: 25_000,
+	range: Number.POSITIVE_INFINITY,
+	cutsLine: true
+};
+
+const captainSlash: ArcPattern = {
+	...soldierSlash,
+	windupMs: 600,
+	reach: 100,
+	damage: 30,
+	recoveryMs: 500,
+	intervalMs: 1_800,
+	range: 95
+};
+
+const captainLunge: LanePattern = {
+	shape: 'lane',
+	name: 'lunge',
+	windupMs: 700,
+	speed: 480,
+	length: 260,
+	width: 56,
+	damage: 30,
+	recoveryMs: 700,
+	intervalMs: 3_500,
+	range: 260,
+	cutsLine: true
+};
 
 const enemyProfiles: Record<SnareEnemyId, EnemyProfile> = {
 	'forest-wolf': {
@@ -148,12 +250,64 @@ const enemyProfiles: Record<SnareEnemyId, EnemyProfile> = {
 		ringsFallOffMs: 10_000,
 		patterns: [wolfLunge]
 	},
-	'mist-toad': wolfLike({ hp: 67, walkSpeed: 80, damage: 5 }),
-	'thornback-boar': wolfLike({ hp: 144, walkSpeed: 95, damage: 5 }),
-	'tunnel-crawler': wolfLike({ hp: 86, walkSpeed: 85, damage: 7 }),
-	'human-soldier': wolfLike({ hp: 115, walkSpeed: 100, damage: 8 }),
+	'mist-toad': {
+		hp: 40,
+		walkSpeed: 80,
+		/** Keeps its distance and spits; a slow turn leaves its blind side open. */
+		holdDistance: 200,
+		radius: 26,
+		turnDelayMs: 800,
+		loopsToSnare: 1,
+		snareMs: 6_000,
+		ringsFallOffMs: 10_000,
+		patterns: [toadSpit]
+	},
+	'thornback-boar': {
+		hp: 150, // paper 84: standing still won
+		walkSpeed: 95,
+		holdDistance: 60,
+		radius: 40,
+		turnDelayMs: 800,
+		loopsToSnare: 2,
+		snareMs: 5_500, // paper 4_000: looping paid off no better than dodging
+		ringsFallOffMs: 10_000,
+		patterns: [thornbackCharge, thornbackGore]
+	},
+	'tunnel-crawler': {
+		hp: 60,
+		walkSpeed: 85,
+		holdDistance: 90,
+		radius: 24,
+		turnDelayMs: 500,
+		loopsToSnare: 1,
+		snareMs: 6_000,
+		ringsFallOffMs: 10_000,
+		patterns: [crawlerLunge]
+	},
+	'human-soldier': {
+		hp: 115,
+		walkSpeed: 100,
+		holdDistance: 60,
+		radius: 28,
+		turnDelayMs: 600,
+		loopsToSnare: 2,
+		snareMs: 4_000,
+		ringsFallOffMs: 10_000,
+		patterns: [soldierSlash]
+	},
 	/** The raid's scripted loss: `unbeatable`, so its HP never drops below 1. */
-	'sun-crest-captain': wolfLike({ hp: 999, walkSpeed: 120, damage: 40 }),
+	'sun-crest-captain': {
+		hp: 999,
+		walkSpeed: 120,
+		holdDistance: 70,
+		radius: 30,
+		turnDelayMs: 0,
+		loopsToSnare: 1,
+		snareProof: true,
+		snareMs: 0,
+		ringsFallOffMs: 0,
+		patterns: [captainFinisher, captainSlash, captainLunge]
+	},
 	'boar-king': {
 		hp: 760, // paper 520
 		walkSpeed: 90,
