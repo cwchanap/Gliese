@@ -101,7 +101,7 @@ export function lineCrossesSegment(line: SnareLine, a: Vec, b: Vec): boolean {
 	);
 }
 
-/** True when any laid point of the line sits inside the arc. */
+/** True when any point of the line sits inside the arc. */
 export function lineTouchesArc(
 	line: SnareLine,
 	origin: Vec,
@@ -115,7 +115,7 @@ export function lineTouchesArc(
 	);
 }
 
-/** True when any laid point of the line sits inside the circle. */
+/** True when any point of the line sits inside the circle. */
 export function lineTouchesCircle(line: SnareLine, centre: Vec, radius: number): boolean {
 	return line.points.length >= 2 && line.points.some((point) => distance(point, centre) <= radius);
 }
