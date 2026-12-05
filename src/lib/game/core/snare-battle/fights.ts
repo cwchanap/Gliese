@@ -4,9 +4,9 @@ import type { SnareEnemyId } from '$lib/game/core/snare-battle/tuning';
 /** The fights the `?battleTest=` dev link can open, one or more for every enemy, in story order. */
 export const snareFightIds = [
 	'wolves-2',
-	'wolves-3',
 	'thornback-boar',
 	'toads-2',
+	'wolves-3',
 	'boar-king',
 	'soldiers-2',
 	'captain',

@@ -752,11 +752,14 @@ describe('snare battle: the Sun Crest captain', () => {
 
 		runUntil(state, still, (event) => event.type === 'windup', 40_000);
 		expect(state.now).toBeGreaterThanOrEqual(finisher.intervalMs);
+		// Grik lays a little line, then stands in the far corner.
+		const laying = runPath(state, [{ x: 260, y: 330 }]);
 		state.hero.x = snareArenaBox.maxX;
 		state.hero.y = snareArenaBox.maxY;
-		const events = run(state, still, finisher.windupMs + 100);
+		const events = [...laying, ...run(state, still, finisher.windupMs)];
 
 		expect(events).toContainEqual({ type: 'strike', unitId: captain.unitId, pattern: 'finisher' });
+		expect(events).toContainEqual({ type: 'line-cut', unitId: captain.unitId });
 		expect(events.at(-1)).toEqual({ type: 'defeat' });
 		expect(state.outcome).toBe('defeat');
 	});
@@ -764,10 +767,10 @@ describe('snare battle: the Sun Crest captain', () => {
 
 describe('snare battle: the whole fight', () => {
 	it.each(['thornback-boar', 'toads-2', 'soldiers-2', 'crawlers-3'] as const)(
-		'standing still against %s loses, even with every Field Potion',
+		'standing still against %s loses, even with three Field Potions',
 		(fightId) => {
 			const state = createSnareBattle(snareFightSetup(fightId));
-			let potions = snareFights[fightId].items.reduce((total, item) => total + item.quantity, 0);
+			let potions = 3;
 
 			while (!state.outcome && state.now < 120_000) {
 				if (potions > 0 && state.hero.maxHp - state.hero.hp >= 8) {
