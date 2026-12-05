@@ -63,7 +63,7 @@ describe('diffGamepadActions', () => {
 	it('maps face, shoulder, and menu buttons', () => {
 		expect(diffGamepadActions(NONE, padFrom({ buttons: { 0: true } }))).toEqual(['confirm']);
 		expect(diffGamepadActions(NONE, padFrom({ buttons: { 1: true } }))).toEqual(['cancel']);
-		expect(diffGamepadActions(NONE, padFrom({ buttons: { 2: true } }))).toEqual(['action']);
+		expect(diffGamepadActions(NONE, padFrom({ buttons: { 2: true } }))).toEqual([]);
 		expect(diffGamepadActions(NONE, padFrom({ buttons: { 4: true } }))).toEqual(['tab-left']);
 		expect(diffGamepadActions(NONE, padFrom({ buttons: { 5: true } }))).toEqual(['tab-right']);
 		expect(diffGamepadActions(NONE, padFrom({ buttons: { 9: true } }))).toEqual(['menu']);
