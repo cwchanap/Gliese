@@ -243,6 +243,9 @@ type RunResult = {
 	tally: Record<string, number>;
 };
 
+/** A fight still running after this long stops as a timeout: neither a win nor a fall. */
+const timeLimitMs = 180_000;
+
 function play(fightId: SnareFightId, policy: Policy, random: () => number): RunResult {
 	const state = createSnareBattle(snareFightSetup(fightId));
 	let potions = snareFights[fightId].items.reduce((total, item) => total + item.quantity, 0);
@@ -250,7 +253,7 @@ function play(fightId: SnareFightId, policy: Policy, random: () => number): RunR
 	const tally: Record<string, number> = {};
 	const count = (key: string, amount = 1) => (tally[key] = (tally[key] ?? 0) + amount);
 
-	while (!state.outcome && state.now < 180_000) {
+	while (!state.outcome && state.now < timeLimitMs) {
 		if (potions > 0 && state.hero.maxHp - state.hero.hp >= fieldPotionHeal) {
 			healSnareHero(state, fieldPotionHeal);
 			potions -= 1;
@@ -294,9 +297,11 @@ function summarize(label: string, results: RunResult[]) {
 	}
 
 	const wins = results.filter((result) => result.outcome === 'victory');
+	const defeats = results.filter((result) => result.outcome === 'defeat');
+	const timeouts = results.length - wins.length - defeats.length;
 	const seconds = median(wins.map((result) => result.seconds));
-	// A fight nobody wins (the captain) reports how long Grik lasts instead.
-	const lastedFor = median(results.map((result) => result.seconds));
+	// A fight nobody wins (the captain) reports when Grik falls instead.
+	const fallsAt = median(defeats.map((result) => result.seconds));
 	const phaseTwo = median(
 		wins.map((result) => result.phaseTwoSeconds).filter((value): value is number => value !== null)
 	);
@@ -308,7 +313,10 @@ function summarize(label: string, results: RunResult[]) {
 			`won ${wins.length}/${results.length}`.padEnd(10),
 			seconds !== undefined
 				? `median ${seconds.toFixed(1).padStart(5)} s`
-				: `falls  ${lastedFor!.toFixed(1).padStart(5)} s`,
+				: fallsAt !== undefined
+					? `falls  ${fallsAt.toFixed(1).padStart(5)} s`
+					: `no end in ${timeLimitMs / 1000} s`,
+			timeouts > 0 ? `timeouts ${timeouts}/${results.length}` : '',
 			phaseTwo === undefined ? '' : `phase 2 ${phaseTwo.toFixed(1)} s`,
 			`loops ${mean('loop-closed').toFixed(1)}`,
 			`snares ${mean('snared').toFixed(1)} (in ${snaredIn}/${results.length} fights)`
