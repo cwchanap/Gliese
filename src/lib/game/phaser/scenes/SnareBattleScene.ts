@@ -2,11 +2,7 @@ import * as Phaser from 'phaser';
 
 import { battleMusicFor } from '$lib/game/content/audio';
 import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
-import {
-	buildBattleHudState,
-	countConsumables,
-	countHealingItems
-} from '$lib/game/phaser/battle-hud';
+import { buildBattleHudState, buildSnareHudActive } from '$lib/game/phaser/battle-hud';
 import {
 	actorAnimationAssets,
 	actorAnimationKeys,
@@ -14,7 +10,6 @@ import {
 	getActorAnimationAsset,
 	getBattleBackgroundAsset,
 	getEnemyActorId,
-	getEnemyPlateArtPath,
 	snareEffectAssets,
 	type ActorAnimationId,
 	type ActorAnimationKey
@@ -29,12 +24,10 @@ import {
 	type BattleSummary
 } from '$lib/game/core/battle';
 import {
-	appendBattleFeedEvent,
+	battleHudBands,
 	cancelFleeChannel,
 	cycleBattleTarget,
-	getFleeChannelProgress,
 	selectBattleTarget,
-	sortBattleRibbonEntries,
 	startFleeChannel,
 	type FleeChannelState
 } from '$lib/game/core/battle-presentation';
@@ -47,6 +40,7 @@ import {
 	healSnareHero,
 	isSnared,
 	isStunned,
+	stunLengthMs,
 	type SnareBattleState,
 	type SnareEnemy,
 	type SnareEvent
@@ -59,17 +53,10 @@ import {
 import type { SnareFightId } from '$lib/game/core/snare-battle/fights';
 import type { Vec } from '$lib/game/core/snare-battle/geometry';
 import { snareTuning } from '$lib/game/core/snare-battle/tuning';
-import { getEnemyText, getItemText } from '$lib/game/i18n/content';
 import { getActiveLocale } from '$lib/game/i18n/store';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import type { SaveState } from '$lib/game/save/save-state';
-import {
-	emitHudState,
-	onHudCommand,
-	type HudBattleActive,
-	type HudBattleFeedEntry,
-	type HudCommand
-} from '$lib/game/ui-bridge/events';
+import { emitHudState, onHudCommand, type HudCommand } from '$lib/game/ui-bridge/events';
 import { WorldScene } from './WorldScene';
 
 /**
@@ -80,6 +67,8 @@ export type SnareBattleStartData = { payload: BattleStartPayload; testFightId?: 
 
 type DirectionKey = { isDown: boolean };
 type DirectionKeys = Partial<Record<'left' | 'right' | 'up' | 'down', DirectionKey>>;
+/** The battle's own keys: Q drinks a potion, E picks the next target, Esc starts the flee. */
+type ActionKeys = Record<'heal' | 'nextTarget' | 'flee', Phaser.Input.Keyboard.Key>;
 
 type EnemyView = {
 	sprite: Phaser.GameObjects.Sprite;
@@ -144,8 +133,7 @@ export class SnareBattleScene extends Phaser.Scene {
 	private fxUsed = new Map<string, number>();
 	private cursorKeys?: DirectionKeys;
 	private wasdKeys?: DirectionKeys;
-	private feed: HudBattleFeedEntry[] = [];
-	private feedSeq = 0;
+	private actionKeys?: ActionKeys;
 	private fleeChannel: FleeChannelState = { status: 'idle' };
 	private lastHudPublishAt = 0;
 	private finished = false;
@@ -172,8 +160,6 @@ export class SnareBattleScene extends Phaser.Scene {
 		this.flashes = [];
 		this.fxPool = new Map();
 		this.fxUsed = new Map();
-		this.feed = [];
-		this.feedSeq = 0;
 		this.fleeChannel = cancelFleeChannel();
 		this.finished = false;
 		this.pendingResult = null;
@@ -221,6 +207,11 @@ export class SnareBattleScene extends Phaser.Scene {
 			up: Phaser.Input.Keyboard.KeyCodes.W,
 			down: Phaser.Input.Keyboard.KeyCodes.S
 		}) as DirectionKeys | undefined;
+		this.actionKeys = this.input.keyboard?.addKeys({
+			heal: Phaser.Input.Keyboard.KeyCodes.Q,
+			nextTarget: Phaser.Input.Keyboard.KeyCodes.E,
+			flee: Phaser.Input.Keyboard.KeyCodes.ESC
+		}) as ActionKeys | undefined;
 
 		this.removeHudCommandListener();
 		this.removeHudCommandListener = onHudCommand((command) => this.handleHudCommand(command));
@@ -245,6 +236,7 @@ export class SnareBattleScene extends Phaser.Scene {
 		// The drawn line, tip included, so a cut can flash it.
 		const { points } = this.state.line;
 		const lineBefore = points.length > 0 ? [...points, { ...this.state.hero }] : [];
+		this.readActionKeys();
 		const move = this.readMovement();
 		const { fled, events } = stepSnareFrame(this.state, this.fleeChannel, { move }, delta);
 		if (fled) {
@@ -276,6 +268,18 @@ export class SnareBattleScene extends Phaser.Scene {
 			down: down('down')
 		});
 		return { x: vector.x, y: vector.y };
+	}
+
+	/** Q, E and Esc do what the Potion tile, the target plates and the Flee tile do. */
+	private readActionKeys() {
+		const keys = this.actionKeys;
+		if (!keys) return;
+		const { JustDown } = Phaser.Input.Keyboard;
+
+		if (JustDown(keys.heal)) this.handleHudCommand({ type: 'heal' });
+		if (JustDown(keys.nextTarget))
+			this.handleHudCommand({ type: 'battle-cycle-target', direction: 1 });
+		if (JustDown(keys.flee)) this.handleHudCommand({ type: 'battle-flee' });
 	}
 
 	private handleEvents(events: SnareEvent[], lineBefore: Vec[]) {
@@ -332,7 +336,6 @@ export class SnareBattleScene extends Phaser.Scene {
 							event.back || event.focus
 						);
 					}
-					this.appendFeed('hit', event.damage, this.enemyName(event.unitId));
 					break;
 				}
 				case 'enemy-defeated': {
@@ -342,7 +345,6 @@ export class SnareBattleScene extends Phaser.Scene {
 					if (sprite) {
 						this.tweens.add({ targets: sprite, alpha: 0, delay: 500, duration: 500 });
 					}
-					this.appendFeed('defeat', 0, this.enemyName(event.unitId));
 					this.publishHud('status.enemyDefeated');
 					break;
 				}
@@ -356,7 +358,6 @@ export class SnareBattleScene extends Phaser.Scene {
 					this.cameras.main.shake(event.back ? 120 : 70, event.back ? 0.006 : 0.003);
 					playSfx(this, 'hero-hurt');
 					this.fleeChannel = cancelFleeChannel();
-					this.appendFeed('hurt', event.damage, t(getActiveLocale(), 'ui.heroName'));
 					break;
 				case 'stunned': {
 					const enemy = this.findEnemy(event.unitId);
@@ -629,7 +630,7 @@ export class SnareBattleScene extends Phaser.Scene {
 
 		if (snared || stunned) {
 			const until = snared ? enemy.snaredUntil : enemy.stunnedUntil;
-			const total = snared ? profile.snareMs : this.stunLength(enemy);
+			const total = snared ? profile.snareMs : stunLengthMs(enemy);
 			const left = Math.max(0, until - now) / total;
 			const color = snared ? colors.snared : colors.stunned;
 			this.overlay.lineStyle(4, color, 0.95);
@@ -658,13 +659,6 @@ export class SnareBattleScene extends Phaser.Scene {
 		}
 
 		this.drawEnemyBars(enemy, sprite.displayHeight, profile.loopsToSnare);
-	}
-
-	private stunLength(enemy: SnareEnemy): number {
-		for (const pattern of getEnemyProfile(enemy).patterns) {
-			if (pattern.shape === 'lane' && pattern.edgeStunMs) return pattern.edgeStunMs;
-		}
-		return 1;
 	}
 
 	/** The coil's back half lies under the enemy and its front half over its feet. */
@@ -936,14 +930,20 @@ export class SnareBattleScene extends Phaser.Scene {
 			.setDepth(-8);
 	}
 
+	/**
+	 * Fits the arena between the HUD's bands: the foes' plates above and Grik's
+	 * plate and the actions below. The camera is as wide as the window and its
+	 * centre sits half the difference of the bands off the window's centre.
+	 */
 	private centerArena = () => {
 		const { width, height } = snareTuning.arena;
-		const zoom = Math.min(1, this.scale.width / width, this.scale.height / height);
+		const { top, bottom } = battleHudBands(this.scale.height);
+		const zoom = Math.min(1, this.scale.width / width, (this.scale.height - top - bottom) / height);
 		this.cameras.main.setZoom(zoom);
-		this.cameras.main.centerOn(width / 2, height / 2);
+		this.cameras.main.centerOn(width / 2, height / 2 + (bottom - top) / 2 / zoom);
 	};
 
-	// ---- HUD: the Svelte battle HUD, unchanged ---------------------------------
+	// ---- HUD: the Svelte battle HUD ---------------------------------------------
 
 	private handleHudCommand(command: HudCommand) {
 		if (command.type === 'dismiss-battle-summary' && this.pendingResult) {
@@ -955,9 +955,6 @@ export class SnareBattleScene extends Phaser.Scene {
 		switch (command.type) {
 			case 'heal':
 				this.useFirstHealingItem();
-				return;
-			case 'use-item':
-				this.useItem(command.itemId);
 				return;
 			case 'battle-cycle-target': {
 				const next = cycleBattleTarget(
@@ -1021,24 +1018,13 @@ export class SnareBattleScene extends Phaser.Scene {
 		}
 
 		this.inventory = result.inventory;
-		const healed = healSnareHero(this.state, item.effect.amount);
+		healSnareHero(this.state, item.effect.amount);
 		playSfx(this, 'heal');
-		this.appendFeed('heal', healed, getItemText(getActiveLocale(), itemId)?.name ?? item.name);
 		this.publishHud('status.recoveredHp');
-	}
-
-	private appendFeed(kind: HudBattleFeedEntry['kind'], amount: number, subject: string) {
-		this.feedSeq += 1;
-		this.feed = appendBattleFeedEvent(this.feed, { id: this.feedSeq, kind, amount, subject });
 	}
 
 	private findEnemy(unitId: string): SnareEnemy | undefined {
 		return this.state.enemies.find((enemy) => enemy.unitId === unitId);
-	}
-
-	private enemyName(unitId: string): string {
-		const enemy = this.findEnemy(unitId);
-		return enemy ? (getEnemyText(getActiveLocale(), enemy.enemyId)?.name ?? enemy.enemyId) : unitId;
 	}
 
 	private publishHud(statusKey: MessageKey, summary: BattleSummary | null = null) {
@@ -1053,52 +1039,11 @@ export class SnareBattleScene extends Phaser.Scene {
 				inventory: this.inventory,
 				status: t(getActiveLocale(), statusKey),
 				summary,
-				active: this.buildHudBattleActive()
+				active: buildSnareHudActive(this.state, {
+					inventory: this.inventory,
+					fleeChannel: this.fleeChannel
+				})
 			})
 		);
-	}
-
-	private buildHudBattleActive(): HudBattleActive {
-		const { now, hero, enemies } = this.state;
-		const locale = getActiveLocale();
-		const living = enemies.filter((enemy) => !enemy.defeated);
-
-		return {
-			targetUnitId: this.state.targetId,
-			enemies: enemies.map((enemy) => ({
-				unitId: enemy.unitId,
-				enemyId: enemy.enemyId,
-				name: getEnemyText(locale, enemy.enemyId)?.name ?? enemy.enemyId,
-				hp: enemy.hp,
-				maxHp: enemy.maxHp,
-				defeated: enemy.defeated,
-				artPath: getEnemyPlateArtPath(enemy.enemyId)
-			})),
-			ribbon: sortBattleRibbonEntries([
-				{
-					unitId: 'hero',
-					readyAt: Math.max(
-						hero.planted ? hero.nextThrowAt : now + snareTuning.hero.firstThrowDelayMs,
-						hero.staggeredUntil
-					)
-				},
-				...living.map((enemy) => ({
-					unitId: enemy.unitId,
-					readyAt: Math.max(
-						enemy.snaredUntil,
-						enemy.stunnedUntil,
-						Math.min(...Object.values(enemy.readyAt))
-					)
-				}))
-			]),
-			feed: this.feed,
-			heals: countHealingItems(this.inventory),
-			items: countConsumables(this.inventory),
-			flee: {
-				status: this.fleeChannel.status,
-				progress: getFleeChannelProgress(this.fleeChannel, now)
-			},
-			now
-		};
 	}
 }

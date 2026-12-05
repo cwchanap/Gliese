@@ -53,7 +53,6 @@ type HudStateSnapshot = {
 	battle?: {
 		phase?: string;
 		active?: {
-			feed?: Array<{ id: number; kind: string; amount: number; subject: string }>;
 			enemies?: Array<{ unitId: string; hp: number; maxHp: number }>;
 		} | null;
 	};
@@ -159,7 +158,8 @@ type GlieseProbeWindow = Window & {
 		x: number;
 		y: number;
 	}[];
-	__glieseBattleFeed?: { id: number; kind: string; amount: number; subject: string }[];
+	/** The first HP drop each side took in the fight, read off consecutive active-phase publishes. */
+	__glieseFirstHpDrops?: { wolf: number | null; hero: number | null };
 	__glieseWolvesHudPlates?: string[];
 	__glieseWolvesActive?: {
 		attack?: number;
@@ -5031,17 +5031,19 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 			'gliese.preferences.v1',
 			JSON.stringify({ locale: 'en', textSpeed: 'instant', motion: 'on', promptMode: 'auto' })
 		);
-		// The HUD feed keeps only the last four entries; accumulate every
-		// battle event so a short fight still proves each hit/hurt amount.
-		// Two separate proofs, because the self-playing fight can resolve to
+		// Three separate proofs, because the self-playing fight can resolve to
 		// its summary before any test-side poll observes the active phase:
 		//  1. `__glieseWolvesActive` records the first active-phase hud-state
 		//     publish carrying both mouth-pack units — the state/stats the
 		//     fight ran with. It says nothing about the DOM.
 		//  2. `__glieseWolvesHudPlates` records the named, exposed Battle
 		//     region and both visible, on-screen plates in one observation.
+		//  3. `__glieseFirstHpDrops` records the first HP a wolf lost and the
+		//     first HP Grik lost, between consecutive active-phase publishes.
+		//     The scene publishes on every frame that has a hit in it, so each
+		//     drop is one hit's full damage.
 		const probeWindow = window as GlieseProbeWindow;
-		probeWindow.__glieseBattleFeed = [];
+		probeWindow.__glieseFirstHpDrops = { wolf: null, hero: null };
 		probeWindow.__glieseWolvesActive = null;
 		probeWindow.__glieseWolvesHudPlates = undefined;
 		const wolfIds = ['wildwood-wolves-mouth:unit:0', 'wildwood-wolves-mouth:unit:1'];
@@ -5125,15 +5127,27 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 			characterData: true
 		});
 		checkFrame();
+		const lastWolfHp = new Map<string, number>();
+		let lastHeroHp: number | null = null;
 		window.addEventListener('gliese:hud-state', (event) => {
 			const detail = (event as CustomEvent<HudStateSnapshot>).detail;
-			const feed = detail?.battle?.active?.feed ?? [];
-			for (const entry of feed) {
-				if (!probeWindow.__glieseBattleFeed?.some((seen) => seen.id === entry.id)) {
-					probeWindow.__glieseBattleFeed?.push(entry);
+			const active = detail?.battle?.phase === 'active' ? detail.battle.active : null;
+			const drops = probeWindow.__glieseFirstHpDrops;
+			if (active && drops) {
+				for (const enemy of active.enemies ?? []) {
+					const before = lastWolfHp.get(enemy.unitId);
+					if (drops.wolf === null && before !== undefined && enemy.hp < before) {
+						drops.wolf = before - enemy.hp;
+					}
+					lastWolfHp.set(enemy.unitId, enemy.hp);
+				}
+				if (detail?.hp !== undefined) {
+					if (drops.hero === null && lastHeroHp !== null && detail.hp < lastHeroHp) {
+						drops.hero = lastHeroHp - detail.hp;
+					}
+					lastHeroHp = detail.hp;
 				}
 			}
-			const active = detail?.battle?.phase === 'active' ? detail.battle.active : null;
 			const unitIds = new Set((active?.enemies ?? []).map((enemy) => enemy.unitId));
 			if (
 				probeWindow.__glieseWolvesActive == null &&
@@ -5184,22 +5198,18 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 	]);
 	expect(activeFight?.attack).toBe(4);
 	expect(activeFight?.defense).toBe(1);
-	// Damage has no variance, and the feed shows each hit's full damage, so a
-	// finishing blow can read higher than the HP it took. `.some(amount===4)`
-	// would pass a wrong hit followed by a right one, so the proof is the FIRST
-	// spear on a 48-HP wolf (ATK 4, a front hit) and the FIRST lunge on the
-	// 20-HP hero (the wolf's 4 minus DEF 1), when neither is a finishing blow.
-	const seenFeed = async () =>
-		(await page.evaluate(() => (window as GlieseProbeWindow).__glieseBattleFeed ?? [])) ?? [];
+	// Damage has no variance, so a hit's amount is the HP it took, as long as
+	// it is not a finishing blow. `.some(amount===4)` would pass a wrong hit
+	// followed by a right one, so the proof is the FIRST HP a 48-HP wolf lost
+	// (ATK 4, a front spear) and the FIRST HP the 20-HP hero lost (the wolf's 4
+	// minus DEF 1), when neither is a finishing blow.
+	const firstDrops = async () =>
+		page.evaluate(() => (window as GlieseProbeWindow).__glieseFirstHpDrops ?? null);
 	await expect
-		.poll(async () => (await seenFeed()).find((entry) => entry.kind === 'hit')?.amount ?? null, {
-			timeout: expectTimeout(20_000)
-		})
+		.poll(async () => (await firstDrops())?.wolf ?? null, { timeout: expectTimeout(20_000) })
 		.toBe(4);
 	await expect
-		.poll(async () => (await seenFeed()).find((entry) => entry.kind === 'hurt')?.amount ?? null, {
-			timeout: expectTimeout(20_000)
-		})
+		.poll(async () => (await firstDrops())?.hero ?? null, { timeout: expectTimeout(20_000) })
 		.toBe(3);
 	await hpa839Shot(page, 'first-wolves-fight.png');
 });

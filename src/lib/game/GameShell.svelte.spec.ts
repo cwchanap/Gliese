@@ -8,8 +8,11 @@ import {
 	HUD_COMMAND_EVENT,
 	HUD_STATE_EVENT,
 	emitPrologueEnd,
+	type HudBattleActive,
+	type HudBattleEnemyPlate,
 	type HudState
 } from '$lib/game/ui-bridge/events';
+import { battleHudBands } from '$lib/game/core/battle-presentation';
 import { createNewSaveState } from '$lib/game/save/save-state';
 import {
 	SAVE_SLOTS_BACKUP_STORAGE_KEY,
@@ -32,6 +35,10 @@ import { buildHudQuestState, type HudQuestEntry } from '$lib/game/core/quests';
 import { questStateAt } from '$lib/game/core/quests.fixtures';
 import { get } from 'svelte/store';
 import { hudState } from '$lib/game/ui-bridge/store';
+import {
+	createBattleActive,
+	createBattleEnemyPlate
+} from '$lib/game/ui-bridge/battle-hud.fixtures';
 import { createGame } from '$lib/game/phaser/createGame';
 import type { HudShopBuyEntry, HudShopSellEntry } from '$lib/game/core/shop';
 
@@ -616,7 +623,10 @@ describe('GameShell battle summary', () => {
 	});
 
 	describe('GameShell battle HUD', () => {
-		function activeBattle(hpOverrides: { hp?: number; maxHp?: number } = {}): Partial<HudState> {
+		function activeBattle(
+			overrides: { hp?: number; maxHp?: number; active?: Partial<HudBattleActive> } = {}
+		): Partial<HudState> {
+			const { active, ...stats } = overrides;
 			return {
 				hp: 12,
 				maxHp: 20,
@@ -637,55 +647,45 @@ describe('GameShell battle summary', () => {
 					keyItems: [],
 					equipped: { weapon: null, head: null, body: null, hands: null, accessory: null }
 				},
-				battle: {
-					phase: 'active',
-					summary: null,
-					active: {
-						targetUnitId: 'encounter:unit:0',
-						enemies: [
-							{
-								unitId: 'encounter:unit:0',
-								enemyId: 'slime-scout',
-								name: 'Slime Scout',
-								hp: 5,
-								maxHp: 8,
-								defeated: false,
-								artPath: '/game/assets/heroic-ui/enemies/forest-wolf.png'
-							}
-						],
-						ribbon: [
-							{ unitId: 'hero', readyAt: 0 },
-							{ unitId: 'encounter:unit:0', readyAt: 200 }
-						],
-						feed: [
-							{ id: 1, kind: 'hit', amount: 4, subject: 'Slime Scout' },
-							{ id: 2, kind: 'hurt', amount: 2, subject: 'Grik' }
-						],
-						heals: 1,
-						items: 3,
-						flee: { status: 'idle', progress: 0 },
-						now: 0
-					}
-				},
-				...hpOverrides
+				battle: { phase: 'active', summary: null, active: createBattleActive(active) },
+				...stats
 			};
 		}
+
+		function wolfPack(count: number, overrides: Partial<HudBattleEnemyPlate> = {}) {
+			return Array.from({ length: count }, (_, index) =>
+				createBattleEnemyPlate({
+					unitId: `pack:unit:${index}`,
+					enemyId: 'forest-wolf',
+					name: 'Forest Wolf',
+					hp: 48,
+					maxHp: 48,
+					...overrides
+				})
+			);
+		}
+
+		function plate(unitId: string): HTMLButtonElement {
+			return document.querySelector<HTMLButtonElement>(
+				`[data-testid="battle-plate"][data-unit-id="${unitId}"]`
+			)!;
+		}
+
+		const textOf = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 		it('replaces the field HUD with the battle HUD while a battle is active', async () => {
 			render(GameShell);
 			emitHudState(baseHudState(activeBattle()));
 
 			await expect.element(page.getByTestId('battle-hud')).toBeVisible();
-			await expect.element(page.getByTestId('battle-ribbon')).toBeVisible();
 			expect(page.getByTestId('battle-plate').elements()).toHaveLength(1);
 			await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
-			await expect.element(page.getByTestId('battle-feed')).toBeVisible();
-			// Feed updates are announced politely without stealing focus.
-			await expect.element(page.getByTestId('battle-feed')).toHaveAttribute('role', 'log');
-			await expect.element(page.getByTestId('battle-feed')).toHaveAttribute('aria-live', 'polite');
 			await expect.element(page.getByTestId('battle-tile-heal')).toBeVisible();
-			await expect.element(page.getByTestId('battle-tile-item')).toBeVisible();
 			await expect.element(page.getByTestId('battle-tile-flee')).toBeVisible();
+			// The ribbon, the combat feed and the Item tile are gone.
+			for (const testId of ['battle-ribbon', 'battle-feed', 'battle-tile-item']) {
+				expect(page.getByTestId(testId).elements()).toHaveLength(0);
+			}
 			// Field chrome is hidden during battle (mockup composition).
 			expect(page.getByTestId('hud-party-panel').elements()).toHaveLength(0);
 			expect(page.getByRole('button', { name: /menu/i }).elements()).toHaveLength(0);
@@ -698,6 +698,8 @@ describe('GameShell battle summary', () => {
 
 				const plate = page.getByTestId('battle-plate');
 				await expect.element(plate).toHaveAttribute('aria-pressed', 'true');
+				await expect.element(plate).toHaveAccessibleName('Slime Scout 5/8');
+				expect(textOf(plate.element())).toContain('Target');
 
 				await plate.click();
 
@@ -708,119 +710,453 @@ describe('GameShell battle summary', () => {
 			});
 		});
 
-		function swarmBattle(count: number, targetUnitId: string): Partial<HudState> {
-			const enemies = Array.from({ length: count }, (_, index) => ({
-				unitId: `encounter:unit:${index}`,
-				enemyId: 'slime-scout',
-				name: `Slime Scout ${index + 1}`,
-				hp: 5,
-				maxHp: 8,
-				defeated: false,
-				artPath: '/game/assets/heroic-ui/enemies/forest-wolf.png'
-			}));
-			const base = activeBattle();
-			return {
-				...base,
-				battle: {
-					phase: 'active',
-					summary: null,
-					active: {
-						targetUnitId,
-						enemies,
-						ribbon: [
-							{ unitId: 'hero', readyAt: 0 },
-							...enemies.map((enemy) => ({ unitId: enemy.unitId, readyAt: 100 }))
-						],
-						feed: [
-							{ id: 1, kind: 'hit', amount: 4, subject: 'Slime Scout' },
-							{ id: 2, kind: 'hurt', amount: 2, subject: 'Grik' },
-							{ id: 3, kind: 'heal', amount: 6, subject: 'Grik' },
-							{ id: 4, kind: 'defeat', amount: 0, subject: 'Slime Scout' }
-						],
-						heals: 1,
-						items: 3,
-						flee: { status: 'idle', progress: 0 },
-						now: 0
-					}
-				}
-			};
-		}
-
-		it('bounds the plate stack and feed inside short viewports', async () => {
-			render(GameShell);
-			emitHudState(baseHudState(swarmBattle(10, 'encounter:unit:9')));
-
-			// Short viewports get a compact, internally scrollable plate stack
-			// and a bounded feed — the shell's overflow: clip makes any
-			// off-viewport interactive box unreachable (Playwright click hangs).
-			await page.viewport(640, 360);
-			try {
-				window.scrollTo(0, 0);
-
-				const platesBox = document.querySelector<HTMLElement>('[data-testid="battle-plates"]');
-				expect(platesBox).not.toBeNull();
-				const boxRect = platesBox!.getBoundingClientRect();
-				expect(boxRect.top).toBeGreaterThanOrEqual(0);
-				expect(boxRect.bottom).toBeLessThanOrEqual(360);
-
-				const plates = [...document.querySelectorAll<HTMLElement>('[data-testid="battle-plate"]')];
-				expect(plates).toHaveLength(10);
-
-				// The stack scrolls internally, so every plate is reachable:
-				// scrollIntoView (what a Playwright click performs) lands each
-				// one inside the viewport.
-				for (const [index, plate] of plates.entries()) {
-					plate.scrollIntoView({ block: 'nearest' });
-					const rect = plate.getBoundingClientRect();
-					expect(rect.top, `plate ${index}`).toBeGreaterThanOrEqual(0);
-					expect(rect.bottom, `plate ${index}`).toBeLessThanOrEqual(360);
-				}
-
-				// The selected target stays visible: cycling the target scrolls
-				// the newly selected plate back into view without manual
-				// scrolling.
-				emitHudState(baseHudState(swarmBattle(10, 'encounter:unit:0')));
-				const newTarget = plates[0]!;
-				await vi.waitFor(() => {
-					expect(newTarget.getAttribute('aria-pressed')).toBe('true');
-				});
-				expect(newTarget.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
-				expect(newTarget.getBoundingClientRect().bottom).toBeLessThanOrEqual(360);
-
-				// The feed stays fully on-screen too.
-				const feed = document.querySelector<HTMLElement>('[data-testid="battle-feed"]')!;
-				const feedRect = feed.getBoundingClientRect();
-				expect(feedRect.top).toBeGreaterThanOrEqual(0);
-				expect(feedRect.bottom).toBeLessThanOrEqual(360);
-
-				// Same bounds hold at a wide short viewport (width-independent fix).
-				await page.viewport(1000, 360);
-				expect(platesBox!.getBoundingClientRect().bottom).toBeLessThanOrEqual(360);
-				expect(feed.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
-			} finally {
-				await page.viewport(1280, 720);
-			}
-		});
-
-		it('disables the Heal tile at full HP even with charges left', async () => {
-			render(GameShell);
-			emitHudState(baseHudState(activeBattle({ hp: 20, maxHp: 20 })));
-
-			await expect.element(page.getByTestId('battle-tile-heal')).toBeDisabled();
-		});
-
-		it('dispatches heal, item, and flee commands from the battle tiles', async () => {
+		it('pins Target on one plate of a pack, and a click on another selects it', async () => {
 			await withCommands(async (commands) => {
 				render(GameShell);
-				emitHudState(baseHudState(activeBattle()));
+				emitHudState(
+					baseHudState(
+						activeBattle({ active: { targetUnitId: 'pack:unit:1', enemies: wolfPack(3) } })
+					)
+				);
 
-				await page.getByTestId('battle-tile-heal').click();
-				await page.getByTestId('battle-tile-item').click();
-				await page.getByTestId('battle-tile-flee').click();
+				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
+				expect(page.getByTestId('battle-plate').elements()).toHaveLength(3);
+				expect(
+					[0, 1, 2].map((index) => plate(`pack:unit:${index}`).getAttribute('aria-pressed'))
+				).toEqual(['false', 'true', 'false']);
+				expect(document.querySelectorAll('.target-pin')).toHaveLength(1);
+				expect(plate('pack:unit:1').querySelector('.target-pin')).not.toBeNull();
 
-				expect(commands).toContainEqual({ type: 'heal' });
-				expect(commands).toContainEqual({ type: 'use-item', itemId: 'field-potion' });
-				expect(commands).toContainEqual({ type: 'battle-flee' });
+				plate('pack:unit:2').click();
+				expect(commands).toContainEqual({ type: 'battle-select-target', unitId: 'pack:unit:2' });
+			});
+		});
+
+		describe('foe plates', () => {
+			it('gives a lone boss one wide plate with HP over max and its Bound rings', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								targetUnitId: 'boss',
+								enemies: [
+									createBattleEnemyPlate({
+										unitId: 'boss',
+										enemyId: 'boar-king',
+										name: 'Boar King',
+										hp: 471,
+										maxHp: 760,
+										boundRings: 2,
+										loopsToSnare: 3
+									})
+								]
+							}
+						})
+					)
+				);
+
+				const boss = page.getByRole('button', { name: /Boar King/i });
+				await expect.element(boss).toBeVisible();
+				const plateElement = plate('boss');
+				expect(plateElement.getBoundingClientRect().width).toBeGreaterThan(500);
+				expect(textOf(plateElement)).toContain('471 / 760');
+				expect(plateElement.querySelectorAll('.ring')).toHaveLength(3);
+				expect(plateElement.querySelectorAll('.ring.on')).toHaveLength(2);
+				expect(textOf(plateElement)).toContain('Bound');
+				expect(textOf(plateElement)).toContain('One more loop brings it down');
+			});
+
+			it('says how many loops are left when more than one is', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								enemies: [createBattleEnemyPlate({ boundRings: 1, loopsToSnare: 3 })]
+							}
+						})
+					)
+				);
+
+				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
+				expect(textOf(plate('encounter:unit:0'))).toContain('2 more loops bring it down');
+			});
+
+			it('gives a pack narrow plates that show HP alone', async () => {
+				render(GameShell);
+				emitHudState(baseHudState(activeBattle({ active: { enemies: wolfPack(3) } })));
+
+				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
+				for (const index of [0, 1, 2]) {
+					const pack = plate(`pack:unit:${index}`);
+					expect(pack.getBoundingClientRect().width).toBeLessThan(300);
+					expect(textOf(pack)).toContain('Forest Wolf');
+					expect(textOf(pack)).toContain('48');
+					expect(textOf(pack)).not.toContain('/');
+				}
+			});
+
+			it('shows no rings for a foe one loop snares or one no loop holds', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								targetUnitId: 'pack:unit:0',
+								enemies: [
+									...wolfPack(1),
+									createBattleEnemyPlate({
+										unitId: 'captain',
+										enemyId: 'sun-crest-captain',
+										name: 'Sun Crest Captain',
+										loopsToSnare: 3,
+										snareProof: true
+									})
+								]
+							}
+						})
+					)
+				);
+
+				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
+				expect(document.querySelectorAll('.ring')).toHaveLength(0);
+				expect(textOf(plate('captain'))).toContain("Can't be snared");
+			});
+
+			it('shows a Snared tag with its time left and a draining fill', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								enemies: wolfPack(1, {
+									status: { kind: 'snared', msLeft: 3100, ratioLeft: 0.62 }
+								})
+							}
+						})
+					)
+				);
+
+				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
+				const tag = plate('pack:unit:0').querySelector<HTMLElement>('.tag-snared')!;
+				expect(textOf(tag)).toBe('Snared 3.1 s');
+				expect(tag.querySelector<HTMLElement>('.drain')!.style.width).toBe('62%');
+			});
+
+			it('shows a Stunned tag, and Snared wins over Enraged, which wins over nothing', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								enemies: [
+									createBattleEnemyPlate({
+										unitId: 'stunned',
+										enraged: true,
+										status: { kind: 'stunned', msLeft: 1000, ratioLeft: 0.4 }
+									}),
+									createBattleEnemyPlate({ unitId: 'enraged', enraged: true }),
+									createBattleEnemyPlate({ unitId: 'plain' })
+								]
+							}
+						})
+					)
+				);
+
+				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
+				expect(textOf(plate('stunned').querySelector('.tag')!)).toBe('Stunned 1.0 s');
+				expect(plate('stunned').querySelectorAll('.tag')).toHaveLength(1);
+				expect(textOf(plate('enraged').querySelector('.tag')!)).toBe('Enraged');
+				expect(plate('plain').querySelectorAll('.tag')).toHaveLength(0);
+			});
+
+			it('hides the Bound rings while the foe is snared', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								enemies: [
+									createBattleEnemyPlate({
+										loopsToSnare: 3,
+										status: { kind: 'snared', msLeft: 5000, ratioLeft: 0.7 }
+									})
+								]
+							}
+						})
+					)
+				);
+
+				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
+				expect(document.querySelectorAll('.ring')).toHaveLength(0);
+			});
+
+			it('keeps a defeated foe in its place, dimmed and out of reach', async () => {
+				await withCommands(async (commands) => {
+					render(GameShell);
+					const pack = wolfPack(3);
+					pack[1] = { ...pack[1]!, hp: 0, defeated: true };
+					emitHudState(
+						baseHudState(activeBattle({ active: { targetUnitId: 'pack:unit:0', enemies: pack } }))
+					);
+
+					await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
+					expect(page.getByTestId('battle-plate').elements()).toHaveLength(3);
+					const down = plate('pack:unit:1');
+					expect(down.disabled).toBe(true);
+					expect(getComputedStyle(down).opacity).toBe('0.4');
+					expect(plate('pack:unit:0').disabled).toBe(false);
+
+					// The row does not shift when one falls.
+					const lefts = [0, 1, 2].map(
+						(index) => plate(`pack:unit:${index}`).getBoundingClientRect().left
+					);
+					emitHudState(
+						baseHudState(
+							activeBattle({
+								active: { targetUnitId: 'pack:unit:0', enemies: wolfPack(3) }
+							})
+						)
+					);
+					await vi.waitFor(() => expect(plate('pack:unit:1').disabled).toBe(false));
+					expect(
+						[0, 1, 2].map((index) => plate(`pack:unit:${index}`).getBoundingClientRect().left)
+					).toEqual(lefts);
+
+					emitHudState(
+						baseHudState(activeBattle({ active: { targetUnitId: 'pack:unit:0', enemies: pack } }))
+					);
+					await vi.waitFor(() => expect(plate('pack:unit:1').disabled).toBe(true));
+					plate('pack:unit:1').click();
+					expect(commands).toEqual([]);
+				});
+			});
+		});
+
+		describe("Grik's plate", () => {
+			it.each([
+				['running', 'Running · laying the line'],
+				['planted', 'Planted · throwing'],
+				['staggered', 'Staggered'],
+				['line-cut', 'Line cut']
+			] as const)('says what he is doing: %s', async (stance, label) => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(activeBattle({ active: { hero: { stance, focus: 0, focusSlots: 3 } } }))
+				);
+
+				const hero = page.getByTestId('battle-hero-plate');
+				await expect.element(hero).toBeVisible();
+				expect(textOf(hero.element().querySelector('.stance')!)).toBe(label);
+				expect(textOf(hero.element())).toContain('Grik');
+				expect(textOf(hero.element())).toContain('12 / 20');
+			});
+
+			it('shows the Focus pips only while planted, as many filled as he has thrown', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: { hero: { stance: 'planted', focus: 2, focusSlots: 3 } }
+						})
+					)
+				);
+
+				const hero = page.getByTestId('battle-hero-plate');
+				await expect.element(hero).toBeVisible();
+				expect(hero.element().querySelectorAll('.pip')).toHaveLength(3);
+				expect(hero.element().querySelectorAll('.pip.on')).toHaveLength(2);
+
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: { hero: { stance: 'running', focus: 2, focusSlots: 3 } }
+						})
+					)
+				);
+				await vi.waitFor(() => expect(hero.element().querySelectorAll('.pip')).toHaveLength(0));
+			});
+
+			it('turns the HP bar red at 30% and below', async () => {
+				render(GameShell);
+				emitHudState(baseHudState(activeBattle({ hp: 7, maxHp: 20 })));
+
+				const hero = page.getByTestId('battle-hero-plate');
+				await expect.element(hero).toBeVisible();
+				expect(hero.element().querySelector('.bar.low')).toBeNull();
+
+				emitHudState(baseHudState(activeBattle({ hp: 6, maxHp: 20 })));
+				await vi.waitFor(() => expect(hero.element().querySelector('.bar.low')).not.toBeNull());
+			});
+		});
+
+		describe('actions', () => {
+			it('names the potions left, and the time Flee takes', async () => {
+				render(GameShell);
+				emitHudState(baseHudState(activeBattle({ active: { heals: 3 } })));
+
+				const potion = page.getByTestId('battle-tile-heal');
+				const flee = page.getByTestId('battle-tile-flee');
+				await expect.element(potion).toBeVisible();
+				await expect.element(potion).toHaveAccessibleName('Potion');
+				await expect.element(flee).toHaveAccessibleName('Flee');
+				expect(textOf(potion.element())).toContain('3 left');
+				expect(textOf(flee.element())).toContain('Takes 2.4 s');
+				await expect.element(potion).toBeEnabled();
+				await expect.element(flee).toBeEnabled();
+			});
+
+			it('disables Potion at full HP or with none left, and says so', async () => {
+				render(GameShell);
+				emitHudState(baseHudState(activeBattle({ hp: 20, maxHp: 20, active: { heals: 3 } })));
+
+				const potion = page.getByTestId('battle-tile-heal');
+				await expect.element(potion).toBeDisabled();
+				expect(textOf(potion.element())).toContain('3 left');
+
+				emitHudState(baseHudState(activeBattle({ active: { heals: 0 } })));
+				await expect.element(potion).toBeDisabled();
+				expect(textOf(potion.element())).toContain('None left');
+			});
+
+			it('shows the flee channel filling, and keeps Flee as its name', async () => {
+				render(GameShell);
+				emitHudState(
+					baseHudState(activeBattle({ active: { flee: { status: 'channeling', progress: 0.45 } } }))
+				);
+
+				const flee = page.getByTestId('battle-tile-flee');
+				await expect.element(flee).toBeDisabled();
+				await expect.element(flee).toHaveAccessibleName('Flee');
+				expect(textOf(flee.element())).toContain('Fleeing…');
+				expect(textOf(flee.element())).toContain('A hit stops it');
+				expect(flee.element().querySelector<HTMLElement>('.fill')!.style.width).toBe('45%');
+			});
+
+			it('dispatches heal and flee commands from the two tiles', async () => {
+				await withCommands(async (commands) => {
+					render(GameShell);
+					emitHudState(baseHudState(activeBattle()));
+
+					await page.getByTestId('battle-tile-heal').click();
+					await page.getByTestId('battle-tile-flee').click();
+
+					expect(commands).toEqual([{ type: 'heal' }, { type: 'battle-flee' }]);
+				});
+			});
+		});
+
+		describe('bands around the arena', () => {
+			function rectOf(selector: string) {
+				return document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
+			}
+
+			function expectHudInside(width: number, height: number) {
+				const { top, bottom } = battleHudBands(height);
+				for (const element of document.querySelectorAll<HTMLElement>(
+					'[data-testid="battle-plate"], .target-pin'
+				)) {
+					const rect = element.getBoundingClientRect();
+					expect(rect.top).toBeGreaterThanOrEqual(0);
+					expect(rect.bottom).toBeLessThanOrEqual(top);
+					expect(rect.left).toBeGreaterThanOrEqual(0);
+					expect(rect.right).toBeLessThanOrEqual(width);
+				}
+				for (const selector of [
+					'[data-testid="battle-hero-plate"]',
+					'[data-testid="battle-tile-heal"]',
+					'[data-testid="battle-tile-flee"]'
+				]) {
+					const rect = rectOf(selector);
+					expect(rect.top).toBeGreaterThanOrEqual(height - bottom);
+					expect(rect.bottom).toBeLessThanOrEqual(height);
+					expect(rect.left).toBeGreaterThanOrEqual(0);
+					expect(rect.right).toBeLessThanOrEqual(width);
+				}
+				expect(rectOf('[data-testid="battle-hero-plate"]').right).toBeLessThanOrEqual(
+					rectOf('[data-testid="battle-tile-heal"]').left
+				);
+			}
+
+			const fullFight = () =>
+				baseHudState(
+					activeBattle({ active: { targetUnitId: 'pack:unit:0', enemies: wolfPack(4) } })
+				);
+
+			it('keeps everything in its band at the default window, with the controls hint', async () => {
+				await page.viewport(1280, 720);
+				render(GameShell);
+				emitHudState(fullFight());
+
+				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+				expectHudInside(1280, 720);
+				await expect.element(page.getByText('Run to lay the line')).toBeVisible();
+				await expect.element(page.getByText('Next target')).toBeVisible();
+			});
+
+			it('keeps a lone boss and its wide plate in the top band', async () => {
+				await page.viewport(1280, 720);
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								targetUnitId: 'boss',
+								enemies: [
+									createBattleEnemyPlate({
+										unitId: 'boss',
+										name: 'Boar King',
+										loopsToSnare: 3,
+										status: { kind: 'stunned', msLeft: 1500, ratioLeft: 0.6 }
+									})
+								]
+							}
+						})
+					)
+				);
+
+				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
+				expectHudInside(1280, 720);
+			});
+
+			it('shrinks to the compact bands and drops the hint in a short window', async () => {
+				await page.viewport(640, 360);
+				render(GameShell);
+				emitHudState(fullFight());
+
+				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+				expectHudInside(640, 360);
+				expect(battleHudBands(360)).toEqual({ top: 64, bottom: 72 });
+				await expect.element(page.getByText('Run to lay the line')).not.toBeVisible();
+
+				await page.viewport(1000, 540);
+				await vi.waitFor(() => expectHudInside(1000, 540));
+			});
+
+			it('keeps four plates in a narrow window without overlap', async () => {
+				await page.viewport(640, 720);
+				render(GameShell);
+				emitHudState(fullFight());
+
+				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+				expectHudInside(640, 720);
+				const rects = [0, 1, 2, 3].map((index) =>
+					plate(`pack:unit:${index}`).getBoundingClientRect()
+				);
+				for (const [index, rect] of rects.slice(1).entries()) {
+					expect(rects[index]!.right).toBeLessThanOrEqual(rect.left);
+				}
+			});
+
+			it('hides the hint when it would crowd Grik and the actions', async () => {
+				await page.viewport(1000, 720);
+				render(GameShell);
+				emitHudState(fullFight());
+
+				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+				expectHudInside(1000, 720);
+				await expect.element(page.getByText('Run to lay the line')).not.toBeVisible();
 			});
 		});
 	});
@@ -841,16 +1177,7 @@ describe('GameShell battle summary', () => {
 					battle: {
 						phase: 'active',
 						summary: null,
-						active: {
-							targetUnitId: null,
-							enemies: [],
-							ribbon: [{ unitId: 'hero', readyAt: 0 }],
-							feed: [],
-							heals: 0,
-							items: 0,
-							flee: { status: 'idle', progress: 0 },
-							now: 0
-						}
+						active: createBattleActive({ targetUnitId: null, enemies: [], heals: 0 })
 					}
 				})
 			);
@@ -3616,26 +3943,7 @@ describe('GameShell keyboard shortcuts', () => {
 			battle: {
 				phase,
 				summary: null,
-				active: {
-					targetUnitId: 'encounter:unit:0',
-					enemies: [
-						{
-							unitId: 'encounter:unit:0',
-							enemyId: 'slime-scout',
-							name: 'Slime Scout',
-							hp: 5,
-							maxHp: 8,
-							defeated: false,
-							artPath: '/game/assets/heroic-ui/enemies/forest-wolf.png'
-						}
-					],
-					ribbon: [{ unitId: 'hero', readyAt: 0 }],
-					feed: [],
-					heals: 1,
-					items: 0,
-					flee: { status: 'idle', progress: 0 },
-					now: 0
-				}
+				active: createBattleActive()
 			}
 		};
 	}
@@ -4477,7 +4785,7 @@ describe('GameShell pad layer', () => {
 		expect(page.getByRole('button', { name: 'Bag' }).elements()).toHaveLength(0);
 	});
 
-	it('maps battle pad buttons: A heals, B flees, X uses the item', async () => {
+	it('maps battle pad buttons: A drinks a potion, B flees, X does nothing', async () => {
 		installPadStub();
 		await withCommands(async (commands) => {
 			render(GameShell);
@@ -4503,41 +4811,19 @@ describe('GameShell pad layer', () => {
 					battle: {
 						phase: 'active',
 						summary: null,
-						active: {
-							targetUnitId: 'encounter:unit:0',
-							enemies: [
-								{
-									unitId: 'encounter:unit:0',
-									enemyId: 'slime-scout',
-									name: 'Slime Scout',
-									hp: 5,
-									maxHp: 8,
-									defeated: false,
-									artPath: '/game/assets/heroic-ui/enemies/forest-wolf.png'
-								}
-							],
-							ribbon: [
-								{ unitId: 'hero', readyAt: 0 },
-								{ unitId: 'encounter:unit:0', readyAt: 200 }
-							],
-							feed: [],
-							heals: 1,
-							items: 3,
-							flee: { status: 'idle', progress: 0 },
-							now: 0
-						}
+						active: createBattleActive()
 					}
 				})
 			);
 			await expect.element(page.getByTestId('battle-tile-heal')).toBeVisible();
 
-			await press(0); // A (confirm) → Heal tile
+			await press(0); // A (confirm) → Potion tile
 			await press(1); // B (cancel) → Flee tile
-			await press(2); // X (action) → Item tile
+			expect(commands).toEqual([{ type: 'heal' }, { type: 'battle-flee' }]);
 
-			expect(commands).toContainEqual({ type: 'heal' });
-			expect(commands).toContainEqual({ type: 'battle-flee' });
-			expect(commands).toContainEqual({ type: 'use-item', itemId: 'field-potion' });
+			// X once opened the Item tile, which is gone: it sends nothing now.
+			await press(2);
+			expect(commands).toEqual([{ type: 'heal' }, { type: 'battle-flee' }]);
 		});
 	});
 
@@ -4862,29 +5148,7 @@ describe('GameShell pad layer', () => {
 					battle: {
 						phase: 'active',
 						summary: null,
-						active: {
-							targetUnitId: 'encounter:unit:0',
-							enemies: [
-								{
-									unitId: 'encounter:unit:0',
-									enemyId: 'slime-scout',
-									name: 'Slime Scout',
-									hp: 5,
-									maxHp: 8,
-									defeated: false,
-									artPath: '/game/assets/heroic-ui/enemies/forest-wolf.png'
-								}
-							],
-							ribbon: [
-								{ unitId: 'hero', readyAt: 0 },
-								{ unitId: 'encounter:unit:0', readyAt: 200 }
-							],
-							feed: [],
-							heals: 1,
-							items: 1,
-							flee: { status: 'idle', progress: 0 },
-							now: 0
-						}
+						active: createBattleActive()
 					}
 				})
 			);
@@ -5405,55 +5669,27 @@ describe('GameShell prompt glyph honesty', () => {
 		expect(glyphTextIn(back)).toEqual(['pad:B']);
 	});
 
-	it('battle Heal shows the keyboard path that actually heals (Enter, not A)', async () => {
+	it('battle tiles show the keys that work: Q and Esc, or A and B on a pad', async () => {
 		render(GameShell);
 		emitHudState(
 			baseHudState({
 				battle: {
 					phase: 'active',
 					summary: null,
-					active: {
-						targetUnitId: 'encounter:unit:0',
-						enemies: [
-							{
-								unitId: 'encounter:unit:0',
-								enemyId: 'slime-scout',
-								name: 'Slime Scout',
-								hp: 5,
-								maxHp: 8,
-								defeated: false,
-								artPath: '/game/assets/heroic-ui/enemies/forest-wolf.png'
-							}
-						],
-						ribbon: [
-							{ unitId: 'hero', readyAt: 0 },
-							{ unitId: 'encounter:unit:0', readyAt: 200 }
-						],
-						feed: [],
-						heals: 1,
-						items: 1,
-						flee: { status: 'idle', progress: 0 },
-						now: 0
-					}
+					active: createBattleActive()
 				}
 			})
 		);
-		const healTile = page.getByTestId('battle-tile-heal');
-		await expect.element(healTile).toBeVisible();
-		(healTile.element() as HTMLElement).focus();
-		await expect.element(healTile).toHaveFocus();
+		await expect.element(page.getByTestId('battle-tile-heal')).toBeVisible();
 
-		// The glyph names the honest binding — keyboard 'a' is a movement key,
-		// and Enter on the focused tile really does heal.
-		const glyph = document.querySelector<HTMLElement>(
-			'[data-testid="battle-tile-heal"] kbd[data-prompt]'
-		);
-		expect(glyph?.getAttribute('data-prompt')).toBe('keys');
-		expect(glyph?.textContent).toBe('↵');
-		await withCommands(async (commands) => {
-			await userEvent.keyboard('{Enter}');
-			expect(commands).toContainEqual({ type: 'heal' });
-		});
+		// Q and Esc are what the battle scene listens for; Enter on a focused
+		// tile clicks it too, but the glyph names the key built for the job.
+		const tiles = document.querySelector<HTMLElement>('[data-testid="battle-tiles"]')!;
+		expect(glyphTextIn(tiles)).toEqual(['keys:Q', 'keys:Esc']);
+
+		updatePreferences({ promptMode: 'pad' });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(glyphTextIn(tiles)).toEqual(['pad:A', 'pad:B']);
 	});
 });
 

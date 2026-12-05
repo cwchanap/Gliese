@@ -841,10 +841,6 @@
 			case 'cancel':
 				handlePadCancel();
 				break;
-			case 'action':
-				// X mirrors the Item battle tile glyph; unused outside battle.
-				if (battleActive) clickBattleTile('battle-tile-item');
-				break;
 			case 'tab-left':
 				cyclePadTabs(-1);
 				break;

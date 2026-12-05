@@ -1,22 +1,40 @@
+import { getEnemyPlateArtPath } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
 import { maps, openingMapId } from '$lib/game/content/maps';
 import { startingPlayer } from '$lib/game/content/player';
 import { getQuest } from '$lib/game/content/quests';
 import { buildAreaMapState } from '$lib/game/core/area-map';
 import type { BattleStartPayload, BattleSummary } from '$lib/game/core/battle';
+import { getFleeChannelProgress, type FleeChannelState } from '$lib/game/core/battle-presentation';
 import { getBaseMaxHp } from '$lib/game/core/progression';
 import { buildHudQuestState, getStoryProgress } from '$lib/game/core/quests';
 import { clampHpToMax, deriveEffectiveStats } from '$lib/game/core/stats';
+import {
+	getEnemyProfile,
+	isSnared,
+	isStunned,
+	stunLengthMs,
+	type SnareBattleState,
+	type SnareEnemy
+} from '$lib/game/core/snare-battle/battle';
+import { snareTuning } from '$lib/game/core/snare-battle/tuning';
 import { applyStoryGates } from '$lib/game/core/story-gates';
 import {
 	formatRewardSummary,
+	getEnemyText,
 	getItemText,
 	getQuestObjectiveText,
 	getQuestText
 } from '$lib/game/i18n/content';
 import { getActiveLocale } from '$lib/game/i18n/store';
 import type { SaveState } from '$lib/game/save/save-state';
-import type { HudBattleActive, HudBattleSummary, HudState } from '$lib/game/ui-bridge/events';
+import type {
+	HudBattleActive,
+	HudBattleEnemyPlate,
+	HudBattleHero,
+	HudBattleSummary,
+	HudState
+} from '$lib/game/ui-bridge/events';
 
 type HeroStats = { hp: number; maxHp: number; attack: number; defense: number };
 
@@ -32,6 +50,79 @@ export type BattleHudInput = {
 	summary: BattleSummary | null;
 	active: HudBattleActive;
 };
+
+/** What the live fight shows the HUD: the foes' plates, Grik's stance, potions and the flee channel. */
+export function buildSnareHudActive(
+	state: SnareBattleState,
+	{ inventory, fleeChannel }: { inventory: SaveState['inventory']; fleeChannel: FleeChannelState }
+): HudBattleActive {
+	const { now } = state;
+
+	return {
+		targetUnitId: state.targetId,
+		enemies: state.enemies.map((enemy) => buildEnemyPlate(enemy, now)),
+		hero: buildHeroHud(state),
+		heals: countHealingItems(inventory),
+		flee: { status: fleeChannel.status, progress: getFleeChannelProgress(fleeChannel, now) }
+	};
+}
+
+function buildEnemyPlate(enemy: SnareEnemy, now: number): HudBattleEnemyPlate {
+	const profile = getEnemyProfile(enemy);
+	const hold = enemy.defeated ? null : enemyHold(enemy, now);
+
+	return {
+		unitId: enemy.unitId,
+		enemyId: enemy.enemyId,
+		name: getEnemyText(getActiveLocale(), enemy.enemyId)?.name ?? enemy.enemyId,
+		hp: enemy.hp,
+		maxHp: enemy.maxHp,
+		defeated: enemy.defeated,
+		artPath: getEnemyPlateArtPath(enemy.enemyId),
+		boundRings: enemy.boundRings,
+		loopsToSnare: profile.loopsToSnare,
+		snareProof: profile.snareProof === true,
+		enraged: enemy.phase === 2,
+		status: hold && {
+			kind: hold.kind,
+			msLeft: hold.msLeft,
+			ratioLeft: Math.min(1, hold.msLeft / Math.max(hold.totalMs, 1))
+		}
+	};
+}
+
+/** The snare or the stun holding the enemy down, with how long it has left. */
+function enemyHold(enemy: SnareEnemy, now: number) {
+	if (isSnared(enemy, now)) {
+		return {
+			kind: 'snared' as const,
+			msLeft: enemy.snaredUntil - now,
+			totalMs: getEnemyProfile(enemy).snareMs
+		};
+	}
+	if (isStunned(enemy, now)) {
+		return {
+			kind: 'stunned' as const,
+			msLeft: enemy.stunnedUntil - now,
+			totalMs: stunLengthMs(enemy)
+		};
+	}
+	return null;
+}
+
+function buildHeroHud({ hero, now, lineBlockedUntil }: SnareBattleState): HudBattleHero {
+	const { focusEvery } = snareTuning.hero;
+	const stance =
+		now < hero.staggeredUntil
+			? 'staggered'
+			: now < lineBlockedUntil
+				? 'line-cut'
+				: hero.planted
+					? 'planted'
+					: 'running';
+
+	return { stance, focus: hero.focusCount % focusEvery, focusSlots: focusEvery - 1 };
+}
 
 /** The whole HUD state of a battle: the live fight, or its summary once it ends. */
 export function buildBattleHudState(input: BattleHudInput): HudState {
