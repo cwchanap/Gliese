@@ -114,3 +114,8 @@ export function lineTouchesArc(
 		line.points.some((point) => pointInArc(point, origin, aim, reach, halfAngleDeg))
 	);
 }
+
+/** True when any laid point of the line sits inside the circle. */
+export function lineTouchesCircle(line: SnareLine, centre: Vec, radius: number): boolean {
+	return line.points.length >= 2 && line.points.some((point) => distance(point, centre) <= radius);
+}

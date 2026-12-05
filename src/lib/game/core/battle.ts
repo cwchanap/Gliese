@@ -1,6 +1,5 @@
 import { enemies, type EnemyCombatDefinition } from '$lib/game/content/enemies';
 import { shrineOfAuroraInteriorMap } from '$lib/game/content/maps';
-import { resolveHit } from '$lib/game/core/combat';
 import { grantItems } from '$lib/game/core/equipment';
 import type { ItemDrop } from '$lib/game/core/loot';
 import { applyExperienceGain } from '$lib/game/core/progression';
@@ -19,19 +18,6 @@ import { normalizePlayerPosition, type SaveState } from '$lib/game/save/save-sta
 export const battleEnemyCountRange = { min: 1, max: 4 } as const;
 
 export type BattleOutcome = 'victory' | 'defeat' | 'fled';
-
-export type BattleEnemyUnit = {
-	unitId: string;
-	unitIndex: number;
-	enemyId: string;
-	hp: number;
-	maxHp: number;
-	attack: number;
-	moveSpeed: number;
-	xpReward: number;
-	coinReward: number;
-	defeated: boolean;
-};
 
 export type BattleDefeatedUnit = {
 	unitId: string;
@@ -108,31 +94,6 @@ function buildBattleUnitSourceSuffix(unitIndex: number): string {
 
 export function buildBattleUnitSourceId(encounterId: string, unitIndex: number): string {
 	return `encounter:${encounterId}:${buildBattleUnitSourceSuffix(unitIndex)}`;
-}
-
-export function buildBattleEnemyUnits({
-	encounterId,
-	enemy,
-	count
-}: {
-	encounterId: string;
-	enemy: EnemyCombatDefinition;
-	count: number;
-}): BattleEnemyUnit[] {
-	const safeCount = normalizeBattleEnemyCount(count);
-
-	return Array.from({ length: safeCount }, (_, unitIndex) => ({
-		unitId: buildBattleUnitId(encounterId, unitIndex),
-		unitIndex,
-		enemyId: enemy.id,
-		hp: enemy.baseHp,
-		maxHp: enemy.baseHp,
-		attack: enemy.baseAttack,
-		moveSpeed: enemy.moveSpeed,
-		xpReward: enemy.xpReward,
-		coinReward: enemy.coinReward,
-		defeated: false
-	}));
 }
 
 export function groupBattleDrops(drops: ItemDrop[]): ItemDrop[] {
@@ -391,12 +352,6 @@ function applyBattleDefeat(saveState: SaveState, result: BattleResult): BattleAp
 					questProgress: []
 				}
 	};
-}
-
-/** The enemy's HP after a hero hit. An unbeatable enemy never drops below 1 HP. */
-export function hitBattleEnemy(unit: BattleEnemyUnit, power: number): number {
-	const hp = resolveHit({ hp: unit.hp, defense: 0 }, { power }).hp;
-	return enemies[unit.enemyId]?.unbeatable ? Math.max(1, hp) : hp;
 }
 
 export function getBattleEnemyDefinition(enemyId: string): EnemyCombatDefinition {
