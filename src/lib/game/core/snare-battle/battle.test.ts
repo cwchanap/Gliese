@@ -256,6 +256,26 @@ describe('snare battle: cutting the line', () => {
 		expect(events).toContainEqual({ type: 'line-cut', unitId: boar.unitId });
 	});
 
+	it('a slash over the drawn tip of the line cuts it', () => {
+		// One stored sample just outside the slash's reach, and Grik 7 px on, inside it: only the
+		// drawn tip between them lies in the arc.
+		const state = setup(
+			'soldiers-2',
+			[
+				{ x: 420, y: 250, facing: -1 },
+				{ x: 800, y: 450 }
+			],
+			{ x: 356, y: 250 }
+		);
+		const soldier = state.enemies[0]!;
+		state.line.points = [{ x: 349, y: 250 }];
+		release(soldier);
+		soldier.readyAt.slash = state.now;
+
+		const events = runUntil(state, still, (event) => event.type === 'strike', 4_000);
+		expect(events).toContainEqual({ type: 'line-cut', unitId: soldier.unitId });
+	});
+
 	it('a charge through Grik before he has laid any line cuts nothing', () => {
 		const state = setup('boar-king', [{ x: 304, y: 420, facing: 1 }], { x: 306, y: 200 });
 		const boar = state.enemies[0]!;
