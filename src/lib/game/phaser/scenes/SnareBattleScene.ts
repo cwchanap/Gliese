@@ -207,11 +207,15 @@ export class SnareBattleScene extends Phaser.Scene {
 			up: Phaser.Input.Keyboard.KeyCodes.W,
 			down: Phaser.Input.Keyboard.KeyCodes.S
 		}) as DirectionKeys | undefined;
-		this.actionKeys = this.input.keyboard?.addKeys({
-			heal: Phaser.Input.Keyboard.KeyCodes.Q,
-			nextTarget: Phaser.Input.Keyboard.KeyCodes.E,
-			flee: Phaser.Input.Keyboard.KeyCodes.ESC
-		}) as ActionKeys | undefined;
+		// No capture: Phaser would keep blocking these keys' defaults after the fight.
+		this.actionKeys = this.input.keyboard?.addKeys(
+			{
+				heal: Phaser.Input.Keyboard.KeyCodes.Q,
+				nextTarget: Phaser.Input.Keyboard.KeyCodes.E,
+				flee: Phaser.Input.Keyboard.KeyCodes.ESC
+			},
+			false
+		) as ActionKeys | undefined;
 
 		this.removeHudCommandListener();
 		this.removeHudCommandListener = onHudCommand((command) => this.handleHudCommand(command));
@@ -984,25 +988,16 @@ export class SnareBattleScene extends Phaser.Scene {
 		}
 	}
 
+	/** Drinks the first healing item in the bag: the Potion tile, Q and pad A. */
 	private useFirstHealingItem() {
 		const stack = this.inventory.stacks.find((candidate) => {
 			const item = getItem(candidate.itemId);
 			return item?.type === 'consumable' && item.effect.type === 'heal';
 		});
+		const item = stack && getItem(stack.itemId);
 
-		if (!stack) {
+		if (!stack || item?.type !== 'consumable') {
 			this.publishHud('status.noHealCharges');
-			return;
-		}
-
-		this.useItem(stack.itemId);
-	}
-
-	private useItem(itemId: string) {
-		const item = getItem(itemId);
-
-		if (item?.type !== 'consumable' || item.effect.type !== 'heal') {
-			this.publishHud('status.itemCannotBeUsed');
 			return;
 		}
 
@@ -1011,13 +1006,7 @@ export class SnareBattleScene extends Phaser.Scene {
 			return;
 		}
 
-		const result = consumeStackItem(this.inventory, itemId);
-		if (!result.consumed) {
-			this.publishHud('status.itemCannotBeUsed');
-			return;
-		}
-
-		this.inventory = result.inventory;
+		this.inventory = consumeStackItem(this.inventory, stack.itemId).inventory;
 		healSnareHero(this.state, item.effect.amount);
 		playSfx(this, 'heal');
 		this.publishHud('status.recoveredHp');

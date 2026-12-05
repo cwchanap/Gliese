@@ -86,7 +86,7 @@ function buildEnemyPlate(enemy: SnareEnemy, now: number): HudBattleEnemyPlate {
 		status: hold && {
 			kind: hold.kind,
 			msLeft: hold.msLeft,
-			ratioLeft: Math.min(1, hold.msLeft / Math.max(hold.totalMs, 1))
+			ratioLeft: Math.min(1, hold.msLeft / hold.totalMs)
 		}
 	};
 }
