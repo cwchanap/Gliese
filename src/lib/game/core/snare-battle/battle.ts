@@ -582,6 +582,18 @@ function stepAttack(state: SnareBattleState, enemy: SnareEnemy, dt: number, even
 	runLane(state, enemy, attack, pattern as LanePattern, dt, events);
 }
 
+/**
+ * The line as the scene draws it: on to Grik, past the last stored sample, so a strike cuts
+ * what the player sees. A lone point under Grik is not a line yet, so standing at spawn leaves
+ * nothing to cut.
+ */
+function drawnLine(state: SnareBattleState): SnareLine {
+	const [first] = state.line.points;
+	const laid =
+		state.line.points.length > 1 || (first !== undefined && distance(first, state.hero) > 0);
+	return { ...state.line, points: laid ? [...state.line.points, state.hero] : [] };
+}
+
 function strikeArc(
 	state: SnareBattleState,
 	enemy: SnareEnemy,
@@ -593,7 +605,7 @@ function strikeArc(
 
 	if (
 		pattern.cutsLine &&
-		lineTouchesArc(state.line, origin, aim, pattern.reach, pattern.halfAngleDeg)
+		lineTouchesArc(drawnLine(state), origin, aim, pattern.reach, pattern.halfAngleDeg)
 	) {
 		cutLine(state, enemy, events);
 	}
@@ -623,7 +635,7 @@ function strikeCircle(
 ) {
 	const centre = circleCentre(attack);
 
-	if (pattern.cutsLine && lineTouchesCircle(state.line, centre, pattern.radius)) {
+	if (pattern.cutsLine && lineTouchesCircle(drawnLine(state), centre, pattern.radius)) {
 		cutLine(state, enemy, events);
 	}
 
@@ -649,13 +661,7 @@ function runLane(
 	enemy.y = clamp(enemy.y + attack.aim.y * step, snareArenaBox.minY, snareArenaBox.maxY);
 	attack.travelled += step;
 
-	// The drawn line runs on to Grik, past the last stored sample. A lone point under Grik is
-	// not a line yet, so standing at spawn leaves nothing to cut.
-	const [first] = state.line.points;
-	const laid =
-		state.line.points.length > 1 || (first !== undefined && distance(first, state.hero) > 0);
-	const drawn = laid ? [...state.line.points, state.hero] : [];
-	if (pattern.cutsLine && lineCrossesSegment({ ...state.line, points: drawn }, from, enemy)) {
+	if (pattern.cutsLine && lineCrossesSegment(drawnLine(state), from, enemy)) {
 		cutLine(state, enemy, events);
 	}
 
