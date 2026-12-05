@@ -97,6 +97,13 @@ export type HudBattleSummary = {
 	questProgress: HudBattleSummaryQuestProgress[];
 };
 
+/** A foe held down right now: `ratioLeft` is the part of the hold still to run (1 down to 0). */
+export type HudBattleEnemyStatus = {
+	kind: 'snared' | 'stunned';
+	msLeft: number;
+	ratioLeft: number;
+};
+
 export type HudBattleEnemyPlate = {
 	unitId: string;
 	enemyId: string;
@@ -105,30 +112,34 @@ export type HudBattleEnemyPlate = {
 	maxHp: number;
 	defeated: boolean;
 	artPath: string;
+	/** Bound rings on it now; they count up to `loopsToSnare`, then the snare takes hold. */
+	boundRings: number;
+	/** Loops it takes to snare it. */
+	loopsToSnare: number;
+	/** No loop holds it. */
+	snareProof: boolean;
+	/** Boss phase 2. */
+	enraged: boolean;
+	status: HudBattleEnemyStatus | null;
 };
 
-export type HudBattleFeedEntry = {
-	id: number;
-	kind: 'hit' | 'hurt' | 'heal' | 'defeat';
-	amount: number;
-	/** Localized name of the affected side (enemy name, hero name, or item name). */
-	subject: string;
+export type HudBattleHero = {
+	/** What Grik is doing, the most pressing first: a hit staggers him, a cut line is gone, standing still throws. */
+	stance: 'running' | 'planted' | 'staggered' | 'line-cut';
+	/** Filled Focus pips: the planted throws since the last doubled one. */
+	focus: number;
+	/** How many Focus pips there are. */
+	focusSlots: number;
 };
 
 export type HudBattleActive = {
-	/** Living target the hero's auto-attack prefers; `null` while no target is
+	/** Living target the hero's throws prefer; `null` while no target is
 	 * selected (all enemies defeated, or none spawned). */
 	targetUnitId: string | null;
 	enemies: HudBattleEnemyPlate[];
-	/** Hero (unitId 'hero') plus living enemies, ascending by readiness timestamp. */
-	ribbon: Array<{ unitId: string; readyAt: number }>;
-	/** Last 4 combat events, oldest first; the HUD reverses for display. */
-	feed: HudBattleFeedEntry[];
+	hero: HudBattleHero;
 	heals: number;
-	items: number;
 	flee: { status: 'idle' | 'channeling'; progress: number };
-	/** Scene clock (ms) matching `readyAt` values. */
-	now: number;
 };
 
 /** Discriminated on `phase` so summary/active can never disagree with it —

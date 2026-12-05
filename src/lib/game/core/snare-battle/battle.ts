@@ -259,6 +259,14 @@ export function isStunned(enemy: SnareEnemy, now: number): boolean {
 	return now < enemy.stunnedUntil;
 }
 
+/** How long an edge stun lasts: the lane pattern's `edgeStunMs`, or 1 ms when it has none. */
+export function stunLengthMs(enemy: Pick<SnareEnemy, 'enemyId'>): number {
+	for (const pattern of getEnemyProfile(enemy).patterns) {
+		if (pattern.shape === 'lane' && pattern.edgeStunMs) return pattern.edgeStunMs;
+	}
+	return 1;
+}
+
 /** True when `x` lies on the side `fighter` faces away from, past the dead zone. */
 export function isBehind(fighter: { x: number; facing: Facing }, x: number): boolean {
 	return (fighter.x - x) * fighter.facing > tuning.facingDeadZonePx;

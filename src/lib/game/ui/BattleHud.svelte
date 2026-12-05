@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { locale, preferences } from '$lib/game/i18n/store';
-	import { t } from '$lib/game/i18n/translate';
+	import { t, type MessageKey } from '$lib/game/i18n/translate';
 	import PromptGlyph from '$lib/game/ui/PromptGlyph.svelte';
-	import { fleeChannelDurationMs } from '$lib/game/core/battle-presentation';
+	import {
+		battleHudBands,
+		battleHudCompactBelow,
+		fleeChannelDurationMs
+	} from '$lib/game/core/battle-presentation';
+	import { snareTuning } from '$lib/game/core/snare-battle/tuning';
 	import {
 		requestBattleFlee,
 		requestBattleSelectTarget,
-		requestHeal,
-		requestUseItem
+		requestHeal
 	} from '$lib/game/ui-bridge/store';
-	import type { HudBattleActive, HudBattleFeedEntry, HudState } from '$lib/game/ui-bridge/events';
+	import type { HudBattleActive, HudBattleHero, HudState } from '$lib/game/ui-bridge/events';
 
 	interface Props {
 		hudState: HudState;
@@ -18,267 +22,224 @@
 
 	let { hudState, active }: Props = $props();
 
+	// The game canvas fills the window, so the window's height is the arena
+	// camera's: both read the same bands and the arena fits between them.
+	let innerHeight = $state(720);
+	const bands = $derived(battleHudBands(innerHeight));
+	const compact = $derived(innerHeight < battleHudCompactBelow);
+
+	const lone = $derived(active.enemies.length === 1);
 	const hpRatio = $derived(hudState.hp / Math.max(hudState.maxHp, 1));
-	const firstConsumable = $derived(hudState.inventory.consumables[0] ?? null);
-	const fleeSeconds = $derived((fleeChannelDurationMs / 1000).toFixed(1));
+	const lowHp = $derived(hpRatio <= 0.3);
+	const fleeing = $derived(active.flee.status === 'channeling');
+	const potionDisabled = $derived(active.heals < 1 || hudState.hp >= hudState.maxHp);
+	const focusPips = $derived(
+		Array.from({ length: active.hero.focusSlots }, (_, index) => index < active.hero.focus)
+	);
 
-	// Newest entry first (mockup order); older rows fade with age.
-	const feedNewestFirst = $derived([...active.feed].reverse());
+	const stanceLabels = {
+		running: 'ui.battleStanceRunning',
+		planted: 'ui.battleStancePlanted',
+		staggered: 'ui.battleStanceStaggered',
+		'line-cut': 'ui.battleStanceLineCut'
+	} as const satisfies Record<HudBattleHero['stance'], MessageKey>;
 
-	let platesBox = $state<HTMLDivElement>();
+	const stanceIcons = {
+		running: 'M2 12c3-6 5 2 8-3s3-4 4-5',
+		planted: 'M3 13 13 3M9 3h4v4',
+		staggered: 'M8 2v7M8 12.5v.5',
+		'line-cut': 'M2 12c3-6 5 2 6-1M10 7c1.5-2 3-3 4-4M7 5l3 3'
+	} as const satisfies Record<HudBattleHero['stance'], string>;
 
-	// Short viewports scroll the plate stack internally; when the target
-	// cycles, keep the selected plate scrolled into view so the target
-	// state never sits invisible beyond the stack's clip.
-	$effect(() => {
-		platesBox
-			?.querySelector(`[data-unit-id="${active.targetUnitId}"]`)
-			?.scrollIntoView({ block: 'nearest' });
-	});
-
-	function feedTone(kind: HudBattleFeedEntry['kind']) {
-		if (kind === 'hit' || kind === 'defeat') return 'gold';
-		if (kind === 'hurt') return 'rose';
-		return 'heal';
-	}
-
-	function feedLabel(entry: HudBattleFeedEntry) {
-		if (entry.kind === 'hit') {
-			return t($locale, 'ui.battleFeedHit', { amount: entry.amount, name: entry.subject });
-		}
-		if (entry.kind === 'hurt') {
-			return t($locale, 'ui.battleFeedHurt', { amount: entry.amount, name: entry.subject });
-		}
-		if (entry.kind === 'heal') {
-			return t($locale, 'ui.battleFeedHeal', { amount: entry.amount, name: entry.subject });
-		}
-		return t($locale, 'ui.battleFeedDefeat', { name: entry.subject });
-	}
+	const seconds = (ms: number) => (ms / 1000).toFixed(1);
 </script>
 
-<section class="battle-hud" data-testid="battle-hud" aria-label={t($locale, 'ui.battleHud')}>
-	<!-- TURN/AUTO readiness ribbon -->
-	<div class="battle-ribbon" data-testid="battle-ribbon">
-		<span class="battle-ribbon-label font-display">{t($locale, 'ui.battleTurn')}</span>
-		<div class="battle-ribbon-slots">
-			{#each active.ribbon as entry (entry.unitId)}
-				<span
-					class="battle-ribbon-slot"
-					class:battle-ribbon-slot-hero={entry.unitId === 'hero'}
-					class:battle-ribbon-slot-ready={entry.readyAt <= active.now}
-					aria-hidden="true"
-				>
-					{#if entry.unitId === 'hero'}
-						<svg viewBox="0 0 16 16"
-							><path
-								d="M8 8.2a3.1 3.1 0 1 0 0-6.2 3.1 3.1 0 0 0 0 6.2Zm-5.4 6a5.4 5.4 0 0 1 10.8 0Z"
-							/></svg
-						>
-					{:else}
-						<img src={active.enemies.find((e) => e.unitId === entry.unitId)?.artPath} alt="" />
-					{/if}
-				</span>
-			{/each}
-		</div>
-		<span class="battle-ribbon-divider" aria-hidden="true"></span>
-		<span class="battle-ribbon-auto font-display">
-			<svg viewBox="0 0 16 16" aria-hidden="true">
-				<path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.6v2.6h-2.6" />
-			</svg>
-			{t($locale, 'ui.battleAuto')}
-		</span>
-	</div>
+<svelte:window bind:innerHeight />
 
-	<!-- Enemy plates -->
-	<div
-		class="battle-plates"
-		class:battle-plates-dense={active.enemies.length > 4}
-		bind:this={platesBox}
-		data-testid="battle-plates"
-	>
+<section
+	class="battle-hud"
+	class:compact
+	style:--band-top="{bands.top}px"
+	style:--band-bottom="{bands.bottom}px"
+	data-testid="battle-hud"
+	aria-label={t($locale, 'ui.battleHud')}
+>
+	<!-- Foes: the top band -->
+	<div class="foes" data-testid="battle-plates">
 		{#each active.enemies as enemy (enemy.unitId)}
-			{#if !enemy.defeated}
-				<button
-					type="button"
-					class="battle-plate"
-					class:battle-plate-target={enemy.unitId === active.targetUnitId}
-					data-testid="battle-plate"
-					data-unit-id={enemy.unitId}
-					aria-pressed={enemy.unitId === active.targetUnitId}
-					aria-label={`${enemy.name} ${enemy.hp}/${enemy.maxHp}`}
-					onclick={() => requestBattleSelectTarget(enemy.unitId)}
-				>
-					<span class="battle-plate-arrow" aria-hidden="true">
-						<svg viewBox="0 0 16 16"><path d="m6 3.5 5 4.5-5 4.5" /></svg>
-					</span>
-					<span class="battle-plate-badge" aria-hidden="true">
-						<img src={enemy.artPath} alt="" />
-						<b class="font-display tabular-nums">{enemy.hp}</b>
-					</span>
-					<span class="battle-plate-copy">
-						<span class="battle-plate-name font-display">{enemy.name}</span>
-						<span
-							class="battle-plate-status font-display"
-							class:battle-plate-status-target={enemy.unitId === active.targetUnitId}
-						>
-							{#if enemy.unitId === active.targetUnitId}
-								+ {t($locale, 'ui.battleTargeted')}
-							{:else}
-								<svg viewBox="0 0 16 16" aria-hidden="true">
-									<circle cx="8" cy="8" r="5.6" />
-									<path d="M8 5.2V8l1.9 1.6" />
-								</svg>
-								{t($locale, 'ui.battleWaiting')}
-							{/if}
-						</span>
-					</span>
-				</button>
-			{/if}
-		{/each}
-	</div>
-
-	<!-- Combat feed -->
-	<div
-		class="battle-feed"
-		data-testid="battle-feed"
-		role="log"
-		aria-live="polite"
-		aria-label={t($locale, 'ui.battleFeed')}
-	>
-		{#each feedNewestFirst as entry, index (entry.id)}
-			<div
-				class={`battle-feed-row battle-feed-row-${feedTone(entry.kind)}`}
-				style={`opacity: ${1 - index * 0.22}`}
-			>
-				<span class="battle-feed-icon" aria-hidden="true">
-					{#if entry.kind === 'hit'}
-						<svg viewBox="0 0 16 16"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" /></svg>
-					{:else if entry.kind === 'hurt'}
-						<svg viewBox="0 0 16 16"
-							><path
-								d="M8 13.6C4.6 11.2 2.4 9 2.4 6.5a3.1 3.1 0 0 1 5.6-1.8A3.1 3.1 0 0 1 13.6 6.5c0 2.5-2.2 4.7-5.6 7.1Z"
-							/></svg
-						>
-					{:else if entry.kind === 'heal'}
-						<svg viewBox="0 0 16 16"
-							><path d="M6 2.6h4M6.8 2.6v3L4.4 9.4a3.9 3.9 0 1 0 7.2 0L9.2 5.6v-3" /></svg
-						>
-					{:else}
-						<svg viewBox="0 0 16 16"
-							><circle cx="8" cy="8" r="5.6" /><path
-								d="M5.8 7h.01M10.2 7h.01M5.8 10.4c1.4 1 3 1 4.4 0"
-							/></svg
-						>
-					{/if}
-				</span>
-				<span class="battle-feed-text font-display tabular-nums">{feedLabel(entry)}</span>
-			</div>
-		{/each}
-	</div>
-
-	<!-- Hero plate -->
-	<div class="battle-hero" data-testid="battle-hero-plate">
-		<span class="battle-hero-bust">
-			<img src="/game/assets/heroic-ui/grik-portrait.png" alt="" aria-hidden="true" />
-		</span>
-		<span class="battle-hero-gauge" aria-hidden="true">
-			<svg viewBox="0 0 44 44">
-				<circle class="battle-hero-gauge-track" cx="22" cy="22" r="19" />
-				<circle
-					class="battle-hero-gauge-fill"
-					cx="22"
-					cy="22"
-					r="19"
-					style={`stroke-dashoffset: ${58 * (1 - hpRatio)}`}
-				/>
-			</svg>
-			<b class="font-display tabular-nums">{hudState.hp}<i>/{hudState.maxHp}</i></b>
-		</span>
-		<span class="battle-hero-copy">
-			<span class="battle-hero-name font-display">{t($locale, 'ui.heroName')}</span>
-			<span class="battle-hero-chips font-display tabular-nums">
-				<span>
-					<svg viewBox="0 0 16 16" aria-hidden="true"
-						><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" /></svg
-					>
-					{hudState.attack}
-				</span>
-				<span>
-					<svg viewBox="0 0 16 16" aria-hidden="true"
-						><path d="M8 2.2 12.8 4v4.1c0 2.9-2 4.6-4.8 5.7-2.8-1.1-4.8-2.8-4.8-5.7V4Z" /></svg
-					>
-					{hudState.defense}
-				</span>
-			</span>
-		</span>
-	</div>
-
-	<!-- Command tiles -->
-	<div class="battle-tiles" data-testid="battle-tiles">
-		<div class="battle-tile-group">
+			{@const target = enemy.unitId === active.targetUnitId}
+			{@const ringsLeft = enemy.loopsToSnare - enemy.boundRings}
+			{@const showRings =
+				enemy.loopsToSnare > 1 && !enemy.snareProof && enemy.status?.kind !== 'snared'}
 			<button
 				type="button"
-				class="battle-tile battle-tile-heal font-display"
-				disabled={active.heals < 1 || hudState.hp >= hudState.maxHp}
-				aria-label={t($locale, 'ui.battleHeal')}
+				class="foe panel"
+				class:foe-wide={lone}
+				class:foe-target={target}
+				class:foe-down={enemy.defeated}
+				disabled={enemy.defeated}
+				data-testid="battle-plate"
+				data-unit-id={enemy.unitId}
+				aria-pressed={target}
+				aria-label={`${enemy.name} ${enemy.hp}/${enemy.maxHp}`}
+				onclick={() => requestBattleSelectTarget(enemy.unitId)}
+			>
+				<img class="foe-art" src={enemy.artPath} alt="" aria-hidden="true" />
+				<span class="foe-body">
+					<span class="foe-top">
+						<span class="foe-name">{enemy.name}</span>
+						<span class="foe-hp">{lone ? `${enemy.hp} / ${enemy.maxHp}` : enemy.hp}</span>
+					</span>
+					<span class="bar"
+						><i style:width="{(enemy.hp / Math.max(enemy.maxHp, 1)) * 100}%"></i></span
+					>
+					<span class="foe-meta">
+						{#if showRings}
+							<span class="rings">
+								<b>{t($locale, 'ui.battleBound')}</b>
+								{#each { length: enemy.loopsToSnare }, ring (ring)}
+									<span class="ring" class:on={ring < enemy.boundRings}></span>
+								{/each}
+							</span>
+							{#if lone}
+								<span class="loops-left">
+									{ringsLeft === 1
+										? t($locale, 'ui.battleOneMoreLoop')
+										: t($locale, 'ui.battleMoreLoops', { count: ringsLeft })}
+								</span>
+							{/if}
+						{/if}
+						{#if enemy.defeated}
+							<!-- nothing to say about a foe that is down -->
+						{:else if enemy.status}
+							<span class="tag tag-{enemy.status.kind}">
+								<i class="drain" style:width="{enemy.status.ratioLeft * 100}%"></i>
+								<span>
+									{t(
+										$locale,
+										enemy.status.kind === 'snared' ? 'ui.battleSnared' : 'ui.battleStunned',
+										{ seconds: seconds(enemy.status.msLeft) }
+									)}
+								</span>
+							</span>
+						{:else if enemy.enraged}
+							<span class="tag tag-enraged"><span>{t($locale, 'ui.battleEnraged')}</span></span>
+						{:else if enemy.snareProof}
+							<span class="tag tag-proof"><span>{t($locale, 'ui.battleCantSnare')}</span></span>
+						{/if}
+					</span>
+				</span>
+				{#if target}
+					<span class="target-pin" aria-hidden="true">{t($locale, 'ui.battleTarget')}</span>
+				{/if}
+			</button>
+		{/each}
+	</div>
+
+	<!-- Grik, the controls hint and the two actions: the bottom band -->
+	<div class="bottom">
+		<div
+			class="hero panel"
+			role="group"
+			aria-label={`${t($locale, 'ui.heroName')} ${hudState.hp}/${hudState.maxHp}`}
+			data-testid="battle-hero-plate"
+		>
+			<img src="/game/assets/heroic-ui/grik-portrait.png" alt="" aria-hidden="true" />
+			<span class="hero-body">
+				<span class="hero-top">
+					<span class="hero-name">{t($locale, 'ui.heroName')}</span>
+					<span class="hero-hp">{hudState.hp}<i>{` / ${hudState.maxHp}`}</i></span>
+				</span>
+				<span class="bar" class:low={lowHp}><i style:width="{hpRatio * 100}%"></i></span>
+				<span
+					class="stance"
+					class:stance-run={active.hero.stance === 'running'}
+					class:stance-plant={active.hero.stance === 'planted'}
+					class:stance-hurt={active.hero.stance === 'staggered' ||
+						active.hero.stance === 'line-cut'}
+				>
+					<svg viewBox="0 0 16 16" aria-hidden="true"
+						><path d={stanceIcons[active.hero.stance]} /></svg
+					>
+					<span class="stance-label">{t($locale, stanceLabels[active.hero.stance])}</span>
+					{#if active.hero.stance === 'planted'}
+						<span class="pips" class:pips-full={active.hero.focus === active.hero.focusSlots}>
+							{#each focusPips as filled, pip (pip)}
+								<span class="pip" class:on={filled}></span>
+							{/each}
+						</span>
+					{/if}
+				</span>
+			</span>
+		</div>
+
+		<div class="hint">
+			<div class="hint-body">
+				<div class="hint-row">
+					{#each ['W', 'A', 'S', 'D'] as key (key)}
+						<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
+					{/each}
+					{t($locale, 'ui.battleHintRun')}
+					<span class="dot">·</span>
+					{t($locale, 'ui.battleHintSnare')}
+					<span class="dot">·</span>
+					{t($locale, 'ui.battleHintThrow')}
+				</div>
+				<div class="hint-row">
+					{t($locale, 'ui.battleHintBackHit', {
+						multiplier: snareTuning.hero.backHitMultiplier
+					})}
+					<span class="dot">·</span>
+					<PromptGlyph mode={$preferences.promptMode} keys="E" pad="&#9664; &#9654;" />
+					{t($locale, 'ui.battleHintNextTarget')}
+				</div>
+			</div>
+		</div>
+
+		<div class="actions" data-testid="battle-tiles">
+			<button
+				type="button"
+				class="act act-potion panel"
+				disabled={potionDisabled}
+				aria-label={t($locale, 'ui.battlePotion')}
 				data-testid="battle-tile-heal"
 				onclick={requestHeal}
 			>
-				<svg viewBox="0 0 16 16" aria-hidden="true"
-					><path
-						d="M8 13.6C4.6 11.2 2.4 9 2.4 6.5a3.1 3.1 0 0 1 5.6-1.8A3.1 3.1 0 0 1 13.6 6.5c0 2.5-2.2 4.7-5.6 7.1Z"
-					/></svg
-				>
-				<span class="battle-tile-label-row">{t($locale, 'ui.battleHeal')}</span>
-				<PromptGlyph mode={$preferences.promptMode} keys="&#8629;" pad="A" tone="a" />
-			</button>
-			<span class="battle-tile-caption font-display">
-				{active.heals === 1
-					? t($locale, 'ui.battleOneCharge')
-					: t($locale, 'ui.battleCharges', { count: active.heals })}
-			</span>
-		</div>
-		<div class="battle-tile-group">
-			<button
-				type="button"
-				class="battle-tile font-display"
-				disabled={!firstConsumable}
-				aria-label={t($locale, 'ui.battleItem')}
-				data-testid="battle-tile-item"
-				onclick={() => firstConsumable && requestUseItem(firstConsumable.itemId)}
-			>
-				<svg viewBox="0 0 16 16" aria-hidden="true"
+				<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"
 					><path d="M6 2.6h4M6.8 2.6v3L4.4 9.4a3.9 3.9 0 1 0 7.2 0L9.2 5.6v-3" /></svg
 				>
-				<span class="battle-tile-label-row">{t($locale, 'ui.battleItem')}</span>
-				<PromptGlyph mode={$preferences.promptMode} keys="&#8629;" pad="X" />
+				<span class="act-label">{t($locale, 'ui.battlePotion')}</span>
+				<span class="act-sub">
+					{active.heals > 0
+						? t($locale, 'ui.battlePotionsLeft', { count: active.heals })
+						: t($locale, 'ui.battleNoPotions')}
+				</span>
+				<PromptGlyph mode={$preferences.promptMode} keys="Q" pad="A" tone="a" />
 			</button>
-			<span class="battle-tile-caption font-display">
-				{t($locale, 'ui.battleItemsInBag', { count: active.items })}
-			</span>
-		</div>
-		<div class="battle-tile-group">
 			<button
 				type="button"
-				class="battle-tile font-display"
-				disabled={active.flee.status === 'channeling'}
+				class="act panel"
+				disabled={fleeing}
 				aria-label={t($locale, 'ui.battleFlee')}
 				data-testid="battle-tile-flee"
 				onclick={requestBattleFlee}
 			>
-				<svg viewBox="0 0 16 16" aria-hidden="true"
+				<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"
 					><path d="M4.5 14V2.5h7.4L9.6 5.4l2.3 2.9H4.5" /></svg
 				>
-				<span class="battle-tile-label-row">{t($locale, 'ui.battleFlee')}</span>
-				<PromptGlyph mode={$preferences.promptMode} keys="&#8629;" pad="B" tone="b" />
-			</button>
-			<span class="battle-tile-caption font-display tabular-nums">
-				{#if active.flee.status === 'channeling'}
-					{Math.round(active.flee.progress * 100)}%
-				{:else}
-					{fleeSeconds}s
+				<span class="act-label">
+					{fleeing ? t($locale, 'ui.battleFleeing') : t($locale, 'ui.battleFlee')}
+				</span>
+				<span class="act-sub">
+					{fleeing
+						? t($locale, 'ui.battleFleeStopsOnHit')
+						: t($locale, 'ui.battleFleeTakes', { seconds: seconds(fleeChannelDurationMs) })}
+				</span>
+				<PromptGlyph mode={$preferences.promptMode} keys="Esc" pad="B" tone="b" />
+				{#if fleeing}
+					<i class="fill" style:width="{active.flee.progress * 100}%"></i>
 				{/if}
-			</span>
+			</button>
 		</div>
 	</div>
 </section>
@@ -290,434 +251,360 @@
 		z-index: 20;
 		pointer-events: none;
 		color: var(--color-parchment);
+		font-family: var(--font-display);
+		font-weight: 700;
+		line-height: 1.15;
 	}
 
-	/* ---- TURN/AUTO ribbon ---------------------------------------------- */
-	.battle-ribbon {
-		position: absolute;
-		top: 1.55rem;
-		left: 50%;
-		display: flex;
-		align-items: center;
-		gap: 0.7rem;
-		border: 1px solid color-mix(in srgb, var(--color-gold) 30%, var(--color-frame));
-		border-radius: 999px;
-		padding: 0.42rem 0.95rem;
-		background: radial-gradient(
-			120% 160% at 50% 0%,
-			var(--color-panel) 0%,
-			var(--color-panel-deep) 60%,
-			var(--color-ink) 100%
-		);
-		box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-		transform: translateX(-50%);
-	}
-
-	.battle-ribbon-label,
-	.battle-ribbon-auto {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		color: var(--color-gold);
-		font-size: 0.72rem;
-		font-weight: 900;
-		letter-spacing: 0.22em;
-		text-transform: uppercase;
-	}
-
-	.battle-ribbon-auto svg {
-		width: 0.85rem;
-		height: 0.85rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.7;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.battle-ribbon-slots {
-		display: flex;
-		align-items: center;
-		gap: 0.42rem;
-	}
-
-	.battle-ribbon-slot {
-		display: grid;
-		place-items: center;
-		width: 1.85rem;
-		height: 1.85rem;
-		overflow: hidden;
+	.panel {
 		border: 1px solid var(--color-frame);
-		border-radius: 0.62rem;
-		background: color-mix(in srgb, var(--color-ink) 55%, transparent);
+		border-radius: 14px;
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--color-panel) 94%, transparent),
+			color-mix(in srgb, var(--color-panel-deep) 96%, transparent)
+		);
+		box-shadow:
+			0 14px 34px rgba(0, 0, 0, 0.5),
+			inset 0 1px 0 rgba(255, 246, 224, 0.08);
 	}
 
-	.battle-ribbon-slot img {
-		width: 100%;
+	button {
+		margin: 0;
+		font: inherit;
+		color: var(--color-parchment);
+		text-align: left;
+	}
+
+	button:focus-visible {
+		outline: 2px solid var(--color-gold);
+		outline-offset: 2px;
+	}
+
+	.bar {
+		display: block;
+		height: 8px;
+		overflow: hidden;
+		border-radius: 999px;
+		background: rgba(7, 5, 18, 0.75);
+		box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+	}
+
+	.bar i {
+		display: block;
 		height: 100%;
-		object-fit: cover;
+		border-radius: inherit;
+		background: linear-gradient(90deg, #ff5d8f, #ffa36b);
+		/* The HUD publishes every 200 ms: a linear glide between publishes. */
+		transition: width 220ms linear;
 	}
 
-	.battle-ribbon-slot svg {
-		width: 1rem;
-		height: 1rem;
-		fill: var(--color-muted);
-	}
-
-	.battle-ribbon-slot-hero {
-		border-color: rgba(255, 232, 168, 0.85);
-		background: linear-gradient(180deg, var(--color-gold-bright), var(--color-gold-shade));
-	}
-
-	.battle-ribbon-slot-hero svg {
-		fill: #3a2c07;
-	}
-
-	.battle-ribbon-slot-ready {
-		box-shadow: 0 0 10px color-mix(in srgb, var(--color-gold) 40%, transparent);
-	}
-
-	.battle-ribbon-divider {
-		width: 1px;
-		height: 1.5rem;
-		background: rgba(255, 246, 224, 0.18);
-	}
-
-	/* ---- Enemy plates ---------------------------------------------------- */
-	.battle-plates {
+	/* ---- Foes: the top band ------------------------------------------------ */
+	.foes {
 		position: absolute;
-		top: 7.4rem;
-		right: 2.75rem;
-		display: grid;
-		gap: 0.75rem;
-		justify-items: end;
+		inset: 0 12px auto;
+		height: var(--band-top);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
 	}
 
-	.battle-plate {
+	.foe {
 		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 0.8rem;
-		width: 23.375rem;
-		border: 1px solid var(--color-frame);
-		border-radius: 1rem;
-		padding: 0.875rem 1.125rem;
-		background: linear-gradient(180deg, var(--color-panel), var(--color-panel-deep));
-		box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
-		color: var(--color-parchment);
-		text-align: left;
+		gap: 12px;
+		flex: 0 1 252px;
+		min-width: 0;
+		height: 76px;
+		padding: 10px 14px 10px 10px;
+		container-type: inline-size;
 		pointer-events: auto;
 		cursor: pointer;
 	}
 
-	.battle-plate-target {
-		border-color: rgba(255, 138, 168, 0.75);
+	.foe-wide {
+		flex-basis: 580px;
+		padding-block: 8px;
+	}
+
+	.foe-target {
+		border-color: rgba(255, 138, 168, 0.85);
 		box-shadow:
-			0 18px 44px rgba(0, 0, 0, 0.5),
-			0 0 22px rgba(249, 115, 155, 0.28);
+			0 14px 34px rgba(0, 0, 0, 0.5),
+			0 0 20px rgba(249, 115, 155, 0.3);
 	}
 
-	.battle-plate-arrow {
-		position: absolute;
-		left: -0.85rem;
-		display: none;
-		place-items: center;
-		width: 1.7rem;
-		height: 1.7rem;
-		border: 1px solid rgba(255, 255, 255, 0.4);
-		border-radius: 999px;
-		background: linear-gradient(180deg, #f9739b, #e4487f);
-		box-shadow: 0 0 14px rgba(249, 115, 155, 0.45);
+	/* A foe that is down keeps its place, so nothing shifts. */
+	.foe-down {
+		cursor: default;
+		opacity: 0.4;
+		filter: grayscale(0.8);
 	}
 
-	.battle-plate-target .battle-plate-arrow {
-		display: grid;
-	}
-
-	.battle-plate-arrow svg {
-		width: 0.8rem;
-		height: 0.8rem;
-		fill: none;
-		stroke: #ffffff;
-		stroke-width: 2.4;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.battle-plate-badge {
-		position: relative;
-		display: grid;
-		place-items: center;
+	.foe-art {
 		flex: none;
-		width: 2.7rem;
-		height: 2.7rem;
-		border: 2px solid rgba(249, 115, 155, 0.8);
+		width: 52px;
+		height: 52px;
+		border: 2px solid rgba(249, 115, 155, 0.75);
 		border-radius: 999px;
+		object-fit: cover;
 		background: var(--color-ink);
 	}
 
-	.battle-plate-badge img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		border-radius: 999px;
-		object-fit: cover;
-		opacity: 0.55;
+	.foe-wide .foe-art {
+		width: 56px;
+		height: 56px;
 	}
 
-	.battle-plate-badge b {
-		position: relative;
-		font-size: 1rem;
-		font-weight: 900;
-		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-	}
-
-	.battle-plate-copy {
-		display: grid;
-		gap: 0.16rem;
+	.foe-body {
+		flex: 1;
 		min-width: 0;
+		display: grid;
+		grid-template-rows: auto auto 18px;
+		gap: 6px;
 	}
 
-	.battle-plate-name {
+	.foe-top {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.foe-name {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 1.02rem;
+		font-size: 15px;
 		font-weight: 900;
 	}
 
-	.battle-plate-status {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.32rem;
-		color: #9db4d8;
-		font-size: 0.62rem;
+	.foe-wide .foe-name {
+		font-size: 17px;
+	}
+
+	.foe-hp {
+		flex: none;
+		color: var(--color-muted);
+		font-size: 12px;
 		font-weight: 900;
-		letter-spacing: 0.18em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.foe-wide .bar {
+		height: 10px;
+	}
+
+	.foe-meta {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		height: 18px;
+		color: var(--color-muted);
+		font-size: 11px;
+		font-weight: 900;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
+	}
+
+	/* The sentence gives way to the status tag when the plate is short of room. */
+	.loops-left {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.rings {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 5px;
+	}
+
+	.rings b {
+		margin-right: 2px;
+		color: var(--color-gold);
+		font-size: 10px;
+		font-weight: 900;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
 	}
 
-	.battle-plate-status svg {
-		width: 0.75rem;
-		height: 0.75rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.6;
-		stroke-linecap: round;
+	.ring {
+		width: 13px;
+		height: 13px;
+		border: 2px solid rgba(255, 209, 102, 0.85);
+		border-radius: 999px;
 	}
 
-	.battle-plate-status-target {
-		color: #f9739b;
+	.ring.on {
+		background: radial-gradient(circle, #ffd166 0 45%, transparent 50%);
+		box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
 	}
 
-	/* Many enemies: compact rows so the stack fits the viewport. */
-	.battle-plates-dense {
-		gap: 0.35rem;
+	.tag {
+		position: relative;
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		height: 18px;
+		padding: 0 8px;
+		overflow: hidden;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+		font-size: 10.5px;
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 	}
 
-	.battle-plates-dense .battle-plate {
-		width: 16.5rem;
-		padding: 0.32rem 0.7rem 0.32rem 1.4rem;
+	.tag > span {
+		position: relative;
 	}
 
-	.battle-plates-dense .battle-plate-badge {
-		width: 2.1rem;
-		height: 2.1rem;
-	}
-
-	.battle-plates-dense .battle-plate-name {
-		font-size: 0.85rem;
-	}
-
-	.battle-plates-dense .battle-plate-status {
-		display: none;
-	}
-
-	/* ---- Combat feed ------------------------------------------------------ */
-	.battle-feed {
+	/* The part of the hold still to run: it drains as the time does. */
+	.tag .drain {
 		position: absolute;
-		bottom: 15.5rem;
-		left: 2.75rem;
-		display: grid;
-		gap: 0.62rem;
+		inset: 0 auto 0 0;
+		background: currentColor;
+		opacity: 0.22;
+		transition: width 220ms linear;
 	}
 
-	.battle-feed-row {
+	.tag-snared {
+		color: var(--color-sapphire);
+	}
+
+	.tag-stunned {
+		color: var(--color-violet);
+	}
+
+	.tag-enraged {
+		color: #ff6b6b;
+	}
+
+	.tag-proof {
+		color: var(--color-muted);
+	}
+
+	.target-pin {
+		position: absolute;
+		right: 12px;
+		bottom: -8px;
+		padding: 1px 8px;
+		border-radius: 999px;
+		background: linear-gradient(180deg, #f9739b, #e4487f);
+		box-shadow: 0 0 10px rgba(249, 115, 155, 0.5);
+		color: #fff;
+		font-size: 9.5px;
+		font-weight: 900;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+
+	/* A plate too narrow for its portrait gives the room to the name. */
+	@container (max-width: 120px) {
+		.foe-art {
+			display: none;
+		}
+	}
+
+	/* ---- Bottom band: Grik, the hint, the actions -------------------------- */
+	.bottom {
+		position: absolute;
+		inset: auto 24px 0;
+		height: var(--band-bottom);
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 12px;
 	}
 
-	.battle-feed-icon {
-		display: grid;
-		place-items: center;
-		width: 1.75rem;
-		height: 1.75rem;
-		border: 1px solid var(--color-frame-strong);
-		border-radius: 0.55rem;
-		background: color-mix(in srgb, var(--color-ink) 55%, transparent);
-	}
-
-	.battle-feed-icon svg {
-		width: 0.9rem;
-		height: 0.9rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.7;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.battle-feed-row-gold .battle-feed-icon {
-		border-color: rgba(255, 232, 168, 0.7);
-		color: var(--color-gold);
-	}
-
-	.battle-feed-row-rose .battle-feed-icon {
-		border-color: rgba(249, 115, 155, 0.6);
-		color: #f9739b;
-	}
-
-	.battle-feed-row-heal .battle-feed-icon {
-		border-color: rgba(159, 247, 203, 0.55);
-		color: var(--color-emerald);
-	}
-
-	.battle-feed-text {
-		font-size: 0.78rem;
-		font-weight: 800;
-		letter-spacing: 0.06em;
-	}
-
-	.battle-feed-row-gold .battle-feed-text {
-		color: var(--color-gold);
-	}
-
-	.battle-feed-row-rose .battle-feed-text {
-		color: #f2b8c6;
-	}
-
-	.battle-feed-row-heal .battle-feed-text {
-		color: #9ff7cb;
-	}
-
-	/* ---- Hero plate -------------------------------------------------------- */
-	.battle-hero {
-		position: absolute;
-		bottom: 2.4rem;
-		left: 2.75rem;
+	.hero {
 		display: flex;
+		flex: 0 1 344px;
 		align-items: center;
-		gap: 1rem;
-		border: 1px solid color-mix(in srgb, var(--color-gold) 85%, transparent);
-		border-radius: 1.1rem;
-		padding: 1.25rem 1.75rem 1.25rem 1.25rem;
+		gap: 14px;
+		min-width: 0;
+		height: 84px;
+		padding: 10px 16px 10px 10px;
+		border-color: color-mix(in srgb, var(--color-gold) 70%, transparent);
 		background: linear-gradient(
 			135deg,
-			rgba(34, 74, 164, 0.9),
-			rgba(12, 26, 74, 0.94) 55%,
-			rgba(46, 28, 96, 0.9)
+			rgba(34, 74, 164, 0.92),
+			rgba(12, 26, 74, 0.95) 55%,
+			rgba(46, 28, 96, 0.92)
 		);
-		box-shadow:
-			0 22px 52px rgba(0, 0, 0, 0.6),
-			inset 0 0 0 4px rgba(255, 214, 120, 0.14),
-			inset 0 0 34px rgba(90, 150, 255, 0.2),
-			inset 0 2px 0 rgba(255, 255, 255, 0.3);
 	}
 
-	.battle-hero-bust img {
-		display: block;
-		width: 5.6rem;
-		height: 5.6rem;
-		border: 2px solid rgba(249, 115, 155, 0.7);
+	.hero img {
+		flex: none;
+		width: 62px;
+		height: 62px;
+		border: 2px solid color-mix(in srgb, var(--color-emerald) 70%, transparent);
 		border-radius: 999px;
 		object-fit: cover;
 		background: var(--color-ink);
 	}
 
-	.battle-hero-gauge {
-		position: relative;
+	.hero-body {
+		flex: 1;
+		min-width: 0;
 		display: grid;
-		place-items: center;
-		width: 4.5rem;
-		height: 4.5rem;
+		gap: 6px;
 	}
 
-	.battle-hero-gauge svg {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		transform: rotate(-90deg);
-	}
-
-	.battle-hero-gauge circle {
-		fill: none;
-		stroke-width: 3.4;
-		stroke-linecap: round;
-	}
-
-	.battle-hero-gauge-track {
-		stroke: color-mix(in srgb, var(--color-ink) 70%, transparent);
-	}
-
-	.battle-hero-gauge-fill {
-		stroke: #f9739b;
-		stroke-dasharray: 58 58;
-		transition: stroke-dashoffset 260ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.battle-hero-gauge b {
-		display: grid;
-		justify-items: center;
-		font-size: 1.05rem;
-		font-weight: 900;
-		line-height: 1;
-	}
-
-	.battle-hero-gauge b i {
-		font-size: 0.55rem;
-		font-style: normal;
-		font-weight: 800;
-		color: var(--color-muted);
-	}
-
-	.battle-hero-copy {
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	.battle-hero-name {
-		font-size: 1.35rem;
-		font-weight: 900;
-	}
-
-	.battle-hero-chips {
+	.hero-top {
 		display: flex;
-		gap: 0.55rem;
+		align-items: baseline;
+		justify-content: space-between;
 	}
 
-	.battle-hero-chips span {
+	.hero-name {
+		font-size: 18px;
+		font-weight: 900;
+	}
+
+	.hero-hp {
+		font-size: 14px;
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.hero-hp i {
+		color: var(--color-muted);
+		font-size: 11px;
+		font-style: normal;
+	}
+
+	.hero .bar {
+		height: 10px;
+	}
+
+	.hero .bar i {
+		background: linear-gradient(90deg, #4fe0a0, var(--color-emerald));
+	}
+
+	.hero .bar.low i {
+		background: linear-gradient(90deg, #ff5d5d, var(--color-rose));
+	}
+
+	.stance {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.28rem;
-		border: 1px solid var(--color-frame-strong);
-		border-radius: 0.5rem;
-		padding: 0.14rem 0.5rem;
-		background: color-mix(in srgb, var(--color-ink) 55%, transparent);
-		color: #8fb9e8;
-		font-size: 0.72rem;
-		font-weight: 800;
+		gap: 7px;
+		min-width: 0;
+		font-size: 11.5px;
+		font-weight: 900;
+		letter-spacing: 0.06em;
 	}
 
-	.battle-hero-chips span:last-child {
-		color: var(--color-emerald);
-	}
-
-	.battle-hero-chips svg {
-		width: 0.72rem;
-		height: 0.72rem;
+	.stance svg {
+		flex: none;
+		width: 14px;
+		height: 14px;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 1.8;
@@ -725,43 +612,113 @@
 		stroke-linejoin: round;
 	}
 
-	/* ---- Command tiles ------------------------------------------------------ */
-	.battle-tiles {
-		position: absolute;
-		bottom: 2.4rem;
-		right: 3.2rem;
-		display: flex;
-		align-items: end;
-		gap: 1.15rem;
+	.stance-label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.battle-tile-group {
+	.stance-run {
+		color: var(--color-gold);
+	}
+
+	.stance-plant {
+		color: var(--color-sapphire);
+	}
+
+	.stance-hurt {
+		color: #ff8a8a;
+	}
+
+	/* Focus: every 4th planted throw doubles. A full set glows. */
+	.pips {
+		display: inline-flex;
+		flex: none;
+		gap: 4px;
+		margin-left: 2px;
+	}
+
+	.pip {
+		width: 9px;
+		height: 9px;
+		border: 1.5px solid #ffc83d;
+		border-radius: 999px;
+	}
+
+	.pip.on {
+		background: #ffc83d;
+	}
+
+	.pips-full .pip {
+		box-shadow: 0 0 8px rgba(255, 200, 61, 0.7);
+	}
+
+	/* ---- Hint ------------------------------------------------------------- */
+	.hint {
+		flex: 1 1 0;
+		min-width: 0;
+		overflow: hidden;
+		container-type: inline-size;
+	}
+
+	.hint-body {
 		display: grid;
 		justify-items: center;
-		gap: 0.45rem;
+		gap: 8px;
+		color: rgba(238, 242, 255, 0.86);
+		font-size: 12px;
+		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 	}
 
-	.battle-tile {
+	.hint-row {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		white-space: nowrap;
+	}
+
+	.hint-row .dot {
+		color: var(--color-gold);
+		opacity: 0.8;
+	}
+
+	/* The hint goes when the room between Grik and the actions is too small for it. */
+	@container (max-width: 470px) {
+		.hint-body {
+			display: none;
+		}
+	}
+
+	/* ---- Actions ----------------------------------------------------------- */
+	.actions {
+		display: flex;
+		flex: none;
+		gap: 12px;
+		margin-left: auto;
+	}
+
+	.act {
 		position: relative;
 		display: grid;
-		justify-items: center;
-		gap: 0.4rem;
-		width: 6.75rem;
-		min-height: 6.75rem;
-		border: 1px solid var(--color-frame);
-		border-radius: 1rem;
-		padding: 0.95rem 0.5rem 0.75rem;
-		background: linear-gradient(180deg, var(--color-panel), var(--color-panel-deep));
-		box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
-		color: var(--color-parchment);
-		font-size: 0.78rem;
-		font-weight: 800;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		column-gap: 10px;
+		width: 150px;
+		height: 84px;
+		padding: 12px 14px;
+		overflow: hidden;
 		pointer-events: auto;
+		cursor: pointer;
 	}
 
-	.battle-tile svg:first-child {
-		width: 1.4rem;
-		height: 1.4rem;
+	.act:disabled {
+		cursor: default;
+	}
+
+	.act .icon {
+		grid-row: span 2;
+		width: 26px;
+		height: 26px;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 1.6;
@@ -769,119 +726,257 @@
 		stroke-linejoin: round;
 	}
 
-	.battle-tile-heal {
-		border-color: rgba(255, 255, 255, 0.95);
-		/* Mockup selected intervene tile: bright cream, not yellow-gold. */
-		background: linear-gradient(180deg, #fff6dc, #f2c886);
-		color: #3a2c07;
-		box-shadow: 0 0 26px rgba(255, 206, 110, 0.45);
+	.act-label {
+		align-self: end;
+		font-size: 15px;
+		font-weight: 900;
 	}
 
-	.battle-tile:disabled:not(.battle-tile-heal) {
-		cursor: not-allowed;
-		opacity: 0.45;
-	}
-
-	.battle-tile-heal:disabled {
-		cursor: not-allowed;
-		/* Mute by desaturating instead of opacity-blending into the navy
-		   backdrop, so the disabled tile keeps its cream hue (mockup tint). */
-		opacity: 1;
-		filter: saturate(0.45) brightness(0.78);
-	}
-
-	.battle-tile :global(.heroic-prompt-glyph) {
-		position: absolute;
-		right: 0.35rem;
-		bottom: 0.45rem;
-		transform: scale(0.82);
-		transform-origin: right bottom;
-	}
-
-	.battle-tile-label-row {
-		display: grid;
-		place-items: center;
-		width: 100%;
-		padding-right: 1rem;
-	}
-
-	.battle-tile-caption {
+	.act-sub {
+		align-self: start;
 		color: var(--color-muted);
-		font-size: 0.66rem;
-		font-weight: 800;
-		letter-spacing: 0.04em;
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
 	}
 
-	@media (max-width: 720px) {
-		.battle-plates {
-			top: 5.6rem;
-			transform: scale(0.86);
-			transform-origin: top right;
-		}
-
-		.battle-feed {
-			bottom: 14rem;
-			left: 0.9rem;
-		}
-
-		.battle-hero {
-			bottom: 1.1rem;
-			left: 0.9rem;
-			transform: scale(0.86);
-			transform-origin: bottom left;
-		}
-
-		.battle-tiles {
-			bottom: 1.1rem;
-			right: 0.9rem;
-			gap: 0.7rem;
-		}
-
-		.battle-tile {
-			width: 5rem;
-			min-height: 4.75rem;
-		}
+	.act :global(.heroic-prompt-glyph) {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		transform: scale(0.8);
+		transform-origin: top right;
 	}
 
-	/* Short viewports (e.g. 640×360, but any width — the Tauri window is
-	   resizable): the plate stack has no height bound, so a large encounter
-	   runs past the viewport floor — targets stayed selectable while
-	   invisible under the shell's overflow: clip — and the 4-row feed rises
-	   past the viewport top. Compact the plates and bound the stack above
-	   the command tiles with internal scroll (the selected target is scrolled
-	   back into view); the feed drops lower with a cap. Taller viewports
-	   keep the desktop composition untouched. */
-	@media (height < 560px) {
-		.battle-plates {
-			max-height: calc(100vh - 15.5rem);
-			overflow-y: auto;
-			/* Keep the target arrow (left: -0.85rem) inside the scroll box. */
-			padding-left: 1rem;
-			gap: 0.25rem;
+	.act-potion {
+		border-color: rgba(255, 255, 255, 0.9);
+		background: linear-gradient(180deg, var(--color-gold-bright), var(--color-gold-shade));
+		box-shadow: 0 0 22px rgba(255, 206, 110, 0.4);
+		color: #3a2c07;
+	}
+
+	.act-potion .act-sub {
+		color: #6b5320;
+	}
+
+	/* Mute by desaturating, so the cream keeps its hue. */
+	.act-potion:disabled {
+		cursor: not-allowed;
+		filter: saturate(0.4) brightness(0.72);
+	}
+
+	.fill {
+		position: absolute;
+		inset: auto 0 0;
+		height: 5px;
+		background: linear-gradient(90deg, var(--color-gold-shade), var(--color-gold));
+		transition: width 220ms linear;
+	}
+
+	/* ---- Short windows: smaller bands, smaller plates, no hint --------------- */
+	.compact .foes {
+		gap: 8px;
+	}
+
+	.compact .foe {
+		flex-basis: 190px;
+		gap: 8px;
+		height: 52px;
+		padding: 6px 10px 6px 6px;
+		border-radius: 11px;
+	}
+
+	.compact .foe-wide {
+		flex-basis: 440px;
+		padding-block: 6px;
+	}
+
+	.compact .foe-art,
+	.compact .foe-wide .foe-art {
+		width: 36px;
+		height: 36px;
+	}
+
+	.compact .foe-body {
+		grid-template-rows: auto auto 14px;
+		gap: 3px;
+	}
+
+	.compact .foe-name,
+	.compact .foe-wide .foe-name {
+		font-size: 12.5px;
+	}
+
+	.compact .foe-hp {
+		font-size: 10.5px;
+	}
+
+	.compact .bar,
+	.compact .foe-wide .bar {
+		height: 6px;
+	}
+
+	.compact .foe-meta {
+		gap: 6px;
+		height: 14px;
+		font-size: 9.5px;
+	}
+
+	.compact .rings {
+		gap: 3px;
+	}
+
+	.compact .rings b {
+		font-size: 8.5px;
+	}
+
+	.compact .ring {
+		width: 10px;
+		height: 10px;
+		border-width: 1.5px;
+	}
+
+	.compact .tag {
+		height: 14px;
+		padding: 0 6px;
+		font-size: 9px;
+	}
+
+	.compact .target-pin {
+		right: 8px;
+		bottom: -6px;
+		padding: 0 6px;
+		font-size: 8px;
+	}
+
+	.compact .hero {
+		flex-basis: 250px;
+		gap: 10px;
+		height: 60px;
+		padding: 7px 10px 7px 7px;
+		border-radius: 11px;
+	}
+
+	.compact .hero img {
+		width: 44px;
+		height: 44px;
+	}
+
+	.compact .hero-body {
+		gap: 4px;
+	}
+
+	.compact .hero-name {
+		font-size: 14px;
+	}
+
+	.compact .hero-hp {
+		font-size: 12px;
+	}
+
+	.compact .hero .bar {
+		height: 7px;
+	}
+
+	.compact .stance {
+		gap: 5px;
+		font-size: 10px;
+	}
+
+	.compact .stance svg {
+		width: 12px;
+		height: 12px;
+	}
+
+	.compact .pip {
+		width: 7px;
+		height: 7px;
+	}
+
+	.compact .hint {
+		display: none;
+	}
+
+	.compact .actions {
+		gap: 8px;
+	}
+
+	.compact .act {
+		width: 118px;
+		height: 60px;
+		padding: 8px 10px;
+		column-gap: 7px;
+		border-radius: 11px;
+	}
+
+	.compact .act .icon {
+		width: 20px;
+		height: 20px;
+	}
+
+	.compact .act-label {
+		font-size: 13px;
+	}
+
+	.compact .act-sub {
+		font-size: 9.5px;
+	}
+
+	.compact .act :global(.heroic-prompt-glyph) {
+		top: 5px;
+		right: 5px;
+		transform: scale(0.65);
+	}
+
+	.compact .fill {
+		height: 4px;
+	}
+
+	/* Narrow windows: Grik takes what the two actions leave, and the actions drop their sub-labels. */
+	@media (max-width: 560px) {
+		.hero {
+			flex: 1 1 0;
 		}
 
-		.battle-plate {
-			width: 16.5rem;
-			padding: 0.25rem 0.7rem 0.25rem 1.4rem;
+		.hero {
+			gap: 8px;
+			padding: 8px;
 		}
 
-		.battle-plate-badge {
-			width: 1.5rem;
-			height: 1.5rem;
+		.hero img,
+		.compact .hero img {
+			width: 40px;
+			height: 40px;
 		}
 
-		.battle-plate-name {
-			font-size: 0.8rem;
+		.hero-top {
+			white-space: nowrap;
 		}
 
-		.battle-plate-status {
+		.hero-hp i {
 			display: none;
 		}
 
-		.battle-feed {
-			bottom: 10rem;
-			max-height: calc(100vh - 12.5rem);
-			overflow-y: auto;
+		.act,
+		.compact .act {
+			width: 84px;
+			padding: 10px;
+		}
+
+		.act,
+		.compact .act {
+			grid-template-columns: 1fr;
+			justify-items: center;
+		}
+
+		.act-label,
+		.compact .act-label {
+			align-self: center;
+		}
+
+		.act .icon,
+		.act-sub,
+		.act :global(.heroic-prompt-glyph) {
+			display: none;
 		}
 	}
 </style>

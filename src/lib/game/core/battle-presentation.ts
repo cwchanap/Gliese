@@ -1,7 +1,7 @@
 /**
- * Pure battle presentation contracts: target selection, readiness ribbon,
- * bounded combat feed, and the deterministic flee channel.
- * No Phaser, no DOM — consumed by SnareBattleScene.
+ * Pure battle presentation contracts: target selection, the HUD bands around
+ * the arena, and the deterministic flee channel.
+ * No Phaser, no DOM — consumed by SnareBattleScene and the battle HUD.
  */
 
 export type BattleTargetUnit = {
@@ -14,18 +14,26 @@ export type BattleTargetUnit = {
 
 export type BattleOrigin = { x: number; y: number };
 
-export const battleFeedLimit = 4;
-
 export const fleeChannelDurationMs = 2_400;
+
+/** Viewports shorter than this (CSS px) get the compact bands. */
+export const battleHudCompactBelow = 560;
+
+/**
+ * The strips the battle HUD keeps for itself above and below the arena, in CSS
+ * px. The foes' plates fill the top one; Grik's plate, the control hint and the
+ * actions fill the bottom one. The arena camera fits between them, so nothing
+ * covers a telegraph. The HUD and the scene both read this.
+ */
+export function battleHudBands(viewportHeight: number): { top: number; bottom: number } {
+	return viewportHeight < battleHudCompactBelow
+		? { top: 64, bottom: 72 }
+		: { top: 104, bottom: 108 };
+}
 
 export type FleeChannelState =
 	| { status: 'idle' }
 	| { status: 'channeling'; startedAt: number; durationMs: number };
-
-export type BattleRibbonEntry = {
-	unitId: string;
-	readyAt: number;
-};
 
 export function selectNearestBattleTarget<T extends BattleTargetUnit>(
 	units: readonly T[],
@@ -89,14 +97,6 @@ export function selectBattleTarget<T extends BattleTargetUnit>(
 	unitId: string
 ): T | null {
 	return units.find((unit) => unit.unitId === unitId && !unit.defeated) ?? null;
-}
-
-export function appendBattleFeedEvent<T>(feed: readonly T[], event: T): T[] {
-	return [...feed, event].slice(-battleFeedLimit);
-}
-
-export function sortBattleRibbonEntries<T extends BattleRibbonEntry>(entries: readonly T[]): T[] {
-	return [...entries].sort((left, right) => left.readyAt - right.readyAt);
 }
 
 export function startFleeChannel(

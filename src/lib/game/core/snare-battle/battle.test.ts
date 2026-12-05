@@ -8,6 +8,7 @@ import {
 	isStunned,
 	snareArenaBox,
 	stepSnareBattle,
+	stunLengthMs,
 	type SnareBattleState,
 	type SnareEnemy,
 	type SnareEvent
@@ -587,6 +588,12 @@ describe('snare battle: enemy attacks', () => {
 		expect(isStunned(boar, state.now + 2_500)).toBe(false);
 		// The next charge waits its full 8 s after the stun, not after the wind-up began.
 		expect(boar.readyAt.charge).toBe(boar.stunnedUntil + 8_000);
+	});
+
+	it('measures an edge stun by the lane pattern that causes it', () => {
+		expect(stunLengthMs({ enemyId: 'boar-king' })).toBe(2_500);
+		// An enemy with no edge stun has none to measure; 1 ms keeps a ratio from dividing by zero.
+		expect(stunLengthMs({ enemyId: 'forest-wolf' })).toBe(1);
 	});
 
 	it('enters phase 2 at half HP: faster, charging every 5 s', () => {

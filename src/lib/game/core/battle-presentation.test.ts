@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-	appendBattleFeedEvent,
-	battleFeedLimit,
+	battleHudBands,
+	battleHudCompactBelow,
 	cancelFleeChannel,
 	cycleBattleTarget,
 	fleeChannelDurationMs,
@@ -10,10 +10,9 @@ import {
 	isFleeChannelComplete,
 	selectNearestBattleTarget,
 	startFleeChannel,
-	sortBattleRibbonEntries,
-	type BattleRibbonEntry,
 	type BattleTargetUnit
 } from './battle-presentation';
+import { snareTuning } from './snare-battle/tuning';
 
 function unit(
 	unitId: string,
@@ -91,38 +90,23 @@ describe('battle target helpers', () => {
 	});
 });
 
-describe('battle feed', () => {
-	it('keeps only the newest four events without mutating the input', () => {
-		const feed = ['event-1', 'event-2', 'event-3', 'event-4'];
-
-		expect(battleFeedLimit).toBe(4);
-		expect(appendBattleFeedEvent(feed, 'event-5')).toEqual([
-			'event-2',
-			'event-3',
-			'event-4',
-			'event-5'
-		]);
-		expect(feed).toEqual(['event-1', 'event-2', 'event-3', 'event-4']);
-		expect(appendBattleFeedEvent([], 'only')).toEqual(['only']);
+describe('battle HUD bands', () => {
+	it('keeps 104 px above and 108 px below the arena at the default window', () => {
+		expect(battleHudBands(720)).toEqual({ top: 104, bottom: 108 });
+		expect(battleHudBands(1080)).toEqual({ top: 104, bottom: 108 });
+		expect(battleHudBands(560)).toEqual({ top: 104, bottom: 108 });
 	});
-});
 
-describe('battle readiness ribbon', () => {
-	it('sorts render entries by readyAt without changing the simulation order', () => {
-		const entries: BattleRibbonEntry[] = [
-			{ unitId: 'slow', readyAt: 900 },
-			{ unitId: 'fast', readyAt: 100 },
-			{ unitId: 'mid-a', readyAt: 500 },
-			{ unitId: 'mid-b', readyAt: 500 }
-		];
+	it('shrinks both bands in a viewport shorter than 560 px', () => {
+		expect(battleHudCompactBelow).toBe(560);
+		expect(battleHudBands(559)).toEqual({ top: 64, bottom: 72 });
+		expect(battleHudBands(360)).toEqual({ top: 64, bottom: 72 });
+	});
 
-		expect(sortBattleRibbonEntries(entries).map((entry) => entry.unitId)).toEqual([
-			'fast',
-			'mid-a',
-			'mid-b',
-			'slow'
-		]);
-		expect(entries.map((entry) => entry.unitId)).toEqual(['slow', 'fast', 'mid-a', 'mid-b']);
+	it('leaves the arena room to stay at full zoom at 1280x720', () => {
+		const { top, bottom } = battleHudBands(720);
+
+		expect(720 - top - bottom).toBeGreaterThanOrEqual(snareTuning.arena.height);
 	});
 });
 
