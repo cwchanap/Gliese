@@ -70,7 +70,10 @@
 			{@const target = enemy.unitId === active.targetUnitId}
 			{@const ringsLeft = enemy.loopsToSnare - enemy.boundRings}
 			{@const showRings =
-				enemy.loopsToSnare > 1 && !enemy.snareProof && enemy.status?.kind !== 'snared'}
+				!enemy.defeated &&
+				enemy.loopsToSnare > 1 &&
+				!enemy.snareProof &&
+				enemy.status?.kind !== 'snared'}
 			<button
 				type="button"
 				class="foe panel"
@@ -935,9 +938,6 @@
 	@media (max-width: 560px) {
 		.hero {
 			flex: 1 1 0;
-		}
-
-		.hero {
 			gap: 8px;
 			padding: 8px;
 		}
@@ -960,10 +960,6 @@
 		.compact .act {
 			width: 84px;
 			padding: 10px;
-		}
-
-		.act,
-		.compact .act {
 			grid-template-columns: 1fr;
 			justify-items: center;
 		}
