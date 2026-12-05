@@ -59,9 +59,9 @@ export function selectNearestBattleTarget<T extends BattleTargetUnit>(
 }
 
 /**
- * Returns the living neighbor of `currentUnitId` in left-to-right order,
- * skipping defeated units and wrapping at the ends. Invalid or defeated
- * current targets fall back to the nearest living enemy.
+ * Returns the living neighbor of `currentUnitId` in plate order (unit index, the
+ * HUD's left-to-right row), skipping defeated units and wrapping at the ends.
+ * Invalid or defeated current targets fall back to the nearest living enemy.
  */
 export function cycleBattleTarget<T extends BattleTargetUnit>(
 	units: readonly T[],
@@ -71,7 +71,7 @@ export function cycleBattleTarget<T extends BattleTargetUnit>(
 ): T | null {
 	const living = units
 		.filter((unit) => !unit.defeated)
-		.sort((left, right) => left.x - right.x || left.unitIndex - right.unitIndex);
+		.sort((left, right) => left.unitIndex - right.unitIndex);
 
 	if (living.length === 0) {
 		return null;

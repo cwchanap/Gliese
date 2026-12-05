@@ -48,12 +48,13 @@ describe('battle target helpers', () => {
 		expect(selectNearestBattleTarget([], { x: 0, y: 0 })).toBeNull();
 	});
 
-	it('cycles living targets left to right, skipping defeated units and wrapping', () => {
+	it('cycles living targets in plate order, skipping defeated units and wrapping', () => {
+		// Arena positions run the other way: the order follows the plates, not x.
 		const units = [
-			unit('a', 0, 10, 0),
-			unit('b', 1, 20, 0, true),
-			unit('c', 2, 30, 0),
-			unit('d', 3, 40, 0)
+			unit('a', 0, 40, 0),
+			unit('b', 1, 30, 0, true),
+			unit('c', 2, 20, 0),
+			unit('d', 3, 10, 0)
 		];
 		const origin = { x: 0, y: 0 };
 
@@ -64,11 +65,12 @@ describe('battle target helpers', () => {
 		expect(cycleBattleTarget(units, 'a', -1, origin)?.unitId).toBe('d');
 	});
 
-	it('breaks left/right ordering ties by unit index', () => {
-		const units = [unit('later', 1, 20, 5), unit('earlier', 0, 20, -5), unit('right', 2, 60, 0)];
+	it('follows unit index, not the order the units are listed in', () => {
+		const units = [unit('second', 1, 20, 5), unit('first', 0, 20, -5), unit('third', 2, 60, 0)];
 
-		expect(cycleBattleTarget(units, 'earlier', 1, { x: 0, y: 0 })?.unitId).toBe('later');
-		expect(cycleBattleTarget(units, 'later', 1, { x: 0, y: 0 })?.unitId).toBe('right');
+		expect(cycleBattleTarget(units, 'first', 1, { x: 0, y: 0 })?.unitId).toBe('second');
+		expect(cycleBattleTarget(units, 'second', 1, { x: 0, y: 0 })?.unitId).toBe('third');
+		expect(cycleBattleTarget(units, 'first', -1, { x: 0, y: 0 })?.unitId).toBe('third');
 	});
 
 	it('falls back to the nearest living enemy when the current target is invalid', () => {
