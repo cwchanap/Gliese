@@ -54,6 +54,7 @@ type HudStateSnapshot = {
 		phase?: string;
 		active?: {
 			enemies?: Array<{ unitId: string; hp: number; maxHp: number }>;
+			flee?: { status?: string };
 		} | null;
 	};
 	nearbyShop?: { shopId?: string; merchantName?: string } | null;
@@ -158,6 +159,8 @@ type GlieseProbeWindow = Window & {
 		x: number;
 		y: number;
 	}[];
+	/** Set once any battle publish shows the flee channel running. */
+	__glieseFleeChanneled?: boolean;
 	/** The first HP drop each side took in the fight, read off consecutive active-phase publishes. */
 	__glieseFirstHpDrops?: { wolf: number | null; hero: number | null };
 	__glieseWolvesHudPlates?: string[];
@@ -2967,6 +2970,62 @@ test('fleeing the boar king requires leaving and returning before re-engagement'
 	// The hero now waits in-zone for the re-engagement chase; any grace left in
 	// the fled pack's sim-time protection must still drain before it may start.
 	await expect(battle.getByRole('button', { name: /Boar King/i })).toBeVisible({ timeout: 30_000 });
+});
+
+test('battle keys: E steps the target along the plates, Esc flees, Q drinks a potion', async ({
+	page
+}) => {
+	test.setTimeout(testTimeout(90_000));
+	await installHudStateListener(page);
+	await page.addInitScript(() => {
+		const probeWindow = window as GlieseProbeWindow;
+		probeWindow.__glieseFleeChanneled = false;
+		window.addEventListener('gliese:hud-state', (event) => {
+			const detail = (event as CustomEvent<HudStateSnapshot>).detail;
+			if (detail?.battle?.active?.flee?.status === 'channeling') {
+				probeWindow.__glieseFleeChanneled = true;
+			}
+		});
+	});
+	const battle = page.getByRole('region', { name: 'Battle' });
+
+	// Three wolves, the first plate targeted: E walks the pin along the row and wraps.
+	await page.goto('/?battleTest=wolves-3');
+	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	const plates = battle.getByTestId('battle-plate');
+	await expect(plates).toHaveCount(3);
+	const pinnedPlate = () =>
+		plates.evaluateAll((elements) =>
+			elements.findIndex((element) => element.getAttribute('aria-pressed') === 'true')
+		);
+	await expect.poll(pinnedPlate).toBe(0);
+	for (const next of [1, 2, 0]) {
+		await page.keyboard.press('e', { delay: 90 });
+		await expect.poll(pinnedPlate).toBe(next);
+	}
+
+	// Esc starts the flee channel (a lunge may cut it short, so the probe keeps any sighting).
+	await page.keyboard.press('Escape', { delay: 90 });
+	await expect
+		.poll(() => page.evaluate(() => (window as GlieseProbeWindow).__glieseFleeChanneled))
+		.toBe(true);
+
+	// The Boar King fight carries three potions: once a gore lands, Q drinks one.
+	await page.goto('/?battleTest=boar-king');
+	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	const potion = battle.getByTestId('battle-tile-heal');
+	await expect(potion).toContainText('3 left');
+	await expect
+		.poll(
+			async () => {
+				const state = await readHudState(page);
+				return (state?.hp ?? 0) < (state?.maxHp ?? 0);
+			},
+			{ timeout: expectTimeout(30_000) }
+		)
+		.toBe(true);
+	await page.keyboard.press('q', { delay: 90 });
+	await expect(potion).toContainText('2 left');
 });
 
 test('mobile HUD stacks without overlapping controls', async ({ page }) => {

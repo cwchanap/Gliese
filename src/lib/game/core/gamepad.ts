@@ -13,7 +13,6 @@ export type GamepadUiAction =
 	| 'right'
 	| 'confirm'
 	| 'cancel'
-	| 'action'
 	| 'tab-left'
 	| 'tab-right'
 	| 'menu';
@@ -24,7 +23,6 @@ export type PromptModality = 'keys' | 'pad';
 const BUTTON_ACTIONS: Record<number, GamepadUiAction> = {
 	0: 'confirm', // A
 	1: 'cancel', // B
-	2: 'action', // X
 	4: 'tab-left', // LB
 	5: 'tab-right', // RB
 	9: 'menu', // Start

@@ -85,7 +85,11 @@
 				data-unit-id={enemy.unitId}
 				aria-pressed={target}
 				aria-label={`${enemy.name} ${enemy.hp}/${enemy.maxHp}`}
-				onclick={() => requestBattleSelectTarget(enemy.unitId)}
+				onclick={(event) => {
+					requestBattleSelectTarget(enemy.unitId);
+					// A pointer click must not leave a focus ring on a plate the pin may leave.
+					if (event.detail > 0) event.currentTarget.blur();
+				}}
 			>
 				<img class="foe-art" src={enemy.artPath} alt="" aria-hidden="true" />
 				<span class="foe-body">
