@@ -7,6 +7,7 @@ import DialoguePanel from '$lib/game/DialoguePanel.svelte';
 import GameShell from '$lib/game/GameShell.svelte';
 import { en } from '$lib/game/i18n/messages/en';
 import { getActiveLocale, setActiveLocale, updatePreferences } from '$lib/game/i18n/store';
+import { createBattleActive } from '$lib/game/ui-bridge/battle-hud.fixtures';
 import { emitHudState, type HudDialogueState, type HudState } from '$lib/game/ui-bridge/events';
 
 vi.mock('$lib/game/i18n/store', async (importOriginal) => {
@@ -968,16 +969,7 @@ describe('DialoguePanel.svelte', () => {
 				battle: {
 					phase: 'active',
 					summary: null,
-					active: {
-						targetUnitId: null,
-						enemies: [],
-						ribbon: [{ unitId: 'hero', readyAt: 0 }],
-						feed: [],
-						heals: 0,
-						items: 0,
-						flee: { status: 'idle', progress: 0 },
-						now: 0
-					}
+					active: createBattleActive({ targetUnitId: null, enemies: [], heals: 0 })
 				}
 			})
 		);
