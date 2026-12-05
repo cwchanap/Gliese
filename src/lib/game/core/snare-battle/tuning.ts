@@ -285,7 +285,7 @@ const enemyProfiles: Record<SnareEnemyId, EnemyProfile> = {
 		patterns: [crawlerLunge]
 	},
 	'human-soldier': {
-		hp: 115,
+		hp: 150, // paper 115: standing still won with three Field Potions
 		walkSpeed: 100,
 		holdDistance: 60,
 		radius: 28,
