@@ -41,6 +41,7 @@ import {
 import { resolveMovementVector } from '$lib/game/core/input';
 import { consumeStackItem } from '$lib/game/core/inventory';
 import {
+	circleCentre,
 	createSnareBattle,
 	getEnemyProfile,
 	healSnareHero,
@@ -529,6 +530,16 @@ export class SnareBattleScene extends Phaser.Scene {
 				? 1 - Math.max(0, attack.stageEndsAt - this.state.now) / pattern.windupMs
 				: 1;
 
+		if (pattern.shape === 'circle') {
+			// The spot it lands on: a faint disc, and a ring closing in on it with the wind-up.
+			const centre = circleCentre(attack);
+			this.ground.fillStyle(colors.telegraph, 0.28);
+			this.ground.fillCircle(centre.x, centre.y, pattern.radius);
+			this.ground.lineStyle(3, colors.telegraph, 0.85);
+			this.ground.strokeCircle(centre.x, centre.y, pattern.radius * (1 - progress) + 4);
+			return;
+		}
+
 		const angle = Math.atan2(aim.y, aim.x);
 		// A faint copy marks the whole area; a stronger one grows with the wind-up.
 		const layers = [
@@ -659,7 +670,7 @@ export class SnareBattleScene extends Phaser.Scene {
 	/** The coil's back half lies under the enemy and its front half over its feet. */
 	private drawRopeCoil(enemy: SnareEnemy, depth: number, footWidth: number) {
 		const key =
-			enemy.enemyId === 'boar-king'
+			getEnemyProfile(enemy).radius >= 40
 				? snareEffectAssets.ropeCoilBoar.key
 				: snareEffectAssets.ropeCoilWolf.key;
 		const frame = this.textures.getFrame(key);

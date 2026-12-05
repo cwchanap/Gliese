@@ -1,14 +1,26 @@
 import type { SnareBattleSetup } from '$lib/game/core/snare-battle/battle';
 import type { SnareEnemyId } from '$lib/game/core/snare-battle/tuning';
 
-/** The fights the `?battleTest=` dev link can open. */
-export const snareFightIds = ['wolves-2', 'wolves-3', 'boar-king'] as const;
+/** The fights the `?battleTest=` dev link can open, one or more for every enemy, in story order. */
+export const snareFightIds = [
+	'wolves-2',
+	'wolves-3',
+	'thornback-boar',
+	'toads-2',
+	'boar-king',
+	'soldiers-2',
+	'captain',
+	'crawlers-3'
+] as const;
 export type SnareFightId = (typeof snareFightIds)[number];
 
 export type SnareFight = {
 	enemyId: SnareEnemyId;
 	count: number;
-	/** The preset hero: the level Grik has when he meets these enemies. */
+	/**
+	 * The preset hero: base stats (no gear) at the level Grik has when he first meets
+	 * these enemies, on the curve in `content/enemies.ts`.
+	 */
 	hero: { level: number; maxHp: number; attack: number };
 	items: Array<{ itemId: string; quantity: number }>;
 	/** Battle backdrop. */
@@ -30,12 +42,48 @@ export const snareFights: Record<SnareFightId, SnareFight> = {
 		items: [],
 		mapId: 'overworld'
 	},
+	'thornback-boar': {
+		enemyId: 'thornback-boar',
+		count: 1,
+		hero: { level: 3, maxHp: 28, attack: 5 },
+		items: [{ itemId: 'field-potion', quantity: 3 }],
+		mapId: 'overworld'
+	},
+	'toads-2': {
+		enemyId: 'mist-toad',
+		count: 2,
+		hero: { level: 3, maxHp: 28, attack: 5 },
+		items: [],
+		mapId: 'overworld'
+	},
 	'boar-king': {
 		enemyId: 'boar-king',
 		count: 1,
 		hero: { level: 6, maxHp: 40, attack: 8 },
 		items: [{ itemId: 'field-potion', quantity: 3 }],
 		mapId: 'overworld'
+	},
+	'soldiers-2': {
+		enemyId: 'human-soldier',
+		count: 2,
+		hero: { level: 6, maxHp: 40, attack: 8 },
+		items: [],
+		mapId: 'overworld'
+	},
+	/** The raid's scripted loss: the fight ends in defeat however it goes. */
+	captain: {
+		enemyId: 'sun-crest-captain',
+		count: 1,
+		hero: { level: 7, maxHp: 44, attack: 9 },
+		items: [],
+		mapId: 'overworld'
+	},
+	'crawlers-3': {
+		enemyId: 'tunnel-crawler',
+		count: 3,
+		hero: { level: 7, maxHp: 44, attack: 9 },
+		items: [],
+		mapId: 'ruins-threshold'
 	}
 };
 

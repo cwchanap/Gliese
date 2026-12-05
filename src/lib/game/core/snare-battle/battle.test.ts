@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	circleCentre,
 	createSnareBattle,
 	healSnareHero,
 	isSnared,
 	isStunned,
+	snareArenaBox,
 	stepSnareBattle,
 	type SnareBattleState,
 	type SnareEnemy,
@@ -602,7 +604,183 @@ describe('snare battle: phase 2 during an edge stun', () => {
 	});
 });
 
+describe('snare battle: lanes stop at the arena edge', () => {
+	it('a lunge toward the wall ends there, so it cannot slide along the wall into Grik', () => {
+		const bottom = snareArenaBox.maxY;
+		const state = setup(
+			'wolves-2',
+			[
+				{ x: 500, y: bottom - 26, facing: 1 },
+				{ x: 100, y: 100 }
+			],
+			{ x: 560, y: bottom }
+		);
+		const wolf = state.enemies[0]!;
+		release(wolf);
+		wolf.readyAt.lunge = state.now;
+
+		runUntil(state, still, (event) => event.type === 'windup');
+		// The wall is about 65 px away along the aim, well short of the 160 px lunge.
+		expect(wolf.attack!.length).toBeCloseTo(Math.hypot(60, 26), 0);
+
+		// Grik waits further along the wall, past the end of the drawn lane.
+		state.hero.x = 640;
+		const events = run(state, still, 1_300);
+		expect(events).toContainEqual({ type: 'strike', unitId: wolf.unitId, pattern: 'lunge' });
+		expect(events.some((event) => event.type === 'hero-hit')).toBe(false);
+		expect(wolf.x).toBeLessThanOrEqual(561);
+	});
+});
+
+describe('snare battle: each enemy’s own attack', () => {
+	it('a toad’s spit lands on the spot Grik stood on: stepping out of it is a dodge', () => {
+		const place = [
+			{ x: 500, y: 250, facing: -1 as const },
+			{ x: 800, y: 450 }
+		];
+		const stays = setup('toads-2', place, { x: 300, y: 250 });
+		const steps = setup('toads-2', place, { x: 300, y: 250 });
+
+		for (const state of [stays, steps]) {
+			release(state.enemies[0]!);
+			state.enemies[0]!.readyAt.spit = state.now;
+			runUntil(state, still, (event) => event.type === 'windup');
+			expect(circleCentre(state.enemies[0]!.attack!)).toEqual(
+				expect.objectContaining({ x: expect.closeTo(300, 5), y: expect.closeTo(250, 5) })
+			);
+		}
+
+		steps.hero.y = 320;
+		const hit = run(stays, still, 900);
+		const missed = run(steps, still, 900);
+
+		expect(hit).toContainEqual(expect.objectContaining({ type: 'hero-hit' }));
+		expect(missed).toContainEqual(expect.objectContaining({ type: 'strike', pattern: 'spit' }));
+		expect(missed.some((event) => event.type === 'hero-hit')).toBe(false);
+	});
+
+	it('a toad’s spit on the line does not cut it', () => {
+		const state = setup(
+			'toads-2',
+			[
+				{ x: 560, y: 250, facing: -1 },
+				{ x: 800, y: 450 }
+			],
+			{ x: 400, y: 150 }
+		);
+		runPath(state, [
+			{ x: 400, y: 350 },
+			{ x: 300, y: 350 },
+			{ x: 300, y: 250 }
+		]);
+		const laid = state.line.points.length;
+		release(state.enemies[0]!);
+		state.enemies[0]!.readyAt.spit = state.now;
+
+		const events = run(state, still, 1_000);
+		expect(events).toContainEqual(expect.objectContaining({ type: 'strike', pattern: 'spit' }));
+		expect(events.some((event) => event.type === 'line-cut')).toBe(false);
+		expect(state.line.points).toHaveLength(laid);
+	});
+
+	it('a thornback boar’s short charge cuts the line it crosses', () => {
+		const state = setup('thornback-boar', [{ x: 480, y: 250, facing: -1 }], { x: 400, y: 150 });
+		const boar = state.enemies[0]!;
+		runPath(state, [
+			{ x: 400, y: 350 },
+			{ x: 300, y: 350 },
+			{ x: 300, y: 250 }
+		]);
+		release(boar);
+		boar.readyAt.charge = state.now;
+
+		runUntil(state, still, (event) => event.type === 'line-cut');
+		expect(boar.attack?.pattern.name).toBe('charge');
+		expect(state.line.points).toHaveLength(0);
+	});
+
+	it('a soldier’s slash cuts a line passing in front of him', () => {
+		const state = setup(
+			'soldiers-2',
+			[
+				{ x: 420, y: 250, facing: -1 },
+				{ x: 800, y: 450 }
+			],
+			{ x: 400, y: 150 }
+		);
+		const soldier = state.enemies[0]!;
+		runPath(state, [
+			{ x: 400, y: 350 },
+			{ x: 360, y: 350 },
+			{ x: 360, y: 250 }
+		]);
+		release(soldier);
+		soldier.readyAt.slash = state.now;
+
+		const events = runUntil(state, still, (event) => event.type === 'line-cut');
+		expect(events).toContainEqual({ type: 'strike', unitId: soldier.unitId, pattern: 'slash' });
+		expect(state.line.points).toHaveLength(0);
+	});
+});
+
+describe('snare battle: the Sun Crest captain', () => {
+	const finisher = snareTuning.enemies['sun-crest-captain'].patterns.find(
+		(pattern) => pattern.name === 'finisher'
+	)!;
+
+	it('no loop holds him', () => {
+		const state = setup('captain', [{ x: 400, y: 250 }], { x: 340, y: 190 });
+		const events = runPath(state, loopAround({ x: 400, y: 250 }));
+
+		expect(events.filter((event) => event.type === 'loop-closed')).toHaveLength(1);
+		expect(events.some((event) => event.type === 'snared' || event.type === 'bound')).toBe(false);
+		expect(isSnared(state.enemies[0]!, state.now)).toBe(false);
+	});
+
+	it('every one of his attacks cuts the line', () => {
+		for (const pattern of snareTuning.enemies['sun-crest-captain'].patterns) {
+			expect(pattern.cutsLine, pattern.name).toBe(true);
+		}
+	});
+
+	it('lands the finisher once the fight runs long: Grik falls wherever he stands', () => {
+		const state = setup('captain', [{ x: 700, y: 250, facing: -1 }], { x: 200, y: 250 });
+		const captain = state.enemies[0]!;
+		release(captain);
+		// Only the finisher, at its own time: nothing else ever reaches Grik.
+		captain.readyAt.finisher = finisher.intervalMs;
+
+		runUntil(state, still, (event) => event.type === 'windup', 40_000);
+		expect(state.now).toBeGreaterThanOrEqual(finisher.intervalMs);
+		state.hero.x = snareArenaBox.maxX;
+		state.hero.y = snareArenaBox.maxY;
+		const events = run(state, still, finisher.windupMs + 100);
+
+		expect(events).toContainEqual({ type: 'strike', unitId: captain.unitId, pattern: 'finisher' });
+		expect(events.at(-1)).toEqual({ type: 'defeat' });
+		expect(state.outcome).toBe('defeat');
+	});
+});
+
 describe('snare battle: the whole fight', () => {
+	it.each(['thornback-boar', 'toads-2', 'soldiers-2', 'crawlers-3'] as const)(
+		'standing still against %s loses, even with every Field Potion',
+		(fightId) => {
+			const state = createSnareBattle(snareFightSetup(fightId));
+			let potions = snareFights[fightId].items.reduce((total, item) => total + item.quantity, 0);
+
+			while (!state.outcome && state.now < 120_000) {
+				if (potions > 0 && state.hero.maxHp - state.hero.hp >= 8) {
+					healSnareHero(state, 8);
+					potions -= 1;
+				}
+				stepSnareBattle(state, { move: still }, frameMs);
+			}
+
+			expect(state.outcome).toBe('defeat');
+		}
+	);
+
 	it('standing still against the Boar King loses, even with all three Field Potions', () => {
 		const state = createSnareBattle(snareFightSetup('boar-king'));
 		const potion = snareFights['boar-king'].items[0]!;

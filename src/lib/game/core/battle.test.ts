@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { enemies } from '$lib/game/content/enemies';
 import { shrineOfAuroraInteriorMap } from '$lib/game/content/maps';
 import { anchorPoint } from '$lib/game/content/maps/overworld/world';
 import type { QuestReward } from '$lib/game/content/quests';
@@ -16,10 +15,10 @@ import {
 } from '$lib/game/save/save-state';
 import {
 	applyBattleResultToSaveState,
-	buildBattleEnemyUnits,
+	buildBattleUnitId,
 	buildBattleUnitSourceId,
 	groupBattleDrops,
-	hitBattleEnemy,
+	normalizeBattleEnemyCount,
 	rollBattleEnemyCount,
 	type BattleResult
 } from './battle';
@@ -56,69 +55,17 @@ describe('battle contracts', () => {
 		expect(rollBattleEnemyCount(() => 0.5)).toBe(3);
 	});
 
-	it('creates indexed enemy units from one world encounter', () => {
-		const units = buildBattleEnemyUnits({
-			encounterId: 'raid-soldiers-lane',
-			enemy: enemies['human-soldier']!,
-			count: 3
-		});
-
-		expect(units).toEqual([
-			expect.objectContaining({
-				unitId: 'raid-soldiers-lane:unit:0',
-				unitIndex: 0,
-				enemyId: 'human-soldier',
-				hp: 24,
-				maxHp: 24,
-				defeated: false
-			}),
-			expect.objectContaining({ unitId: 'raid-soldiers-lane:unit:1', unitIndex: 1 }),
-			expect.objectContaining({ unitId: 'raid-soldiers-lane:unit:2', unitIndex: 2 })
-		]);
+	it('names enemy units by world encounter and index', () => {
+		expect(buildBattleUnitId('raid-soldiers-lane', 2)).toBe('raid-soldiers-lane:unit:2');
 		expect(buildBattleUnitSourceId('raid-soldiers-lane', 2)).toBe(
 			'encounter:raid-soldiers-lane:unit:2'
 		);
 	});
 
-	it('clamps battle enemy unit counts to the supported range', () => {
-		expect(
-			buildBattleEnemyUnits({
-				encounterId: 'raid-soldiers-lane',
-				enemy: enemies['human-soldier']!,
-				count: Number.NaN
-			})
-		).toHaveLength(1);
-		expect(
-			buildBattleEnemyUnits({
-				encounterId: 'raid-soldiers-lane',
-				enemy: enemies['human-soldier']!,
-				count: 0
-			})
-		).toHaveLength(1);
-		expect(
-			buildBattleEnemyUnits({
-				encounterId: 'raid-soldiers-lane',
-				enemy: enemies['human-soldier']!,
-				count: 25
-			})
-		).toHaveLength(4);
-	});
-
-	it('never drops the unbeatable captain below 1 HP', () => {
-		const [captain] = buildBattleEnemyUnits({
-			encounterId: 'sun-crest-captain',
-			enemy: enemies['sun-crest-captain']!,
-			count: 1
-		});
-		const [wolf] = buildBattleEnemyUnits({
-			encounterId: 'wildwood-wolves-mouth',
-			enemy: enemies['forest-wolf']!,
-			count: 1
-		});
-
-		expect(hitBattleEnemy(captain!, 10_000)).toBe(1);
-		expect(hitBattleEnemy(captain!, 5)).toBe(captain!.hp - 5);
-		expect(hitBattleEnemy(wolf!, 10_000)).toBe(0);
+	it('clamps battle enemy counts to the supported range', () => {
+		expect(normalizeBattleEnemyCount(Number.NaN)).toBe(1);
+		expect(normalizeBattleEnemyCount(0)).toBe(1);
+		expect(normalizeBattleEnemyCount(25)).toBe(4);
 	});
 
 	it('groups repeated item drops for summary display', () => {

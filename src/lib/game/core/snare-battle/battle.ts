@@ -22,12 +22,14 @@ import {
 	extendLine,
 	lineCrossesSegment,
 	lineTouchesArc,
+	lineTouchesCircle,
 	type SnareLine
 } from '$lib/game/core/snare-battle/line';
 import {
 	snareTuning,
 	type ArcPattern,
 	type AttackPattern,
+	type CirclePattern,
 	type EnemyProfile,
 	type LanePattern,
 	type SnareEnemyId
@@ -61,7 +63,7 @@ export type EnemyAttack = {
 	origin: Vec;
 	/** Unit vector toward the spot Grik stood on when the wind-up began. */
 	aim: Vec;
-	/** The lane's length, or the arc's reach. */
+	/** The lane's length, the arc's reach, or how far along `aim` a circle's centre lies. */
 	length: number;
 	travelled: number;
 	hitHero: boolean;
@@ -323,11 +325,12 @@ function closeLoop(state: SnareBattleState, loop: Vec[], events: SnareEvent[]) {
 function bindEnemy(state: SnareBattleState, enemy: SnareEnemy, events: SnareEvent[]) {
 	const now = state.now;
 
-	if (now < enemy.snaredUntil || now < enemy.snareImmuneUntil) {
+	const profile = getEnemyProfile(enemy);
+
+	if (profile.snareProof || now < enemy.snaredUntil || now < enemy.snareImmuneUntil) {
 		return;
 	}
 
-	const profile = getEnemyProfile(enemy);
 	const ringsLeft = now < enemy.ringsExpireAt ? enemy.boundRings : 0;
 	enemy.boundRings = ringsLeft + 1;
 	enemy.ringsExpireAt = now + profile.ringsFallOffMs;
@@ -527,15 +530,27 @@ function startAttack(
 		stageEndsAt: state.now + pattern.windupMs,
 		origin,
 		aim,
-		length:
-			pattern.shape === 'lane'
-				? (pattern.length ?? distanceToBoxEdge(origin, aim, snareArenaBox))
-				: pattern.reach,
+		length: attackLength(pattern, origin, aim, state.hero),
 		travelled: 0,
 		hitHero: false
 	};
 	enemy.readyAt[pattern.name] = state.now + pattern.intervalMs;
 	events.push({ type: 'windup', unitId: enemy.unitId, pattern: pattern.name });
+}
+
+/** A lane stops at the arena edge, so the enemy never runs past the lane it drew. */
+function attackLength(pattern: AttackPattern, origin: Vec, aim: Vec, hero: Vec): number {
+	switch (pattern.shape) {
+		case 'lane':
+			return Math.min(
+				pattern.length ?? Number.POSITIVE_INFINITY,
+				distanceToBoxEdge(origin, aim, snareArenaBox)
+			);
+		case 'arc':
+			return pattern.reach;
+		case 'circle':
+			return distance(origin, hero);
+	}
 }
 
 function stepAttack(state: SnareBattleState, enemy: SnareEnemy, dt: number, events: SnareEvent[]) {
@@ -553,6 +568,10 @@ function stepAttack(state: SnareBattleState, enemy: SnareEnemy, dt: number, even
 		events.push({ type: 'strike', unitId: enemy.unitId, pattern: pattern.name });
 		if (pattern.shape === 'arc') {
 			strikeArc(state, enemy, attack, pattern, events);
+			return;
+		}
+		if (pattern.shape === 'circle') {
+			strikeCircle(state, enemy, attack, pattern, events);
 			return;
 		}
 
@@ -581,6 +600,35 @@ function strikeArc(
 
 	if (pointInArc(state.hero, origin, aim, pattern.reach, pattern.halfAngleDeg)) {
 		hurtHero(state, enemy, origin, pattern.damage, events);
+	}
+
+	attack.stage = 'recovery';
+	attack.stageEndsAt = state.now + pattern.recoveryMs;
+}
+
+/** Where a circle attack lands: the spot Grik stood on when the wind-up began. */
+export function circleCentre(attack: Pick<EnemyAttack, 'origin' | 'aim' | 'length'>): Vec {
+	return {
+		x: attack.origin.x + attack.aim.x * attack.length,
+		y: attack.origin.y + attack.aim.y * attack.length
+	};
+}
+
+function strikeCircle(
+	state: SnareBattleState,
+	enemy: SnareEnemy,
+	attack: EnemyAttack,
+	pattern: CirclePattern,
+	events: SnareEvent[]
+) {
+	const centre = circleCentre(attack);
+
+	if (pattern.cutsLine && lineTouchesCircle(state.line, centre, pattern.radius)) {
+		cutLine(state, enemy, events);
+	}
+
+	if (distance(state.hero, centre) <= pattern.radius) {
+		hurtHero(state, enemy, attack.origin, pattern.damage, events);
 	}
 
 	attack.stage = 'recovery';
