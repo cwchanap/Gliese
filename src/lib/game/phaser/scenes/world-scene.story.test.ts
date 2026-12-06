@@ -1,0 +1,1194 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { type EquipmentState, createEmptyEquipment } from '$lib/game/core/equipment';
+import type { HudCommand } from '$lib/game/ui-bridge/events';
+import type { WorldSceneStatus } from './WorldScene';
+import { overworldMap } from '$lib/game/content/maps/overworld/map';
+import { anchorPoint } from '$lib/game/content/maps/overworld/world';
+import { phaserState } from './test-harness/phaser-mock';
+import { storyClientMock } from './test-harness/module-mocks';
+import {
+	setUpWorldScene,
+	tearDownWorldScene,
+	openGround,
+	installLocationSearch,
+	flushStoryDialogue,
+	createSlotCaptureStorage
+} from './test-harness/scene-harness';
+
+// vitest hoists `vi.mock` only within the file that calls it, so every scene test file repeats
+// these calls. The factories and the state they share with the tests live in ./test-harness.
+vi.mock('phaser', async () => (await import('./test-harness/phaser-mock')).phaserModule());
+vi.mock('$lib/game/story/client', async (importOriginal) =>
+	(await import('./test-harness/module-mocks')).storyClientModule(importOriginal)
+);
+vi.mock('@tauri-apps/plugin-fs', async () =>
+	(await import('./test-harness/module-mocks')).tauriFsModule()
+);
+vi.mock('$lib/game/i18n/store', async () =>
+	(await import('./test-harness/module-mocks')).i18nStoreModule()
+);
+vi.mock('$lib/game/i18n/translate', async () =>
+	(await import('./test-harness/module-mocks')).i18nTranslateModule()
+);
+vi.mock('$lib/game/i18n/content', async () =>
+	(await import('./test-harness/module-mocks')).i18nContentModule()
+);
+vi.mock('$lib/game/content/backgrounds/map-background-registry', async () =>
+	(await import('./test-harness/module-mocks')).mapBackgroundRegistryModule()
+);
+
+describe('WorldScene', () => {
+	beforeEach(setUpWorldScene);
+	afterEach(tearDownWorldScene);
+
+	/** Seeds the end-of-prologue moment: every quest completed, the final
+	 * chapter-one scene queued just ahead of the terminal card marker, exactly
+	 * as the chapter-one checkpoint on disk would hold it. */
+	async function createPrologueEndScene(equipment?: EquipmentState) {
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			dialogueSession: unknown;
+			quests: { pendingEffects: unknown[] };
+			storyEffectRunning: boolean;
+			storySceneHold: boolean;
+			lastPublishedStatus: unknown;
+			handleHudCommand: (command: HudCommand) => void;
+		};
+
+		scene.create({
+			saveState: {
+				...createNewSaveState(),
+				mapId: 'overworld',
+				...(equipment ? { equipment } : {}),
+				quests: {
+					...questStateAt(null),
+					pendingEffects: [
+						{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+						{ type: 'show-prologue-end' }
+					]
+				}
+			}
+		});
+
+		return { scene, sceneState };
+	}
+
+	it('plays the title theme for the end card when Continue skips the Chapter One scene', async () => {
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { resetAudio } = await import('$lib/game/phaser/audio');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const add = vi.fn((key: string) => ({ key, volume: 0, play: vi.fn(), destroy: vi.fn() }));
+		Object.assign(scene, {
+			sound: { play: vi.fn(), add },
+			cache: { audio: { exists: (key: string) => key.startsWith('bgm-') } },
+			game: { events: { on: vi.fn(), off: vi.fn() } }
+		});
+
+		try {
+			// The Chapter One checkpoint: only the card marker is still pending.
+			scene.create({
+				saveState: {
+					...createNewSaveState(),
+					mapId: 'overworld',
+					quests: { ...questStateAt(null), pendingEffects: [{ type: 'show-prologue-end' }] }
+				},
+				reason: 'resume'
+			});
+			expect(add.mock.calls.map(([key]) => key)).toEqual(['bgm-tunnel']);
+
+			scene.update(0, 16);
+
+			expect(add.mock.calls.map(([key]) => key)).toEqual(['bgm-tunnel', 'bgm-title']);
+		} finally {
+			resetAudio();
+		}
+	});
+
+	/** Drives the story dialogue to its final line and closes it. */
+	function closeStoryDialogue(sceneState: {
+		dialogueSession: unknown;
+		handleHudCommand: (command: HudCommand) => void;
+	}) {
+		let guard = 0;
+		while (sceneState.dialogueSession && guard < 64) {
+			sceneState.handleHudCommand({ type: 'dialogue-advance' });
+			guard += 1;
+		}
+
+		expect(sceneState.dialogueSession).toBeNull();
+	}
+
+	it('consumes the prologue-end marker only after the last chapter-one dialogue closes, then persists the finished slot', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+
+			// The chapter-one scene is on screen; the marker is still queued.
+			expect(sceneState.dialogueSession).toBeTruthy();
+			expect(sceneState.quests.pendingEffects).toContainEqual({ type: 'show-prologue-end' });
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
+			expect(sceneState.quests.pendingEffects).toEqual([]);
+
+			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
+			expect(autosave?.kind).toBe('autosave');
+			expect(autosave?.state.quests.pendingEffects).toEqual([]);
+			const entries = Object.values(autosave?.state.quests.entries ?? {});
+			expect(entries).toHaveLength(7);
+			expect(entries.every((entry) => entry?.status === 'completed')).toBe(true);
+			// The freeze holds until the shell tears the scene down on dismiss.
+			expect(sceneState.storyEffectRunning).toBe(true);
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('persists the chapter-one checkpoint and the terminal write through the same post-render queue and never restores the pending marker', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const fs = await import('@tauri-apps/plugin-fs');
+		const tauriStorage = await import('$lib/game/save/tauri-storage');
+		const mockedFs = vi.mocked(fs);
+
+		// The real disk-backed adapter with deferred filesystem operations: the
+		// checkpoint write reaches writeTextFile and stalls there, the terminal
+		// write queues behind it, so the asynchronous persistence order — not
+		// just the synchronous cache writes — is what the assertions read.
+		const diskWrites: Array<{ path: string; contents: string; resolve: () => void }> = [];
+		mockedFs.exists.mockResolvedValue(false);
+		mockedFs.mkdir.mockResolvedValue(undefined);
+		mockedFs.readTextFile.mockResolvedValue('');
+		mockedFs.rename.mockResolvedValue(undefined);
+		mockedFs.writeTextFile.mockImplementation(
+			(path, contents) =>
+				new Promise<void>((resolve) => {
+					diskWrites.push({ path: String(path), contents, resolve });
+				})
+		);
+
+		const globalScope = globalThis as { window?: unknown };
+		const originalWindow = globalScope.window;
+		globalScope.window = { __TAURI_INTERNALS__: {} };
+		let adapter: Awaited<ReturnType<typeof tauriStorage.hydrateTauriStorage>>;
+		try {
+			adapter = await tauriStorage.hydrateTauriStorage();
+		} finally {
+			globalScope.window = originalWindow;
+		}
+		storage.setSaveStorage(adapter);
+
+		const renderer = phaserState.renderer as { once?: unknown };
+		const originalOnce = renderer.once;
+		const postRenderCallbacks: Array<() => void> = [];
+		renderer.once = vi.fn((event: string, callback: () => void) => {
+			if (event === 'postrender') postRenderCallbacks.push(callback);
+		});
+
+		try {
+			const { scene, sceneState } = await createPrologueEndScene();
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+			await flushStoryDialogue();
+
+			// Both the chapter-one checkpoint and the terminal write wait on the
+			// same post-render tick, in registration order.
+			expect(postRenderCallbacks).toHaveLength(2);
+
+			// The checkpoint write reaches the disk first and stalls there.
+			postRenderCallbacks[0]();
+			await vi.waitFor(() => expect(diskWrites).toHaveLength(1));
+			const saveFilePath = `${tauriStorage.SAVE_FILE_DIR}/${tauriStorage.SAVE_FILE_TMP_NAME}`;
+			expect(diskWrites[0]?.path).toBe(saveFilePath);
+			const checkpointPayload = JSON.parse(diskWrites[0]?.contents ?? '') as {
+				slots: Array<{ state: { quests: { pendingEffects: unknown[] } } } | null>;
+			};
+			// First durable write: the checkpoint still carries the pending marker.
+			expect(checkpointPayload.slots[0]?.state.quests.pendingEffects).toEqual([
+				{ type: 'show-prologue-end' }
+			]);
+
+			// The terminal write queues behind the in-flight checkpoint write.
+			postRenderCallbacks[1]();
+			// Completion stays unannounced while durability is unresolved.
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+
+			diskWrites[0]?.resolve();
+			await vi.waitFor(() => expect(diskWrites).toHaveLength(2));
+			expect(diskWrites[1]?.path).toBe(saveFilePath);
+			// Still unannounced: the terminal write has not been confirmed yet.
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+
+			diskWrites[1]?.resolve();
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
+			expect(emitPrologueEndSpy).toHaveBeenCalledTimes(1);
+
+			// The durable order on disk is checkpoint first, terminal last, and
+			// the final committed payload holds the finished state: a queued
+			// checkpoint can never overwrite the terminal slot, synchronously or
+			// across the asynchronous flush.
+			const saveFileWrites = diskWrites.filter((write) => write.path === saveFilePath);
+			expect(saveFileWrites).toHaveLength(2);
+			const terminalPayload = JSON.parse(saveFileWrites[1]?.contents ?? '') as {
+				slots: Array<{ state: { quests: { pendingEffects: unknown[] } } } | null>;
+			};
+			expect(terminalPayload.slots[0]?.state.quests.pendingEffects).toEqual([]);
+		} finally {
+			renderer.once = originalOnce;
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+			tauriStorage.__resetTauriStorageForTests();
+			mockedFs.writeTextFile.mockReset();
+			mockedFs.exists.mockReset();
+			mockedFs.mkdir.mockReset();
+			mockedFs.readTextFile.mockReset();
+			mockedFs.rename.mockReset();
+		}
+	});
+
+	it('resolves the prologue-end signal with a failure when the adapter flush does not confirm the terminal write', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = { ...createSlotCaptureStorage(), flush: vi.fn(async () => false) };
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+
+			// An unconfirmed flush is an explicit failure, not a hang, not a success.
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: false }));
+			expect(sceneState.storyEffectRunning).toBe(true);
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('resolves the prologue-end signal with a failure when the terminal slot write throws', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const base = createSlotCaptureStorage();
+		const memoryStorage = {
+			...base,
+			setItem: vi.fn((key: string, value: string) => {
+				if (key === 'gliese.saves.v1') throw new Error('storage unavailable');
+				base.setItem(key, value);
+			})
+		};
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: false }));
+			expect(sceneState.storyEffectRunning).toBe(true);
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('completes the prologue-end card path without any disk write on a ?startMap= dev run', async () => {
+		const restoreLocation = installLocationSearch('?startMap=overworld');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+
+			// The throwaway run still plays the card path, saving nothing.
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
+			expect(sceneState.dialogueSession).toBeNull();
+			expect(memoryStorage.setItem).not.toHaveBeenCalled();
+		} finally {
+			restoreLocation();
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('keeps Grik frozen behind the card after a failed terminal save and never restarts the scene', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = { ...createSlotCaptureStorage(), flush: vi.fn(async () => false) };
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: false }));
+
+			// The card is up (failed or not): no movement, no story-gate restart,
+			// and the signal never repeats while the world stays frozen.
+			Object.assign(phaserState.playerMarker, openGround);
+			phaserState.wasdKeys.down.isDown = true;
+			scene.update(0, 1000);
+			phaserState.wasdKeys.down.isDown = false;
+
+			expect(phaserState.playerMarker.x).toBe(openGround.x);
+			expect(phaserState.playerMarker.y).toBe(openGround.y);
+
+			// Interaction stays frozen too: even with the save unconfirmed,
+			// pressing interact beside an ambient villager opens no conversation
+			// behind the card (the freeze outlives the flush, whatever its result).
+			Object.assign(phaserState.playerMarker, anchorPoint('sundrop-wanderer'));
+			phaserState.interactKeys.e.justDown = true;
+			scene.update(0, 16);
+			phaserState.interactKeys.e.justDown = false;
+			expect(sceneState.dialogueSession).toBeNull();
+
+			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(scene.scene.restart).not.toHaveBeenCalled();
+			expect(emitPrologueEndSpy).toHaveBeenCalledTimes(1);
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('keeps Grik frozen behind the card after a successful terminal save: no movement, no interaction', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
+
+			// The confirmed terminal write does not unfreeze the world: movement
+			// stays blocked until the shell tears the scene down on dismissal.
+			Object.assign(phaserState.playerMarker, openGround);
+			phaserState.wasdKeys.down.isDown = true;
+			scene.update(0, 1000);
+			phaserState.wasdKeys.down.isDown = false;
+			expect(phaserState.playerMarker.x).toBe(openGround.x);
+			expect(phaserState.playerMarker.y).toBe(openGround.y);
+
+			// Interaction stays blocked as well: beside an ambient villager, the
+			// drained interact press must not open a conversation behind the card.
+			Object.assign(phaserState.playerMarker, anchorPoint('sundrop-wanderer'));
+			phaserState.interactKeys.e.justDown = true;
+			scene.update(0, 16);
+			phaserState.interactKeys.e.justDown = false;
+			expect(sceneState.dialogueSession).toBeNull();
+
+			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(scene.scene.restart).not.toHaveBeenCalled();
+			expect(emitPrologueEndSpy).toHaveBeenCalledTimes(1);
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('holds the story queue when the chapter-one request fails and never saves past the unseen cue', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		storyClientMock.getStoryScene.mockRejectedValueOnce(new Error('story service unavailable'));
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+
+		// The chapter-one checkpoint is already durable, carrying both effects.
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		slots.writeSaveSlot(0, {
+			kind: 'autosave',
+			savedAt: '2026-11-15T12:00:00.000Z',
+			playtimeSeconds: 600,
+			state: {
+				...createNewSaveState(),
+				mapId: 'overworld',
+				quests: {
+					...questStateAt(null),
+					pendingEffects: [
+						{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+						{ type: 'show-prologue-end' }
+					]
+				}
+			}
+		});
+
+		const { scene, sceneState } = await createPrologueEndScene();
+		try {
+			scene.update(0, 16);
+			await vi.waitFor(() => expect(sceneState.storyEffectRunning).toBe(false));
+
+			// The rejected request must not reach the terminal card.
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+			expect(sceneState.dialogueSession).toBeNull();
+			// The failed scene stays queued ahead of the marker: no skipping.
+			expect(sceneState.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+
+			// Later updates keep holding the queue: the marker is not consumed.
+			scene.update(16, 16);
+			scene.update(32, 16);
+			await flushStoryDialogue();
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+			expect(sceneState.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+
+			// The hold is not a freeze: Grik can still walk the world.
+			Object.assign(phaserState.playerMarker, openGround);
+			phaserState.wasdKeys.down.isDown = true;
+			scene.update(48, 1000);
+			phaserState.wasdKeys.down.isDown = false;
+			expect(phaserState.playerMarker.y).toBeGreaterThan(openGround.y);
+
+			// The unfinished checkpoint on disk still replays scene and marker.
+			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
+			expect(autosave?.state.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+			// The failure wrote nothing: the seed is the only slot write.
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('keeps an in-flight chapter-one scene in saves during its request, so rejection and reload still resume with cue and marker', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storyClient = await import('$lib/game/story/client');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+
+		// The chapter-one checkpoint is already durable, carrying both effects
+		// and the hero's sword.
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		slots.writeSaveSlot(0, {
+			kind: 'autosave',
+			savedAt: '2026-11-15T12:00:00.000Z',
+			playtimeSeconds: 600,
+			state: {
+				...createNewSaveState(),
+				mapId: 'overworld',
+				equipment: { ...createEmptyEquipment(), weapon: 'training-sword' },
+				quests: {
+					...questStateAt(null),
+					pendingEffects: [
+						{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+						{ type: 'show-prologue-end' }
+					]
+				}
+			}
+		});
+
+		// The chapter-one prose request hangs; its effect has been popped off
+		// the queue while the player waits.
+		let rejectScene: (error: Error) => void = () => {};
+		vi.mocked(storyClient.getStoryScene).mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					rejectScene = reject as (error: Error) => void;
+				})
+		);
+
+		const { scene, sceneState } = await createPrologueEndScene({
+			...createEmptyEquipment(),
+			weapon: 'training-sword'
+		});
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			expect(sceneState.dialogueSession).toBeNull();
+
+			// While the request hangs, the player opens the Bag and unequips
+			// the sword: a durable mutation that autosaves the scene-less window.
+			sceneState.handleHudCommand({ type: 'unequip-slot', slot: 'weapon' });
+			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(2));
+
+			// The intervening autosave must still carry the unseen cue.
+			const pending = slots.loadSaveSlots(memoryStorage).slots[0];
+			expect(pending?.state.equipment.weapon).toBeNull();
+			expect(pending?.state.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+
+			// The request rejects: requeue in memory and hold, writing nothing.
+			rejectScene(new Error('story service unavailable'));
+			await flushStoryDialogue();
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+			expect(sceneState.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+			expect(sceneState.storySceneHold).toBe(true);
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(2);
+
+			// The hold is not silent: the existing field status names the
+			// failure (as a retranslatable descriptor), while the world and
+			// checkpoint stay as they were.
+			expect(emitHudStateSpy).toHaveBeenLastCalledWith(
+				expect.objectContaining({ status: 'Story could not load' })
+			);
+			expect(sceneState.lastPublishedStatus).toEqual({
+				key: 'status.storySceneFailed',
+				params: {}
+			});
+
+			// Restart → Continue: the checkpoint on disk still replays the cue
+			// ahead of the marker.
+			const reloaded = slots.loadSaveSlots(memoryStorage).slots[0];
+			expect(reloaded?.state.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+
+			const { WorldScene } = await import('./WorldScene');
+			const replay = new WorldScene();
+			replay.create({ saveState: reloaded!.state });
+			replay.update(0, 16);
+			await flushStoryDialogue();
+			expect(storyClient.getStoryScene).toHaveBeenCalledWith(
+				expect.objectContaining({ sceneId: 'prologue.chapter-one' })
+			);
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			emitHudStateSpy.mockRestore();
+			vi.mocked(storyClient.getStoryScene).mockClear();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('requeues a superseded quest scene without holding or failing when a shop opens mid-load', async () => {
+		const storyClient = await import('$lib/game/story/client');
+		const { createDialogueSession } = await import('$lib/game/core/dialogue');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+
+		let resolveCancelled: (session: unknown) => void = () => {};
+		vi.mocked(storyClient.getStoryScene)
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolveCancelled = resolve as (session: unknown) => void;
+					})
+			)
+			.mockResolvedValueOnce(
+				createDialogueSession({
+					id: 'prologue.chapter-one',
+					lines: [{ speaker: 'Narrator', text: 'Chapter One: The Hunt.' }],
+					mode: 'system'
+				})
+			);
+
+		const { scene, sceneState } = await createPrologueEndScene();
+		const typedState = sceneState as unknown as {
+			nearbyShopId: string | null;
+			openShopId: string | null;
+			lastPublishedStatus: unknown;
+		};
+		typedState.nearbyShopId = 'sundrop-forge';
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+
+			// Player opens the nearby shop before the scene request settles.
+			sceneState.handleHudCommand({ type: 'open-shop', shopId: 'sundrop-forge' });
+			expect(typedState.openShopId).toBe('sundrop-forge');
+
+			resolveCancelled(
+				createDialogueSession({
+					id: 'prologue.chapter-one',
+					lines: [{ speaker: 'Narrator', text: 'Late arrival.' }],
+					mode: 'system'
+				})
+			);
+			await flushStoryDialogue();
+
+			// Superseded request puts the cue back without holding or failing.
+			expect(sceneState.storySceneHold).toBe(false);
+			expect(sceneState.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+			expect(typedState.lastPublishedStatus).not.toEqual({
+				key: 'status.storySceneFailed',
+				params: {}
+			});
+
+			// Closing the shop lets the re-queued scene play normally.
+			sceneState.handleHudCommand({ type: 'close-shop' });
+			scene.update(16, 16);
+			await flushStoryDialogue();
+			expect(sceneState.dialogueSession).toBeTruthy();
+			expect(sceneState.storySceneHold).toBe(false);
+		} finally {
+			emitHudStateSpy.mockRestore();
+			vi.mocked(storyClient.getStoryScene).mockClear();
+		}
+	});
+
+	it('still runs story-gate refreshes while storySceneHold is active and preserves the hold', async () => {
+		const storyClient = await import('$lib/game/story/client');
+		vi.mocked(storyClient.getStoryScene).mockRejectedValueOnce(
+			new Error('story service unavailable')
+		);
+
+		const { scene, sceneState } = await createPrologueEndScene();
+		const typedState = sceneState as unknown as {
+			storyRefreshPending: boolean;
+			storyGateKey: string;
+			pendingFieldStatus: WorldSceneStatus | null;
+		};
+		try {
+			scene.update(0, 16);
+			await vi.waitFor(() => expect(sceneState.storyEffectRunning).toBe(false));
+			expect(sceneState.storySceneHold).toBe(true);
+
+			// A held equip notice must not ride the restart over the failure
+			// status the player needs to see.
+			typedState.pendingFieldStatus = {
+				key: 'status.equippedItem',
+				params: { itemName: { itemId: 'iron-cap' } }
+			};
+			typedState.storyRefreshPending = true;
+			typedState.storyGateKey = 'stale';
+			scene.update(16, 16);
+
+			expect(scene.scene.restart).toHaveBeenCalledWith(
+				expect.objectContaining({
+					reason: 'story',
+					storySceneHold: true,
+					status: { key: 'status.storySceneFailed', params: {} }
+				})
+			);
+		} finally {
+			vi.mocked(storyClient.getStoryScene).mockClear();
+		}
+	});
+
+	it('holds the cues the ridge inspection unlocks when its scene fails, and replays the ridge cue after reload', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storyClient = await import('$lib/game/story/client');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			dialogueSession: unknown;
+			quests: { pendingEffects: unknown[] };
+			storyEffectRunning: boolean;
+			storySceneHold: boolean;
+		};
+
+		// The cues inspecting the ridge queues behind its own scene.
+		const unlockedCues = [
+			{ type: 'play-scene', sceneId: 'prologue.the-vow' },
+			{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+			{ type: 'show-prologue-end' }
+		];
+		const ridgeCue = { type: 'play-scene', sceneId: 'prologue.ridge-overlook' };
+		const discovery = (overworldMap.discoveries ?? []).find(
+			(candidate) => candidate.id === 'ridge-overlook'
+		);
+		expect(discovery).toBeDefined();
+
+		// Only the ridge scene rejects; the unlocked scenes still load.
+		storyClientMock.getStoryScene.mockRejectedValueOnce(new Error('story service unavailable'));
+
+		scene.create({
+			saveState: {
+				...createNewSaveState(),
+				mapId: 'overworld',
+				quests: { ...questStateAt('climb-to-the-ridge') }
+			}
+		});
+		memoryStorage.setItem.mockClear();
+
+		try {
+			Object.assign(phaserState.playerMarker, { x: discovery!.x, y: discovery!.y });
+			phaserState.interactKeys.e.justDown = true;
+			scene.update(0, 16);
+
+			// The inspection completes climb-to-the-ridge and checkpoints the
+			// ridge cue ahead of every cue it unlocked.
+			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(1));
+			const checkpoint = slots.loadSaveSlots(memoryStorage).slots[0];
+			expect(checkpoint?.state.quests.pendingEffects).toEqual([ridgeCue, ...unlockedCues]);
+			expect(checkpoint?.state.seenDiscoveries).toContain('ridge-overlook');
+
+			// The ridge request pops and rejects: the unlocked cues stay queued
+			// behind it, the hold status shows, and no card or terminal write runs.
+			scene.update(16, 16);
+			await vi.waitFor(() => expect(sceneState.storyEffectRunning).toBe(false));
+			expect(sceneState.storySceneHold).toBe(true);
+			expect(sceneState.dialogueSession).toBeNull();
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+			expect(sceneState.quests.pendingEffects).toEqual([ridgeCue, ...unlockedCues]);
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
+
+			// Later frames keep holding: a story-gate restart preserves the cue,
+			// and the on-disk checkpoint never loses it either.
+			scene.update(32, 16);
+			await flushStoryDialogue();
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
+			expect(scene.scene.restart).toHaveBeenCalledWith(
+				expect.objectContaining({ reason: 'story', storySceneHold: true })
+			);
+			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
+				ridgeCue,
+				...unlockedCues
+			]);
+
+			// Continue replays the preserved checkpoint: the ridge scene loads this
+			// time, then the unlocked cues run on to the end card.
+			const reloaded = slots.loadSaveSlots(memoryStorage).slots[0];
+			const replay = new WorldScene();
+			const replayState = replay as unknown as {
+				dialogueSession: unknown;
+				quests: { pendingEffects: unknown[] };
+				handleHudCommand: (command: HudCommand) => void;
+			};
+			replay.create({ saveState: reloaded!.state });
+			replay.update(0, 16);
+			await flushStoryDialogue();
+			expect(storyClient.getStoryScene).toHaveBeenCalledWith(
+				expect.objectContaining({ sceneId: 'prologue.ridge-overlook' })
+			);
+			expect(replayState.dialogueSession).toBeTruthy();
+
+			closeStoryDialogue(replayState);
+			replay.update(16, 16);
+			await flushStoryDialogue();
+			expect(replayState.dialogueSession).toBeTruthy();
+			closeStoryDialogue(replayState);
+			replay.update(32, 16);
+			await flushStoryDialogue();
+			expect(replayState.dialogueSession).toBeTruthy();
+			closeStoryDialogue(replayState);
+			replay.update(48, 16);
+
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
+			expect(replayState.quests.pendingEffects).toEqual([]);
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			vi.mocked(storyClient.getStoryScene).mockClear();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('consumes a shown chapter-one scene exactly once even when an autosave landed during its request', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storyClient = await import('$lib/game/story/client');
+		const { createDialogueSession } = await import('$lib/game/core/dialogue');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+
+		// Hold the chapter-one prose request in flight.
+		let resolveScene: (session: unknown) => void = () => {};
+		vi.mocked(storyClient.getStoryScene).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveScene = resolve as (session: unknown) => void;
+				})
+		);
+
+		const { scene, sceneState } = await createPrologueEndScene({
+			...createEmptyEquipment(),
+			weapon: 'training-sword'
+		});
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+
+			// The same scene-less window: the unequip autosave lands mid-request
+			// and must carry the scene ahead of the marker.
+			sceneState.handleHudCommand({ type: 'unequip-slot', slot: 'weapon' });
+			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(1));
+			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+
+			// The request succeeds: the scene is shown and its consumption is
+			// persisted exactly once — the scene must not reappear in the
+			// snapshot that records it as shown.
+			resolveScene(
+				createDialogueSession({
+					id: 'prologue.chapter-one',
+					lines: [{ speaker: 'Narrator', text: 'Chapter One: The Hunt.' }]
+				})
+			);
+			await flushStoryDialogue();
+			expect(sceneState.dialogueSession).toBeTruthy();
+			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(2));
+			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
+				{ type: 'show-prologue-end' }
+			]);
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			vi.mocked(storyClient.getStoryScene).mockClear();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('carries an in-flight scene through a re-create and drops its stale response without duplicating the restored cue', async () => {
+		const storyClient = await import('$lib/game/story/client');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			quests: { pendingEffects: unknown[] };
+			storySceneHold: boolean;
+		};
+
+		// Hold the chapter-one prose request in flight.
+		let resolveScene: (session: unknown) => void = () => {};
+		vi.mocked(storyClient.getStoryScene).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveScene = resolve as (session: unknown) => void;
+				})
+		);
+
+		scene.create({
+			saveState: {
+				...createNewSaveState(),
+				mapId: 'overworld',
+				quests: {
+					...questStateAt(null),
+					pendingEffects: [
+						{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+						{ type: 'show-prologue-end' }
+					]
+				}
+			}
+		});
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+
+			// A story-gate restart re-creates the same instance from a snapshot;
+			// that snapshot must carry the in-flight scene at the queue head.
+			const payload = (
+				scene as unknown as { buildSaveState(): ReturnType<typeof createNewSaveState> }
+			).buildSaveState();
+			scene.events.emit('shutdown');
+			scene.create({ saveState: payload });
+			expect(sceneState.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+
+			// The stale response arrives after re-create: the restored queue
+			// already owns the scene, so the failure path must not re-add it or
+			// hold a fresh scene that is about to replay it.
+			resolveScene({ speaker: 'Narrator', line: 'Late line' });
+			await flushStoryDialogue();
+			expect(sceneState.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+			expect(sceneState.storySceneHold).toBe(false);
+		} finally {
+			vi.mocked(storyClient.getStoryScene).mockClear();
+		}
+	});
+
+	it("keeps the recreated scene's terminal freeze when a stale pre-recreate request settles after the card started", async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storyClient = await import('$lib/game/story/client');
+		const { createDialogueSession } = await import('$lib/game/core/dialogue');
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+
+		// Two hung chapter-one requests: the first belongs to the incarnation
+		// a shutdown replaces, the second to the re-created scene.
+		const resolvers: Array<(session: unknown) => void> = [];
+		const hang = () =>
+			vi.mocked(storyClient.getStoryScene).mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolvers.push(resolve as (session: unknown) => void);
+					})
+			);
+		hang();
+		hang();
+
+		const { scene, sceneState } = await createPrologueEndScene();
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+
+			// Story-gate restart: re-create the same instance from a snapshot
+			// that carries the in-flight scene ahead of the marker.
+			const payload = (
+				scene as unknown as {
+					buildSaveState(): import('$lib/game/save/save-state').SaveState;
+				}
+			).buildSaveState();
+			scene.events.emit('shutdown');
+			scene.create({ saveState: payload });
+			expect(sceneState.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
+				{ type: 'show-prologue-end' }
+			]);
+
+			// The restored request succeeds, its dialogue plays out, and the
+			// terminal card starts on the freeze that must outlive everything.
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			resolvers[1](
+				createDialogueSession({
+					id: 'prologue.chapter-one',
+					lines: [{ speaker: 'Narrator', text: 'Chapter One: The Hunt.' }]
+				})
+			);
+			await flushStoryDialogue();
+			expect(sceneState.dialogueSession).toBeTruthy();
+			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
+				{ type: 'show-prologue-end' }
+			]);
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
+			expect(sceneState.storyEffectRunning).toBe(true);
+
+			// Only now does the stale pre-recreate response settle. It must
+			// neither repeat the signal, write again, nor release the card's
+			// freeze — the newer request that owned the flag already finished.
+			resolvers[0](
+				createDialogueSession({
+					id: 'prologue.chapter-one',
+					lines: [{ speaker: 'Narrator', text: 'Late stale line.' }]
+				})
+			);
+			await flushStoryDialogue();
+
+			expect(emitPrologueEndSpy).toHaveBeenCalledTimes(1);
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(2);
+			expect(sceneState.storyEffectRunning).toBe(true);
+
+			// Movement stays frozen behind the card.
+			Object.assign(phaserState.playerMarker, openGround);
+			phaserState.wasdKeys.down.isDown = true;
+			scene.update(0, 1000);
+			phaserState.wasdKeys.down.isDown = false;
+			expect(phaserState.playerMarker.x).toBe(openGround.x);
+			expect(phaserState.playerMarker.y).toBe(openGround.y);
+
+			// Interaction stays frozen too: no conversation opens behind the card.
+			Object.assign(phaserState.playerMarker, anchorPoint('sundrop-wanderer'));
+			phaserState.interactKeys.e.justDown = true;
+			scene.update(0, 16);
+			phaserState.interactKeys.e.justDown = false;
+			expect(sceneState.dialogueSession).toBeNull();
+
+			expect(scene.scene.restart).not.toHaveBeenCalled();
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			vi.mocked(storyClient.getStoryScene).mockClear();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('drops the prologue-end signal when the terminal save settles after shutdown', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+
+			// The terminal write is in flight when teardown lands — the same
+			// window a return-to-title hits while the adapter flush pends.
+			scene.events.emit('shutdown');
+			// A macrotask drains the whole write chain: the stale continuation
+			// must resolve without announcing the card over a dead run.
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('drops the prologue-end signal when the terminal save settles after a re-create', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitPrologueEndSpy = vi.spyOn(events, 'emitPrologueEnd');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		const { scene, sceneState } = await createPrologueEndScene();
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+
+		try {
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+
+			// Teardown plus a fresh run's create() land while the old run's
+			// write is still in flight. The re-created scene clears the
+			// shutdown flag, so only the incarnation fence can drop the stale
+			// completion — its emit must never flash the card over the new run.
+			scene.events.emit('shutdown');
+			scene.create({
+				saveState: {
+					...createNewSaveState(),
+					mapId: 'overworld',
+					quests: questStateAt('report-boar-king')
+				}
+			});
+			await new Promise((resolve) => setTimeout(resolve, 0));
+
+			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
+		} finally {
+			emitPrologueEndSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('fences late story responses after shutdown: no dialogue, no HUD publish, and the guard resets on create', async () => {
+		const storyClient = await import('$lib/game/story/client');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			dialogueSession: unknown;
+			publishHudState: (status: { text: string } | null) => void;
+		};
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+
+		// Hold the prose fetch behind a gate so the shell's teardown lands first.
+		let resolveScene: (session: unknown) => void = () => {};
+		vi.mocked(storyClient.getStoryScene).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveScene = resolve as (session: unknown) => void;
+				})
+		);
+
+		try {
+			scene.create({
+				saveState: {
+					...createNewSaveState(),
+					mapId: 'overworld',
+					quests: {
+						...questStateAt('report-boar-king'),
+						pendingEffects: [{ type: 'play-scene', sceneId: 'prologue.chapter-one' }]
+					}
+				}
+			});
+			emitHudStateSpy.mockClear();
+
+			// The queued scene starts loading; the scene shuts down mid-flight,
+			// exactly as returnToTitle() destroys the frozen run.
+			scene.update(0, 16);
+			scene.events.emit('shutdown');
+			resolveScene({ speaker: 'Narrator', line: 'Late line' });
+			await flushStoryDialogue();
+
+			// The response seq was bumped on shutdown, so the late prose is
+			// dropped instead of repopulating dialogue on a dead scene.
+			expect(sceneState.dialogueSession).toBeNull();
+			expect(emitHudStateSpy).not.toHaveBeenCalled();
+
+			// publishHudState is a no-op after shutdown (stale status can't
+			// overwrite the reset HUD payload).
+			sceneState.publishHudState({ text: 'stale status' });
+			expect(emitHudStateSpy).not.toHaveBeenCalled();
+
+			// The shutdown guard resets on create (story-gate scene.restart
+			// re-creates the same scene instance).
+			scene.create({ mapId: 'hero-house' });
+			emitHudStateSpy.mockClear();
+			sceneState.publishHudState({ text: 'fresh run' });
+			expect(emitHudStateSpy).toHaveBeenCalledTimes(1);
+			expect(emitHudStateSpy.mock.calls[0]![0].ready).toBe(true);
+		} finally {
+			emitHudStateSpy.mockRestore();
+			vi.mocked(storyClient.getStoryScene).mockClear();
+		}
+	});
+});

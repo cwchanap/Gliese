@@ -91,6 +91,13 @@ bun run test:e2e -- --grep "game route boots"
 
 `vite.config.ts` sets `expect: { requireAssertions: true }` — any test that runs without calling `expect()` will fail.
 
+The Phaser scene tests are split by area (`src/lib/game/phaser/scenes/boot-scene.test.ts` and
+`world-scene.<area>.test.ts`) and share `scenes/test-harness/`: the Phaser mock state
+(`phaser-mock.ts`), the module-mock factories and their state (`module-mocks.ts`), and the fixtures
+plus the `setUpWorldScene` / `tearDownWorldScene` hooks (`scene-harness.ts`). Vitest hoists `vi.mock`
+only within the file that calls it, so every scene test file repeats the same short `vi.mock(...)`
+block that delegates to the harness; copy it from an existing file when adding one.
+
 The nine painted interior PNGs under `public/game/assets/interiors/` are ordinary
 Git blobs — a normal checkout already holds the real bytes, no Git LFS pull needed.
 `src/lib/game/content/village-interior-assets.asset.test.ts` is their byte check: it
