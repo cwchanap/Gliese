@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
 	battleArenaCamera,
+	battleBackdropScale,
 	battleHudBands,
 	battleHudCompactBelow,
 	cancelFleeChannel,
@@ -179,5 +180,27 @@ describe('flee channel', () => {
 		expect(idle).toEqual({ status: 'idle' });
 		expect(getFleeChannelProgress(idle, 9_999)).toBe(0);
 		expect(isFleeChannelComplete(idle, 9_999)).toBe(false);
+	});
+});
+
+describe('battle backdrop scale', () => {
+	const arena = { width: 896, height: 504 };
+
+	it('keeps the backdrop at twice the arena where it already covers the window', () => {
+		expect(battleBackdropScale({ width: 1280, height: 720 }, arena)).toBe(1);
+		expect(battleBackdropScale({ width: 640, height: 360 }, arena)).toBe(1);
+	});
+
+	it('grows the backdrop to cover a wide, short window', () => {
+		const viewport = { width: 1280, height: 360 };
+		const { zoom, offsetY } = battleArenaCamera(viewport, arena);
+		const scale = battleBackdropScale(viewport, arena);
+
+		expect(scale).toBeGreaterThan(1);
+		// The scaled backdrop, centred on the arena, reaches every edge of the view.
+		expect(arena.width * 2 * scale * zoom).toBeGreaterThanOrEqual(viewport.width);
+		expect(arena.height * 2 * scale * zoom).toBeGreaterThanOrEqual(
+			viewport.height + 2 * Math.abs(offsetY) * zoom
+		);
 	});
 });
