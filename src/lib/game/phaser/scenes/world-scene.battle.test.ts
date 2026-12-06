@@ -597,7 +597,7 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			encounters: {
-				enemies: Array<{ x: number; y: number; attackCooldownUntil: number }>;
+				enemies: Array<{ x: number; y: number }>;
 			};
 		};
 
@@ -614,7 +614,6 @@ describe('WorldScene', () => {
 			x: sceneState.encounters.enemies[0]!.x,
 			y: sceneState.encounters.enemies[0]!.y
 		});
-		sceneState.encounters.enemies[0]!.attackCooldownUntil = 0;
 		scene.update(500, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
@@ -631,15 +630,9 @@ describe('WorldScene', () => {
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const sceneState = scene as unknown as {
-			encounters: {
-				enemies: Array<{ attackCooldownUntil: number }>;
-			};
-		};
 
 		scene.create({ mapId: 'ruins-core' });
 		Object.assign(phaserState.playerMarker, { x: 2_880, y: 3_200 });
-		sceneState.encounters.enemies[0]!.attackCooldownUntil = 0;
 		phaserState.playerMarker.setTint.mockClear();
 		phaserState.playerMarker.clearTint.mockClear();
 
