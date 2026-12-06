@@ -853,7 +853,7 @@ describe('village interior exterior exits', () => {
 		const doorway = layout.doors.exterior;
 		const approachY = doorway.y - 8;
 
-		// The corner-slide veto, wired exactly as WorldScene.resolvePlayerCollision wires it.
+		// The corner-slide veto, wired exactly as `movePlayer` (`world/movement.ts`) wires it.
 		const doorVeto = {
 			canSlideTo: (destination: NavigationPoint, from: NavigationPoint, to: NavigationPoint) =>
 				!entersUnrelatedDoorZone(destination, from, to, mapDef.transitions)
@@ -898,7 +898,7 @@ describe('blacksmith jamb slide (HPA-817 regression)', () => {
 				layout: VILLAGE_INTERIOR_LAYOUTS['blacksmith-interior']
 			})
 		);
-	// The corner-slide veto, wired exactly as WorldScene.resolvePlayerCollision wires it.
+	// The corner-slide veto, wired exactly as `movePlayer` (`world/movement.ts`) wires it.
 	const doorVeto = () => ({
 		canSlideTo: (destination: NavigationPoint, from: NavigationPoint, to: NavigationPoint) =>
 			!entersUnrelatedDoorZone(destination, from, to, [blacksmithDoorway])

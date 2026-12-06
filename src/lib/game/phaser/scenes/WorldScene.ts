@@ -421,7 +421,7 @@ export class WorldScene extends Phaser.Scene {
 		this.dialogue.handleInteractInput(interactPressed);
 		this.interactions.tryCollectPickup();
 
-		const battleTarget = !dialogueFrozen ? this.encounters.findContactTarget(time) : undefined;
+		const battleTarget = !dialogueFrozen ? this.encounters.findContactTarget() : undefined;
 
 		if (battleTarget) {
 			this.encounters.startBattle(battleTarget);

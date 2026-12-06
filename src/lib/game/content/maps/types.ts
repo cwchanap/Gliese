@@ -157,7 +157,10 @@ export interface MapDiscovery extends StoryGated {
 	id: string;
 	x: number;
 	y: number;
-	/** Interact proximity in px (player center to discovery). Defaults to a WorldScene constant. */
+	/**
+	 * Interact proximity in px (player center to discovery). Defaults to
+	 * `DISCOVERY_INTERACT_RADIUS` (`phaser/world/interactions.ts`).
+	 */
 	radius?: number;
 	labelKey: MessageKey;
 	/** Short examine text. Story discoveries play `sceneId` from `story/` instead. */
