@@ -189,10 +189,12 @@ describe('WorldScene', () => {
 
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: unknown;
+			dialogue: {
+				session: unknown;
+			};
 		};
 		sceneState.handleHudCommand({ type: 'dialogue-close' });
-		expect(sceneState.dialogueSession).not.toBeNull();
+		expect(sceneState.dialogue.session).not.toBeNull();
 	});
 
 	it('falls back to noDialogueAvailable when story dialogue rejects', async () => {
@@ -437,10 +439,12 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				quests: {
-					entries: Record<string, { currentObjectiveId: string }>;
-					completedObjectives: Record<string, string[]>;
+			saves: {
+				buildSaveState: () => {
+					quests: {
+						entries: Record<string, { currentObjectiveId: string }>;
+						completedObjectives: Record<string, string[]>;
+					};
 				};
 			};
 		};
@@ -451,11 +455,13 @@ describe('WorldScene', () => {
 		scene.update(16, 16);
 		await flushStoryDialogue();
 
-		expect(sceneState.buildSaveState().quests.entries['prologue-proving-morning']).toMatchObject({
+		expect(
+			sceneState.saves.buildSaveState().quests.entries['prologue-proving-morning']
+		).toMatchObject({
 			currentObjectiveId: 'collect-practice-spear'
 		});
 		expect(
-			sceneState.buildSaveState().quests.completedObjectives['prologue-proving-morning']
+			sceneState.saves.buildSaveState().quests.completedObjectives['prologue-proving-morning']
 		).toContain('talk-to-mott');
 	});
 
@@ -474,10 +480,12 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				quests: {
-					entries: Record<string, { currentObjectiveId: string }>;
-					completedObjectives: Record<string, string[]>;
+			saves: {
+				buildSaveState: () => {
+					quests: {
+						entries: Record<string, { currentObjectiveId: string }>;
+						completedObjectives: Record<string, string[]>;
+					};
 				};
 			};
 		};
@@ -493,11 +501,13 @@ describe('WorldScene', () => {
 		await flushStoryDialogue();
 		await flushStoryDialogue();
 
-		expect(sceneState.buildSaveState().quests.entries['prologue-proving-morning']).toMatchObject({
+		expect(
+			sceneState.saves.buildSaveState().quests.entries['prologue-proving-morning']
+		).toMatchObject({
 			currentObjectiveId: 'talk-to-mott'
 		});
 		expect(
-			sceneState.buildSaveState().quests.completedObjectives['prologue-proving-morning'] ?? []
+			sceneState.saves.buildSaveState().quests.completedObjectives['prologue-proving-morning'] ?? []
 		).not.toContain('talk-to-mott');
 	});
 
@@ -532,7 +542,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
 		};
 		const save = createNewSaveState();
 
@@ -549,7 +561,7 @@ describe('WorldScene', () => {
 		scene.update(16, 16);
 		await flushStoryDialogue();
 
-		const built = sceneState.buildSaveState();
+		const built = sceneState.saves.buildSaveState();
 		expect(built.quests.entries['prologue-proving-morning']?.status).toBe('completed');
 		expect(built.quests.entries['prologue-trial-tracks']).toMatchObject({
 			status: 'active',
@@ -697,8 +709,12 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
-			dialogueSession: { speaker: string; npcId: string | null } | null;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
+			dialogue: {
+				session: { speaker: string; npcId: string | null } | null;
+			};
 		};
 		const oren = { x: 448, y: 416 };
 		// 12px player radius + 36px interaction radius + Oren's 17px npc-pack body.
@@ -732,7 +748,7 @@ describe('WorldScene', () => {
 		phaserState.interactKeys.e.justDown = true;
 		scene.update(16, 16);
 		await flushStoryDialogue();
-		expect(sceneState.dialogueSession).toBeNull();
+		expect(sceneState.dialogue.session).toBeNull();
 
 		// Hold north from the normal spawn. Each 17ms frame moves 4.08px; the old 18px
 		// counter stopped Grik at ~482.16 (66.16px from Oren), outside the 65px reach.
@@ -787,7 +803,7 @@ describe('WorldScene', () => {
 				})
 			})
 		);
-		const questsAfterWalkUp = sceneState.buildSaveState().quests;
+		const questsAfterWalkUp = sceneState.saves.buildSaveState().quests;
 		expect(questsAfterWalkUp.entries['prologue-proving-morning']).toMatchObject({
 			currentObjectiveId: 'collect-herb-pouch'
 		});
@@ -878,9 +894,13 @@ describe('WorldScene', () => {
 			const { WorldScene } = await import('./WorldScene');
 			const scene = new WorldScene();
 			const sceneState = scene as unknown as {
-				storyEffectRunning: boolean;
+				story: {
+					storyEffectRunning: boolean;
+				};
 				heroDefeated: boolean;
-				dialogueSession: unknown;
+				dialogue: {
+					session: unknown;
+				};
 			};
 
 			scene.create({ mapId: 'guild-hall' });
@@ -888,17 +908,23 @@ describe('WorldScene', () => {
 			scene.update(0, 16);
 			emitHudStateSpy.mockClear();
 
-			sceneState[blocker] = true;
+			// `storyEffectRunning` lives on the story module, `heroDefeated` on the scene itself.
+			const setBlocker = (active: boolean) => {
+				if (blocker === 'storyEffectRunning') sceneState.story.storyEffectRunning = active;
+				else sceneState.heroDefeated = active;
+			};
+
+			setBlocker(true);
 			phaserState.interactKeys.e.justDown = true;
 			scene.update(16, 16);
 
-			sceneState[blocker] = false;
+			setBlocker(false);
 			scene.update(32, 16);
 			await flushStoryDialogue();
 
 			expect(storyClient.getNpcStoryDialogue).not.toHaveBeenCalled();
 			expect(emitHudStateSpy).not.toHaveBeenCalled();
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 		}
 	);
 
@@ -1024,7 +1050,7 @@ describe('WorldScene', () => {
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const sceneState = scene as unknown as { dialogueSession: unknown };
+		const sceneState = scene as unknown as { dialogue: { session: unknown } };
 
 		scene.create({ mapId: 'hero-house' });
 		Object.assign(phaserState.playerMarker, { x: 408, y: 448 });
@@ -1041,7 +1067,7 @@ describe('WorldScene', () => {
 
 		expect(storyClient.getNpcStoryDialogue).not.toHaveBeenCalled();
 		expect(emitHudStateSpy).not.toHaveBeenCalled();
-		expect(sceneState.dialogueSession).toBeNull();
+		expect(sceneState.dialogue.session).toBeNull();
 
 		emitHudStateSpy.mockClear();
 		phaserState.interactKeys.e.justDown = true;
@@ -1059,7 +1085,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			lastPublishedStatus: unknown;
+			hud: {
+				lastPublishedStatus: unknown;
+			};
 		};
 
 		scene.create({ mapId: 'guild-hall' });
@@ -1077,7 +1105,7 @@ describe('WorldScene', () => {
 
 		expect(emitHudStateSpy).not.toHaveBeenCalled();
 		// The retained descriptor still identifies the non-proximity status.
-		expect(sceneState.lastPublishedStatus).toEqual({ key: 'status.noHealCharges', params: {} });
+		expect(sceneState.hud.lastPublishedStatus).toEqual({ key: 'status.noHealCharges', params: {} });
 	});
 
 	it('stays silent facing away, then shows the busy fallback beside an ambient villager', async () => {

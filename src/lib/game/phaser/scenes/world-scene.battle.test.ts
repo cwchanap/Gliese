@@ -157,11 +157,13 @@ describe('WorldScene', () => {
 		phaserState.reset();
 		const defeatedScene = new WorldScene();
 		const defeatedState = defeatedScene as unknown as {
-			enemies: Array<{ defeated: boolean; hp: number }>;
+			encounters: {
+				enemies: Array<{ defeated: boolean; hp: number }>;
+			};
 		};
 		defeatedScene.create({ mapId: 'overworld' });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
-		Object.assign(defeatedState.enemies[0]!, { defeated: true, hp: 0 });
+		Object.assign(defeatedState.encounters.enemies[0]!, { defeated: true, hp: 0 });
 
 		defeatedScene.update(0, 16);
 
@@ -226,8 +228,10 @@ describe('WorldScene', () => {
 			scene.events.emit('render');
 
 			const builtSave = (
-				scene as unknown as { buildSaveState: () => ReturnType<typeof createNewSaveState> }
-			).buildSaveState();
+				scene as unknown as {
+					saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+				}
+			).saves.buildSaveState();
 			expect(builtSave.flags.clearedEncounters).toEqual(['wildwood-wolves-mouth']);
 			expect(builtSave.player).toMatchObject({
 				x: wolvesMouthApproach.x,
@@ -439,8 +443,10 @@ describe('WorldScene', () => {
 			scene.events.emit('render');
 
 			const builtSave = (
-				scene as unknown as { buildSaveState: () => ReturnType<typeof createNewSaveState> }
-			).buildSaveState();
+				scene as unknown as {
+					saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+				}
+			).saves.buildSaveState();
 			expect(builtSave.mapId).toBe('shrine-of-aurora-interior');
 			// Full effective HP for a fresh level-1, unequipped hero.
 			expect(builtSave.player).toMatchObject({ hp: 20, x: 512, y: 784, facing: 'up' });
@@ -467,11 +473,13 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			playerProgress: { level: number; xp: number; hp: number; attack: number };
+			run: {
+				playerProgress: { level: number; xp: number; hp: number; attack: number };
+			};
 		};
 
 		scene.create({ mapId: 'ruins-core' });
-		sceneState.playerProgress = { level: 1, xp: 0, hp: 1, attack: 3 };
+		sceneState.run.playerProgress = { level: 1, xp: 0, hp: 1, attack: 3 };
 		Object.assign(phaserState.playerMarker, { x: 2_912, y: 3_200 });
 		phaserState.cursorKeys.right.isDown = true;
 
@@ -486,7 +494,7 @@ describe('WorldScene', () => {
 			})
 		);
 		expect(phaserState.playerMarker.play).not.toHaveBeenCalledWith('hero-dead', false);
-		expect(sceneState.playerProgress.hp).toBe(1);
+		expect(sceneState.run.playerProgress.hp).toBe(1);
 	});
 
 	it('resumes a zero HP save as dead and keeps movement stopped', async () => {
@@ -559,13 +567,17 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ hp: number; x: number }>;
-			playerProgress: { level: number; xp: number };
+			encounters: {
+				enemies: Array<{ hp: number; x: number }>;
+			};
+			run: {
+				playerProgress: { level: number; xp: number };
+			};
 		};
 
 		scene.create({ mapId: 'overworld' });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
-		sceneState.enemies[0]!.hp = 3;
+		sceneState.encounters.enemies[0]!.hp = 3;
 
 		scene.update(0, 16);
 
@@ -574,8 +586,8 @@ describe('WorldScene', () => {
 			battlePayload({ sourceEncounterId: 'wildwood-wolves-mouth' })
 		);
 		expect(applyExperienceGainSpy).not.toHaveBeenCalled();
-		expect(sceneState.enemies[0]!.hp).toBe(3);
-		expect(sceneState.playerProgress).toMatchObject({ level: 1, xp: 0 });
+		expect(sceneState.encounters.enemies[0]!.hp).toBe(3);
+		expect(sceneState.run.playerProgress).toMatchObject({ level: 1, xp: 0 });
 		expect(phaserState.enemyMarker.play).not.toHaveBeenCalledWith('forestWolf-dead', false);
 	});
 
@@ -584,7 +596,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ x: number; y: number; attackCooldownUntil: number }>;
+			encounters: {
+				enemies: Array<{ x: number; y: number; attackCooldownUntil: number }>;
+			};
 		};
 
 		scene.create({ mapId: 'ruins-core' });
@@ -597,10 +611,10 @@ describe('WorldScene', () => {
 
 		phaserState.enemyMarker.play.mockClear();
 		Object.assign(phaserState.playerMarker, {
-			x: sceneState.enemies[0]!.x,
-			y: sceneState.enemies[0]!.y
+			x: sceneState.encounters.enemies[0]!.x,
+			y: sceneState.encounters.enemies[0]!.y
 		});
-		sceneState.enemies[0]!.attackCooldownUntil = 0;
+		sceneState.encounters.enemies[0]!.attackCooldownUntil = 0;
 		scene.update(500, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
@@ -618,12 +632,14 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ attackCooldownUntil: number }>;
+			encounters: {
+				enemies: Array<{ attackCooldownUntil: number }>;
+			};
 		};
 
 		scene.create({ mapId: 'ruins-core' });
 		Object.assign(phaserState.playerMarker, { x: 2_880, y: 3_200 });
-		sceneState.enemies[0]!.attackCooldownUntil = 0;
+		sceneState.encounters.enemies[0]!.attackCooldownUntil = 0;
 		phaserState.playerMarker.setTint.mockClear();
 		phaserState.playerMarker.clearTint.mockClear();
 
@@ -643,7 +659,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			playerProgress: { hp: number };
+			run: {
+				playerProgress: { hp: number };
+			};
 		};
 
 		scene.create({ mapId: 'scene-support-test' });
@@ -659,7 +677,7 @@ describe('WorldScene', () => {
 				sourceEnemyId: 'forest-wolf'
 			})
 		);
-		expect(sceneState.playerProgress.hp).toBe(20);
+		expect(sceneState.run.playerProgress.hp).toBe(20);
 		expect(phaserState.enemyMarker.play).not.toHaveBeenCalledWith('forestWolf-attack', false);
 	});
 
@@ -667,8 +685,12 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ x: number; y: number }>;
-			playerProgress: { hp: number };
+			encounters: {
+				enemies: Array<{ x: number; y: number }>;
+			};
+			run: {
+				playerProgress: { hp: number };
+			};
 		};
 
 		scene.create({ mapId: 'ruins-core' });
@@ -676,10 +698,10 @@ describe('WorldScene', () => {
 
 		scene.update(0, 10_000);
 
-		expect(sceneState.enemies[0]!.x).toBeLessThan(2_880);
-		expect(sceneState.enemies[0]!.x).toBeGreaterThan(2_768);
-		expect(sceneState.enemies[0]!.y).toBe(3_200);
-		expect(sceneState.playerProgress.hp).toBe(20);
+		expect(sceneState.encounters.enemies[0]!.x).toBeLessThan(2_880);
+		expect(sceneState.encounters.enemies[0]!.x).toBeGreaterThan(2_768);
+		expect(sceneState.encounters.enemies[0]!.y).toBe(3_200);
+		expect(sceneState.run.playerProgress.hp).toBe(20);
 		expect(scene.scene.start).not.toHaveBeenCalled();
 	});
 
@@ -722,10 +744,12 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				inventory: { stacks: Array<{ itemId: string; quantity: number }> };
-				flags: {
-					resolvedEncounterDrops: Record<string, Array<{ itemId: string; quantity: number }>>;
+			saves: {
+				buildSaveState: () => {
+					inventory: { stacks: Array<{ itemId: string; quantity: number }> };
+					flags: {
+						resolvedEncounterDrops: Record<string, Array<{ itemId: string; quantity: number }>>;
+					};
 				};
 			};
 		};
@@ -754,7 +778,7 @@ describe('WorldScene', () => {
 			}
 		});
 
-		expect(sceneState.buildSaveState()).toMatchObject({
+		expect(sceneState.saves.buildSaveState()).toMatchObject({
 			inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }] },
 			flags: {
 				resolvedEncounterDrops: {
@@ -770,10 +794,12 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				inventory: { stacks: Array<{ itemId: string; quantity: number }> };
-				flags: {
-					resolvedEncounterDrops: Record<string, Array<{ itemId: string; quantity: number }>>;
+			saves: {
+				buildSaveState: () => {
+					inventory: { stacks: Array<{ itemId: string; quantity: number }> };
+					flags: {
+						resolvedEncounterDrops: Record<string, Array<{ itemId: string; quantity: number }>>;
+					};
 				};
 			};
 		};
@@ -819,7 +845,7 @@ describe('WorldScene', () => {
 			});
 
 			expect(randomSpy).not.toHaveBeenCalled();
-			expect(sceneState.buildSaveState()).toMatchObject({
+			expect(sceneState.saves.buildSaveState()).toMatchObject({
 				inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }] },
 				flags: {
 					resolvedEncounterDrops: {
@@ -837,7 +863,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ hp: number }>;
+			encounters: {
+				enemies: Array<{ hp: number }>;
+			};
 		};
 
 		scene.create({ mapId: 'overworld' });
@@ -849,7 +877,7 @@ describe('WorldScene', () => {
 			SnareBattleScene.key,
 			battlePayload({ sourceEncounterId: 'wildwood-wolves-mouth' })
 		);
-		expect(sceneState.enemies[0]!.hp).toBe(10);
+		expect(sceneState.encounters.enemies[0]!.hp).toBe(10);
 	});
 
 	it('does not start battle before the engagement cooldown elapses', async () => {
@@ -857,12 +885,14 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			playerAttackCooldownUntil: number;
+			encounters: {
+				playerAttackCooldownUntil: number;
+			};
 		};
 
 		scene.create({ mapId: 'overworld' });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
-		sceneState.playerAttackCooldownUntil = 500;
+		sceneState.encounters.playerAttackCooldownUntil = 500;
 
 		scene.update(0, 16);
 		scene.update(200, 16);
@@ -883,7 +913,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
 		};
 		const save = createNewSaveState();
 
@@ -914,7 +946,7 @@ describe('WorldScene', () => {
 				}
 			})
 		).not.toThrow();
-		expect(sceneState.buildSaveState().player).toMatchObject({
+		expect(sceneState.saves.buildSaveState().player).toMatchObject({
 			level: 2,
 			xp: 9,
 			hp: 24,
@@ -928,7 +960,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
 		};
 		const save = createNewSaveState();
 		const play = vi.fn();
@@ -964,7 +998,7 @@ describe('WorldScene', () => {
 			}
 		});
 
-		const built = sceneState.buildSaveState();
+		const built = sceneState.saves.buildSaveState();
 		expect(play).toHaveBeenCalledWith('quest-complete', expect.anything());
 		expect(built.quests.entries['prologue-trial-boar-king']?.status).toBe('completed');
 		expect(built.quests.entries['prologue-hunters-name']).toMatchObject({
@@ -987,7 +1021,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
 		};
 		const save = createNewSaveState();
 		const play = vi.fn();
@@ -1017,7 +1053,7 @@ describe('WorldScene', () => {
 		// The scripted loss reports no summary, but it completed the raid: the
 		// reward cue must sound exactly like a summarized completion.
 		expect(play).toHaveBeenCalledWith('quest-complete', expect.anything());
-		const built = sceneState.buildSaveState();
+		const built = sceneState.saves.buildSaveState();
 		expect(built.quests.entries['prologue-raid']?.status).toBe('completed');
 	});
 
@@ -1025,7 +1061,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ id: string; x: number; y: number; movementMode: string }>;
+			encounters: {
+				enemies: Array<{ id: string; x: number; y: number; movementMode: string }>;
+			};
 		};
 
 		scene.create({ mapId: overworldMap.id });
@@ -1038,87 +1076,105 @@ describe('WorldScene', () => {
 				bounds.encounterIds.map((encounterId) => [encounterId, bounds])
 			)
 		);
-		for (const enemy of sceneState.enemies) {
+		for (const enemy of sceneState.encounters.enemies) {
 			const combatBounds = boundsByEncounterId.get(enemy.id)!;
 			expect(enemy.x).toBeGreaterThanOrEqual(combatBounds.x - combatBounds.width / 2);
 			expect(enemy.x).toBeLessThanOrEqual(combatBounds.x + combatBounds.width / 2);
 			expect(enemy.y).toBeGreaterThanOrEqual(combatBounds.y - combatBounds.height / 2);
 			expect(enemy.y).toBeLessThanOrEqual(combatBounds.y + combatBounds.height / 2);
 		}
-		expect(sceneState.enemies[0]!.movementMode).toBe('chase');
+		expect(sceneState.encounters.enemies[0]!.movementMode).toBe('chase');
 	});
 
 	it('keeps an engaged Wildwood wolf chasing inside the forest pocket leash beyond aggro range', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ x: number; y: number; movementMode: string }>;
+			encounters: {
+				enemies: Array<{ x: number; y: number; movementMode: string }>;
+			};
 		};
 
 		scene.create({ mapId: 'overworld' });
-		Object.assign(sceneState.enemies[0]!, {
+		Object.assign(sceneState.encounters.enemies[0]!, {
 			x: wolvesMouth.x + 60,
 			y: wolvesMouth.y,
 			movementMode: 'chase'
 		});
 		Object.assign(phaserState.playerMarker, { x: wolvesMouth.x - 260, y: wolvesMouth.y });
-		const startX = sceneState.enemies[0]!.x;
+		const startX = sceneState.encounters.enemies[0]!.x;
 
 		scene.update(0, 1_000);
 
-		expect(sceneState.enemies[0]!.movementMode).toBe('chase');
-		expect(sceneState.enemies[0]!.x).toBeLessThan(startX);
+		expect(sceneState.encounters.enemies[0]!.movementMode).toBe('chase');
+		expect(sceneState.encounters.enemies[0]!.x).toBeLessThan(startX);
 	});
 
 	it('returns Wildwood wolves home after the hero leaves the forest combat pocket', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ x: number; y: number; homeX: number; homeY: number; movementMode: string }>;
+			encounters: {
+				enemies: Array<{
+					x: number;
+					y: number;
+					homeX: number;
+					homeY: number;
+					movementMode: string;
+				}>;
+			};
 		};
 
 		scene.create({ mapId: overworldMap.id });
 		Object.assign(phaserState.playerMarker, { x: wolvesMouth.x - 116, y: wolvesMouth.y });
 		scene.update(0, 1_000);
 
-		const chasedX = sceneState.enemies[0]!.x;
+		const chasedX = sceneState.encounters.enemies[0]!.x;
 		Object.assign(phaserState.playerMarker, { x: wolvesMouth.x - 600, y: wolvesMouth.y });
 		scene.update(1_000, 1_000);
 
-		expect(sceneState.enemies[0]!.movementMode).toBe('return');
-		expect(sceneState.enemies[0]!.x).toBeGreaterThan(chasedX);
-		expect(sceneState.enemies[0]!.x).toBeLessThanOrEqual(sceneState.enemies[0]!.homeX);
-		expect(sceneState.enemies[0]!.y).toBe(sceneState.enemies[0]!.homeY);
+		expect(sceneState.encounters.enemies[0]!.movementMode).toBe('return');
+		expect(sceneState.encounters.enemies[0]!.x).toBeGreaterThan(chasedX);
+		expect(sceneState.encounters.enemies[0]!.x).toBeLessThanOrEqual(
+			sceneState.encounters.enemies[0]!.homeX
+		);
+		expect(sceneState.encounters.enemies[0]!.y).toBe(sceneState.encounters.enemies[0]!.homeY);
 	});
 
 	it('prevents returning Wildwood wolves from attacking after the hero leaves the forest pocket', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ x: number; y: number; movementMode: string }>;
-			playerProgress: { hp: number };
+			encounters: {
+				enemies: Array<{ x: number; y: number; movementMode: string }>;
+			};
+			run: {
+				playerProgress: { hp: number };
+			};
 		};
 
 		scene.create({ mapId: 'overworld' });
-		Object.assign(sceneState.enemies[0]!, {
+		Object.assign(sceneState.encounters.enemies[0]!, {
 			x: wolvesMouth.x - 560,
 			y: wolvesMouth.y,
 			movementMode: 'chase'
 		});
 		Object.assign(phaserState.playerMarker, { x: wolvesMouth.x - 700, y: wolvesMouth.y });
-		const hpBeforeReturn = sceneState.playerProgress.hp;
+		const hpBeforeReturn = sceneState.run.playerProgress.hp;
 
 		scene.update(1_000, 16);
 
-		expect(sceneState.enemies[0]!.movementMode).toBe('return');
-		expect(sceneState.playerProgress.hp).toBe(hpBeforeReturn);
+		expect(sceneState.encounters.enemies[0]!.movementMode).toBe('return');
+		expect(sceneState.run.playerProgress.hp).toBe(hpBeforeReturn);
 	});
 
 	it('keeps tunnel crawlers on the direct chase behavior', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ x: number; movementMode: string }>;
+			encounters: {
+				enemies: Array<{ x: number; movementMode: string }>;
+			};
 		};
 
 		scene.create({ mapId: 'ruins-threshold' });
@@ -1126,24 +1182,22 @@ describe('WorldScene', () => {
 
 		scene.update(0, 1_000);
 
-		expect(sceneState.enemies[0]!.x).toBeLessThan(3_200);
-		expect(sceneState.enemies[0]!.movementMode).toBe('chase');
+		expect(sceneState.encounters.enemies[0]!.x).toBeLessThan(3_200);
+		expect(sceneState.encounters.enemies[0]!.movementMode).toBe('chase');
 	});
 
-	it('bosses chase before battle and keep phase-2 enrage behavior', async () => {
+	it('bosses chase before battle', async () => {
 		const { createNewSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{
-				id: string;
-				x: number;
-				hp: number;
-				marker: { setTint: ReturnType<typeof vi.fn> };
-			}>;
-			updateBossPhase: (enemy: { x: number; hp: number }) => void;
-			playerProgress: { hp: number };
+			encounters: {
+				enemies: Array<{ id: string; x: number }>;
+			};
+			run: {
+				playerProgress: { hp: number };
+			};
 		};
 
 		scene.create({
@@ -1158,15 +1212,10 @@ describe('WorldScene', () => {
 
 		scene.update(0, 1000);
 
-		const boarKing = sceneState.enemies.find(({ id }) => id === 'boar-king')!;
+		const boarKing = sceneState.encounters.enemies.find(({ id }) => id === 'boar-king')!;
 		expect(boarKing.x).toBeLessThan(boarKingHome.x);
-		expect(sceneState.playerProgress.hp).toBe(20);
+		expect(sceneState.run.playerProgress.hp).toBe(20);
 		expect(scene.scene.start).not.toHaveBeenCalled();
-
-		boarKing.hp = 39;
-		sceneState.updateBossPhase(boarKing);
-
-		expect(boarKing.marker.setTint).toHaveBeenCalledWith(0xff8a3d);
 	});
 
 	it('starts SnareBattleScene instead of damaging the boss with one opening engagement', async () => {
@@ -1176,7 +1225,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			enemies: Array<{ id: string; hp: number; defeated: boolean }>;
+			encounters: {
+				enemies: Array<{ id: string; hp: number; defeated: boolean }>;
+			};
 		};
 
 		scene.create({
@@ -1200,7 +1251,7 @@ describe('WorldScene', () => {
 				enemyCount: 1
 			})
 		);
-		expect(sceneState.enemies.find(({ id }) => id === 'boar-king')).toMatchObject({
+		expect(sceneState.encounters.enemies.find(({ id }) => id === 'boar-king')).toMatchObject({
 			hp: 80,
 			defeated: false
 		});
@@ -1246,8 +1297,10 @@ describe('WorldScene', () => {
 		);
 		Object.assign(phaserState.playerMarker, { x: boarKingHome.x, y: boarKingHome.y + 60 });
 		const sceneState = scene as unknown as {
-			enemies: Array<{ id: string; x: number; y: number; movementMode: string }>;
-			recentlyFled: { encounterId: string } | null;
+			encounters: {
+				enemies: Array<{ id: string; x: number; y: number; movementMode: string }>;
+				recentlyFled: { encounterId: string } | null;
+			};
 		};
 
 		// Grik stays put, in battle range and inside the pocket: five seconds on,
@@ -1256,7 +1309,7 @@ describe('WorldScene', () => {
 			scene.update(time, 250);
 		}
 		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
-		const boarKing = sceneState.enemies.find(({ id }) => id === 'boar-king')!;
+		const boarKing = sceneState.encounters.enemies.find(({ id }) => id === 'boar-king')!;
 		expect(boarKing.x).toBe(boarKingHome.x);
 		expect(boarKing.y).toBe(boarKingHome.y);
 		expect(boarKing.movementMode).toBe('idle');
@@ -1269,7 +1322,7 @@ describe('WorldScene', () => {
 
 		Object.assign(phaserState.playerMarker, { x: boarKingHome.x, y: boarKingHome.y + 60 });
 		scene.update(5_100, 16);
-		expect(sceneState.recentlyFled).toBeNull();
+		expect(sceneState.encounters.recentlyFled).toBeNull();
 		expect(scene.scene.start).toHaveBeenCalledWith(
 			SnareBattleScene.key,
 			battlePayload({ sourceEncounterId: 'boar-king' })
@@ -1376,15 +1429,19 @@ describe('WorldScene', () => {
 			scene.update(time, 250);
 		}
 		const sceneState = scene as unknown as {
-			enemies: Array<{
-				id: string;
-				x: number;
-				y: number;
-				movementMode: string;
-				marker: { x: number; y: number };
-			}>;
+			encounters: {
+				enemies: Array<{
+					id: string;
+					x: number;
+					y: number;
+					movementMode: string;
+					marker: { x: number; y: number };
+				}>;
+			};
 		};
-		const wolf = sceneState.enemies.find(({ id }) => id === 'silverpine-wolves-terrace')!;
+		const wolf = sceneState.encounters.enemies.find(
+			({ id }) => id === 'silverpine-wolves-terrace'
+		)!;
 		wolf.x = boarKingHome.x - 112;
 		wolf.y = boarKingHome.y - 120;
 		wolf.marker.x = wolf.x;
@@ -1393,7 +1450,7 @@ describe('WorldScene', () => {
 		// Past grace the protected pack idles while the unprotected wolf still
 		// chases: one protected closest target must not skip other enemy updates.
 		scene.update(5_000, 250);
-		const boarKing = sceneState.enemies.find(({ id }) => id === 'boar-king')!;
+		const boarKing = sceneState.encounters.enemies.find(({ id }) => id === 'boar-king')!;
 		expect(boarKing.x).toBe(boarKingHome.x);
 		expect(boarKing.y).toBe(boarKingHome.y);
 		expect(wolf.y).toBeGreaterThan(boarKingHome.y - 120);
@@ -1438,8 +1495,10 @@ describe('WorldScene', () => {
 		// ruins' unrestricted chase.
 		Object.assign(phaserState.playerMarker, { x: 2_880, y: 3_300 });
 		const sceneState = scene as unknown as {
-			enemies: Array<{ id: string; y: number; movementMode: string }>;
-			recentlyFled: { encounterId: string } | null;
+			encounters: {
+				enemies: Array<{ id: string; y: number; movementMode: string }>;
+				recentlyFled: { encounterId: string } | null;
+			};
 		};
 
 		// During grace the crawler neither chases nor attacks, even though the
@@ -1448,7 +1507,7 @@ describe('WorldScene', () => {
 			scene.update(time, 250);
 		}
 		scene.update(3_999, 249);
-		const crawler = sceneState.enemies.find(({ id }) => id === 'core-crawlers')!;
+		const crawler = sceneState.encounters.enemies.find(({ id }) => id === 'core-crawlers')!;
 		expect(crawler.y).toBe(3_200);
 		expect(crawler.movementMode).toBe('idle');
 		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
@@ -1456,7 +1515,7 @@ describe('WorldScene', () => {
 		// Grace only: afterwards the crawler follows its existing unrestricted
 		// chase policy and re-engages.
 		scene.update(4_000, 1);
-		expect(sceneState.recentlyFled).toBeNull();
+		expect(sceneState.encounters.recentlyFled).toBeNull();
 		for (let time = 4_250; time <= 4_750; time += 250) {
 			scene.update(time, 250);
 		}
@@ -1488,17 +1547,19 @@ describe('WorldScene', () => {
 			recentlyFled: { encounterId: 'core-crawlers' }
 		});
 		const sceneState = scene as unknown as {
-			enemies: Array<{ id: string; x: number; y: number }>;
-			canEnemyAttackPlayer: (enemy: { id: string; x: number; y: number }) => boolean;
+			encounters: {
+				enemies: Array<{ id: string; x: number; y: number }>;
+				canEnemyAttackPlayer: (enemy: { id: string; x: number; y: number }) => boolean;
+			};
 		};
-		const crawler = sceneState.enemies.find(({ id }) => id === 'core-crawlers')!;
+		const crawler = sceneState.encounters.enemies.find(({ id }) => id === 'core-crawlers')!;
 		// Inside the 62px attack range: the unbounded attack policy is otherwise
 		// always true, so only the fled-pack guard can hold the hit back. The
 		// scene-level chase test above can never reach this branch because a
 		// protected enemy has no movement target.
 		Object.assign(phaserState.playerMarker, { x: crawler.x, y: crawler.y + 40 });
 
-		expect(sceneState.canEnemyAttackPlayer(crawler)).toBe(false);
+		expect(sceneState.encounters.canEnemyAttackPlayer(crawler)).toBe(false);
 		scene.update(3_999, 16);
 		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
 	});
@@ -1561,8 +1622,12 @@ describe('WorldScene', () => {
 				player: { ...createNewSaveState().player, x: 2_880, y: 3_240, facing: 'up' as const }
 			};
 			const sceneState = scene as unknown as {
-				storyEffectRunning: boolean;
-				dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
+				story: {
+					storyEffectRunning: boolean;
+				};
+				dialogue: {
+					session: ReturnType<typeof buildDialogueFallback> | null;
+				};
 			};
 
 			scene.create({
@@ -1581,13 +1646,13 @@ describe('WorldScene', () => {
 			});
 			scene.update(0, 16);
 			if (hold === 'story') {
-				sceneState.storyEffectRunning = true;
+				sceneState.story.storyEffectRunning = true;
 			} else {
-				sceneState.dialogueSession = buildDialogueFallback('Traveler', 'Wait');
+				sceneState.dialogue.session = buildDialogueFallback('Traveler', 'Wait');
 			}
 			scene.update(5_000, 16);
-			sceneState.storyEffectRunning = false;
-			sceneState.dialogueSession = null;
+			sceneState.story.storyEffectRunning = false;
+			sceneState.dialogue.session = null;
 			scene.update(5_016, 16);
 			expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
 

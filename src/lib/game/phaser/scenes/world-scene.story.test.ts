@@ -51,11 +51,19 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			dialogueSession: unknown;
-			quests: { pendingEffects: unknown[] };
-			storyEffectRunning: boolean;
-			storySceneHold: boolean;
-			lastPublishedStatus: unknown;
+			dialogue: {
+				session: unknown;
+			};
+			run: {
+				quests: { pendingEffects: unknown[] };
+			};
+			story: {
+				storyEffectRunning: boolean;
+				storySceneHold: boolean;
+			};
+			hud: {
+				lastPublishedStatus: unknown;
+			};
 			handleHudCommand: (command: HudCommand) => void;
 		};
 
@@ -112,16 +120,16 @@ describe('WorldScene', () => {
 
 	/** Drives the story dialogue to its final line and closes it. */
 	function closeStoryDialogue(sceneState: {
-		dialogueSession: unknown;
+		dialogue: { session: unknown };
 		handleHudCommand: (command: HudCommand) => void;
 	}) {
 		let guard = 0;
-		while (sceneState.dialogueSession && guard < 64) {
+		while (sceneState.dialogue.session && guard < 64) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 			guard += 1;
 		}
 
-		expect(sceneState.dialogueSession).toBeNull();
+		expect(sceneState.dialogue.session).toBeNull();
 	}
 
 	it('consumes the prologue-end marker only after the last chapter-one dialogue closes, then persists the finished slot', async () => {
@@ -138,15 +146,15 @@ describe('WorldScene', () => {
 			await flushStoryDialogue();
 
 			// The chapter-one scene is on screen; the marker is still queued.
-			expect(sceneState.dialogueSession).toBeTruthy();
-			expect(sceneState.quests.pendingEffects).toContainEqual({ type: 'show-prologue-end' });
+			expect(sceneState.dialogue.session).toBeTruthy();
+			expect(sceneState.run.quests.pendingEffects).toContainEqual({ type: 'show-prologue-end' });
 			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
 
 			closeStoryDialogue(sceneState);
 			scene.update(16, 16);
 
 			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
-			expect(sceneState.quests.pendingEffects).toEqual([]);
+			expect(sceneState.run.quests.pendingEffects).toEqual([]);
 
 			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
 			expect(autosave?.kind).toBe('autosave');
@@ -155,7 +163,7 @@ describe('WorldScene', () => {
 			expect(entries).toHaveLength(7);
 			expect(entries.every((entry) => entry?.status === 'completed')).toBe(true);
 			// The freeze holds until the shell tears the scene down on dismiss.
-			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
 		} finally {
 			emitPrologueEndSpy.mockRestore();
 			storage.setSaveStorage(undefined);
@@ -283,7 +291,7 @@ describe('WorldScene', () => {
 
 			// An unconfirmed flush is an explicit failure, not a hang, not a success.
 			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: false }));
-			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
 		} finally {
 			emitPrologueEndSpy.mockRestore();
 			storage.setSaveStorage(undefined);
@@ -312,7 +320,7 @@ describe('WorldScene', () => {
 			scene.update(16, 16);
 
 			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: false }));
-			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
 		} finally {
 			emitPrologueEndSpy.mockRestore();
 			storage.setSaveStorage(undefined);
@@ -336,7 +344,7 @@ describe('WorldScene', () => {
 
 			// The throwaway run still plays the card path, saving nothing.
 			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 			expect(memoryStorage.setItem).not.toHaveBeenCalled();
 		} finally {
 			restoreLocation();
@@ -377,9 +385,9 @@ describe('WorldScene', () => {
 			phaserState.interactKeys.e.justDown = true;
 			scene.update(0, 16);
 			phaserState.interactKeys.e.justDown = false;
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 
-			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
 			expect(scene.scene.restart).not.toHaveBeenCalled();
 			expect(emitPrologueEndSpy).toHaveBeenCalledTimes(1);
 		} finally {
@@ -418,9 +426,9 @@ describe('WorldScene', () => {
 			phaserState.interactKeys.e.justDown = true;
 			scene.update(0, 16);
 			phaserState.interactKeys.e.justDown = false;
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 
-			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
 			expect(scene.scene.restart).not.toHaveBeenCalled();
 			expect(emitPrologueEndSpy).toHaveBeenCalledTimes(1);
 		} finally {
@@ -461,13 +469,13 @@ describe('WorldScene', () => {
 		const { scene, sceneState } = await createPrologueEndScene();
 		try {
 			scene.update(0, 16);
-			await vi.waitFor(() => expect(sceneState.storyEffectRunning).toBe(false));
+			await vi.waitFor(() => expect(sceneState.story.storyEffectRunning).toBe(false));
 
 			// The rejected request must not reach the terminal card.
 			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 			// The failed scene stays queued ahead of the marker: no skipping.
-			expect(sceneState.quests.pendingEffects).toEqual([
+			expect(sceneState.run.quests.pendingEffects).toEqual([
 				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
 				{ type: 'show-prologue-end' }
 			]);
@@ -477,7 +485,7 @@ describe('WorldScene', () => {
 			scene.update(32, 16);
 			await flushStoryDialogue();
 			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
-			expect(sceneState.quests.pendingEffects).toEqual([
+			expect(sceneState.run.quests.pendingEffects).toEqual([
 				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
 				{ type: 'show-prologue-end' }
 			]);
@@ -552,7 +560,7 @@ describe('WorldScene', () => {
 		try {
 			scene.update(0, 16);
 			await flushStoryDialogue();
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 
 			// While the request hangs, the player opens the Bag and unequips
 			// the sword: a durable mutation that autosaves the scene-less window.
@@ -571,11 +579,11 @@ describe('WorldScene', () => {
 			rejectScene(new Error('story service unavailable'));
 			await flushStoryDialogue();
 			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
-			expect(sceneState.quests.pendingEffects).toEqual([
+			expect(sceneState.run.quests.pendingEffects).toEqual([
 				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
 				{ type: 'show-prologue-end' }
 			]);
-			expect(sceneState.storySceneHold).toBe(true);
+			expect(sceneState.story.storySceneHold).toBe(true);
 			expect(memoryStorage.setItem).toHaveBeenCalledTimes(2);
 
 			// The hold is not silent: the existing field status names the
@@ -584,7 +592,7 @@ describe('WorldScene', () => {
 			expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 				expect.objectContaining({ status: 'Story could not load' })
 			);
-			expect(sceneState.lastPublishedStatus).toEqual({
+			expect(sceneState.hud.lastPublishedStatus).toEqual({
 				key: 'status.storySceneFailed',
 				params: {}
 			});
@@ -638,18 +646,22 @@ describe('WorldScene', () => {
 
 		const { scene, sceneState } = await createPrologueEndScene();
 		const typedState = sceneState as unknown as {
-			nearbyShopId: string | null;
-			openShopId: string | null;
-			lastPublishedStatus: unknown;
+			dialogue: {
+				nearbyShopId: string | null;
+				openShopId: string | null;
+			};
+			hud: {
+				lastPublishedStatus: unknown;
+			};
 		};
-		typedState.nearbyShopId = 'sundrop-forge';
+		typedState.dialogue.nearbyShopId = 'sundrop-forge';
 		try {
 			scene.update(0, 16);
 			await flushStoryDialogue();
 
 			// Player opens the nearby shop before the scene request settles.
 			sceneState.handleHudCommand({ type: 'open-shop', shopId: 'sundrop-forge' });
-			expect(typedState.openShopId).toBe('sundrop-forge');
+			expect(typedState.dialogue.openShopId).toBe('sundrop-forge');
 
 			resolveCancelled(
 				createDialogueSession({
@@ -661,12 +673,12 @@ describe('WorldScene', () => {
 			await flushStoryDialogue();
 
 			// Superseded request puts the cue back without holding or failing.
-			expect(sceneState.storySceneHold).toBe(false);
-			expect(sceneState.quests.pendingEffects).toEqual([
+			expect(sceneState.story.storySceneHold).toBe(false);
+			expect(sceneState.run.quests.pendingEffects).toEqual([
 				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
 				{ type: 'show-prologue-end' }
 			]);
-			expect(typedState.lastPublishedStatus).not.toEqual({
+			expect(typedState.hud.lastPublishedStatus).not.toEqual({
 				key: 'status.storySceneFailed',
 				params: {}
 			});
@@ -675,8 +687,8 @@ describe('WorldScene', () => {
 			sceneState.handleHudCommand({ type: 'close-shop' });
 			scene.update(16, 16);
 			await flushStoryDialogue();
-			expect(sceneState.dialogueSession).toBeTruthy();
-			expect(sceneState.storySceneHold).toBe(false);
+			expect(sceneState.dialogue.session).toBeTruthy();
+			expect(sceneState.story.storySceneHold).toBe(false);
 		} finally {
 			emitHudStateSpy.mockRestore();
 			vi.mocked(storyClient.getStoryScene).mockClear();
@@ -691,23 +703,27 @@ describe('WorldScene', () => {
 
 		const { scene, sceneState } = await createPrologueEndScene();
 		const typedState = sceneState as unknown as {
-			storyRefreshPending: boolean;
-			storyGateKey: string;
-			pendingFieldStatus: WorldSceneStatus | null;
+			story: {
+				storyRefreshPending: boolean;
+				storyGateKey: string;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+			};
 		};
 		try {
 			scene.update(0, 16);
-			await vi.waitFor(() => expect(sceneState.storyEffectRunning).toBe(false));
-			expect(sceneState.storySceneHold).toBe(true);
+			await vi.waitFor(() => expect(sceneState.story.storyEffectRunning).toBe(false));
+			expect(sceneState.story.storySceneHold).toBe(true);
 
 			// A held equip notice must not ride the restart over the failure
 			// status the player needs to see.
-			typedState.pendingFieldStatus = {
+			typedState.hud.pendingFieldStatus = {
 				key: 'status.equippedItem',
 				params: { itemName: { itemId: 'iron-cap' } }
 			};
-			typedState.storyRefreshPending = true;
-			typedState.storyGateKey = 'stale';
+			typedState.story.storyRefreshPending = true;
+			typedState.story.storyGateKey = 'stale';
 			scene.update(16, 16);
 
 			expect(scene.scene.restart).toHaveBeenCalledWith(
@@ -736,10 +752,16 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			dialogueSession: unknown;
-			quests: { pendingEffects: unknown[] };
-			storyEffectRunning: boolean;
-			storySceneHold: boolean;
+			dialogue: {
+				session: unknown;
+			};
+			run: {
+				quests: { pendingEffects: unknown[] };
+			};
+			story: {
+				storyEffectRunning: boolean;
+				storySceneHold: boolean;
+			};
 		};
 
 		// The cues inspecting the ridge queues behind its own scene.
@@ -781,11 +803,11 @@ describe('WorldScene', () => {
 			// The ridge request pops and rejects: the unlocked cues stay queued
 			// behind it, the hold status shows, and no card or terminal write runs.
 			scene.update(16, 16);
-			await vi.waitFor(() => expect(sceneState.storyEffectRunning).toBe(false));
-			expect(sceneState.storySceneHold).toBe(true);
-			expect(sceneState.dialogueSession).toBeNull();
+			await vi.waitFor(() => expect(sceneState.story.storyEffectRunning).toBe(false));
+			expect(sceneState.story.storySceneHold).toBe(true);
+			expect(sceneState.dialogue.session).toBeNull();
 			expect(emitPrologueEndSpy).not.toHaveBeenCalled();
-			expect(sceneState.quests.pendingEffects).toEqual([ridgeCue, ...unlockedCues]);
+			expect(sceneState.run.quests.pendingEffects).toEqual([ridgeCue, ...unlockedCues]);
 			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
 
 			// Later frames keep holding: a story-gate restart preserves the cue,
@@ -807,8 +829,12 @@ describe('WorldScene', () => {
 			const reloaded = slots.loadSaveSlots(memoryStorage).slots[0];
 			const replay = new WorldScene();
 			const replayState = replay as unknown as {
-				dialogueSession: unknown;
-				quests: { pendingEffects: unknown[] };
+				dialogue: {
+					session: unknown;
+				};
+				run: {
+					quests: { pendingEffects: unknown[] };
+				};
 				handleHudCommand: (command: HudCommand) => void;
 			};
 			replay.create({ saveState: reloaded!.state });
@@ -817,21 +843,21 @@ describe('WorldScene', () => {
 			expect(storyClient.getStoryScene).toHaveBeenCalledWith(
 				expect.objectContaining({ sceneId: 'prologue.ridge-overlook' })
 			);
-			expect(replayState.dialogueSession).toBeTruthy();
+			expect(replayState.dialogue.session).toBeTruthy();
 
 			closeStoryDialogue(replayState);
 			replay.update(16, 16);
 			await flushStoryDialogue();
-			expect(replayState.dialogueSession).toBeTruthy();
+			expect(replayState.dialogue.session).toBeTruthy();
 			closeStoryDialogue(replayState);
 			replay.update(32, 16);
 			await flushStoryDialogue();
-			expect(replayState.dialogueSession).toBeTruthy();
+			expect(replayState.dialogue.session).toBeTruthy();
 			closeStoryDialogue(replayState);
 			replay.update(48, 16);
 
 			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
-			expect(replayState.quests.pendingEffects).toEqual([]);
+			expect(replayState.run.quests.pendingEffects).toEqual([]);
 		} finally {
 			emitPrologueEndSpy.mockRestore();
 			vi.mocked(storyClient.getStoryScene).mockClear();
@@ -885,7 +911,7 @@ describe('WorldScene', () => {
 				})
 			);
 			await flushStoryDialogue();
-			expect(sceneState.dialogueSession).toBeTruthy();
+			expect(sceneState.dialogue.session).toBeTruthy();
 			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(2));
 			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
 				{ type: 'show-prologue-end' }
@@ -905,8 +931,12 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			quests: { pendingEffects: unknown[] };
-			storySceneHold: boolean;
+			run: {
+				quests: { pendingEffects: unknown[] };
+			};
+			story: {
+				storySceneHold: boolean;
+			};
 		};
 
 		// Hold the chapter-one prose request in flight.
@@ -938,11 +968,11 @@ describe('WorldScene', () => {
 			// A story-gate restart re-creates the same instance from a snapshot;
 			// that snapshot must carry the in-flight scene at the queue head.
 			const payload = (
-				scene as unknown as { buildSaveState(): ReturnType<typeof createNewSaveState> }
-			).buildSaveState();
+				scene as unknown as { saves: { buildSaveState(): ReturnType<typeof createNewSaveState> } }
+			).saves.buildSaveState();
 			scene.events.emit('shutdown');
 			scene.create({ saveState: payload });
-			expect(sceneState.quests.pendingEffects).toEqual([
+			expect(sceneState.run.quests.pendingEffects).toEqual([
 				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
 				{ type: 'show-prologue-end' }
 			]);
@@ -952,11 +982,11 @@ describe('WorldScene', () => {
 			// hold a fresh scene that is about to replay it.
 			resolveScene({ speaker: 'Narrator', line: 'Late line' });
 			await flushStoryDialogue();
-			expect(sceneState.quests.pendingEffects).toEqual([
+			expect(sceneState.run.quests.pendingEffects).toEqual([
 				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
 				{ type: 'show-prologue-end' }
 			]);
-			expect(sceneState.storySceneHold).toBe(false);
+			expect(sceneState.story.storySceneHold).toBe(false);
 		} finally {
 			vi.mocked(storyClient.getStoryScene).mockClear();
 		}
@@ -994,12 +1024,14 @@ describe('WorldScene', () => {
 			// that carries the in-flight scene ahead of the marker.
 			const payload = (
 				scene as unknown as {
-					buildSaveState(): import('$lib/game/save/save-state').SaveState;
+					saves: {
+						buildSaveState(): import('$lib/game/save/save-state').SaveState;
+					};
 				}
-			).buildSaveState();
+			).saves.buildSaveState();
 			scene.events.emit('shutdown');
 			scene.create({ saveState: payload });
-			expect(sceneState.quests.pendingEffects).toEqual([
+			expect(sceneState.run.quests.pendingEffects).toEqual([
 				{ type: 'play-scene', sceneId: 'prologue.chapter-one' },
 				{ type: 'show-prologue-end' }
 			]);
@@ -1015,14 +1047,14 @@ describe('WorldScene', () => {
 				})
 			);
 			await flushStoryDialogue();
-			expect(sceneState.dialogueSession).toBeTruthy();
+			expect(sceneState.dialogue.session).toBeTruthy();
 			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
 				{ type: 'show-prologue-end' }
 			]);
 			closeStoryDialogue(sceneState);
 			scene.update(16, 16);
 			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
-			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
 
 			// Only now does the stale pre-recreate response settle. It must
 			// neither repeat the signal, write again, nor release the card's
@@ -1037,7 +1069,7 @@ describe('WorldScene', () => {
 
 			expect(emitPrologueEndSpy).toHaveBeenCalledTimes(1);
 			expect(memoryStorage.setItem).toHaveBeenCalledTimes(2);
-			expect(sceneState.storyEffectRunning).toBe(true);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
 
 			// Movement stays frozen behind the card.
 			Object.assign(phaserState.playerMarker, openGround);
@@ -1052,7 +1084,7 @@ describe('WorldScene', () => {
 			phaserState.interactKeys.e.justDown = true;
 			scene.update(0, 16);
 			phaserState.interactKeys.e.justDown = false;
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 
 			expect(scene.scene.restart).not.toHaveBeenCalled();
 		} finally {
@@ -1134,8 +1166,12 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			dialogueSession: unknown;
-			publishHudState: (status: { text: string } | null) => void;
+			dialogue: {
+				session: unknown;
+			};
+			hud: {
+				publish: (status: { text: string } | null) => void;
+			};
 		};
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
@@ -1171,19 +1207,19 @@ describe('WorldScene', () => {
 
 			// The response seq was bumped on shutdown, so the late prose is
 			// dropped instead of repopulating dialogue on a dead scene.
-			expect(sceneState.dialogueSession).toBeNull();
+			expect(sceneState.dialogue.session).toBeNull();
 			expect(emitHudStateSpy).not.toHaveBeenCalled();
 
 			// publishHudState is a no-op after shutdown (stale status can't
 			// overwrite the reset HUD payload).
-			sceneState.publishHudState({ text: 'stale status' });
+			sceneState.hud.publish({ text: 'stale status' });
 			expect(emitHudStateSpy).not.toHaveBeenCalled();
 
 			// The shutdown guard resets on create (story-gate scene.restart
 			// re-creates the same scene instance).
 			scene.create({ mapId: 'hero-house' });
 			emitHudStateSpy.mockClear();
-			sceneState.publishHudState({ text: 'fresh run' });
+			sceneState.hud.publish({ text: 'fresh run' });
 			expect(emitHudStateSpy).toHaveBeenCalledTimes(1);
 			expect(emitHudStateSpy.mock.calls[0]![0].ready).toBe(true);
 		} finally {

@@ -307,7 +307,7 @@ export function waterFrameSlot(frame: number, mask: number): number {
 
 /**
  * Every river tile id the ground, terrain and corner layers can hold, with the ids of its frames in
- * order (frame 0 is the id itself), so the field can cycle them (see `WorldScene.renderTileGrid`).
+ * order (frame 0 is the id itself), so the field can cycle them (see `WorldTerrain.renderTileGrid`).
  */
 export function waterTileFrames(): Map<number, number[]> {
 	const frames = new Map<number, number[]>();

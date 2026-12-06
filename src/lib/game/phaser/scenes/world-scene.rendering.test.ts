@@ -580,9 +580,11 @@ describe('WorldScene', () => {
 		);
 		expect(discovery).toBeDefined();
 		const state = scene as unknown as {
-			discoveryMarkers: Map<string, { visible: boolean; frame?: string; alpha: number }>;
+			interactions: {
+				discoveryMarkers: Map<string, { visible: boolean; frame?: string; alpha: number }>;
+			};
 		};
-		const marker = state.discoveryMarkers.get(discovery!.id);
+		const marker = state.interactions.discoveryMarkers.get(discovery!.id);
 		expect(marker).toMatchObject({ texture: GRID_OBJECT_SHEET.key, frame: 'glint-0' });
 
 		// Out of range: the marker stays hidden so the camera view is not littered with glints.
