@@ -174,11 +174,29 @@ core/        Pure TS game logic — no Phaser, no DOM
 phaser/      Phaser integration
   scenes/
     BootScene.ts    Loads the sprite sheet asset, then hands off to WorldScene
-    WorldScene.ts   Main game loop: movement, transitions, save/load, NPC + shop +
-                    dialogue + quest interaction
+    WorldScene.ts   Thin Phaser scene: lifecycle, input keys, the `update` loop, and the
+                    wiring of the `world/` modules. Keeps only what outlives `create()`: the story
+                    fencing counters, `sceneShutDown`, listener unsubscribers, and the
+                    persistent `WorldSaves` (render epoch, thumbnail cache).
     SnareBattleScene.ts  The battle: real-time Snare, Flank, Loose. WorldScene hands it a
                     BattleStartPayload and takes a BattleResult back; the rules live in
                     core/snare-battle/ (encounter.ts joins payload and result to the fight)
+  world/            What the field scene is made of, plain TS taking the scene via `import type`.
+                    Stateless code is exported functions; stateful concerns are small classes
+                    created fresh in `create()`:
+                      run-state.ts       RunState: the save-bound run (hp, inventory, quests, ...)
+                      status.ts          WorldSceneStatus and status text
+                      backgrounds.ts, terrain.ts, content.ts, actors.ts, collision-debug.ts
+                                         map and sprite rendering (WorldTerrain is a class)
+                      movement.ts        movePlayer, navigation, map-reveal
+                      camera.ts          FieldCamera: zoom, bounds, lighting grade
+                      interactions.ts    FieldInteractions: transitions, pickups, discoveries
+                      encounters.ts      FieldEncounters: field enemies, contact, battle hand-off
+                      dialogue.ts        NpcDialogue: proximity, prompts, sessions, shops
+                      story.ts           WorldStory: quest effects, scenes, gate refresh, audio
+                      hud.ts             WorldHud: publishes HudState, held field status
+                      hud-commands.ts    handleHudCommand: the HudCommand switch
+                      saves.ts           WorldSaves: SaveState build, autosave, slots, thumbnail
   battle-hud.ts     Builds the HudState the battle publishes (live fight, then summary)
   snare-test-payload.ts  The payload behind the `?battleTest=` dev link
   createGame.ts     Dynamic-imports Phaser, instantiates the Game with
@@ -203,7 +221,7 @@ Phaser and Svelte communicate exclusively through custom `window` events (define
 
 - `WorldScene` calls `emitHudState(...)` after every meaningful state change
 - The Svelte HUD reads `$hudState` (a readable store backed by `onHudState`)
-- The Svelte HUD dispatches commands via `emitHudCommand(...)`, which `WorldScene` receives via `onHudCommand`. The `HudCommand` union currently covers: `heal`, `save-slot`, `pause-game`, `resume-game`, `use-item`, `equip-item`, `unequip-slot`, `open-shop`, `close-shop`, `buy-shop-item`, `sell-inventory-item`, `dialogue-advance`, `dialogue-close`, `dialogue-choose`, `battle-cycle-target`, `battle-select-target`, `battle-flee`, `dismiss-battle-summary`. When adding a new command, update the union in `ui-bridge/events.ts` and handle it in both `WorldScene` and the HUD (`battle-cycle-target` / `battle-select-target` / `battle-flee` / `dismiss-battle-summary` are battle-scoped: `SnareBattleScene` handles them and `WorldScene` ignores them).
+- The Svelte HUD dispatches commands via `emitHudCommand(...)`, which `WorldScene` receives via `onHudCommand`. The `HudCommand` union currently covers: `heal`, `save-slot`, `pause-game`, `resume-game`, `use-item`, `equip-item`, `unequip-slot`, `open-shop`, `close-shop`, `buy-shop-item`, `sell-inventory-item`, `dialogue-advance`, `dialogue-close`, `dialogue-choose`, `battle-cycle-target`, `battle-select-target`, `battle-flee`, `dismiss-battle-summary`. When adding a new command, update the union in `ui-bridge/events.ts` and handle it in both `WorldScene` (`world/hud-commands.ts`) and the HUD (`battle-cycle-target` / `battle-select-target` / `battle-flee` / `dismiss-battle-summary` are battle-scoped: `SnareBattleScene` handles them and `WorldScene` ignores them).
 
 ### Content / Data Model
 
@@ -224,7 +242,7 @@ a walkable graybox first.
 - **Quests**: The prologue is one chain of main quests (`mainQuestIds` in `content/quests.ts`); each quest is an ordered list of objectives (`talk-to-npc`, `defeat-enemy`, `collect-item`, `inspect`, `lose-battle`). Finishing the last objective completes the quest and starts the next one; there is no accept step. Objectives and quests can queue presentation effects (`play-scene`, `move-player`) that `WorldScene` plays in order. Runtime state machine in `core/quests.ts`; `QuestState` is part of `SaveState`, and the HUD surfaces it as `HudState.quests` (`main` plus `completed`).
 - **i18n**: Locales are `en` (default), `ja`, `zh-Hant`. `initializePreferences()` resolves preference order: persisted preference (key `gliese.preferences.v1` via `SaveStorage`) → first supported `navigator.languages` match → `defaultLocale`. Use `translate(...)` for UI strings and `content(...)` for content-derived text; new UI strings must be added to every locale file under `i18n/messages/`.
 - **Audio**: Sound effects, ambience loops, and background music are MP3s in `public/game/audio/`, generated with ElevenLabs (prompts in `docs/audio/sfx-sources.md` and `docs/audio/bgm-sources.md`). Keys, the story-scene cues (`sceneSfx`, `sceneMusic`), the per-map ambience rule (`ambienceFor`), and the music rules (`musicFor` for the field, `battleMusicFor` for fights) live in `content/audio.ts`; `phaser/audio.ts` preloads them in `BootScene` and exposes `playSfx` / `setAmbience` / `setMusic`, which no-op when a sound is not loaded. `setMusic` crossfades on the game's step event, so a fade survives scene restarts. Phaser is not loaded on the Title screen, so `ui/title-music.ts` loops `bgm-title` there with its own Web Audio context. The `sound` preference (System → Audio) mutes the game-wide Phaser sound manager from `createGame` and the title theme.
-- **Sprites**: Single sprite sheet at `public/game/assets/starter-pack.png`; frame coordinates are declared in `content/assets.ts` and registered at runtime in `WorldScene.registerStarterPackFrames()`
+- **Sprites**: Single sprite sheet at `public/game/assets/starter-pack.png`; frame coordinates are declared in `content/assets.ts` and registered at runtime by `registerAssetFrames` in `phaser/world/actors.ts`
 - **Save**: Slots persist through the active `SaveStorage` adapter as one envelope under
   key `gliese.saves.v1` (`SAVE_SLOTS_STORAGE_KEY` in `src/lib/game/save/slots.ts`): a
   `SaveSlotsState` holding three `SaveSlotRecord` slots — slot 0 is the autosave, written
