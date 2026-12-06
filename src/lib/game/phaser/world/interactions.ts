@@ -198,9 +198,8 @@ export class FieldInteractions {
 			// checkpoint still carries it for Continue to replay.
 			run.quests.pendingEffects.unshift({ type: 'play-scene', sceneId: discovery.sceneId });
 		} else if (discovery.descriptionKey) {
-			scene.dialogue.session = buildDialogueFallback(
-				t(locale, discovery.labelKey),
-				t(locale, discovery.descriptionKey)
+			scene.dialogue.show(
+				buildDialogueFallback(t(locale, discovery.labelKey), t(locale, discovery.descriptionKey))
 			);
 		}
 

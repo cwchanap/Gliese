@@ -323,7 +323,7 @@ export class WorldStory {
 		try {
 			const session = await getStoryScene({ sceneId, locale: getActiveLocale() });
 			if (scene.storyDialogueSeq !== requestSeq) return 'cancelled';
-			scene.dialogue.session = session;
+			scene.dialogue.show(session);
 			const cue = sceneSfx[sceneId];
 			if (cue) playSfx(scene, cue);
 			const music = sceneMusic[sceneId];

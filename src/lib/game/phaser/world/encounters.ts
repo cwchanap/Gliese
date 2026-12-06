@@ -69,16 +69,14 @@ function findCombatBounds(
  */
 export class FieldEncounters {
 	private enemies: EnemyInstance[] = [];
-	/** The pack the hero just fled; it stays disengaged until it is cleared (see `isFledPackProtected`). */
+	/**
+	 * The pack the hero just fled; it stays disengaged until the grace runs out and the hero
+	 * leaves its zone (see `isFledPackProtected`).
+	 */
 	private recentlyFled: RecentlyFledEncounter | null;
 	fledPackHasBounds = false;
 	/** Progress through entering and leaving the fled pack's acquisition zone. */
 	fledPackZone: 'awaiting-entry' | 'inside' | 'exited' = 'awaiting-entry';
-	/**
-	 * No contact opens a battle before this game time. Game code never sets it; a test raises it
-	 * to hold off the contact battle.
-	 */
-	private playerAttackCooldownUntil = 0;
 	private fledGraceRemainingMs: number;
 
 	constructor(
@@ -185,10 +183,10 @@ export class FieldEncounters {
 		}
 	}
 
-	/** The nearest enemy the hero has touched, once the battle cooldown has run out. */
-	findContactTarget(time: number) {
+	/** The nearest enemy the hero has touched. */
+	findContactTarget() {
 		const { player } = this.scene;
-		if (!player || time < this.playerAttackCooldownUntil) {
+		if (!player) {
 			return undefined;
 		}
 

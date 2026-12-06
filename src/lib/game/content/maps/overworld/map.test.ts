@@ -25,7 +25,8 @@ import { prologuePlacements } from './prologue';
 type Point = { x: number; y: number };
 
 const STEP_PX = 16;
-// Mirrors WorldScene: transition trigger (player radius + 18), pickup radius, default discovery radius.
+// Mirrors the field: the transition trigger (`MAP_TRANSITION_TRIGGER_RADIUS`, `core/collision.ts`),
+// the pickup radius and the default discovery radius (`phaser/world/interactions.ts`).
 const TRANSITION_TRIGGER_PX = PLAYER_COLLISION_RADIUS + 18;
 const PICKUP_RADIUS = 18;
 const DISCOVERY_RADIUS = 64;
