@@ -145,7 +145,7 @@ export function buildBattleHudState(input: BattleHudInput): HudState {
 		xp: saveState.player.xp,
 		attack: hero.attack,
 		defense: hero.defense,
-		heals: countConsumables(inventory),
+		heals: countHealingItems(inventory),
 		status: input.status,
 		areaMap: buildAreaMapState({
 			map,
@@ -179,13 +179,6 @@ function statsFromSave(saveState: SaveState): HeroStats {
 	);
 
 	return { hp: clampHpToMax(saveState.player.hp, effectiveStats), ...effectiveStats };
-}
-
-export function countConsumables(inventory: SaveState['inventory']): number {
-	return inventory.stacks.reduce((total, stack) => {
-		const item = getItem(stack.itemId);
-		return item?.type === 'consumable' ? total + stack.quantity : total;
-	}, 0);
 }
 
 export function countHealingItems(inventory: SaveState['inventory']): number {

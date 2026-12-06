@@ -15,7 +15,6 @@ import { snareTuning } from '$lib/game/core/snare-battle/tuning';
 import {
 	buildBattleHudState,
 	buildSnareHudActive,
-	countConsumables,
 	countHealingItems
 } from '$lib/game/phaser/battle-hud';
 import { createNewSaveState } from '$lib/game/save/save-state';
@@ -113,7 +112,7 @@ describe('battle HUD state', () => {
 });
 
 describe('battle item counts', () => {
-	it('counts every consumable, but only healing ones as heals', () => {
+	it('counts only healing consumables as heals', () => {
 		const inventory = {
 			stacks: [
 				{ itemId: 'field-potion', quantity: 2 },
@@ -122,7 +121,6 @@ describe('battle item counts', () => {
 			equipment: []
 		};
 
-		expect(countConsumables(inventory)).toBe(2);
 		expect(countHealingItems(inventory)).toBe(2);
 	});
 });

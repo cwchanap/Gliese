@@ -993,7 +993,7 @@ export class SnareBattleScene extends Phaser.Scene {
 	private useFirstHealingItem() {
 		const stack = this.inventory.stacks.find((candidate) => {
 			const item = getItem(candidate.itemId);
-			return item?.type === 'consumable' && item.effect.type === 'heal';
+			return item?.type === 'consumable' && item.effect.type === 'heal' && candidate.quantity > 0;
 		});
 		const item = stack && getItem(stack.itemId);
 
@@ -1007,7 +1007,13 @@ export class SnareBattleScene extends Phaser.Scene {
 			return;
 		}
 
-		this.inventory = consumeStackItem(this.inventory, stack.itemId).inventory;
+		const result = consumeStackItem(this.inventory, stack.itemId);
+		if (!result.consumed) {
+			this.publishHud('status.noHealCharges');
+			return;
+		}
+
+		this.inventory = result.inventory;
 		healSnareHero(this.state, item.effect.amount);
 		playSfx(this, 'heal');
 		this.publishHud('status.recoveredHp');
