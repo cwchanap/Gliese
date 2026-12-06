@@ -101,6 +101,11 @@ export class NpcDialogue {
 		scene.hud.publish(nearbyStatus);
 	}
 
+	/** Opens `session` as the field's dialogue. */
+	show(session: DialogueSession) {
+		this.session = session;
+	}
+
 	/** A carried status must outlive the first update(): mark an in-range NPC's proximity
 	 *  prompt as already published so `updateProximity`'s "nearby" cannot overwrite it. */
 	markNearbyPromptPublished() {

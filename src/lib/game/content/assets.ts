@@ -47,7 +47,8 @@ export type TerrainTileFrameName = keyof typeof terrainTilesAsset.frames;
 /**
  * Canonical left-to-right order of terrain tile frames.  MUST match
  * `Object.keys(terrainTilesAsset.frames)` and the index positions used by
- * `WorldScene` when building the runtime tileset canvas.
+ * `WorldTerrain.ensureTilesetTexture` (`phaser/world/terrain.ts`) when building the runtime
+ * tileset canvas.
  */
 export const terrainFrameOrder: TerrainTileFrameName[] = [
 	'grassTile',

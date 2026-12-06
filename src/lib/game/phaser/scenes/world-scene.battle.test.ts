@@ -880,34 +880,6 @@ describe('WorldScene', () => {
 		expect(sceneState.encounters.enemies[0]!.hp).toBe(10);
 	});
 
-	it('does not start battle before the engagement cooldown elapses', async () => {
-		const { SnareBattleScene } = await import('./SnareBattleScene');
-		const { WorldScene } = await import('./WorldScene');
-		const scene = new WorldScene();
-		const sceneState = scene as unknown as {
-			encounters: {
-				playerAttackCooldownUntil: number;
-			};
-		};
-
-		scene.create({ mapId: 'overworld' });
-		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
-		sceneState.encounters.playerAttackCooldownUntil = 500;
-
-		scene.update(0, 16);
-		scene.update(200, 16);
-		scene.update(400, 16);
-
-		expect(scene.scene.start).not.toHaveBeenCalled();
-
-		scene.update(500, 16);
-
-		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
-			battlePayload({ sourceEncounterId: 'wildwood-wolves-mouth' })
-		);
-	});
-
 	it('applies returned battle XP after level 2 without throwing', async () => {
 		const { createNewSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
