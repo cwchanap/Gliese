@@ -72,6 +72,6 @@ Use `::: unsupported-hook` for unsupported story needs, or record the owning run
 
 ## Art Handoffs
 
-Generic props, sprites, sheets, transparency, frame manifests, and Phaser wiring use `.agents/skills/2d-game-asset-workflow/SKILL.md`. Runtime art belongs under `public/game/assets/`; frame metadata belongs in `src/lib/game/content/assets.ts`; Phaser preload and frame use belong in `src/lib/game/phaser/scenes/BootScene.ts` and `src/lib/game/phaser/scenes/WorldScene.ts`.
+Generic props, sprites, sheets, transparency, frame manifests, and Phaser wiring use `.agents/skills/2d-game-asset-workflow/SKILL.md`. Runtime art belongs under `public/game/assets/`; frame metadata belongs in `src/lib/game/content/assets.ts`; Phaser preload belongs in `src/lib/game/phaser/scenes/BootScene.ts`, frame registration and use in the `src/lib/game/phaser/world/` modules (`actors.ts`, `content.ts`, `terrain.ts`).
 
 The overworld renders from the grid tileset (`public/game/assets/overworld/tiles.png`). Record the concrete need and build only the smallest asset path the real map requires.

@@ -60,12 +60,14 @@ export function cloneShopStockState(shopStockState: ShopStockState): ShopStockSt
 
 /** The run a save describes; without a save, a new run. */
 export function createRunState(save: SaveState | undefined): RunState {
+	// A new run starts from the defaults of a fresh save; build them once.
+	const source = save ?? createNewSaveState();
 	return {
 		// Story gates read the quest state, so it is the first thing a scene needs.
 		quests: cloneQuestState(save?.quests ?? createInitialQuestState()),
-		inventory: cloneInventory(save?.inventory ?? createNewSaveState().inventory),
-		equipment: { ...(save?.equipment ?? createNewSaveState().equipment) },
-		wallet: { ...(save?.wallet ?? createNewSaveState().wallet) },
+		inventory: cloneInventory(source.inventory),
+		equipment: { ...source.equipment },
+		wallet: { ...source.wallet },
 		shopStock: cloneShopStockState(save?.shops.stock ?? createInitialShopStockState()),
 		playerProgress: {
 			level: save?.player.level ?? 1,

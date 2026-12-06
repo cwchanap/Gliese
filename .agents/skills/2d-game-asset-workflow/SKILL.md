@@ -97,7 +97,7 @@ Avoid hardcoding ad hoc crop rectangles inside scene code.
 
 Preload sheets in `src/lib/game/phaser/scenes/BootScene.ts`.
 
-Register or consume frames from scene code, currently centered in `src/lib/game/phaser/scenes/WorldScene.ts`.
+Register frames with `registerAssetFrames` in `src/lib/game/phaser/world/actors.ts` (called from `WorldScene.create`), and consume them from the `src/lib/game/phaser/world/` modules.
 
 When replacing placeholder art:
 
@@ -139,7 +139,7 @@ Prefer making sheet layout easier to integrate over compensating with messy crop
 - Keep runtime assets under `public/game/assets/`.
 - Keep frame definitions centralized in `src/lib/game/content/assets.ts`.
 - Keep Phaser preload in `src/lib/game/phaser/scenes/BootScene.ts`.
-- Keep gameplay-facing image usage in scene modules such as `src/lib/game/phaser/scenes/WorldScene.ts`.
+- Keep gameplay-facing image usage in the `src/lib/game/phaser/world/` modules: `actors.ts` (actor sprites), `content.ts` (pickup, cache, and discovery markers), `terrain.ts` (grid tiles and object sprites), `backgrounds.ts` (interior backgrounds), and `encounters.ts` (field enemy markers).
 - When editing project files, use `apply_patch` for manual changes.
 
 ## Prompt Checklist
