@@ -46,6 +46,21 @@ export function battleArenaCamera(viewport: Size, arena: Size): { zoom: number; 
 	return { zoom, offsetY: (bottom - top) / 2 / zoom };
 }
 
+/**
+ * How much to grow the battle backdrop, drawn at twice the arena's size and
+ * centred on it, so it still covers the window at `battleArenaCamera`'s zoom
+ * (a wide, short window zooms out further than the backdrop reaches). Never
+ * below 1, so a window it already covers keeps its framing.
+ */
+export function battleBackdropScale(viewport: Size, arena: Size): number {
+	const { zoom, offsetY } = battleArenaCamera(viewport, arena);
+	return Math.max(
+		1,
+		viewport.width / zoom / (arena.width * 2),
+		(viewport.height / zoom + 2 * Math.abs(offsetY)) / (arena.height * 2)
+	);
+}
+
 export type FleeChannelState =
 	| { status: 'idle' }
 	| { status: 'channeling'; startedAt: number; durationMs: number };
