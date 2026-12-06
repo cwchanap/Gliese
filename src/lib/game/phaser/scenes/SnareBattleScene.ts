@@ -25,6 +25,7 @@ import {
 } from '$lib/game/core/battle';
 import {
 	battleArenaCamera,
+	battleBackdropScale,
 	cancelFleeChannel,
 	cycleBattleTarget,
 	selectBattleTarget,
@@ -124,6 +125,7 @@ export class SnareBattleScene extends Phaser.Scene {
 	private heroClip: ActorAnimationKey = 'idle';
 	private heroClipLockedUntil = 0;
 	private enemyViews = new Map<string, EnemyView>();
+	private backdrop!: Phaser.GameObjects.Image;
 	private ground!: Phaser.GameObjects.Graphics;
 	private overlay!: Phaser.GameObjects.Graphics;
 	private timerText!: Phaser.GameObjects.Text;
@@ -169,6 +171,7 @@ export class SnareBattleScene extends Phaser.Scene {
 		this.lastHudPublishAt = 0;
 
 		this.cameras.main.setBackgroundColor('#0b0d22');
+		this.createBackdrop(data.payload.sourceMapId);
 		this.removeResizeListener();
 		this.centerArena();
 		this.scale.on('resize', this.centerArena);
@@ -177,7 +180,6 @@ export class SnareBattleScene extends Phaser.Scene {
 		this.registerAnimationPackFrames();
 		this.ensureActorAnimations();
 		this.ensureEffectAnimations();
-		this.createBackdrop(data.payload.sourceMapId);
 		this.ground = this.add.graphics().setDepth(1);
 		this.overlay = this.add.graphics().setDepth(2_000);
 		this.hero = this.createActor('hero', this.state.hero);
@@ -922,10 +924,8 @@ export class SnareBattleScene extends Phaser.Scene {
 	private createBackdrop(mapId: string) {
 		const { width, height } = snareTuning.arena;
 		const background = getBattleBackgroundAsset(mapId);
-		this.add
-			.image(width / 2, height / 2, background.key)
-			.setDisplaySize(width * 2, height * 2)
-			.setDepth(-10);
+		// Sized in centerArena, which grows it when the window outruns it.
+		this.backdrop = this.add.image(width / 2, height / 2, background.key).setDepth(-10);
 		this.add.rectangle(width / 2, height / 2, width, height, 0x07130f, 0.35).setDepth(-9);
 		const box = snareTuning.arena.padding;
 		this.add
@@ -946,6 +946,11 @@ export class SnareBattleScene extends Phaser.Scene {
 		);
 		this.cameras.main.setZoom(zoom);
 		this.cameras.main.centerOn(width / 2, height / 2 + offsetY);
+		const scale = battleBackdropScale(
+			{ width: this.scale.width, height: this.scale.height },
+			snareTuning.arena
+		);
+		this.backdrop.setDisplaySize(width * 2 * scale, height * 2 * scale);
 	};
 
 	// ---- HUD: the Svelte battle HUD ---------------------------------------------

@@ -128,9 +128,7 @@
 										{ seconds: seconds(enemy.status.msLeft) }
 									)}
 								</span>
-								<span class="tag-time">
-									{t($locale, 'ui.battleSeconds', { seconds: seconds(enemy.status.msLeft) })}
-								</span>
+								<span class="tag-time">{seconds(enemy.status.msLeft)}</span>
 							</span>
 						{:else if enemy.enraged}
 							<span class="tag tag-enraged"><span>{t($locale, 'ui.battleEnraged')}</span></span>
@@ -549,7 +547,11 @@
 		}
 	}
 
-	/* Too narrow for the word: the tag keeps the time left, and its colour tells Snared from Stunned. */
+	/*
+	 * Too narrow for the word: the tag keeps the seconds left behind a mark of
+	 * its kind, a ring for Snared and a star for Stunned, so colour is not the
+	 * only difference.
+	 */
 	@container (max-width: 100px) {
 		.tag {
 			padding: 0 5px;
@@ -561,7 +563,27 @@
 		}
 
 		.tag-time {
-			display: inline;
+			display: inline-flex;
+			align-items: center;
+			gap: 3px;
+		}
+
+		.tag-time::before {
+			content: '';
+			flex: none;
+			width: 8px;
+			height: 8px;
+		}
+
+		.tag-snared .tag-time::before {
+			box-sizing: border-box;
+			border: 1.5px solid currentColor;
+			border-radius: 999px;
+		}
+
+		.tag-stunned .tag-time::before {
+			background: currentColor;
+			clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 		}
 	}
 

@@ -1092,6 +1092,8 @@ describe('GameShell battle summary', () => {
 				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
 				expectHudInside(1280, 720);
 				await expect.element(page.getByText('Run to lay the line')).toBeVisible();
+				// Back hits pay only on a held foe (landSpear), so the hint says so.
+				await expect.element(page.getByText('Snared/stunned back hits ×3')).toBeVisible();
 				await expect.element(page.getByText('Next target')).toBeVisible();
 			});
 
@@ -1159,7 +1161,11 @@ describe('GameShell battle summary', () => {
 								targetUnitId: 'pack:unit:0',
 								enemies: wolfPack(4, {
 									status: { kind: 'snared', msLeft: 6000, ratioLeft: 0.9 }
-								})
+								}).map((enemy, index) =>
+									index === 1
+										? { ...enemy, status: { kind: 'stunned', msLeft: 1000, ratioLeft: 0.4 } }
+										: enemy
+								)
 							}
 						})
 					)
@@ -1181,8 +1187,14 @@ describe('GameShell battle summary', () => {
 				// Too narrow for the word: the tag keeps the time left.
 				const tag = plate('pack:unit:0').querySelector<HTMLElement>('.tag')!;
 				expect(getComputedStyle(tag.querySelector('.tag-full')!).display).toBe('none');
-				expect(textOf(tag.querySelector('.tag-time')!)).toBe('6.0 s');
+				expect(textOf(tag.querySelector('.tag-time')!)).toBe('6.0');
 				expect(getComputedStyle(tag.querySelector('.tag-time')!).display).not.toBe('none');
+				// A mark of its kind keeps Snared apart from Stunned without colour.
+				const mark = (unitId: string) =>
+					getComputedStyle(plate(unitId).querySelector('.tag-time')!, '::before');
+				expect(mark('pack:unit:0').borderRadius).not.toBe('0px');
+				expect(mark('pack:unit:0').clipPath).toBe('none');
+				expect(mark('pack:unit:1').clipPath).not.toBe('none');
 				const bar = document
 					.querySelector('[data-testid="battle-hero-plate"] .bar')!
 					.getBoundingClientRect();
