@@ -287,8 +287,10 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			storyRefreshPending: boolean;
-			storyGateKey: string;
+			story: {
+				storyRefreshPending: boolean;
+				storyGateKey: string;
+			};
 		};
 
 		scene.create({
@@ -304,8 +306,8 @@ describe('WorldScene', () => {
 
 		// The story moved on while the field status was live: the restart must
 		// carry the MessageKey descriptor, not a string frozen in one locale.
-		sceneState.storyRefreshPending = true;
-		sceneState.storyGateKey = 'stale';
+		sceneState.story.storyRefreshPending = true;
+		sceneState.story.storyGateKey = 'stale';
 		scene.update(0, 16);
 
 		expect(scene.scene.restart).toHaveBeenCalledWith(
@@ -395,12 +397,14 @@ describe('WorldScene', () => {
 		switchLocale('en');
 		const questScene = new WorldScene();
 		const questSceneState = questScene as unknown as {
-			applyQuestProgress: (
-				event: { type: 'talk-to-npc'; npcId: string },
-				fallback: null
-			) => boolean;
-			storyRefreshPending: boolean;
-			storyGateKey: string;
+			story: {
+				applyQuestProgress: (
+					event: { type: 'talk-to-npc'; npcId: string },
+					fallback: null
+				) => boolean;
+				storyRefreshPending: boolean;
+				storyGateKey: string;
+			};
 		};
 
 		questScene.create({
@@ -412,14 +416,14 @@ describe('WorldScene', () => {
 		});
 		emitHudStateSpy.mockClear();
 
-		questSceneState.applyQuestProgress({ type: 'talk-to-npc', npcId: 'borak' }, null);
+		questSceneState.story.applyQuestProgress({ type: 'talk-to-npc', npcId: 'borak' }, null);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: 'Quest complete: First Trial: Tracks' })
 		);
 
 		// The story-gate restart carries the identity, not a frozen string…
-		questSceneState.storyRefreshPending = true;
-		questSceneState.storyGateKey = 'stale';
+		questSceneState.story.storyRefreshPending = true;
+		questSceneState.story.storyGateKey = 'stale';
 		questScene.update(0, 16);
 
 		const restartPayload = vi.mocked(questScene.scene.restart).mock.calls.at(-1)?.[0] as
@@ -458,24 +462,28 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
-			storyRefreshPending: boolean;
-			storyGateKey: string;
+			dialogue: {
+				session: ReturnType<typeof buildDialogueFallback> | null;
+			};
+			story: {
+				storyRefreshPending: boolean;
+				storyGateKey: string;
+			};
 		};
 
 		scene.create({ saveState: createNewSaveState() });
 		emitHudStateSpy.mockClear();
 
 		// Closing a conversation clears the field copy: a null descriptor.
-		sceneState.dialogueSession = buildDialogueFallback('Traveler', 'Hello');
+		sceneState.dialogue.session = buildDialogueFallback('Traveler', 'Hello');
 		sceneState.handleHudCommand({ type: 'dialogue-close' });
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: '', dialogue: null })
 		);
 
 		// The story moves on right after: the restart forwards the cleared status…
-		sceneState.storyRefreshPending = true;
-		sceneState.storyGateKey = 'stale';
+		sceneState.story.storyRefreshPending = true;
+		sceneState.story.storyGateKey = 'stale';
 		scene.update(0, 16);
 
 		expect(scene.scene.restart).toHaveBeenCalledWith(
@@ -529,7 +537,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			storySceneHold: boolean;
+			story: {
+				storySceneHold: boolean;
+			};
 		};
 
 		scene.create({ mapId: 'guild-hall' });
@@ -548,7 +558,7 @@ describe('WorldScene', () => {
 		);
 
 		// When a story scene hold is active, pause-game must not silence the notice.
-		sceneState.storySceneHold = true;
+		sceneState.story.storySceneHold = true;
 		sceneState.handleHudCommand({ type: 'pause-game' });
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: 'Story could not load' })
@@ -568,13 +578,15 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
+			dialogue: {
+				session: ReturnType<typeof buildDialogueFallback> | null;
+			};
 		};
 
 		scene.create({ saveState: createNewSaveState() });
 		emitHudStateSpy.mockClear();
 
-		sceneState.dialogueSession = buildDialogueFallback('Traveler', 'Hello');
+		sceneState.dialogue.session = buildDialogueFallback('Traveler', 'Hello');
 		sceneState.handleHudCommand({ type: 'dialogue-close' });
 
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -589,7 +601,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: { canClose: boolean } | null;
+			dialogue: {
+				session: { canClose: boolean } | null;
+			};
 		};
 
 		scene.create({ mapId: 'hero-house' });
@@ -600,7 +614,7 @@ describe('WorldScene', () => {
 
 		// The amulet is granted the moment the talk counts, but FieldHud is
 		// unmounted behind the dialogue, so its named status must not publish.
-		expect(sceneState.dialogueSession?.canClose).toBe(false);
+		expect(sceneState.dialogue.session?.canClose).toBe(false);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				dialogue: expect.objectContaining({ npcId: 'mott-hearth', speaker: 'Old Mott' }),
@@ -615,11 +629,11 @@ describe('WorldScene', () => {
 
 		// The protected talk ends only through terminal advance: the named
 		// status lands once, with the field visible again.
-		for (let advance = 0; advance < 10 && sceneState.dialogueSession; advance += 1) {
+		for (let advance = 0; advance < 10 && sceneState.dialogue.session; advance += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
 
-		expect(sceneState.dialogueSession).toBeNull();
+		expect(sceneState.dialogue.session).toBeNull();
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: 'Equipped Ancestral Amulet', dialogue: null })
 		);
@@ -634,7 +648,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: { canClose: boolean } | null;
+			dialogue: {
+				session: { canClose: boolean } | null;
+			};
 		};
 		const save = createNewSaveState();
 
@@ -651,7 +667,7 @@ describe('WorldScene', () => {
 		scene.update(16, 16);
 		await flushStoryDialogue();
 
-		expect(sceneState.dialogueSession?.canClose).toBe(false);
+		expect(sceneState.dialogue.session?.canClose).toBe(false);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				dialogue: expect.objectContaining({ npcId: 'oren', speaker: 'Oren' }),
@@ -664,11 +680,11 @@ describe('WorldScene', () => {
 			expect.objectContaining({ status: expect.stringContaining('Practice Spear') })
 		);
 
-		for (let advance = 0; advance < 10 && sceneState.dialogueSession; advance += 1) {
+		for (let advance = 0; advance < 10 && sceneState.dialogue.session; advance += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
 
-		expect(sceneState.dialogueSession).toBeNull();
+		expect(sceneState.dialogue.session).toBeNull();
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: 'Equipped Practice Spear', dialogue: null })
 		);
@@ -683,15 +699,19 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
-			pendingFieldStatus: WorldSceneStatus | null;
+			dialogue: {
+				session: ReturnType<typeof buildDialogueFallback> | null;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+			};
 		};
 
 		scene.create({ saveState: createNewSaveState() });
 		emitHudStateSpy.mockClear();
 
-		sceneState.dialogueSession = buildDialogueFallback('Old Mott', 'Wear it well.');
-		sceneState.pendingFieldStatus = {
+		sceneState.dialogue.session = buildDialogueFallback('Old Mott', 'Wear it well.');
+		sceneState.hud.pendingFieldStatus = {
 			key: 'status.equippedItem',
 			params: { itemName: { itemId: 'iron-cap' } }
 		};
@@ -702,7 +722,7 @@ describe('WorldScene', () => {
 		);
 
 		// The status flushes exactly once: the next close publishes nothing held.
-		sceneState.dialogueSession = buildDialogueFallback('Old Mott', 'Go now.');
+		sceneState.dialogue.session = buildDialogueFallback('Old Mott', 'Go now.');
 		sceneState.handleHudCommand({ type: 'dialogue-close' });
 
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -717,8 +737,12 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: unknown;
-			pendingFieldStatus: WorldSceneStatus | null;
+			dialogue: {
+				session: unknown;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+			};
 		};
 
 		scene.create({ mapId: 'guild-hall' });
@@ -736,7 +760,7 @@ describe('WorldScene', () => {
 			})
 		);
 
-		sceneState.pendingFieldStatus = {
+		sceneState.hud.pendingFieldStatus = {
 			key: 'status.equippedItem',
 			params: { itemName: { itemId: 'iron-cap' } }
 		};
@@ -753,8 +777,10 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				flags: { collectedPickups: string[] };
+			saves: {
+				buildSaveState: () => {
+					flags: { collectedPickups: string[] };
+				};
 			};
 		};
 
@@ -766,7 +792,9 @@ describe('WorldScene', () => {
 
 		scene.update(0, 16);
 
-		expect(sceneState.buildSaveState().flags.collectedPickups).toContain('ruins-threshold-cap');
+		expect(sceneState.saves.buildSaveState().flags.collectedPickups).toContain(
+			'ruins-threshold-cap'
+		);
 		expect(marker.setVisible).toHaveBeenCalledWith(false);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({
@@ -786,9 +814,13 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
-			buildSaveState: () => {
-				flags: { collectedPickups: string[] };
+			dialogue: {
+				session: ReturnType<typeof buildDialogueFallback> | null;
+			};
+			saves: {
+				buildSaveState: () => {
+					flags: { collectedPickups: string[] };
+				};
 			};
 		};
 
@@ -797,11 +829,13 @@ describe('WorldScene', () => {
 		// radius collects it with the session already open.
 		scene.create({ mapId: 'ruins-threshold' });
 		Object.assign(phaserState.playerMarker, { x: 1_728, y: 2_112 });
-		sceneState.dialogueSession = buildDialogueFallback('Old Mott', 'Easy now.');
+		sceneState.dialogue.session = buildDialogueFallback('Old Mott', 'Easy now.');
 
 		scene.update(0, 16);
 
-		expect(sceneState.buildSaveState().flags.collectedPickups).toContain('ruins-threshold-cap');
+		expect(sceneState.saves.buildSaveState().flags.collectedPickups).toContain(
+			'ruins-threshold-cap'
+		);
 		expect(emitHudStateSpy).not.toHaveBeenCalledWith(
 			expect.objectContaining({ status: 'Equipped Iron Cap' })
 		);
@@ -820,9 +854,13 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: { canClose: boolean } | null;
-			storyRefreshPending: boolean;
-			storyGateKey: string;
+			dialogue: {
+				session: { canClose: boolean } | null;
+			};
+			story: {
+				storyRefreshPending: boolean;
+				storyGateKey: string;
+			};
 		};
 
 		scene.create({ mapId: 'hero-house' });
@@ -830,7 +868,7 @@ describe('WorldScene', () => {
 		phaserState.interactKeys.e.justDown = true;
 		scene.update(16, 16);
 		await flushStoryDialogue();
-		for (let advance = 0; advance < 10 && sceneState.dialogueSession; advance += 1) {
+		for (let advance = 0; advance < 10 && sceneState.dialogue.session; advance += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -839,7 +877,7 @@ describe('WorldScene', () => {
 
 		// A story-gate refresh right after the reward lands must not erase the
 		// just-published status: the restart carries the same descriptor.
-		sceneState.storyGateKey = 'stale';
+		sceneState.story.storyGateKey = 'stale';
 		scene.update(32, 16);
 
 		expect(scene.scene.restart).toHaveBeenCalledWith(
@@ -877,19 +915,25 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			applyQuestProgress: (
-				event: {
-					type: 'collect-item';
-					mapId: string;
-					pickupId: string;
-					itemId: string;
-					quantity: number;
-				},
-				fallback: null
-			) => boolean;
-			updateStory: (delta: number) => boolean;
-			pendingFieldStatus: WorldSceneStatus | null;
-			quests: questRuntime.QuestState;
+			story: {
+				applyQuestProgress: (
+					event: {
+						type: 'collect-item';
+						mapId: string;
+						pickupId: string;
+						itemId: string;
+						quantity: number;
+					},
+					fallback: null
+				) => boolean;
+				update: (delta: number) => boolean;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+			};
+			run: {
+				quests: questRuntime.QuestState;
+			};
 		};
 
 		scene.create({ saveState: createNewSaveState() });
@@ -897,13 +941,13 @@ describe('WorldScene', () => {
 		// The completed objective queues no beat and its progress leaves the
 		// gate signature unchanged: nothing will close or restart the field
 		// for the held line to ride.
-		sceneState.quests.pendingEffects.length = 0;
+		sceneState.run.quests.pendingEffects.length = 0;
 
 		// One event whose result completes the quest AND grants equippable
 		// gear: the quest toast claims the footer, so the equip notice holds
 		// rather than being erased unseen.
 		vi.spyOn(questRuntime, 'applyQuestEvent').mockReturnValueOnce({
-			state: sceneState.quests,
+			state: sceneState.run.quests,
 			rewards: [
 				{
 					questId: 'prologue-proving-morning',
@@ -915,7 +959,7 @@ describe('WorldScene', () => {
 			completedQuestIds: ['prologue-proving-morning'],
 			progressUpdates: []
 		});
-		sceneState.applyQuestProgress(
+		sceneState.story.applyQuestProgress(
 			{
 				type: 'collect-item',
 				mapId: 'overworld',
@@ -929,7 +973,7 @@ describe('WorldScene', () => {
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: expect.stringContaining('Quest complete') })
 		);
-		expect(sceneState.pendingFieldStatus).toEqual({
+		expect(sceneState.hud.pendingFieldStatus).toEqual({
 			key: 'status.equippedItem',
 			params: { itemName: { itemId: 'iron-cap' } }
 		});
@@ -937,20 +981,20 @@ describe('WorldScene', () => {
 		// The claiming toast keeps its window: clear ticks release nothing
 		// early — the line is still held on the last tick inside the window.
 		for (let tick = 0; tick < 7; tick += 1) {
-			sceneState.updateStory(250);
+			sceneState.story.update(250);
 		}
 		expect(emitHudStateSpy).not.toHaveBeenCalledWith(
 			expect.objectContaining({ status: 'Equipped Iron Cap' })
 		);
-		expect(sceneState.pendingFieldStatus).not.toBeNull();
+		expect(sceneState.hud.pendingFieldStatus).not.toBeNull();
 
 		// The story settle itself releases the held line exactly as the toast
 		// window elapses — no dialogue close or gate restart required.
-		sceneState.updateStory(250);
+		sceneState.story.update(250);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: 'Equipped Iron Cap' })
 		);
-		expect(sceneState.pendingFieldStatus).toBeNull();
+		expect(sceneState.hud.pendingFieldStatus).toBeNull();
 		expect(scene.scene.restart).not.toHaveBeenCalled();
 	});
 
@@ -962,29 +1006,37 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			applyQuestProgress: (
-				event: {
-					type: 'collect-item';
-					mapId: string;
-					pickupId: string;
-					itemId: string;
-					quantity: number;
-				},
-				fallback: null
-			) => boolean;
+			story: {
+				applyQuestProgress: (
+					event: {
+						type: 'collect-item';
+						mapId: string;
+						pickupId: string;
+						itemId: string;
+						quantity: number;
+					},
+					fallback: null
+				) => boolean;
+				update: (delta: number) => boolean;
+			};
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
-			pendingFieldStatus: WorldSceneStatus | null;
-			updateStory: (delta: number) => boolean;
-			quests: questRuntime.QuestState;
+			dialogue: {
+				session: ReturnType<typeof buildDialogueFallback> | null;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+			};
+			run: {
+				quests: questRuntime.QuestState;
+			};
 		};
 
 		scene.create({ saveState: createNewSaveState() });
 		emitHudStateSpy.mockClear();
-		sceneState.quests.pendingEffects.length = 0;
+		sceneState.run.quests.pendingEffects.length = 0;
 
 		vi.spyOn(questRuntime, 'applyQuestEvent').mockReturnValueOnce({
-			state: sceneState.quests,
+			state: sceneState.run.quests,
 			rewards: [
 				{
 					questId: 'prologue-proving-morning',
@@ -996,7 +1048,7 @@ describe('WorldScene', () => {
 			completedQuestIds: ['prologue-proving-morning'],
 			progressUpdates: []
 		});
-		sceneState.applyQuestProgress(
+		sceneState.story.applyQuestProgress(
 			{
 				type: 'collect-item',
 				mapId: 'overworld',
@@ -1010,14 +1062,14 @@ describe('WorldScene', () => {
 		// A dialogue opens inside the toast window: the window freezes while
 		// the field is claimed — releasing here would publish into an
 		// unmounted HUD and lose the line — and the close still owns the flush.
-		sceneState.dialogueSession = buildDialogueFallback('Guide', 'On you go.');
+		sceneState.dialogue.session = buildDialogueFallback('Guide', 'On you go.');
 		for (let tick = 0; tick < 12; tick += 1) {
-			sceneState.updateStory(250);
+			sceneState.story.update(250);
 		}
 		expect(emitHudStateSpy).not.toHaveBeenCalledWith(
 			expect.objectContaining({ status: 'Equipped Iron Cap' })
 		);
-		expect(sceneState.pendingFieldStatus).not.toBeNull();
+		expect(sceneState.hud.pendingFieldStatus).not.toBeNull();
 
 		sceneState.handleHudCommand({ type: 'dialogue-close' });
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -1034,13 +1086,21 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
-			updateStory: (delta: number) => boolean;
-			pendingFieldStatus: WorldSceneStatus | null;
-			heldFieldStatusReleaseMs: number;
-			lastPublishedStatus: WorldSceneStatus | null;
-			storySceneHold: boolean;
-			quests: questRuntime.QuestState;
+			dialogue: {
+				session: ReturnType<typeof buildDialogueFallback> | null;
+			};
+			story: {
+				update: (delta: number) => boolean;
+				storySceneHold: boolean;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+				heldFieldStatusReleaseMs: number;
+				lastPublishedStatus: WorldSceneStatus | null;
+			};
+			run: {
+				quests: questRuntime.QuestState;
+			};
 		};
 
 		scene.create({ saveState: createNewSaveState() });
@@ -1049,40 +1109,40 @@ describe('WorldScene', () => {
 		// A queued scene failed to load: the requeued cue holds the queue, the
 		// failure notice owns the field status, and an equip line waits held
 		// with its release window armed.
-		sceneState.storySceneHold = true;
-		sceneState.quests.pendingEffects.push({
+		sceneState.story.storySceneHold = true;
+		sceneState.run.quests.pendingEffects.push({
 			type: 'play-scene',
 			sceneId: 'prologue.chapter-one'
 		});
-		sceneState.lastPublishedStatus = { key: 'status.storySceneFailed', params: {} };
-		sceneState.pendingFieldStatus = {
+		sceneState.hud.lastPublishedStatus = { key: 'status.storySceneFailed', params: {} };
+		sceneState.hud.pendingFieldStatus = {
 			key: 'status.equippedItem',
 			params: { itemName: { itemId: 'iron-cap' } }
 		};
-		sceneState.heldFieldStatusReleaseMs = 2_000;
+		sceneState.hud.heldFieldStatusReleaseMs = 2_000;
 
 		// Clear ticks run well past the toast window: the held line must not
 		// release over the failure notice while the scene stays held.
 		for (let tick = 0; tick < 12; tick += 1) {
-			sceneState.updateStory(250);
+			sceneState.story.update(250);
 		}
 		expect(emitHudStateSpy).not.toHaveBeenCalledWith(
 			expect.objectContaining({ status: 'Equipped Iron Cap' })
 		);
-		expect(sceneState.pendingFieldStatus).not.toBeNull();
-		expect(sceneState.lastPublishedStatus).toEqual({
+		expect(sceneState.hud.pendingFieldStatus).not.toBeNull();
+		expect(sceneState.hud.lastPublishedStatus).toEqual({
 			key: 'status.storySceneFailed',
 			params: {}
 		});
 
 		// A dialogue claiming then releasing the field republishes the failure
 		// notice rather than flushing the held line over it.
-		sceneState.dialogueSession = buildDialogueFallback('Guide', 'On you go.');
+		sceneState.dialogue.session = buildDialogueFallback('Guide', 'On you go.');
 		sceneState.handleHudCommand({ type: 'dialogue-close' });
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: 'Story could not load', dialogue: null })
 		);
-		expect(sceneState.pendingFieldStatus).not.toBeNull();
+		expect(sceneState.hud.pendingFieldStatus).not.toBeNull();
 	});
 
 	it('keeps a held equip notice until the queued play-scene ends, not its dialogue close', async () => {
@@ -1094,20 +1154,26 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: ReturnType<typeof buildDialogueFallback> | null;
-			pendingFieldStatus: WorldSceneStatus | null;
-			quests: questRuntime.QuestState;
+			dialogue: {
+				session: ReturnType<typeof buildDialogueFallback> | null;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+			};
+			run: {
+				quests: questRuntime.QuestState;
+			};
 		};
 
 		scene.create({ saveState: createNewSaveState() });
 		emitHudStateSpy.mockClear();
 
-		sceneState.quests.pendingEffects.push({
+		sceneState.run.quests.pendingEffects.push({
 			type: 'play-scene',
 			sceneId: 'prologue.chapter-one'
 		});
-		sceneState.dialogueSession = buildDialogueFallback('Old Mott', 'Wear it well.');
-		sceneState.pendingFieldStatus = {
+		sceneState.dialogue.session = buildDialogueFallback('Old Mott', 'Wear it well.');
+		sceneState.hud.pendingFieldStatus = {
 			key: 'status.equippedItem',
 			params: { itemName: { itemId: 'iron-cap' } }
 		};
@@ -1118,13 +1184,13 @@ describe('WorldScene', () => {
 		expect(emitHudStateSpy).not.toHaveBeenCalledWith(
 			expect.objectContaining({ status: 'Equipped Iron Cap' })
 		);
-		expect(sceneState.pendingFieldStatus).not.toBeNull();
+		expect(sceneState.hud.pendingFieldStatus).not.toBeNull();
 
 		scene.update(0, 16);
 		await flushStoryDialogue();
-		expect(sceneState.dialogueSession).not.toBeNull();
+		expect(sceneState.dialogue.session).not.toBeNull();
 
-		for (let advance = 0; advance < 10 && sceneState.dialogueSession; advance += 1) {
+		for (let advance = 0; advance < 10 && sceneState.dialogue.session; advance += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -1138,7 +1204,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: { npcId: string | null } | null;
+			dialogue: {
+				session: { npcId: string | null } | null;
+			};
 		};
 
 		scene.create({ mapId: 'hero-house' });
@@ -1155,9 +1223,9 @@ describe('WorldScene', () => {
 		// open session creates and dismisses a transient fallback line — that
 		// must not cancel the real conversation behind it.
 		sceneState.handleHudCommand({ type: 'dialogue-choose', choiceId: 'ghost' });
-		expect(sceneState.dialogueSession).not.toBeNull();
+		expect(sceneState.dialogue.session).not.toBeNull();
 		sceneState.handleHudCommand({ type: 'dialogue-advance' });
-		expect(sceneState.dialogueSession).toBeNull();
+		expect(sceneState.dialogue.session).toBeNull();
 
 		resolveRequest(
 			createDialogueSession({
@@ -1167,7 +1235,7 @@ describe('WorldScene', () => {
 			})
 		);
 		await flushStoryDialogue();
-		expect(sceneState.dialogueSession?.npcId).toBe('mott-hearth');
+		expect(sceneState.dialogue.session?.npcId).toBe('mott-hearth');
 	});
 
 	it('holds the equip notice through a dialogue that ends by opening a shop', async () => {
@@ -1179,10 +1247,14 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: unknown;
-			nearbyShopId: string | null;
-			openShopId: string | null;
-			pendingFieldStatus: WorldSceneStatus | null;
+			dialogue: {
+				session: unknown;
+				nearbyShopId: string | null;
+				openShopId: string | null;
+			};
+			hud: {
+				pendingFieldStatus: WorldSceneStatus | null;
+			};
 		};
 
 		const save = createNewSaveState();
@@ -1191,8 +1263,8 @@ describe('WorldScene', () => {
 		});
 		emitHudStateSpy.mockClear();
 
-		sceneState.nearbyShopId = 'miras-item-shop';
-		sceneState.dialogueSession = createDialogueSession({
+		sceneState.dialogue.nearbyShopId = 'miras-item-shop';
+		sceneState.dialogue.session = createDialogueSession({
 			id: 'mira-greeting',
 			npcId: 'mira',
 			lines: [{ speaker: 'Mira', text: 'Welcome in.' }],
@@ -1204,14 +1276,14 @@ describe('WorldScene', () => {
 				}
 			]
 		});
-		sceneState.pendingFieldStatus = {
+		sceneState.hud.pendingFieldStatus = {
 			key: 'status.equippedItem',
 			params: { itemName: { itemId: 'iron-cap' } }
 		};
 
 		sceneState.handleHudCommand({ type: 'dialogue-choose', choiceId: 'shop' });
-		expect(sceneState.openShopId).toBe('miras-item-shop');
-		expect(sceneState.pendingFieldStatus).not.toBeNull();
+		expect(sceneState.dialogue.openShopId).toBe('miras-item-shop');
+		expect(sceneState.hud.pendingFieldStatus).not.toBeNull();
 
 		sceneState.handleHudCommand({ type: 'close-shop' });
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -1228,7 +1300,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			dialogueSession: { canClose: boolean } | null;
+			dialogue: {
+				session: { canClose: boolean } | null;
+			};
 		};
 		const save = createNewSaveState();
 
@@ -1245,7 +1319,7 @@ describe('WorldScene', () => {
 		scene.update(16, 16);
 		await flushStoryDialogue();
 
-		expect(sceneState.dialogueSession?.canClose).toBe(false);
+		expect(sceneState.dialogue.session?.canClose).toBe(false);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				dialogue: expect.objectContaining({ npcId: 'mira', speaker: 'Mira' }),
@@ -1257,11 +1331,11 @@ describe('WorldScene', () => {
 			})
 		);
 
-		for (let advance = 0; advance < 10 && sceneState.dialogueSession; advance += 1) {
+		for (let advance = 0; advance < 10 && sceneState.dialogue.session; advance += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
 
-		expect(sceneState.dialogueSession).toBeNull();
+		expect(sceneState.dialogue.session).toBeNull();
 		expect(emitHudStateSpy).not.toHaveBeenCalledWith(
 			expect.objectContaining({ status: expect.stringContaining('Equipped') })
 		);
@@ -1561,7 +1635,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
 		};
 		const save = createNewSaveState();
 
@@ -1584,7 +1660,7 @@ describe('WorldScene', () => {
 			stockId: 'iron-cap'
 		});
 
-		const saveState = sceneState.buildSaveState();
+		const saveState = sceneState.saves.buildSaveState();
 		expect(saveState.wallet.coins).toBe(5);
 		expect(saveState.inventory.equipment).toContain('iron-cap');
 		expect(saveState.shops.stock['guild-quartermaster']?.['iron-cap']).toBe(0);
@@ -1614,7 +1690,9 @@ describe('WorldScene', () => {
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
 		};
 		const save = createNewSaveState();
 
@@ -1638,7 +1716,7 @@ describe('WorldScene', () => {
 		sceneState.handleHudCommand({ type: 'open-shop', shopId: 'miras-item-shop' });
 		sceneState.handleHudCommand({ type: 'sell-inventory-item', itemId: 'iron-cap' });
 
-		const saveState = sceneState.buildSaveState();
+		const saveState = sceneState.saves.buildSaveState();
 		expect(saveState.wallet.coins).toBe(17);
 		expect(saveState.inventory.equipment).toEqual(['training-sword']);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -1651,7 +1729,9 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			saves: {
+				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+			};
 		};
 		const save = createNewSaveState();
 
@@ -1678,7 +1758,7 @@ describe('WorldScene', () => {
 			}
 		});
 
-		expect(sceneState.buildSaveState().wallet.coins).toBe(4);
+		expect(sceneState.saves.buildSaveState().wallet.coins).toBe(4);
 	});
 
 	it('collects a nearby pickup, updates inventory and flags, hides the marker, and publishes status', async () => {
@@ -1687,11 +1767,15 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				inventory: { stacks: Array<{ itemId: string; quantity: number }> };
-				flags: { collectedPickups: string[] };
+			saves: {
+				buildSaveState: () => {
+					inventory: { stacks: Array<{ itemId: string; quantity: number }> };
+					flags: { collectedPickups: string[] };
+				};
 			};
-			collectedPickupIds: Set<string>;
+			run: {
+				collectedPickupIds: Set<string>;
+			};
 		};
 
 		scene.create({ mapId: 'ruins-threshold' });
@@ -1702,10 +1786,10 @@ describe('WorldScene', () => {
 
 		scene.update(0, 16);
 
-		const saveState = sceneState.buildSaveState();
+		const saveState = sceneState.saves.buildSaveState();
 		expect(saveState.inventory.stacks).toContainEqual({ itemId: 'sunleaf-salve', quantity: 2 });
 		expect(saveState.flags.collectedPickups).toContain('ruins-threshold-salve');
-		expect(sceneState.collectedPickupIds.has('ruins-threshold-salve')).toBe(true);
+		expect(sceneState.run.collectedPickupIds.has('ruins-threshold-salve')).toBe(true);
 		expect(marker.setVisible).toHaveBeenCalledWith(false);
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ status: 'Found Sunleaf Salve' })
@@ -1717,9 +1801,11 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				wallet: { coins: number };
-				shops: { stock: Record<string, Record<string, number>> };
+			saves: {
+				buildSaveState: () => {
+					wallet: { coins: number };
+					shops: { stock: Record<string, Record<string, number>> };
+				};
 			};
 		};
 
@@ -1739,7 +1825,7 @@ describe('WorldScene', () => {
 			}
 		});
 
-		expect(sceneState.buildSaveState()).toMatchObject({
+		expect(sceneState.saves.buildSaveState()).toMatchObject({
 			wallet: { coins: 12 },
 			shops: {
 				stock: {

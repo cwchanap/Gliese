@@ -8,7 +8,7 @@ export const starterPackAsset = {
 		healFlask: { x: 1210, y: 145, w: 150, h: 215 },
 		// Ground tiles (grass/path/ruinsFloor/stoneWall) live in terrainTilesAsset.
 		// doorwayTile is the default doorway transition marker rendered by
-		// `WorldScene.renderTransitions` for any transition without a `stair` marker.
+		// `renderTransitions` (`phaser/world/content.ts`) for any transition without a `stair` marker.
 		// encounterTile is currently unreferenced (no renderer consumes it).
 		doorwayTile: { x: 1020, y: 470, w: 230, h: 220 },
 		encounterTile: { x: 1280, y: 470, w: 220, h: 220 },

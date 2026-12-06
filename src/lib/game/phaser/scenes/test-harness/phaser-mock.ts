@@ -328,13 +328,6 @@ export const phaserState = (() => {
 		return marker;
 	}
 
-	const hitImpactMarkers = [
-		createOverlayMarker(),
-		createOverlayMarker(),
-		createOverlayMarker(),
-		createOverlayMarker()
-	];
-	let nextHitImpactMarkerIndex = 0;
 	const enemyHealthBarBg = createOverlayMarker();
 	const enemyHealthBarFill = createOverlayMarker();
 	const enemyHealthBarBgs: ReturnType<typeof createOverlayMarker>[] = [];
@@ -551,15 +544,8 @@ export const phaserState = (() => {
 			off: vi.fn()
 		};
 		add = {
-			arc: vi.fn((x: number, y: number) => {
-				const marker = hitImpactMarkers[nextHitImpactMarkerIndex] ?? createOverlayMarker();
-				if (!hitImpactMarkers[nextHitImpactMarkerIndex]) {
-					hitImpactMarkers.push(marker);
-				}
-				nextHitImpactMarkerIndex += 1;
-				Object.assign(marker, { x, y, alpha: 1, scaleX: 1, scaleY: 1, visible: true });
-				return marker;
-			}),
+			// The world scene draws no arcs; tests assert this stays uncalled.
+			arc: vi.fn(),
 			circle: vi.fn((x: number, y: number) => {
 				const marker = createOverlayMarker();
 				Object.assign(marker, { x, y, alpha: 1, scaleX: 1, scaleY: 1, visible: true });
@@ -625,11 +611,6 @@ export const phaserState = (() => {
 		enemyMarkers,
 		enemyHealthBarBg,
 		enemyHealthBarFill,
-		hitImpactArc: hitImpactMarkers[0],
-		hitImpactSpark: hitImpactMarkers[1],
-		hitImpactRing: hitImpactMarkers[2],
-		hitImpactCore: hitImpactMarkers[3],
-		hitImpactMarkers,
 		enemyHealthBarBgs,
 		enemyHealthBarFills,
 		attackFlash,
@@ -686,7 +667,6 @@ export const phaserState = (() => {
 			imageMarkers.splice(0, imageMarkers.length);
 			tileSpriteMarkers.splice(0, tileSpriteMarkers.length);
 			graphicsMarkers.splice(0, graphicsMarkers.length);
-			nextHitImpactMarkerIndex = 0;
 			playerMarker.setDisplaySize.mockClear();
 			playerMarker.setDepth.mockClear();
 			playerMarker.clearTint.mockClear();
@@ -704,24 +684,6 @@ export const phaserState = (() => {
 			Object.assign(enemyHealthBarBg, { x: 0, y: 0, scaleX: 1, scaleY: 1, visible: true });
 			Object.assign(enemyHealthBarFill, { x: 0, y: 0, scaleX: 1, scaleY: 1, visible: true });
 			Object.assign(attackFlash, { x: 0, y: 0, scaleX: 1, scaleY: 1, visible: true });
-			for (const marker of hitImpactMarkers) {
-				Object.assign(marker, {
-					x: 0,
-					y: 0,
-					depth: 0,
-					alpha: 1,
-					scaleX: 1,
-					scaleY: 1,
-					visible: true
-				});
-				marker.setPosition.mockReset();
-				marker.setScale.mockReset();
-				marker.setOrigin.mockReset();
-				marker.setAlpha.mockReset();
-				marker.setDepth.mockClear();
-				marker.setVisible.mockReset();
-				marker.destroy.mockReset();
-			}
 			enemyHealthBarBg.setPosition.mockReset();
 			enemyHealthBarBg.setScale.mockReset();
 			enemyHealthBarBg.setOrigin.mockReset();

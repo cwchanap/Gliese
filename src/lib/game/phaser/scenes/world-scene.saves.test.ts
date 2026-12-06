@@ -59,8 +59,10 @@ describe('WorldScene', () => {
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
-			buildSaveState: () => {
-				mapExploration: Record<string, string[]>;
+			saves: {
+				buildSaveState: () => {
+					mapExploration: Record<string, string[]>;
+				};
 			};
 		};
 		const memoryStorage = {
@@ -89,7 +91,9 @@ describe('WorldScene', () => {
 			// Exploration mutated in memory and republished, but no autosave.
 			expect(memoryStorage.setItem).not.toHaveBeenCalled();
 			expect(slots.loadSaveSlots(memoryStorage).slots[0]).toBeNull();
-			expect(sceneState.buildSaveState().mapExploration['area-map-reveal-test']).toContain('5,2');
+			expect(sceneState.saves.buildSaveState().mapExploration['area-map-reveal-test']).toContain(
+				'5,2'
+			);
 			expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 				expect.objectContaining({
 					areaMap: expect.objectContaining({
@@ -459,8 +463,10 @@ describe('WorldScene', () => {
 			.spyOn(thumbnail, 'captureSaveThumbnail')
 			.mockReturnValue('data:image/jpeg;base64,QUJD');
 		const sceneInternals = scene as unknown as {
-			writeAutosave: (state: unknown) => void;
-			buildSaveState: () => never;
+			saves: {
+				writeAutosave: (state: unknown) => void;
+				buildSaveState: () => never;
+			};
 		};
 		try {
 			scene.create({ reason: 'new', saveState: null });
@@ -485,7 +491,7 @@ describe('WorldScene', () => {
 			expect(captureSpy).not.toHaveBeenCalled();
 
 			// Control: with the scene alive, the same deferred write captures.
-			sceneInternals.writeAutosave(sceneInternals.buildSaveState());
+			sceneInternals.saves.writeAutosave(sceneInternals.saves.buildSaveState());
 			for (const callback of postrenderCallbacks.splice(0)) {
 				callback();
 			}
@@ -549,11 +555,13 @@ describe('WorldScene', () => {
 			// re-encoding the canvas on the game loop.
 			const sceneState = scene as unknown as {
 				handleHudCommand: (command: HudCommand) => void;
-				inventory: { stacks: Array<{ itemId: string; quantity: number }> };
-				playerProgress: { hp: number };
+				run: {
+					inventory: { stacks: Array<{ itemId: string; quantity: number }> };
+					playerProgress: { hp: number };
+				};
 			};
-			sceneState.playerProgress.hp = 1;
-			sceneState.inventory.stacks.push({ itemId: 'field-potion', quantity: 1 });
+			sceneState.run.playerProgress.hp = 1;
+			sceneState.run.inventory.stacks.push({ itemId: 'field-potion', quantity: 1 });
 			sceneState.handleHudCommand({ type: 'use-item', itemId: 'field-potion' });
 
 			expect(memoryStorage.setItem).toHaveBeenCalledTimes(2);
@@ -698,7 +706,7 @@ describe('WorldScene', () => {
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const sceneState = scene as unknown as { dialogueSession: unknown };
+		const sceneState = scene as unknown as { dialogue: { session: unknown } };
 		const memoryStorage = createSlotCaptureStorage();
 
 		const storage = await import('$lib/game/save/storage');
@@ -719,7 +727,7 @@ describe('WorldScene', () => {
 			scene.update(0, 16);
 			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(1));
 
-			expect(sceneState.dialogueSession).toBeTruthy();
+			expect(sceneState.dialogue.session).toBeTruthy();
 			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
 			expect(autosave?.state.quests.pendingEffects).toEqual([]);
 		} finally {
