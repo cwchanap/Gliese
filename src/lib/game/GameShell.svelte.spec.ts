@@ -840,7 +840,7 @@ describe('GameShell battle summary', () => {
 
 				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
 				const tag = plate('pack:unit:0').querySelector<HTMLElement>('.tag-snared')!;
-				expect(textOf(tag)).toBe('Snared 3.1 s');
+				expect(textOf(tag.querySelector('.tag-full')!)).toBe('Snared 3.1 s');
 				expect(tag.querySelector<HTMLElement>('.drain')!.style.width).toBe('62%');
 			});
 
@@ -865,7 +865,7 @@ describe('GameShell battle summary', () => {
 				);
 
 				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
-				expect(textOf(plate('stunned').querySelector('.tag')!)).toBe('Stunned 1.0 s');
+				expect(textOf(plate('stunned').querySelector('.tag-full')!)).toBe('Stunned 1.0 s');
 				expect(plate('stunned').querySelectorAll('.tag')).toHaveLength(1);
 				expect(textOf(plate('enraged').querySelector('.tag')!)).toBe('Enraged');
 				expect(plate('plain').querySelectorAll('.tag')).toHaveLength(0);
@@ -1147,6 +1147,46 @@ describe('GameShell battle summary', () => {
 				for (const [index, rect] of rects.slice(1).entries()) {
 					expect(rects[index]!.right).toBeLessThanOrEqual(rect.left);
 				}
+			});
+
+			it("fits four snared foes and keeps Grik's HP bar in a phone-narrow window", async () => {
+				await page.viewport(320, 720);
+				render(GameShell);
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								targetUnitId: 'pack:unit:0',
+								enemies: wolfPack(4, {
+									status: { kind: 'snared', msLeft: 6000, ratioLeft: 0.9 }
+								})
+							}
+						})
+					)
+				);
+
+				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+				expectHudInside(320, 720);
+				const rects = [0, 1, 2, 3].map((index) => {
+					const element = plate(`pack:unit:${index}`);
+					const rect = element.getBoundingClientRect();
+					const tag = element.querySelector<HTMLElement>('.tag')!.getBoundingClientRect();
+					expect(tag.left).toBeGreaterThanOrEqual(rect.left);
+					expect(tag.right).toBeLessThanOrEqual(rect.right);
+					return rect;
+				});
+				for (const [index, rect] of rects.slice(1).entries()) {
+					expect(rects[index]!.right).toBeLessThanOrEqual(rect.left);
+				}
+				// Too narrow for the word: the tag keeps the time left.
+				const tag = plate('pack:unit:0').querySelector<HTMLElement>('.tag')!;
+				expect(getComputedStyle(tag.querySelector('.tag-full')!).display).toBe('none');
+				expect(textOf(tag.querySelector('.tag-time')!)).toBe('6.0 s');
+				expect(getComputedStyle(tag.querySelector('.tag-time')!).display).not.toBe('none');
+				const bar = document
+					.querySelector('[data-testid="battle-hero-plate"] .bar')!
+					.getBoundingClientRect();
+				expect(bar.width).toBeGreaterThanOrEqual(48);
 			});
 
 			it('hides the hint when it would crowd Grik and the actions', async () => {

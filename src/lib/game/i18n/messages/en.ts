@@ -88,6 +88,7 @@ export const en = {
 		battleMoreLoops: '{{count}} more loops bring it down',
 		battleSnared: 'Snared {{seconds}} s',
 		battleStunned: 'Stunned {{seconds}} s',
+		battleSeconds: '{{seconds}} s',
 		battleEnraged: 'Enraged',
 		battleCantSnare: "Can't be snared",
 		battleStanceRunning: 'Running · laying the line',

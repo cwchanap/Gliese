@@ -91,6 +91,7 @@ export const ja = {
 		battleMoreLoops: 'あと{{count}}周で捕らえられる',
 		battleSnared: '捕縛 {{seconds}}秒',
 		battleStunned: 'スタン {{seconds}}秒',
+		battleSeconds: '{{seconds}}秒',
 		battleEnraged: '激昂',
 		battleCantSnare: '捕縛できない',
 		battleStanceRunning: '走行中 · 縄を引く',
