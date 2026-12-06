@@ -24,7 +24,7 @@ import {
 	type BattleSummary
 } from '$lib/game/core/battle';
 import {
-	battleHudBands,
+	battleArenaCamera,
 	cancelFleeChannel,
 	cycleBattleTarget,
 	selectBattleTarget,
@@ -936,15 +936,16 @@ export class SnareBattleScene extends Phaser.Scene {
 
 	/**
 	 * Fits the arena between the HUD's bands: the foes' plates above and Grik's
-	 * plate and the actions below. The camera is as wide as the window and its
-	 * centre sits half the difference of the bands off the window's centre.
+	 * plate and the actions below (`battleArenaCamera`).
 	 */
 	private centerArena = () => {
 		const { width, height } = snareTuning.arena;
-		const { top, bottom } = battleHudBands(this.scale.height);
-		const zoom = Math.min(1, this.scale.width / width, (this.scale.height - top - bottom) / height);
+		const { zoom, offsetY } = battleArenaCamera(
+			{ width: this.scale.width, height: this.scale.height },
+			snareTuning.arena
+		);
 		this.cameras.main.setZoom(zoom);
-		this.cameras.main.centerOn(width / 2, height / 2 + (bottom - top) / 2 / zoom);
+		this.cameras.main.centerOn(width / 2, height / 2 + offsetY);
 	};
 
 	// ---- HUD: the Svelte battle HUD ---------------------------------------------

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	battleArenaCamera,
 	battleHudBands,
 	battleHudCompactBelow,
 	cancelFleeChannel,
@@ -109,6 +110,40 @@ describe('battle HUD bands', () => {
 		const { top, bottom } = battleHudBands(720);
 
 		expect(720 - top - bottom).toBeGreaterThanOrEqual(snareTuning.arena.height);
+	});
+});
+
+describe('battle arena camera', () => {
+	const arena = { width: 800, height: 400 };
+
+	it('keeps full zoom and centres the arena in the room between the bands', () => {
+		// 720 - 104 - 108 = 508 px of room; the bottom band is 4 px taller.
+		expect(battleArenaCamera({ width: 1280, height: 720 }, arena)).toEqual({
+			zoom: 1,
+			offsetY: 2
+		});
+	});
+
+	it('zooms out to fit a narrow or short window', () => {
+		expect(battleArenaCamera({ width: 400, height: 720 }, arena).zoom).toBe(0.5);
+		// 360 - 64 - 72 = 224 px of room for 400 px of arena.
+		expect(battleArenaCamera({ width: 1280, height: 360 }, arena)).toEqual({
+			zoom: 0.56,
+			offsetY: 4 / 0.56
+		});
+	});
+
+	it('stays finite and above zero when the bands fill the window', () => {
+		for (const viewport of [
+			{ width: 640, height: 136 },
+			{ width: 640, height: 100 },
+			{ width: 0, height: 0 }
+		]) {
+			const { zoom, offsetY } = battleArenaCamera(viewport, arena);
+
+			expect(zoom).toBeGreaterThan(0);
+			expect(Number.isFinite(offsetY)).toBe(true);
+		}
 	});
 });
 

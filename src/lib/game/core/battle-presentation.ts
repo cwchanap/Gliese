@@ -31,6 +31,21 @@ export function battleHudBands(viewportHeight: number): { top: number; bottom: n
 		: { top: 104, bottom: 108 };
 }
 
+type Size = { width: number; height: number };
+
+/**
+ * The arena camera for a viewport: the zoom (never above 1) that fits the arena
+ * in the room between the HUD's bands, and how far below the arena's centre the
+ * camera centres so the arena sits in that room. A viewport with no room left
+ * between the bands counts 1 px of it, so the zoom stays above 0.
+ */
+export function battleArenaCamera(viewport: Size, arena: Size): { zoom: number; offsetY: number } {
+	const { top, bottom } = battleHudBands(viewport.height);
+	const room = Math.max(viewport.height - top - bottom, 1);
+	const zoom = Math.min(1, Math.max(viewport.width, 1) / arena.width, room / arena.height);
+	return { zoom, offsetY: (bottom - top) / 2 / zoom };
+}
+
 export type FleeChannelState =
 	| { status: 'idle' }
 	| { status: 'channeling'; startedAt: number; durationMs: number };
