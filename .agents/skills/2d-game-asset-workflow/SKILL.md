@@ -110,7 +110,7 @@ When replacing placeholder art:
 
 Run targeted tests for touched gameplay files. For the current project, prefer focused runs around:
 
-- `src/lib/game/phaser/scenes/scenes.test.ts`
+- `src/lib/game/phaser/scenes/` (the `*.test.ts` files; they share `test-harness/`)
 - `src/lib/game/phaser/createGame.test.ts`
 - any content tests affected by asset metadata changes
 
