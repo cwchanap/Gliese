@@ -16,6 +16,7 @@ export class FieldCamera {
 
 	/** Points the camera at the hero over a world of `width` × `height` px. */
 	attach(width: number, height: number) {
+		this.detach();
 		const { scene } = this;
 		const camera = scene.cameras.main;
 		camera.setBackgroundColor('#1a1f2b');
@@ -65,9 +66,10 @@ export class FieldCamera {
 		};
 	}
 
-	/** Removes the listeners `attach` added. */
+	/** Removes the listeners `attach` added; safe to call again. */
 	detach() {
 		this.removeListeners();
+		this.removeListeners = () => {};
 	}
 
 	/** The story's colour grade over the field (`lightingFor`): dusk in the evening, smoke in the raid. */

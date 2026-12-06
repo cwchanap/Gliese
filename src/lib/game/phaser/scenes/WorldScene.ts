@@ -18,7 +18,6 @@ import {
 	type BattleResult,
 	type RecentlyFledEncounter
 } from '$lib/game/core/battle';
-import { MAP_TRANSITION_TRIGGER_RADIUS } from '$lib/game/core/collision';
 import { FieldAnimationClock } from '$lib/game/core/field-animation';
 import { resolveMovementVector } from '$lib/game/core/input';
 import type { Direction } from '$lib/game/core/types';
@@ -101,7 +100,6 @@ type DirectionKey = {
  */
 export class WorldScene extends Phaser.Scene {
 	static readonly key = 'world';
-	public static readonly doorTriggerRadius = MAP_TRANSITION_TRIGGER_RADIUS;
 
 	// State that outlives one create(): Phaser reuses this scene instance across
 	// restarts, and responses still in flight from an earlier create() are fenced by

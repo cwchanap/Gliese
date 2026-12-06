@@ -38,7 +38,7 @@ const TERRAIN_TILE_INDEXES = Object.fromEntries(
 ) as Record<MapGroundTile, number>;
 
 /** Grid-map tree crowns draw over actors, like a foreground background plane. */
-export const GRID_CANOPY_DEPTH = 100;
+const GRID_CANOPY_DEPTH = 100;
 /** Grid-map buildings and props, between the ground and the actors. */
 const GRID_OBJECT_DEPTH = -5;
 
