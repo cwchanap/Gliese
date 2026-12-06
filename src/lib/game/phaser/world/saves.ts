@@ -17,9 +17,10 @@ import { resolveWorldMap } from './backgrounds';
 /**
  * Turns the scene into save snapshots and writes them to the slots.
  *
- * Unlike the other world modules this one lives as long as the scene, not one `create()`:
+ * Unlike the other world modules this one is built once per scene, not per `create()`:
  * a deferred write queued by an earlier incarnation still lands on this instance, so the
- * render epoch fencing it and the thumbnail cache it fills outlive a restart.
+ * instance and the render epoch fencing it outlive a restart. Only the thumbnail cache is
+ * reset by `create()` (`resetThumbnailCache`).
  */
 export class WorldSaves {
 	// Bumped on scene shutdown: a deferred POST_RENDER callback that was queued

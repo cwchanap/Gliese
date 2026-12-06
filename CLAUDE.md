@@ -175,15 +175,18 @@ phaser/      Phaser integration
   scenes/
     BootScene.ts    Loads the sprite sheet asset, then hands off to WorldScene
     WorldScene.ts   Thin Phaser scene: lifecycle, input keys, the `update` loop, and the
-                    wiring of the `world/` modules. Keeps only what outlives `create()`: the story
-                    fencing counters, `sceneShutDown`, listener unsubscribers, and the
-                    persistent `WorldSaves` (render epoch, thumbnail cache).
+                    wiring of the `world/` modules. Holds the per-create run state (`run`, `mapId`,
+                    `facing`, `player`, `nav`, `renderOptions`), one instance of each `world/`
+                    module, and the input keys; what outlives `create()` is the story fencing
+                    counters, `sceneShutDown`, `fieldClock`, listener unsubscribers, and the
+                    `WorldSaves` instance (with its render epoch).
     SnareBattleScene.ts  The battle: real-time Snare, Flank, Loose. WorldScene hands it a
                     BattleStartPayload and takes a BattleResult back; the rules live in
                     core/snare-battle/ (encounter.ts joins payload and result to the fight)
   world/            What the field scene is made of, plain TS taking the scene via `import type`.
                     Stateless code is exported functions; stateful concerns are small classes
-                    created fresh in `create()`:
+                    created fresh in `create()`, except `WorldSaves`, which is built once per scene:
+                      constants.ts       shared field constants
                       run-state.ts       RunState: the save-bound run (hp, inventory, quests, ...)
                       status.ts          WorldSceneStatus and status text
                       backgrounds.ts, terrain.ts, content.ts, actors.ts, collision-debug.ts
@@ -219,7 +222,7 @@ DialoguePanel.svelte NPC / system dialogue UI driven by `HudState.dialogue`
 
 Phaser and Svelte communicate exclusively through custom `window` events (defined in `ui-bridge/events.ts`), keeping the two runtimes fully decoupled:
 
-- `WorldScene` calls `emitHudState(...)` after every meaningful state change
+- `WorldScene` publishes after every meaningful state change through `WorldHud.publish` (`world/hud.ts`), which calls `emitHudState(...)`
 - The Svelte HUD reads `$hudState` (a readable store backed by `onHudState`)
 - The Svelte HUD dispatches commands via `emitHudCommand(...)`, which `WorldScene` receives via `onHudCommand`. The `HudCommand` union currently covers: `heal`, `save-slot`, `pause-game`, `resume-game`, `use-item`, `equip-item`, `unequip-slot`, `open-shop`, `close-shop`, `buy-shop-item`, `sell-inventory-item`, `dialogue-advance`, `dialogue-close`, `dialogue-choose`, `battle-cycle-target`, `battle-select-target`, `battle-flee`, `dismiss-battle-summary`. When adding a new command, update the union in `ui-bridge/events.ts` and handle it in both `WorldScene` (`world/hud-commands.ts`) and the HUD (`battle-cycle-target` / `battle-select-target` / `battle-flee` / `dismiss-battle-summary` are battle-scoped: `SnareBattleScene` handles them and `WorldScene` ignores them).
 

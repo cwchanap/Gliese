@@ -143,7 +143,7 @@ function objectArt(frame: string, width: number, height: number): Promise<Buffer
 const objects = buildGridObjects(terrain, overworld.grid.buildings);
 /**
  * Draws the part of each object below its overhead line (`lower`, under the canopy, as actors
- * see it) or above it (`upper`, over the canopy), like `WorldScene.renderGridObject`.
+ * see it) or above it (`upper`, over the canopy), like `WorldTerrain.renderGridObject` (`world/terrain.ts`).
  */
 const drawObjects = async (part: 'lower' | 'upper') => {
 	for (const object of objects) {

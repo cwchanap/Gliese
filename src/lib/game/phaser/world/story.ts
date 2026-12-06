@@ -45,8 +45,8 @@ export class WorldStory {
 	 * stale instead of settling the live queue. */
 	storySceneInFlight: { effect: QuestEffect; seq: number } | null = null;
 	/** The story moved on; re-render once the current dialogue and effects finish. */
-	storyRefreshPending = false;
-	storyGateKey: string;
+	private storyRefreshPending = false;
+	private storyGateKey: string;
 
 	constructor(
 		private readonly scene: WorldScene,
@@ -54,6 +54,15 @@ export class WorldStory {
 	) {
 		this.storySceneHold = storySceneHold;
 		this.storyGateKey = this.computeStoryGateKey();
+	}
+
+	/** A quest effect is queued, playing, or waiting on its scene: it would overwrite a held status. */
+	get effectPending(): boolean {
+		return (
+			this.scene.run.quests.pendingEffects.length > 0 ||
+			this.storyEffectRunning ||
+			this.storySceneInFlight !== null
+		);
 	}
 
 	/** Applies one quest event; true when the event actually advanced the quest. */

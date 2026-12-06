@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 
 import type { MapAmbientNpc, MapNpc } from '$lib/game/content/maps';
 import { facesSealedGate } from '$lib/game/content/maps/grid/runtime';
+import { getShop } from '$lib/game/content/shops';
 import { NPC_INTERACTION_RADIUS, PLAYER_COLLISION_RADIUS } from '$lib/game/core/collision';
 import {
 	advanceDialogue,
@@ -17,9 +18,14 @@ import { getActiveLocale } from '$lib/game/i18n/store';
 import { playSfx } from '$lib/game/phaser/audio';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { getNpcStoryDialogue } from '$lib/game/story/client';
-import { openNearbyShop } from './hud-commands';
 import { getNpcCollisionRadius } from './movement';
-import { statusMessage, travelerSpeaker, uiText, type WorldSceneStatus } from './status';
+import {
+	shopSpeaker,
+	statusMessage,
+	travelerSpeaker,
+	uiText,
+	type WorldSceneStatus
+} from './status';
 
 const nearbyNpcStatus = (npc: MapNpc): WorldSceneStatus =>
 	statusMessage('status.npcNearby', { npcName: { npcId: npc.id, fallback: npc.name } });
@@ -179,7 +185,33 @@ export class NpcDialogue {
 		this.scene.hud.flushFieldStatus(null);
 	}
 
-	findNearbyNpc(): MapNpc | undefined {
+	/** Opens the shop the hero stands at; also the dialogue's `openShop` intent. */
+	openShop(shopId: string): boolean {
+		const { scene } = this;
+		if (this.nearbyShopId !== shopId || !getShop(shopId)) {
+			this.session = buildDialogueFallback(
+				shopSpeaker(),
+				uiText('content.dialogue.system.shopOutOfReach')
+			);
+			scene.hud.publish(statusMessage('status.noShopNearby'));
+			return false;
+		}
+
+		scene.storyDialogueSeq++;
+		this.openShopId = shopId;
+		this.session = null;
+		// A shop intent supersedes the session without a field-visible close:
+		// a held reward status stays held and flushes when the shop closes.
+		scene.hud.publish(statusMessage('status.shopOpened'));
+		return true;
+	}
+
+	closeShop() {
+		this.openShopId = null;
+		this.scene.hud.flushFieldStatus(statusMessage('status.shopClosed'));
+	}
+
+	private findNearbyNpc(): MapNpc | undefined {
 		return this.findNearbyCandidate(this.scene.currentMap().npcs);
 	}
 
@@ -197,7 +229,7 @@ export class NpcDialogue {
 	private applyIntent(intent: DialogueIntent) {
 		switch (intent.type) {
 			case 'openShop':
-				openNearbyShop(this.scene, intent.shopId);
+				this.openShop(intent.shopId);
 				return;
 			case 'close':
 				this.end();

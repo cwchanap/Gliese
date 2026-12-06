@@ -36,7 +36,7 @@ export class WorldHud {
 	pendingFieldStatus: WorldSceneStatus | null = null;
 	/** Remaining delay before a held status may publish while the field
 	 *  stays visible; ticked only on clear story ticks. */
-	heldFieldStatusReleaseMs = 0;
+	private heldFieldStatusReleaseMs = 0;
 	private heroOccluded = false;
 	/** The region the HUD last named; crossing an already-revealed border must
 	 *  still republish, so this compares independently of fog discovery. */
@@ -111,17 +111,12 @@ export class WorldHud {
 	 *  scene load never releases it: the failure notice stays the field
 	 *  status, so the flush republishes it instead of the held line. */
 	flushFieldStatus(fallback: WorldSceneStatus | null) {
-		const { story, run } = this.scene;
+		const { story } = this.scene;
 		if (story.storySceneHold) {
 			this.publish(statusMessage('status.storySceneFailed'));
 			return;
 		}
-		if (
-			this.pendingFieldStatus !== null &&
-			(run.quests.pendingEffects.length > 0 ||
-				story.storyEffectRunning ||
-				story.storySceneInFlight !== null)
-		) {
+		if (this.pendingFieldStatus !== null && story.effectPending) {
 			this.publish(fallback);
 			return;
 		}

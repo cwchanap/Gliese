@@ -1,6 +1,5 @@
 import { getItem, type EquipmentSlot } from '$lib/game/content/items';
 import { getShop } from '$lib/game/content/shops';
-import { buildDialogueFallback } from '$lib/game/core/dialogue';
 import { equipItem, unequipSlot } from '$lib/game/core/equipment';
 import { consumeStackItem } from '$lib/game/core/inventory';
 import {
@@ -15,7 +14,7 @@ import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { serializeSaveState } from '$lib/game/save/save-state';
 import type { HudCommand } from '$lib/game/ui-bridge/events';
 import { effectiveStats } from './run-state';
-import { shopSpeaker, statusMessage, uiText, type WorldSceneStatus } from './status';
+import { statusMessage, type WorldSceneStatus } from './status';
 
 // HUD commands that can never change the save payload — battle-scoped ones
 // return before mutating, pause/resume and shop open/close only touch
@@ -103,10 +102,10 @@ function applyHudCommand(scene: WorldScene, command: HudCommand) {
 			unequipInventorySlot(scene, command.slot);
 			return;
 		case 'open-shop':
-			openNearbyShop(scene, command.shopId);
+			dialogue.openShop(command.shopId);
 			return;
 		case 'close-shop':
-			closeOpenShop(scene);
+			dialogue.closeShop();
 			return;
 		case 'buy-shop-item':
 			buyOpenShopItem(scene, command.shopId, command.stockId);
@@ -209,32 +208,6 @@ function unequipInventorySlot(scene: WorldScene, slot: EquipmentSlot) {
 		hp: clampHpToMax(run.playerProgress.hp, effectiveStats(run))
 	};
 	scene.hud.publish(statusMessage('status.unequippedItem'));
-}
-
-/** Opens the shop the hero stands at; also the dialogue's `openShop` intent. */
-export function openNearbyShop(scene: WorldScene, shopId: string): boolean {
-	const { dialogue } = scene;
-	if (dialogue.nearbyShopId !== shopId || !getShop(shopId)) {
-		dialogue.session = buildDialogueFallback(
-			shopSpeaker(),
-			uiText('content.dialogue.system.shopOutOfReach')
-		);
-		scene.hud.publish(statusMessage('status.noShopNearby'));
-		return false;
-	}
-
-	scene.storyDialogueSeq++;
-	dialogue.openShopId = shopId;
-	dialogue.session = null;
-	// A shop intent supersedes the session without a field-visible close:
-	// a held reward status stays held and flushes when the shop closes.
-	scene.hud.publish(statusMessage('status.shopOpened'));
-	return true;
-}
-
-function closeOpenShop(scene: WorldScene) {
-	scene.dialogue.openShopId = null;
-	scene.hud.flushFieldStatus(statusMessage('status.shopClosed'));
 }
 
 function buyOpenShopItem(scene: WorldScene, shopId: string, stockId: string) {
