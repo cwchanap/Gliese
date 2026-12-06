@@ -118,7 +118,8 @@ export class WorldScene extends Phaser.Scene {
 	 * even after the re-created scene's own request already finished (its
 	 * terminal card must stay frozen until teardown). */
 	storySceneIncarnation = 0;
-	/** Slot writes; its render epoch and thumbnail cache outlive a restart too. */
+	/** Slot writes. The instance and its render epoch outlive a restart; `create()` resets only
+	 *  its thumbnail cache. */
 	readonly saves = new WorldSaves(this);
 	/** Drives the field's loops: fire, river water, waterfalls and the discovery glint. */
 	private fieldClock = new FieldAnimationClock();

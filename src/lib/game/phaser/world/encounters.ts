@@ -39,7 +39,6 @@ export type EnemyInstance = {
 	count?: number;
 	defeated: boolean;
 	definition: EnemyCombatDefinition;
-	attackCooldownUntil: number;
 	healthBarBg: HealthBarMarker;
 	healthBarFill: HealthBarMarker;
 	homeX: number;
@@ -69,14 +68,17 @@ function findCombatBounds(
  * `SnareBattleScene`; nothing here deals damage.
  */
 export class FieldEncounters {
-	enemies: EnemyInstance[] = [];
+	private enemies: EnemyInstance[] = [];
 	/** The pack the hero just fled; it stays disengaged until it is cleared (see `isFledPackProtected`). */
-	recentlyFled: RecentlyFledEncounter | null;
+	private recentlyFled: RecentlyFledEncounter | null;
 	fledPackHasBounds = false;
 	/** Progress through entering and leaving the fled pack's acquisition zone. */
 	fledPackZone: 'awaiting-entry' | 'inside' | 'exited' = 'awaiting-entry';
-	/** No contact opens a battle before this game time. */
-	playerAttackCooldownUntil = 0;
+	/**
+	 * No contact opens a battle before this game time. Game code never sets it; a test raises it
+	 * to hold off the contact battle.
+	 */
+	private playerAttackCooldownUntil = 0;
 	private fledGraceRemainingMs: number;
 
 	constructor(
@@ -123,7 +125,6 @@ export class FieldEncounters {
 				count: encounter.count,
 				defeated: isCleared,
 				definition,
-				attackCooldownUntil: 0,
 				healthBarBg,
 				healthBarFill,
 				homeX: encounter.x,
@@ -292,7 +293,7 @@ export class FieldEncounters {
 		}
 	}
 
-	canEnemyAttackPlayer(enemy: EnemyInstance): boolean {
+	private canEnemyAttackPlayer(enemy: EnemyInstance): boolean {
 		if (this.isFledPackProtected(enemy)) {
 			return false;
 		}
