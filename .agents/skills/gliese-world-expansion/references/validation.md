@@ -33,7 +33,7 @@ follow the same rule: run the test that owns the changed registry.
 Renderer, background planes, preload, or Phaser world behavior:
 
 ```sh
-bun run test:unit -- --run src/lib/game/phaser/scenes/scenes.test.ts
+bun run test:unit -- --run src/lib/game/phaser/scenes/
 ```
 
 Story prose, beat metadata, or story-referenced content IDs:
