@@ -121,12 +121,15 @@
 						{:else if enemy.status}
 							<span class="tag tag-{enemy.status.kind}">
 								<i class="drain" style:width="{enemy.status.ratioLeft * 100}%"></i>
-								<span>
+								<span class="tag-full">
 									{t(
 										$locale,
 										enemy.status.kind === 'snared' ? 'ui.battleSnared' : 'ui.battleStunned',
 										{ seconds: seconds(enemy.status.msLeft) }
 									)}
+								</span>
+								<span class="tag-time">
+									{t($locale, 'ui.battleSeconds', { seconds: seconds(enemy.status.msLeft) })}
 								</span>
 							</span>
 						{:else if enemy.enraged}
@@ -470,6 +473,12 @@
 
 	.tag > span {
 		position: relative;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.tag-time {
+		display: none;
 	}
 
 	/* The part of the hold still to run: it drains as the time does. */
@@ -512,10 +521,47 @@
 		text-transform: uppercase;
 	}
 
-	/* A plate too narrow for its portrait gives the room to the name. */
+	/*
+	 * A plate too narrow for its portrait gives the room to the name and cuts
+	 * what does not fit inside the plate. (Wider plates let a long name run into
+	 * the plate's right padding rather than cut it.)
+	 */
 	@container (max-width: 120px) {
 		.foe-art {
 			display: none;
+		}
+
+		.foe-body {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.tag {
+			flex: 0 1 auto;
+			min-width: 0;
+		}
+
+		/* Centred, so the pin stays over its own plate. */
+		.foe .target-pin,
+		.compact .foe .target-pin {
+			right: 50%;
+			transform: translateX(50%);
+			letter-spacing: 0.08em;
+		}
+	}
+
+	/* Too narrow for the word: the tag keeps the time left, and its colour tells Snared from Stunned. */
+	@container (max-width: 100px) {
+		.tag {
+			padding: 0 5px;
+			letter-spacing: 0;
+		}
+
+		.tag-full {
+			display: none;
+		}
+
+		.tag-time {
+			display: inline;
 		}
 	}
 
@@ -535,6 +581,7 @@
 		align-items: center;
 		gap: 14px;
 		min-width: 0;
+		container-type: inline-size;
 		height: 84px;
 		padding: 10px 16px 10px 10px;
 		border-color: color-mix(in srgb, var(--color-gold) 70%, transparent);
@@ -556,10 +603,18 @@
 		background: var(--color-ink);
 	}
 
+	/* A Grik plate too narrow for its portrait gives the room to the HP bar. */
+	@container (max-width: 150px) {
+		.hero img {
+			display: none;
+		}
+	}
+
 	.hero-body {
 		flex: 1;
 		min-width: 0;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 6px;
 	}
 
@@ -567,6 +622,7 @@
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
+		gap: 6px;
 	}
 
 	.hero-name {
@@ -938,12 +994,23 @@
 		height: 4px;
 	}
 
-	/* Narrow windows: Grik takes what the two actions leave, and the actions drop their sub-labels. */
+	/*
+	 * Narrow windows: Grik takes what the two actions leave (the hint goes, so it
+	 * holds no room), and the actions drop their sub-labels.
+	 */
 	@media (max-width: 560px) {
+		.bottom {
+			inset-inline: 12px;
+		}
+
 		.hero {
 			flex: 1 1 0;
 			gap: 8px;
 			padding: 8px;
+		}
+
+		.hint {
+			display: none;
 		}
 
 		.hero img,

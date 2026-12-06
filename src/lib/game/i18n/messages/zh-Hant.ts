@@ -91,6 +91,7 @@ export const zhHant = {
 		battleMoreLoops: '再繞 {{count}} 圈就能套住',
 		battleSnared: '被套住 {{seconds}} 秒',
 		battleStunned: '暈眩 {{seconds}} 秒',
+		battleSeconds: '{{seconds}} 秒',
 		battleEnraged: '狂暴',
 		battleCantSnare: '無法套住',
 		battleStanceRunning: '奔跑中 · 拉出繩索',
