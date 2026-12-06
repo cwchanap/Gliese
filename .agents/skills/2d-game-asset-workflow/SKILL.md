@@ -97,7 +97,7 @@ Avoid hardcoding ad hoc crop rectangles inside scene code.
 
 Preload sheets in `src/lib/game/phaser/scenes/BootScene.ts`.
 
-Register frames with `registerAssetFrames` in `src/lib/game/phaser/world/actors.ts` (called from `WorldScene.create`), and consume them from the `src/lib/game/phaser/world/` modules.
+Register frames with `registerAssetFrames` in `src/lib/game/phaser/world/actors.ts` (called from `WorldScene.create`), and consume them from the `src/lib/game/phaser/world/` modules. The battle, `src/lib/game/phaser/scenes/SnareBattleScene.ts`, registers the `animation-pack.png` frames and animations and creates its actor sprites on its own, so a change to shared actor art updates it too.
 
 When replacing placeholder art:
 
