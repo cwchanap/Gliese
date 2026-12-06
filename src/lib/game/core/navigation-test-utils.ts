@@ -8,7 +8,7 @@ import {
 } from './navigation';
 
 /**
- * Holds one direction for `frames` frames, resolving each frame like `WorldScene.update`
+ * Holds one direction for `frames` frames, resolving each frame like `movePlayer` (`phaser/world/movement.ts`)
  * does (240px/s at 60fps is 4px a frame), and returns where the player ends up.
  */
 export function walk(
