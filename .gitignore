@@ -36,11 +36,18 @@ playwright-report/
 # Local playtest screenshots
 docs/superpowers/reports/entry-map-playtest/
 
-# Legacy generated capture batches. Keep reviewed evidence and reports addable.
-/docs/superpowers/reports/img/hpa-586-interiors/final/*/*-camera-*.png
-!/docs/superpowers/reports/img/hpa-586-interiors/final/item-shop/fallback-camera-640x360.png
-!/docs/superpowers/reports/img/hpa-586-interiors/final/item-shop/painted-camera-640x360.png
-/docs/superpowers/reports/img/hpa-760-round2/*-route-map-preview.png
+# Archived disposable evidence (DVC migration): bytes recoverable from
+# Recovery Point 1 / commit ce519cff history. New captures belong in ignored
+# test output (test-results/, verification-output/, .artifacts/), not Git.
+/docs/visual-references/heroic-ui/runtime/
+/docs/superpowers/reports/img/
+/docs/art/overworld-art-pass/
+/docs/art/rounded-corners/
+/docs/art/grass-edge-pass/
+/docs/art/forest-floor-banks/
+/docs/maps/overworld-map-pass/
+/docs/combat/battle-hud/
+/docs/combat/enemy-patterns/
 
 # Playwright CLI debug logs
 .playwright-cli/

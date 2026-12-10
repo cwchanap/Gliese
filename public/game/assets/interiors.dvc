@@ -1,0 +1,6 @@
+outs:
+- md5: 8c89c2d3028ddaf5e2f61fec646ffe8b.dir
+  size: 14510185
+  nfiles: 9
+  hash: md5
+  path: interiors

@@ -1,0 +1,6 @@
+outs:
+- md5: d475dc9a1f429e180fae1d5787861251.dir
+  size: 3432556
+  nfiles: 8
+  hash: md5
+  path: busts

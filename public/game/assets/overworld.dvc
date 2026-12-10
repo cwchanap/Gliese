@@ -1,0 +1,6 @@
+outs:
+- md5: 207d8543fde9ac575d25e6ba56084c79.dir
+  size: 14742925
+  nfiles: 3
+  hash: md5
+  path: overworld

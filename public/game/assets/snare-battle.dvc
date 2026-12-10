@@ -1,0 +1,6 @@
+outs:
+- md5: 29be42f0f3cffc772e931949e122a7f4.dir
+  size: 379422
+  nfiles: 12
+  hash: md5
+  path: snare-battle

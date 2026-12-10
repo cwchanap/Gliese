@@ -1,10 +1,10 @@
 /**
  * Heroic UI art validation: structural checks on the source art package
- * (public/game/assets/heroic-ui) and the runtime review captures
- * (docs/visual-references/heroic-ui/runtime).
+ * (public/game/assets/heroic-ui).
  *
- * Dimensions, alpha content, and presence only — the source/runtime PNG pairs
- * are human-review evidence, never pixel goldens.
+ * Dimensions, alpha content, and presence only — never pixel goldens.
+ * Historical runtime review captures were archived out of Git in the DVC
+ * migration; current visual evidence comes from the Playwright suite.
  */
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 
 export const HEROIC_UI_ASSET_ROOT = 'public/game/assets/heroic-ui';
-export const HEROIC_UI_RUNTIME_ROOT = 'docs/visual-references/heroic-ui/runtime';
 
 const TITLE_KEY_ART = { file: 'title-key-art.png', width: 1440, height: 900 };
 const GRIK_PORTRAIT = { file: 'grik-portrait.png', width: 1024, height: 1024 };
@@ -32,22 +31,6 @@ const ENEMY_PLATES = [
 	'sun-crest-captain'
 ];
 const COMMAND_ICONS = ['bag', 'gear', 'map', 'quest', 'rest', 'save', 'skill', 'system'];
-const CAPTURE_WIDTH = 1440;
-const CAPTURE_HEIGHT = 900;
-const RUNTIME_CAPTURES = [
-	'01-title',
-	'02-field',
-	'03-bag',
-	'04-shop',
-	'05-quest',
-	'06-dialogue',
-	'07-battle',
-	'08-victory',
-	'09-save',
-	'10-system',
-	'map-regression',
-	'skill-regression'
-];
 
 function assert(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new Error(message);
@@ -90,8 +73,8 @@ async function assertNonEmpty(path: string, label: string): Promise<void> {
 }
 
 /**
- * Validates the required Heroic UI assets and runtime review captures:
- * dimensions, alpha content, and presence only — never pixel goldens.
+ * Validates the required Heroic UI assets: dimensions, alpha content, and
+ * presence only — never pixel goldens.
  * @param repositoryRoot - The repository root containing the validated files.
  * @returns Promise<void> — resolves after all required files pass validation.
  */
@@ -119,14 +102,6 @@ export async function validateHeroicUiArt(repositoryRoot = process.cwd()): Promi
 	// Eight field command icons exist, and no package art file is missing/empty.
 	for (const icon of COMMAND_ICONS) {
 		await assertNonEmpty(join(assetRoot, 'icons', `${icon}.svg`), `command icon ${icon}`);
-	}
-
-	// Runtime review captures exist at the mockup canvas size.
-	const runtimeRoot = join(repositoryRoot, HEROIC_UI_RUNTIME_ROOT);
-	for (const capture of RUNTIME_CAPTURES) {
-		const path = join(runtimeRoot, `${capture}.png`);
-		await assertNonEmpty(path, `runtime capture ${capture}`);
-		await assertDimensions(path, CAPTURE_WIDTH, CAPTURE_HEIGHT, `runtime capture ${capture}`);
 	}
 }
 
