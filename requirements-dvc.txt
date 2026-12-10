@@ -1,0 +1,6 @@
+dvc==3.67.1
+dvc-gdrive==3.0.1
+# Fresh installs otherwise resolve pyOpenSSL 22.0.0 + cryptography 51, which
+# breaks dvc-gdrive uploads (module 'lib' has no attribute 'GEN_EMAIL').
+# 24.2.1 is pydrive2's max allowed pyOpenSSL; pip backtracks cryptography.
+pyOpenSSL==24.2.1
