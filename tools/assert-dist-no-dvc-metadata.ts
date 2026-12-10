@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 // Post-build guard: `dist/` must never ship DVC metadata. Vite copies
 // `public/` verbatim, so without the strip plugin in vite.config.ts the
@@ -14,17 +14,28 @@ import { basename, join } from 'node:path';
 //   bun tools/assert-dist-no-dvc-metadata.ts
 //   bun run story:assert-no-frontend-prose
 //
-// Both hydrated and unhydrated checkouts must pass:
+// Both hydrated and unhydrated checkouts must pass the default check:
 // - zero `*.dvc` pointers, zero files named `.gitignore`, and no `.dvc`
 //   directory or `config.local` anywhere under `dist/`;
 // - for each sampled DVC-tracked asset, a hydrated source under `public/`
 //   must appear in `dist/` with identical SHA-256, and an unhydrated
 //   source (pointer only, bytes never checked out) must stay absent.
+//
+// `--release` (the `tauri build` / `build:tauri` path) additionally requires
+// complete hydration: every `*.dvc` pointer target under `public/` must be
+// present with SHA-256 parity in `dist/`. A packaging build must never
+// succeed in an unhydrated checkout, while compile-only checks keep the
+// lenient default above.
 const root = process.cwd();
 const distDir = join(root, 'dist');
 const publicDir = join(root, 'public');
-// One explicit-file target and one directory-target member.
-const sampledAssets = ['game/assets/animation-pack.png', 'game/assets/overworld/tiles.png'];
+const requireHydrated = process.argv.includes('--release');
+// One explicit-file target, one directory-target member, one audio member.
+const sampledAssets = [
+	'game/assets/animation-pack.png',
+	'game/assets/overworld/tiles.png',
+	'game/audio/bgm-title.mp3'
+];
 
 if (!existsSync(distDir)) {
 	console.error('dist/ does not exist. Run a frontend build before checking its output.');
@@ -54,6 +65,12 @@ for (const relPath of sampledAssets) {
 		violations.push(`${distPath}: asset present in dist/ but source is unhydrated`);
 		continue;
 	}
+	if (!hydrated && requireHydrated) {
+		violations.push(
+			`${sourcePath}: sampled asset missing from public/ (unhydrated); release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+		);
+		continue;
+	}
 	if (hydrated) {
 		const sourceHash = sha256(sourcePath);
 		const distHash = sha256(distPath);
@@ -64,6 +81,37 @@ for (const relPath of sampledAssets) {
 		sampled.push(`${relPath} (hydrated, SHA-256 parity)`);
 	} else {
 		sampled.push(`${relPath} (unhydrated, absent)`);
+	}
+}
+
+// Release completeness: every DVC pointer target shipped from `public/`
+// must be hydrated and byte-identical in `dist/`. Directory targets are
+// checked file by file (`*.dvc` pointers and nested `.gitignore` files are
+// stripped from dist by design, so they are skipped).
+if (requireHydrated && existsSync(publicDir)) {
+	for (const pointerPath of walkEntries(publicDir)) {
+		if (!pointerPath.endsWith('.dvc')) continue;
+		const targetRel = relative(publicDir, pointerPath).slice(0, -'.dvc'.length);
+		const targetPublic = join(publicDir, targetRel);
+		if (!existsSync(targetPublic)) {
+			violations.push(
+				`${targetPublic}: DVC target missing from public/ (unhydrated); release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+			);
+			continue;
+		}
+		const publicFiles = statSync(targetPublic).isDirectory()
+			? [...walkEntries(targetPublic)].filter(
+					(entry) => statSync(entry).isFile() && basename(entry) !== '.gitignore'
+				)
+			: [targetPublic];
+		for (const file of publicFiles) {
+			const distFile = join(distDir, relative(publicDir, file));
+			if (!existsSync(distFile)) {
+				violations.push(`${distFile}: hydrated asset missing from dist/`);
+			} else if (sha256(file) !== sha256(distFile)) {
+				violations.push(`${distFile}: SHA-256 differs from ${file}`);
+			}
+		}
 	}
 }
 

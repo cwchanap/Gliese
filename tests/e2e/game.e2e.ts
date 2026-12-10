@@ -269,11 +269,13 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 }
 
 /**
- * Evidence screenshot capture shared by ticket evidence packs (HPA-839/840):
- * screenshots land in the pack's reports dir by default and deliberately
- * refresh whatever evidence is already committed there, or in an isolated
- * scratch dir when an override root is set. Existing names are never
- * overwritten on a rooted (isolated) run — 'wx' flags stale evidence.
+ * Evidence screenshot capture shared by ticket evidence packs (HPA-839/840).
+ * With no override, shots land in the default root (`verification-output/…`)
+ * and overwrite whatever is there — a deliberate refresh. Callers normally
+ * pass an override instead: an isolated per-test dir (`info.outputPath(…)`)
+ * or an env-named root, where existing names are never overwritten ('wx'
+ * flags stale evidence). A plain `bun run test:e2e` uses the isolated dir,
+ * so it can never touch the shared evidence root.
  */
 function evidenceShots(defaultRoot: string) {
 	return (override?: string) => {

@@ -92,7 +92,9 @@ export default defineConfig({
 						// e2e run-budget logic: pure node, no Playwright worker.
 						'tools/e2e-timeout-budget.test.ts',
 						// Vite output metadata stripper: temp-dir fs only.
-						'tools/strip-dvc-output-metadata.test.ts'
+						'tools/strip-dvc-output-metadata.test.ts',
+						// Dist DVC-metadata guard: temp-dir trees + bun subprocess.
+						'tools/assert-dist-no-dvc-metadata.test.ts'
 					],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

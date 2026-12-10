@@ -29,7 +29,7 @@ playwright-report/
 .superpowers/
 
 # Local generated previews and validation output. Put future recordings,
-# screenshots, and debug dumps here; curated evidence belongs in docs.
+# screenshots, and debug dumps here; do not commit generated captures to Git.
 .artifacts/
 /verification-output/
 
@@ -37,8 +37,9 @@ playwright-report/
 docs/superpowers/reports/entry-map-playtest/
 
 # Archived disposable evidence (DVC migration): bytes recoverable from
-# Recovery Point 1 / commit ce519cff history. New captures belong in ignored
-# test output (test-results/, verification-output/, .artifacts/), not Git.
+# Recovery Point 1 / commit b475642d history (Phase 4 must re-point these
+# links to the RP1 archive). New captures belong in ignored test output
+# (test-results/, verification-output/, .artifacts/), not Git.
 /docs/visual-references/heroic-ui/runtime/
 /docs/superpowers/reports/img/
 /docs/art/overworld-art-pass/

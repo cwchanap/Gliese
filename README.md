@@ -36,7 +36,13 @@ dvc status --json                     # must print exactly {}
 ```
 
 `dvc pull -j 4` fetches missing objects with your local Drive auth
-(`.dvc/config.local`, never committed). To change an asset, edit it in its
+(`.dvc/config.local`, never committed). A new writer first creates that file
+with `dvc remote modify --local gdrive_storage gdrive_acknowledge_abuse true`
+(your Google account needs access to the shared Drive folder), then runs
+`dvc pull -j 4` on the empty cache as the first real step — DVC opens a
+browser OAuth flow with its bundled default client (the shared client can be
+slow or rate-limited; alternatively point `gdrive_user_credentials_file` at
+your own OAuth client JSON). To change an asset, edit it in its
 owning DVC target, run `dvc add <target>` then `dvc push -j 4` **before**
 committing and pushing the pointer files; only a machine with working Drive
 write access can publish. Generated screenshots and verification evidence go
@@ -70,6 +76,8 @@ bun run tauri build  # desktop release: installers for the current platform
 
 `bun run tauri build` is the real release path. It runs a strict story check, builds the
 frontend in Tauri mode, and verifies no story prose leaked into the bundle before packaging.
+It also requires a fully hydrated checkout (`dvc checkout`): a release build fails rather
+than shipping without the game assets.
 
 ## Testing
 
