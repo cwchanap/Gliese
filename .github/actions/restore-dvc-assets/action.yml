@@ -49,14 +49,47 @@ runs:
     # Credential-free warm path. Never fail this step directly: a dirty or
     # unparseable status just flips `clean` to false and lets the fallback
     # pull below decide the job's fate.
+    #
+    # The tracked Drive remote must be unreachable here: on a cold cache,
+    # `dvc checkout` otherwise tries the remote and can block on interactive
+    # OAuth (observed hanging until the job cap in CI run 48660934645). For
+    # this probe only, the runner-local config is swapped for one whose
+    # default remote is a nonexistent local path — writing it directly,
+    # because `dvc config --local` refuses to modify the gdrive remote in
+    # this environment. The EXIT trap restores the previous local config
+    # (or removes the probe one), so the authenticated fallback below sees
+    # the tracked Drive config again. Timeouts bound the probe either way,
+    # and stdin is closed so nothing can prompt.
     - name: Checkout assets from cache (credential-free)
       id: dvc-checkout
       shell: bash
       run: |
         set -uo pipefail
+        probe_backup="$(mktemp)"
+        had_local_cfg=false
+        if [ -f .dvc/config.local ]; then
+          cp .dvc/config.local "$probe_backup"
+          had_local_cfg=true
+        fi
+        restore_local_cfg() {
+          if [ "$had_local_cfg" = "true" ]; then
+            cp "$probe_backup" .dvc/config.local
+          else
+            rm -f .dvc/config.local
+          fi
+          rm -f "$probe_backup"
+        }
+        trap restore_local_cfg EXIT
+        cat > .dvc/config.local <<'EOF'
+        [core]
+            remote = probe-bogus
+        ['remote "probe-bogus"']
+            url = /nonexistent-dvc-probe-remote
+        EOF
+        export GIT_TERMINAL_PROMPT=0
         clean=false
-        if dvc checkout; then
-          status_json="$(dvc status --json 2>/dev/null)" || status_json=''
+        if timeout 120 dvc checkout < /dev/null; then
+          status_json="$(timeout 60 dvc status --json < /dev/null 2>/dev/null)" || status_json=''
           if printf '%s' "$status_json" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin) == {} else 1)'; then
             clean=true
           fi

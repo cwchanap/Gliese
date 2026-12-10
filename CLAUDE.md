@@ -33,7 +33,7 @@ the Codex app.
 bun run dev          # Vite dev server (browser only, http://localhost:5173). Saves go to localStorage.
 bun run tauri dev    # Tauri window + Vite dev server. Saves go to the on-disk file.
 bun run build        # vite build → dist/. BROWSER mode: bundles the story fixture, prose inlined.
-bun run build:tauri  # release frontend: strict story check → vite build --mode tauri → prose assertion
+bun run build:tauri  # release frontend: strict story check → vite build --mode tauri → prose assertion → hydrated dist-metadata check (--release)
 bun run preview      # vite preview on :4173
 bun run tauri build  # full Tauri release; its beforeBuildCommand runs build:tauri, not build
 bun run check        # svelte-check
@@ -154,6 +154,20 @@ auth from the gitignored `.dvc/config.local`. A clean status is necessary but
 not byte proof on its own — the unit suite's SHA-256 asset checks are the byte
 proof. In an active tree, inspect `git status` **and** `dvc status` before
 restoring, and never force-checkout over intentional edits.
+
+**New writer read auth.** To publish (or read on a machine with an empty DVC
+cache), first create the gitignored `.dvc/config.local` with
+`dvc remote modify --local gdrive_storage gdrive_acknowledge_abuse true`
+(harmless local override; your Google account must have access to the shared
+Drive folder — Viewer to read, Editor to push). The first real step is then
+`dvc pull -j 4` on the empty cache: DVC opens a browser OAuth flow using its
+bundled default client and caches the token outside Git. Caveat: that shared
+default OAuth client can be slow or rate-limited and Google may show
+unverified-app warnings; for a quieter setup point
+`gdrive_user_credentials_file` at your own OAuth client JSON via
+`dvc remote modify --local gdrive_storage gdrive_user_credentials_file <path>`.
+CI uses the separate service-account route (see below); credentials never
+live in Git either way.
 
 **Publishing asset changes (writer-only).** Only a machine/agent with working
 local write authentication may publish: edit the owning target, run

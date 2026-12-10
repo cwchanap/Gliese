@@ -45,12 +45,15 @@ jobs:
         run: bun tools/export-story-content-references.ts --check
 
       - name: Build
-        run: bun run build
+        run: |
+          bun run build
+          bun tools/assert-dist-no-dvc-metadata.ts
 
       - name: Assert no frontend story prose (Tauri build)
         run: |
           bun run build --mode tauri
           bun run story:assert-no-frontend-prose
+          bun tools/assert-dist-no-dvc-metadata.ts
 
   unit-test:
     name: Unit Tests
@@ -220,6 +223,7 @@ jobs:
           fi
           budget_s=$(( remaining_s - 180 ))
           PLAYWRIGHT_GLOBAL_TIMEOUT_MS=$(( budget_s * 1000 )) bun run test:e2e
+          bun tools/assert-dist-no-dvc-metadata.ts
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
