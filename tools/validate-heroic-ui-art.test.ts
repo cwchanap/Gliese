@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,7 +16,7 @@ afterEach(async () => {
 });
 
 describe('validateHeroicUiArt', () => {
-	it('accepts the committed Heroic UI art package and runtime captures', async () => {
+	it('accepts the committed Heroic UI art package', async () => {
 		await expect(validateHeroicUiArt()).resolves.toBeUndefined();
 	});
 
@@ -30,10 +30,6 @@ describe('validateHeroicUiArt', () => {
 		})
 			.png()
 			.toFile(join(assetRoot, 'title-key-art.png'));
-		// The runtime captures are checked last; a stub keeps the fixture minimal
-		// because the wrong-sized title art must fail first.
-		await mkdir(join(root, 'docs/visual-references/heroic-ui/runtime'), { recursive: true });
-		await writeFile(join(root, 'docs/visual-references/heroic-ui/runtime/01-title.png'), 'x');
 
 		await expect(validateHeroicUiArt(root)).rejects.toThrow(/title-key-art/);
 	});

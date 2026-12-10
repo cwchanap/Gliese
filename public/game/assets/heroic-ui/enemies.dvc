@@ -1,0 +1,6 @@
+outs:
+- md5: 8981fa501f6d8225ed1789c8a335c329.dir
+  size: 2025403
+  nfiles: 7
+  hash: md5
+  path: enemies

@@ -298,23 +298,17 @@ function evidenceShots(defaultRoot: string) {
 	};
 }
 
-const HPA839_EVIDENCE_DOCS_DIR = 'docs/superpowers/reports/img/hpa-839-story-gear-shop';
-const hpa839Evidence = evidenceShots(HPA839_EVIDENCE_DOCS_DIR);
+const hpa839Evidence = evidenceShots('verification-output/hpa-839-story-gear-shop');
 const hpa840Evidence = evidenceShots('verification-output/hpa-840-responsive');
 
 /**
  * HPA-839 evidence capture: isolated per-test output by default so a plain
- * `bun run test:e2e` can never overwrite — or leave `-retryN` litter in —
- * the committed docs pack. `HPA839_EVIDENCE_DOCS=1` opts back into the
- * committed dir for a deliberate refresh; `HPA839_EVIDENCE_ROOT` captures
- * into a custom (still 'wx'-guarded) root.
+ * `bun run test:e2e` can never leave `-retryN` litter in the tree.
+ * `HPA839_EVIDENCE_ROOT` captures into a custom (still 'wx'-guarded) root.
  */
 function hpa839Capture(info: TestInfo) {
 	if (process.env.HPA839_EVIDENCE_ROOT) {
 		return hpa839Evidence(process.env.HPA839_EVIDENCE_ROOT);
-	}
-	if (process.env.HPA839_EVIDENCE_DOCS === '1') {
-		return hpa839Evidence();
 	}
 	return hpa839Evidence(info.outputPath('hpa-839-evidence'));
 }
@@ -1441,9 +1435,6 @@ const blacksmithOrenInteractionStagingPoint = { x: 384, y: 400 };
 const BLACKSMITH_ARMORY_TRANSIT_X = 611;
 
 // The guild hall tests seed the boar king trial, so Drogg is not rendered in the lodge.
-const BLACKSMITH_RUNTIME_EVIDENCE_ROOT = resolve(
-	'verification-output/hpa-586-interiors-runtime/blacksmith-interior'
-);
 const BLACKSMITH_COLLISION_IDS = [
 	...(blacksmithInteriorMap.blockers ?? []).map(({ id }) => id),
 	...(blacksmithInteriorMap.interiorProps ?? []).flatMap(({ collision }) =>
@@ -2218,13 +2209,11 @@ function assertBlacksmithFallbackDiagnostic(diagnostic: RegionalBackgroundPlaneR
 
 /**
  * Blacksmith runtime evidence: isolated per-test output by default so a
- * plain `bun run test:e2e` never overwrites the shared evidence dir.
- * `BLACKSMITH_EVIDENCE_DOCS=1` opts back into the shared dir for a
- * deliberate refresh; `BLACKSMITH_EVIDENCE_ROOT` captures into a custom dir.
+ * plain `bun run test:e2e` never overwrites a shared evidence dir.
+ * `BLACKSMITH_EVIDENCE_ROOT` captures into a custom dir.
  */
 function blacksmithEvidenceRoot(info: TestInfo) {
 	if (process.env.BLACKSMITH_EVIDENCE_ROOT) return process.env.BLACKSMITH_EVIDENCE_ROOT;
-	if (process.env.BLACKSMITH_EVIDENCE_DOCS === '1') return BLACKSMITH_RUNTIME_EVIDENCE_ROOT;
 	return info.outputPath('blacksmith-evidence');
 }
 

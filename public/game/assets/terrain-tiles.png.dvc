@@ -1,0 +1,5 @@
+outs:
+- md5: 149be20301400dbbb1f80046d9363b84
+  size: 1136139
+  hash: md5
+  path: terrain-tiles.png

@@ -32,10 +32,10 @@ continuation of the New Run journey.
 
 ## Screenshots
 
-- [Mira, 1280 x 720](img/hpa-839-story-gear-shop/shop-1280x720.png)
-- [Mira, 640 x 360](img/hpa-839-story-gear-shop/shop-640x360.png)
-- [Mott status](img/hpa-839-story-gear-shop/mott-amulet-status.png)
-- [Oren status](img/hpa-839-story-gear-shop/oren-spear-status.png)
+- [Mira, 1280 x 720](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-story-gear-shop/shop-1280x720.png)
+- [Mira, 640 x 360](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-story-gear-shop/shop-640x360.png)
+- [Mott status](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-story-gear-shop/mott-amulet-status.png)
+- [Oren status](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-story-gear-shop/oren-spear-status.png)
 
 Unlike the [reported failure](https://linear.app/cwchanap/issue/HPA-839), the
 captured tooltips sit in the stock column rather than over Buy. The images use

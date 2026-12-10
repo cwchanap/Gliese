@@ -23,14 +23,14 @@ Sunleaf Salve at 12 coins and a Field Potion tooltip covering Buy. Against that
 reference, the new screenshots show the salve at 6 coins and the tooltip inside
 the stock column, leaving the action unobstructed:
 
-- [1280 x 720 Buy, MCP](img/hpa-839-visual-acceptance-20261122/shop-1280-buy.png)
+- [1280 x 720 Buy, MCP](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/shop-1280-buy.png)
   ([snapshot](hpa-839-visual-acceptance-20261122/shop-1280-buy.txt))
-- [640 x 360 Buy, MCP](img/hpa-839-visual-acceptance-20261122/shop-640-buy.png)
+- [640 x 360 Buy, MCP](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/shop-640-buy.png)
   ([snapshot](hpa-839-visual-acceptance-20261122/shop-640-buy.txt))
-- [640 x 360 Sell, MCP](img/hpa-839-visual-acceptance-20261122/shop-640-sell.png)
+- [640 x 360 Sell, MCP](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/shop-640-sell.png)
   ([snapshot](hpa-839-visual-acceptance-20261122/shop-640-sell.txt))
-- [640 x 360 Japanese](img/hpa-839-visual-acceptance-20261122/shop-640-ja.png)
-  and [Traditional Chinese](img/hpa-839-visual-acceptance-20261122/shop-640-zh-hant.png)
+- [640 x 360 Japanese](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/shop-640-ja.png)
+  and [Traditional Chinese](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/shop-640-zh-hant.png)
   (Playwright screenshots)
 
 The localized tooltip text is readable without clipping in these captures.
@@ -41,15 +41,15 @@ the 3-coin resale.
 The named post-dialogue status is readable over the production painted
 interiors:
 
-- [Mott, 1280 x 720](img/hpa-839-visual-acceptance-20261122/mott-1280-status.png)
+- [Mott, 1280 x 720](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/mott-1280-status.png)
   ([MCP snapshot](hpa-839-visual-acceptance-20261122/mott-1280-status.txt))
-- [Oren, 1280 x 720](img/hpa-839-visual-acceptance-20261122/oren-1280-status.png)
+- [Oren, 1280 x 720](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/oren-1280-status.png)
   ([MCP snapshot](hpa-839-visual-acceptance-20261122/oren-1280-status.txt));
-  [640 x 360](img/hpa-839-visual-acceptance-20261122/oren-640-status.png)
+  [640 x 360](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/oren-640-status.png)
   ([MCP snapshot](hpa-839-visual-acceptance-20261122/oren-640-status.txt))
-- [Borak, 1280 x 720](img/hpa-839-visual-acceptance-20261122/borak-1280-status.png)
+- [Borak, 1280 x 720](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/borak-1280-status.png)
   ([MCP snapshot](hpa-839-visual-acceptance-20261122/borak-1280-status.txt));
-  [640 x 360](img/hpa-839-visual-acceptance-20261122/borak-640-status.png)
+  [640 x 360](https://github.com/cwchanap/Gliese/blob/ce519cff8685e76eb6144b03fc860a4f623543b0/docs/superpowers/reports/img/hpa-839-visual-acceptance-20261122/borak-640-status.png)
   ([MCP snapshot](hpa-839-visual-acceptance-20261122/borak-640-status.txt))
 
 Mott was reached through a real New Run; Oren and Borak used saved checkpoints
