@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
-		"build:tauri": "bun run story:check:strict && vite build --mode tauri && bun run story:assert-no-frontend-prose",
+		"build:tauri": "bun run story:check:strict && vite build --mode tauri && bun run story:assert-no-frontend-prose && bun tools/assert-dist-no-dvc-metadata.ts",
 		"preview": "vite preview",
 		"map:preview": "bun tools/preview-grid-map.ts",
 		"map:tileset": "bun tools/generate-grid-tileset.ts",
