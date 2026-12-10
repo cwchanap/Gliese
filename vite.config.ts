@@ -2,10 +2,46 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
+import type { Plugin } from 'vite';
+import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 
+// DVC pointer files (`*.dvc`) and DVC's per-directory `.gitignore` files sit
+// next to the tracked assets under `public/`, and Vite copies `public/`
+// verbatim into the output dir. This build-only plugin strips those two
+// metadata shapes back out of the resolved output dir after the public copy
+// (closeBundle) so `dist/` never ships DVC metadata. Recursion starts at the
+// output dir, so source/public/DVC metadata and real asset bytes are never
+// touched, and runtime asset URLs do not change.
+export async function removeDvcMetadataFromOutputDir(outDir: string): Promise<void> {
+	const entries = await readdir(outDir, { withFileTypes: true });
+	for (const entry of entries) {
+		const entryPath = path.join(outDir, entry.name);
+		if (entry.isDirectory()) {
+			await removeDvcMetadataFromOutputDir(entryPath);
+		} else if (entry.name.endsWith('.dvc') || entry.name === '.gitignore') {
+			await rm(entryPath);
+		}
+	}
+}
+
+function stripDvcMetadataFromOutput(): Plugin {
+	let outDir = '';
+	return {
+		name: 'strip-dvc-output-metadata',
+		apply: 'build',
+		enforce: 'post',
+		configResolved(config) {
+			outDir = path.resolve(config.root, config.build.outDir);
+		},
+		async closeBundle() {
+			await removeDvcMetadataFromOutputDir(outDir);
+		}
+	};
+}
+
 export default defineConfig({
-	plugins: [tailwindcss(), svelte()],
+	plugins: [tailwindcss(), svelte(), stripDvcMetadataFromOutput()],
 	resolve: {
 		alias: {
 			$lib: path.resolve(__dirname, 'src/lib')
@@ -54,7 +90,9 @@ export default defineConfig({
 						// bun:test/node:test imports, CPU-cheap.
 						'tools/validate-heroic-ui-art.test.ts',
 						// e2e run-budget logic: pure node, no Playwright worker.
-						'tools/e2e-timeout-budget.test.ts'
+						'tools/e2e-timeout-budget.test.ts',
+						// Vite output metadata stripper: temp-dir fs only.
+						'tools/strip-dvc-output-metadata.test.ts'
 					],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

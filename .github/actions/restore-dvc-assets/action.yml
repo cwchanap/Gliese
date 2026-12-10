@@ -1,0 +1,117 @@
+name: Restore DVC assets
+description: >-
+  Hydrate DVC-tracked assets from the actions cache with a credential-free
+  checkout, falling back to a service-account Drive pull only on a miss.
+  Fail-closed: `dvc status --json` must parse to exactly {} before this
+  action succeeds. Only call from jobs that need real asset bytes; the
+  caller must already have checked out the repository.
+
+inputs:
+  gdrive-credentials-data:
+    description: >-
+      Value of the GDRIVE_CREDENTIALS_DATA repo secret (service-account
+      JSON). Passed only to the fallback pull step; may be empty when the
+      cache restores cleanly (warm path needs no Drive credentials).
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Python (pinned for DVC)
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+        cache: pip
+        cache-dependency-path: requirements-dvc.txt
+
+    - name: Install DVC (exact pins)
+      shell: bash
+      run: python -m pip install -r requirements-dvc.txt
+
+    # Runner-local only, on this ephemeral Ubuntu consumer: hardlinked cache
+    # files are read-only, which is fine for tests/builds that never mutate
+    # tracked assets. Never commit this (it lands in gitignored
+    # .dvc/config.local); local developers keep DVC's default cache type.
+    - name: CI-local DVC cache policy
+      shell: bash
+      run: dvc config --local cache.type hardlink,copy
+
+    - name: Restore DVC cache
+      id: dvc-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: .dvc/cache
+        key: dvc-cache-v1-${{ hashFiles('**/*.dvc', '.dvc/config') }}
+        restore-keys: |
+          dvc-cache-v1-
+
+    # Credential-free warm path. Never fail this step directly: a dirty or
+    # unparseable status just flips `clean` to false and lets the fallback
+    # pull below decide the job's fate.
+    - name: Checkout assets from cache (credential-free)
+      id: dvc-checkout
+      shell: bash
+      run: |
+        set -uo pipefail
+        clean=false
+        if dvc checkout; then
+          status_json="$(dvc status --json 2>/dev/null)" || status_json=''
+          if printf '%s' "$status_json" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin) == {} else 1)'; then
+            clean=true
+          fi
+        fi
+        echo "clean=$clean" >> "$GITHUB_OUTPUT"
+        if [ "$clean" != "true" ]; then
+          echo "::warning::Cache checkout did not produce a clean DVC status; falling back to a Drive pull."
+        fi
+
+    # Fallback only: the secret is exposed to this step alone, the local
+    # service-account override is removed by the EXIT trap even when the
+    # pull or the re-verification fails, and a clean status is re-checked
+    # before anything downstream runs.
+    - name: Pull assets from Drive (service-account fallback)
+      id: dvc-pull
+      if: steps.dvc-checkout.outputs.clean != 'true'
+      shell: bash
+      env:
+        GDRIVE_CREDENTIALS_DATA: ${{ inputs.gdrive-credentials-data }}
+      run: |
+        set -euo pipefail
+        remove_auth() { dvc config --local --unset remote.gdrive_storage.gdrive_use_service_account >/dev/null 2>&1 || true; }
+        trap remove_auth EXIT
+        if [ -z "${GDRIVE_CREDENTIALS_DATA:-}" ]; then
+          echo "::error::DVC cache miss and the GDRIVE_CREDENTIALS_DATA repository secret is not set."
+          echo "::error::An operator must add the Viewer service-account JSON as that secret (Settings > Secrets and variables > Actions)."
+          echo "::error::Fork PRs receive no secrets: unchanged assets can pass from a warm cache, but cold or new-object runs need a trusted same-repository branch."
+          exit 1
+        fi
+        dvc remote modify --local gdrive_storage gdrive_use_service_account true
+        dvc pull -j 4
+        status_json="$(dvc status --json 2>/dev/null)" || status_json=''
+        if ! printf '%s' "$status_json" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin) == {} else 1)'; then
+          echo "::error::dvc status is not clean after pull; refusing to continue with partial or altered assets."
+          exit 1
+        fi
+
+    - name: Remove local Drive auth override
+      if: ${{ always() && steps.dvc-checkout.outputs.clean != 'true' }}
+      shell: bash
+      run: dvc config --local --unset remote.gdrive_storage.gdrive_use_service_account || true
+
+    # Non-exact hits (prefix restore or a fresh pull) prune the restored
+    # cache to workspace objects, then save under the exact key for the
+    # next run. The save is continue-on-error because two cold consumers
+    # racing the same key is benign once the status above proved the bytes.
+    - name: Prune DVC cache to workspace objects
+      if: ${{ steps.dvc-cache.outputs.cache-hit != 'true' && (steps.dvc-checkout.outputs.clean == 'true' || steps.dvc-pull.outcome == 'success') }}
+      shell: bash
+      run: dvc gc -w -f
+
+    - name: Save DVC cache
+      if: ${{ steps.dvc-cache.outputs.cache-hit != 'true' && (steps.dvc-checkout.outputs.clean == 'true' || steps.dvc-pull.outcome == 'success') }}
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        path: .dvc/cache
+        key: dvc-cache-v1-${{ hashFiles('**/*.dvc', '.dvc/config') }}

@@ -70,6 +70,10 @@ Dialogue choices (shop, close) live in the beats, not TypeScript. NPC placement 
 
 Use `::: unsupported-hook` for unsupported story needs, or record the owning runtime gap. Do not hide unsupported behavior in coordinates, art, or dialogue text.
 
+## DVC-Managed Assets
+
+Overworld source art (`art/overworld/`) and the baked runtime output (`public/game/assets/overworld/tiles.png`, `objects.png`, `sea.jpg`) are paired DVC targets. Restore both before editing or previewing (`dvc checkout`, then `dvc status --json` must print exactly `{}`; full workflow in `CLAUDE.md`, "DVC-managed assets"). Edit the source, run `bun run map:tileset`, then `dvc add` both owning targets, `dvc push -j 4`, and commit the pointers together — DVC objects are pushed before Git pointers, and only a machine/agent with working Drive write auth may publish. Map-preview PNGs and other evidence captures belong in `.artifacts/` or `verification-output/`, never inside DVC-managed directories. GitHub/MCP reads of these paths return pointer YAML, not image bytes.
+
 ## Art Handoffs
 
 Generic props, sprites, sheets, transparency, frame manifests, and Phaser wiring use `.agents/skills/2d-game-asset-workflow/SKILL.md`. Runtime art belongs under `public/game/assets/`; frame metadata belongs in `src/lib/game/content/assets.ts`; Phaser preload belongs in `src/lib/game/phaser/scenes/BootScene.ts`, frame registration and use in the `src/lib/game/phaser/world/` modules (`actors.ts`, `content.ts`, `terrain.ts`).

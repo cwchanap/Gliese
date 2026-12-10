@@ -21,3 +21,7 @@ src/lib/game/story/browser-catalog.generated.json
 
 # Crown cuts are emitted by map:tileset, one crown per line; regenerate them instead of reflowing.
 src/lib/game/content/maps/grid/canopy-crowns.generated.json
+
+# DVC pointer metadata stays tracked in Git; never reformat pointers or the local cache.
+.dvc/
+**/*.dvc

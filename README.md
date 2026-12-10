@@ -20,6 +20,29 @@ bundle.
 - A [Rust toolchain](https://rustup.rs/) (1.77.2+) and the
   [Tauri system dependencies](https://tauri.app/start/prerequisites/) for your platform —
   needed for the desktop shell, but not for browser-only development.
+- Python 3.12 + pip (or an existing `dvc` install matching the pins) for
+  restoring the DVC-managed game assets — see below.
+
+## Game assets (DVC)
+
+Large art/audio binaries are tracked with [DVC](https://dvc.org/) on Google
+Drive, not in Git: a fresh clone contains small `*.dvc` pointer files where the
+images were. Restore the real bytes before running or building the game:
+
+```sh
+pip install -r requirements-dvc.txt   # Python 3.12
+dvc checkout
+dvc status --json                     # must print exactly {}
+```
+
+`dvc pull -j 4` fetches missing objects with your local Drive auth
+(`.dvc/config.local`, never committed). To change an asset, edit it in its
+owning DVC target, run `dvc add <target>` then `dvc push -j 4` **before**
+committing and pushing the pointer files; only a machine with working Drive
+write access can publish. Generated screenshots and verification evidence go
+in `test-results/`, `.artifacts/`, or `verification-output/` — never inside
+DVC-managed directories. The full workflow, tile source/output pairing, and
+troubleshooting live in `CLAUDE.md` ("DVC-managed assets").
 
 ## Running it
 

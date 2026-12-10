@@ -98,9 +98,10 @@ plus the `setUpWorldScene` / `tearDownWorldScene` hooks (`scene-harness.ts`). Vi
 only within the file that calls it, so every scene test file repeats the same short `vi.mock(...)`
 block that delegates to the harness; copy it from an existing file when adding one.
 
-The nine painted interior PNGs under `public/game/assets/interiors/` are ordinary
-Git blobs — a normal checkout already holds the real bytes, no Git LFS pull needed.
-`src/lib/game/content/village-interior-assets.asset.test.ts` is their byte check: it
+The nine painted interior PNGs under `public/game/assets/interiors/` are a
+DVC-managed directory (see [DVC-managed assets](#dvc-managed-assets)): a normal
+checkout holds only the `interiors.dvc` pointer until `dvc checkout` restores
+the bytes. `src/lib/game/content/village-interior-assets.asset.test.ts` is their byte check: it
 validates each file's SHA-256 and decoded dimensions against
 `content/backgrounds/manifests/`, and separately checks the decoded alpha channel
 (bases fully opaque, foregrounds containing both transparent and visible pixels),
@@ -111,7 +112,110 @@ In CI, `bun run test:e2e` is the single blocking Playwright job in
 drafts — and on pushes to `main`, with a 20-minute job cap. `playwright.config.ts` sets
 `fullyParallel`, `workers: 2` on CI (1 locally) and `retries: 0`; the workflow
 uploads `playwright-report/` and `test-results/` as artifacts unless the job is
-cancelled.
+cancelled. The Unit Tests and Playwright E2E jobs first hydrate DVC-managed
+assets through `.github/actions/restore-dvc-assets/`; Build & Lint and both
+Rust jobs deliberately run unhydrated (see [DVC-managed assets](#dvc-managed-assets)).
+
+## DVC-managed assets
+
+Large binary assets are tracked with [DVC](https://dvc.org/) (Google Drive
+remote; folder ID in `.dvc/config`) instead of Git blobs. Git holds only the
+`*.dvc` pointer files, DVC's per-directory `.gitignore` files, and
+`.dvc/config`; the real bytes live in Drive and the local `.dvc/cache/`
+(gitignored, and listed in the root `.gitignore` so ESLint never traverses
+it; `.dvc/` and `**/*.dvc` are in `.prettierignore` but stay tracked in Git).
+
+**DVC-managed targets** (binary-only — never add text files inside these
+directories, or `dvc add` would track them as assets): `public/game/audio/`,
+`public/game/assets/interiors/`, `public/game/assets/items/`,
+`public/game/assets/overworld/`, `public/game/assets/snare-battle/`,
+`public/game/assets/heroic-ui/busts/`, `public/game/assets/heroic-ui/enemies/`,
+`art/overworld/`, the eight top-level PNGs in `public/game/assets/`
+(`animation-pack`, `battle-neutral`, `battle-ruins`, `environment-dressing`,
+`interior-props`, `npc-pack`, `starter-pack`, `terrain-tiles`), and the five
+top-level PNGs in `public/game/assets/heroic-ui/` (`battle-backdrop`,
+`grik-paper-doll`, `grik-portrait`, `title-key-art`, `victory-flourish`).
+Everything else — code, story Markdown, JSON manifests, Tauri icons, the
+heroic-ui SVGs — stays in Git. Rationale and the full inventory:
+`docs/superpowers/plans/2026-12-09-dvc-asset-migration.md`.
+
+**Restore before dev/build/test.** A fresh clone has pointers, not bytes, so
+before `bun run dev`, `bun run build`, `bun run test:e2e`, or `bun run tauri dev`
+(Python 3.12 is the tested version):
+
+```sh
+pip install -r requirements-dvc.txt   # exact pins; or an existing matching dvc
+dvc checkout
+dvc status --json                     # must print exactly {}
+```
+
+If objects are missing locally, `dvc pull -j 4` fetches them using your local
+auth from the gitignored `.dvc/config.local`. A clean status is necessary but
+not byte proof on its own — the unit suite's SHA-256 asset checks are the byte
+proof. In an active tree, inspect `git status` **and** `dvc status` before
+restoring, and never force-checkout over intentional edits.
+
+**Publishing asset changes (writer-only).** Only a machine/agent with working
+local write authentication may publish: edit the owning target, run
+`dvc add <target>`, then **`dvc push -j 4` first**, and only then commit and
+push the pointer/`.gitignore` change — verify the push succeeded before
+committing pointers. Agents without Drive OAuth (cloud/MCP-only environments)
+can read pointer metadata but cannot see or publish binaries: do code-only
+work there, or stage generated assets outside the repo for an authorized
+workstation to add and push. Never hand-edit a `*.dvc` pointer, never commit
+`.dvc/config.local` or any credential, and never run remote/cloud GC. A local
+`dvc gc -w` prunes only your workspace cache, but it can discard objects you
+have not pushed yet — check `dvc status` first.
+
+**Tile source/output pairing.** `art/overworld/` holds the tile-ready source
+PNGs; `public/game/assets/overworld/tiles.png`, `objects.png`, and `sea.jpg`
+are the baked outputs. Both sides are DVC targets and must move together:
+restore both, edit the source, run `bun run map:tileset`, then `dvc add` both
+owning targets, push, and commit the pointers in the same change.
+
+**Evidence output.** Generated captures, screenshots, and debug dumps belong
+in ignored `test-results/`, `.artifacts/`, or `/verification-output/` (shared
+via CI artifacts or PR attachments), never inside DVC-managed paths — a later
+`dvc add` could otherwise sweep evidence into the asset remote.
+
+**Build output and CI.** Vite copies `public/` verbatim, so a build-only
+plugin in `vite.config.ts` strips `*.dvc` pointers and nested `.gitignore`
+files from the resolved output dir after the public copy; after any build,
+`bun tools/assert-dist-no-dvc-metadata.ts` verifies zero DVC metadata in
+`dist/` plus SHA-256 parity for sampled assets when hydrated (the server
+project's `tools/strip-dvc-output-metadata.test.ts` covers the plugin
+itself). The dev server may still serve pointer YAML at public paths —
+harmless non-secret metadata, but do not deploy `bun run dev` publicly; use a
+production build. In CI only the Unit Tests and Playwright E2E jobs hydrate
+assets, via `.github/actions/restore-dvc-assets/`: pip-cached exact-pin
+install, CI-local `hardlink,copy` cache type, cache restore of `.dvc/cache/`
+only, credential-free `dvc checkout` with a fail-closed `dvc status --json`
+check, and a service-account `dvc pull -j 4` fallback (repo secret
+`GDRIVE_CREDENTIALS_DATA`, set by an operator; the local auth override is
+removed afterwards even on failure), then local `dvc gc -w -f` + cache save on
+non-exact hits. Build & Lint and both Rust jobs stay DVC-free. Fork PRs get no
+secret: unchanged assets can hydrate from a warm cache, but cold or
+new-object fork runs fail with guidance — use a trusted same-repository branch
+for asset changes. Never switch this workflow to `pull_request_target`.
+
+**Troubleshooting.** A "PNG" that is a few hundred bytes of YAML, missing
+images, or sharp/decode failures in tests means the tree is unhydrated: run
+the restore steps above. `dvc status --json` printing anything but `{}` (or
+output that does not parse as JSON) means objects are missing or differ.
+Access denied on pull means your local auth in `.dvc/config.local` is missing
+or expired — re-authenticate locally; credentials never live in Git.
+
+**MCP read limitation.** GitHub/MCP file reads of DVC-managed paths return the
+pointer YAML, not image bytes. Binary inspection requires a hydrated checkout
+(`dvc checkout`), or resolving the directory manifest (`*.dvc`) and the object
+in `.dvc/cache/`/Drive. Never assume a pointer file is an image, and never
+edit one as if it were.
+
+**Future R2 remote (documented only — do not implement yet).** Moving the DVC
+remote to R2 later means: take a complete non-shallow history, `dvc fetch
+--all-commits` from Drive, push every object to the new remote, verify
+intermediate and head revisions restore checksum-exact, override the remote
+locally at old commits, and cut over only once completeness is proven.
 
 ## Architecture
 
@@ -244,8 +348,8 @@ a walkable graybox first.
 - **Dialogue**: NPC **prose and choices live in `story/`, not in TypeScript** (see Story Pipeline). Scripted scenes (`::: scene`) are played by quest effects and discoveries. Runtime traversal/state lives in `core/dialogue.ts` and is surfaced to the HUD as `HudState.dialogue` (modes: `conversation`, `choice`, `system`). The HUD drives it with the `dialogue-advance` / `dialogue-close` / `dialogue-choose` commands.
 - **Quests**: The prologue is one chain of main quests (`mainQuestIds` in `content/quests.ts`); each quest is an ordered list of objectives (`talk-to-npc`, `defeat-enemy`, `collect-item`, `inspect`, `lose-battle`). Finishing the last objective completes the quest and starts the next one; there is no accept step. Objectives and quests can queue presentation effects (`play-scene`, `move-player`) that `WorldScene` plays in order. Runtime state machine in `core/quests.ts`; `QuestState` is part of `SaveState`, and the HUD surfaces it as `HudState.quests` (`main` plus `completed`).
 - **i18n**: Locales are `en` (default), `ja`, `zh-Hant`. `initializePreferences()` resolves preference order: persisted preference (key `gliese.preferences.v1` via `SaveStorage`) → first supported `navigator.languages` match → `defaultLocale`. Use `translate(...)` for UI strings and `content(...)` for content-derived text; new UI strings must be added to every locale file under `i18n/messages/`.
-- **Audio**: Sound effects, ambience loops, and background music are MP3s in `public/game/audio/`, generated with ElevenLabs (prompts in `docs/audio/sfx-sources.md` and `docs/audio/bgm-sources.md`). Keys, the story-scene cues (`sceneSfx`, `sceneMusic`), the per-map ambience rule (`ambienceFor`), and the music rules (`musicFor` for the field, `battleMusicFor` for fights) live in `content/audio.ts`; `phaser/audio.ts` preloads them in `BootScene` and exposes `playSfx` / `setAmbience` / `setMusic`, which no-op when a sound is not loaded. `setMusic` crossfades on the game's step event, so a fade survives scene restarts. Phaser is not loaded on the Title screen, so `ui/title-music.ts` loops `bgm-title` there with its own Web Audio context. The `sound` preference (System → Audio) mutes the game-wide Phaser sound manager from `createGame` and the title theme.
-- **Sprites**: Single sprite sheet at `public/game/assets/starter-pack.png`; frame coordinates are declared in `content/assets.ts` and registered at runtime by `registerAssetFrames` in `phaser/world/actors.ts`
+- **Audio**: Sound effects, ambience loops, and background music are MP3s in `public/game/audio/` (a DVC-managed directory — see [DVC-managed assets](#dvc-managed-assets)), generated with ElevenLabs (prompts in `docs/audio/sfx-sources.md` and `docs/audio/bgm-sources.md`). Keys, the story-scene cues (`sceneSfx`, `sceneMusic`), the per-map ambience rule (`ambienceFor`), and the music rules (`musicFor` for the field, `battleMusicFor` for fights) live in `content/audio.ts`; `phaser/audio.ts` preloads them in `BootScene` and exposes `playSfx` / `setAmbience` / `setMusic`, which no-op when a sound is not loaded. `setMusic` crossfades on the game's step event, so a fade survives scene restarts. Phaser is not loaded on the Title screen, so `ui/title-music.ts` loops `bgm-title` there with its own Web Audio context. The `sound` preference (System → Audio) mutes the game-wide Phaser sound manager from `createGame` and the title theme.
+- **Sprites**: Single sprite sheet at `public/game/assets/starter-pack.png` (a DVC-managed file target — see [DVC-managed assets](#dvc-managed-assets)); frame coordinates are declared in `content/assets.ts` and registered at runtime by `registerAssetFrames` in `phaser/world/actors.ts`
 - **Save**: Slots persist through the active `SaveStorage` adapter as one envelope under
   key `gliese.saves.v1` (`SAVE_SLOTS_STORAGE_KEY` in `src/lib/game/save/slots.ts`): a
   `SaveSlotsState` holding three `SaveSlotRecord` slots — slot 0 is the autosave, written
@@ -356,7 +460,7 @@ or opens it with a story overlay if the story keeps it shut for a while;
 | `'`   | highland grass  | no     | autotile, blends into `.`          |
 | `+`   | wet meadow      | no     | autotile, blends into `.`          |
 
-The tileset image is `public/game/assets/overworld/tiles.png`, baked by `bun run map:tileset`
+The tileset image is `public/game/assets/overworld/tiles.png` (the DVC-managed baked output paired with the `art/overworld/` sources — see [DVC-managed assets](#dvc-managed-assets)), baked by `bun run map:tileset`
 (`tools/generate-grid-tileset.ts`) from the tile-ready pieces in `art/overworld/`: 256px seamless
 textures, the cliff and mountain-foot strips, and 32px sprites cut from the approved Codex art
 (briefs in `docs/art/`). `grid/tileset.ts` fixes the layout as a sheet of slots: row 0 holds the
@@ -439,7 +543,7 @@ walkable ground.
 
 Buildings and the props marked "sprite" above stand taller than a tile, so the tileset bakes
 plain ground under them and `grid/objects.ts` draws them as sprites from a second sheet,
-`public/game/assets/overworld/objects.png`, which the same `bun run map:tileset` packs from
+`public/game/assets/overworld/objects.png` (same DVC-managed baked output pair), which the same `bun run map:tileset` packs from
 `art/overworld/objects/` (one PNG per frame, at the size it is drawn). A building's art comes
 from its type's `frames` in `grid/buildings.ts`; while a story overlay covers its whole footprint
 with fire (`&`), a type with `burning` art draws that instead, with a smoke plume over the roof; while one covers it with path (`,`), a type with `opened` art draws that (the Whispering Cave on the escape). A sealed gate `!` is drawn as one sprite across its whole patch, the side view (`gate-side`) when the patch is taller than wide. A palisade tile (`P` or `/`) in a north–south run, with wall above or below and none beside it, draws the side strip; corners and east–west runs draw the front. Each sprite stands on the bottom edge of its
