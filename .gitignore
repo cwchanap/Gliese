@@ -69,4 +69,11 @@ dist/
 # Python cache
 __pycache__/
 
+# Local DVC state. DVC's own tracked .dvc/.gitignore already covers this for
+# Git; the root rules exist so ESLint (which imports only this file) never
+# traverses the cache or reads local auth config.
+/.dvc/cache/
+/.dvc/tmp/
+/.dvc/config.local
+
 artifacts/
