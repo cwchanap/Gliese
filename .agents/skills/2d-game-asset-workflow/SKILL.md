@@ -80,7 +80,7 @@ Prefer stable, descriptive names:
 
 If replacing an existing asset, keep the path stable unless there is a good reason to split or rename the file.
 
-Many runtime paths are DVC-managed targets (the full list and workflow are in `CLAUDE.md`, "DVC-managed assets"): run `dvc checkout` and confirm `dvc status --json` prints exactly `{}` before importing or inspecting art — otherwise the file at that path is a few-hundred-byte pointer YAML, not an image. GitHub/MCP file reads likewise return pointer metadata only; verify alpha, dimensions, and bytes solely on a hydrated checkout.
+Many runtime paths are DVC-managed targets (the full list and workflow are in `CLAUDE.md`, "DVC-managed assets"): run `dvc checkout` and confirm `dvc status --json` prints exactly `{}` before importing or inspecting art — otherwise the asset bytes are absent at that path (Git stores only a sibling pointer: `<name>.png.dvc` for file targets, `<dir>.dvc` for directory targets — never YAML at the image path itself). GitHub/MCP reads likewise cannot see the bytes: the readable files are those sibling `.dvc` pointers, which carry metadata only; verify alpha, dimensions, and bytes solely on a hydrated checkout.
 
 After placing or replacing bytes in a DVC target, publish through the owning target: `dvc add <target>`, then `dvc push -j 4`, then commit and push the pointer change. Only a machine/agent with working local Drive write authentication may publish — verify the push succeeds before committing pointers. MCP/cloud agents without OAuth must not publish pointer-only changes: stage generated assets outside the repo for an authorized workstation to add and push. Never hand-edit `*.dvc` pointers and never commit `.dvc/config.local` or credentials. DVC-managed directories are binary-only; keep text files, screenshots, and captures out of them (evidence belongs in ignored `test-results/`, `.artifacts/`, or `verification-output/`).
 
@@ -145,7 +145,7 @@ Prefer making sheet layout easier to integrate over compensating with messy crop
 - Keep Phaser preload in `src/lib/game/phaser/scenes/BootScene.ts`.
 - Keep gameplay-facing image usage in the `src/lib/game/phaser/world/` modules: `actors.ts` (actor sprites), `content.ts` (pickup, cache, and discovery markers), `terrain.ts` (grid tiles and object sprites), `backgrounds.ts` (interior backgrounds), and `encounters.ts` (field enemy markers).
 - When editing project files, use `apply_patch` for manual changes.
-- DVC-managed runtime paths (see `CLAUDE.md` "DVC-managed assets") are published writer-only: `dvc add <owning-target>` → `dvc push -j 4` → commit/push pointers. GitHub/MCP reads return pointer YAML, not image bytes.
+- DVC-managed runtime paths (see `CLAUDE.md` "DVC-managed assets") are published writer-only: `dvc add <owning-target>` → `dvc push -j 4` → commit/push pointers. GitHub/MCP cannot read the image bytes — asset paths are absent until hydration, and only the sibling `.dvc` pointers (metadata) are readable.
 
 ## Prompt Checklist
 
@@ -165,4 +165,4 @@ Add the specific asset list, palette, and cell sizing for the current request.
 - A single sheet mixes unrelated assets so tightly that frame maintenance becomes brittle.
 - Placeholder gameplay objects are replaced visually, but tests still assume primitive shapes.
 - Background cleanup removes interior art because the tolerance is too loose. Start with a tighter tolerance and verify the output before wiring it into the game.
-- A newly imported "PNG" is a few hundred bytes of YAML, or alpha inspection reads pointer text: the checkout is unhydrated. Run `dvc checkout` (plus `dvc pull -j 4` with local auth if objects are missing) and confirm `dvc status --json` prints `{}`.
+- Alpha inspection fails because the asset path is absent (or reads a sibling `.dvc` pointer as text): the checkout is unhydrated. Run `dvc checkout` (plus `dvc pull -j 4` with local auth if objects are missing) and confirm `dvc status --json` prints `{}`.

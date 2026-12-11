@@ -60,7 +60,10 @@ runs:
     # this probe only, the runner-local config is swapped for one whose
     # default remote is a nonexistent local path — writing it directly,
     # because `dvc config --local` refuses to modify the gdrive remote in
-    # this environment. The EXIT trap restores the previous local config
+    # this environment. The probe config also re-states
+    # `cache.type hardlink,copy` so a warm checkout hardlinks instead of
+    # falling back to DVC's default copy policy. The EXIT trap restores the
+    # previous local config
     # (or removes the probe one), so the authenticated fallback below sees
     # the tracked Drive config again. Timeouts bound the probe either way,
     # and stdin is closed so nothing can prompt.
@@ -87,6 +90,8 @@ runs:
         cat > .dvc/config.local <<'EOF'
         [core]
             remote = probe-bogus
+        [cache]
+            type = hardlink,copy
         ['remote "probe-bogus"']
             url = /nonexistent-dvc-probe-remote
         EOF

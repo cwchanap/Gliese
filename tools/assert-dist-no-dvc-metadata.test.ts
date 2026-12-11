@@ -25,12 +25,27 @@ describe('assert-dist-no-dvc-metadata', () => {
 		root = undefined;
 	});
 
+	// Fake directory-target md5s; the matching `.dir` manifests live in the
+	// fake cache below, mirroring `.dvc/cache/files/md5/<2>/<rest>.dir`.
+	const overworldMd5 = 'fedcba9876543210fedcba9876543210';
+	const audioMd5 = '0123456789abcdef0123456789abcdef';
+	const audioManifestRel = `.dvc/cache/files/md5/${audioMd5.slice(0, 2)}/${audioMd5.slice(2)}.dir`;
+
+	async function writeManifest(relPath: string, md5: string, members: string[]) {
+		await write(
+			root!,
+			`.dvc/cache/files/md5/${md5.slice(0, 2)}/${md5.slice(2)}.dir`,
+			JSON.stringify(members.map((relpath) => ({ md5: 'unused', relpath })))
+		);
+		await write(root!, relPath, `outs:\n- md5: ${md5}.dir\n  nfiles: ${members.length}\n`);
+	}
+
 	async function makeTree(hydrated: boolean) {
 		root = await mkdtemp(join(tmpdir(), 'gliese-dist-guard-'));
 		// Sampled assets: explicit-file target, directory-target member, audio member.
 		await write(root, 'public/game/assets/animation-pack.png.dvc', 'outs:\n');
-		await write(root, 'public/game/assets/overworld.dvc', 'outs:\n');
-		await write(root, 'public/game/audio.dvc', 'outs:\n');
+		await writeManifest('public/game/assets/overworld.dvc', overworldMd5, ['tiles.png']);
+		await writeManifest('public/game/audio.dvc', audioMd5, ['bgm-title.mp3']);
 		if (hydrated) {
 			await write(root, 'public/game/assets/animation-pack.png', 'png-bytes');
 			await write(root, 'public/game/assets/overworld/tiles.png', 'tiles-bytes');
@@ -60,6 +75,23 @@ describe('assert-dist-no-dvc-metadata', () => {
 		const result = runGuard(await makeTree(true), ['--release']);
 		expect(result.status, result.stderr).toBe(0);
 		expect(result.stdout).toContain('SHA-256 parity');
+	});
+
+	it('--release fails when a non-sampled directory member is missing from both trees', async () => {
+		const tree = await makeTree(true);
+		// bgm-battle.mp3 is listed in the audio `.dir` manifest but present in
+		// neither public/ nor dist/ (and is not a sampled asset).
+		await write(
+			tree,
+			audioManifestRel,
+			JSON.stringify([
+				{ md5: 'unused', relpath: 'bgm-title.mp3' },
+				{ md5: 'unused', relpath: 'bgm-battle.mp3' }
+			])
+		);
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('bgm-battle.mp3');
 	});
 
 	it('--release fails when a hydrated directory member is missing from dist/', async () => {

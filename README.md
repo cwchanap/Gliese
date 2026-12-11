@@ -26,8 +26,9 @@ bundle.
 ## Game assets (DVC)
 
 Large art/audio binaries are tracked with [DVC](https://dvc.org/) on Google
-Drive, not in Git: a fresh clone contains small `*.dvc` pointer files where the
-images were. Restore the real bytes before running or building the game:
+Drive, not in Git: a fresh clone contains only small sibling `*.dvc` pointer
+files — the image paths themselves are absent. Restore the real bytes before
+running or building the game:
 
 ```sh
 pip install -r requirements-dvc.txt   # Python 3.12
@@ -41,8 +42,11 @@ with `dvc remote modify --local gdrive_storage gdrive_acknowledge_abuse true`
 (your Google account needs access to the shared Drive folder), then runs
 `dvc pull -j 4` on the empty cache as the first real step — DVC opens a
 browser OAuth flow with its bundled default client (the shared client can be
-slow or rate-limited; alternatively point `gdrive_user_credentials_file` at
-your own OAuth client JSON). To change an asset, edit it in its
+slow or rate-limited; alternatively configure your own OAuth client with
+`dvc remote modify --local gdrive_storage gdrive_client_id <id>` and
+`dvc remote modify --local gdrive_storage gdrive_client_secret <secret>` —
+`gdrive_user_credentials_file` instead points at a stored user-token file,
+not a client JSON). To change an asset, edit it in its
 owning DVC target, run `dvc add <target>` then `dvc push -j 4` **before**
 committing and pushing the pointer files; only a machine with working Drive
 write access can publish. Generated screenshots and verification evidence go
