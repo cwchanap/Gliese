@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,21 +32,35 @@ describe('assert-dist-no-dvc-metadata', () => {
 	const audioMd5 = '0123456789abcdef0123456789abcdef';
 	const audioManifestRel = `.dvc/cache/files/md5/${audioMd5.slice(0, 2)}/${audioMd5.slice(2)}.dir`;
 
-	async function writeManifest(relPath: string, md5: string, members: string[]) {
+	const md5Of = (contents: string) => createHash('md5').update(contents).digest('hex');
+
+	async function writeManifest(
+		relPath: string,
+		dirMd5: string,
+		members: Array<{ relpath: string; contents: string }>
+	) {
 		await write(
 			root!,
-			`.dvc/cache/files/md5/${md5.slice(0, 2)}/${md5.slice(2)}.dir`,
-			JSON.stringify(members.map((relpath) => ({ md5: 'unused', relpath })))
+			`.dvc/cache/files/md5/${dirMd5.slice(0, 2)}/${dirMd5.slice(2)}.dir`,
+			JSON.stringify(members.map(({ relpath, contents }) => ({ md5: md5Of(contents), relpath })))
 		);
-		await write(root!, relPath, `outs:\n- md5: ${md5}.dir\n  nfiles: ${members.length}\n`);
+		await write(root!, relPath, `outs:\n- md5: ${dirMd5}.dir\n  nfiles: ${members.length}\n`);
 	}
 
 	async function makeTree(hydrated: boolean) {
 		root = await mkdtemp(join(tmpdir(), 'gliese-dist-guard-'));
 		// Sampled assets: explicit-file target, directory-target member, audio member.
-		await write(root, 'public/game/assets/animation-pack.png.dvc', 'outs:\n');
-		await writeManifest('public/game/assets/overworld.dvc', overworldMd5, ['tiles.png']);
-		await writeManifest('public/game/audio.dvc', audioMd5, ['bgm-title.mp3']);
+		await write(
+			root,
+			'public/game/assets/animation-pack.png.dvc',
+			`outs:\n- md5: ${md5Of('png-bytes')}\n`
+		);
+		await writeManifest('public/game/assets/overworld.dvc', overworldMd5, [
+			{ relpath: 'tiles.png', contents: 'tiles-bytes' }
+		]);
+		await writeManifest('public/game/audio.dvc', audioMd5, [
+			{ relpath: 'bgm-title.mp3', contents: 'mp3-bytes' }
+		]);
 		if (hydrated) {
 			await write(root, 'public/game/assets/animation-pack.png', 'png-bytes');
 			await write(root, 'public/game/assets/overworld/tiles.png', 'tiles-bytes');
@@ -85,8 +100,8 @@ describe('assert-dist-no-dvc-metadata', () => {
 			tree,
 			audioManifestRel,
 			JSON.stringify([
-				{ md5: 'unused', relpath: 'bgm-title.mp3' },
-				{ md5: 'unused', relpath: 'bgm-battle.mp3' }
+				{ md5: md5Of('mp3-bytes'), relpath: 'bgm-title.mp3' },
+				{ md5: md5Of('battle-bytes'), relpath: 'bgm-battle.mp3' }
 			])
 		);
 		const result = runGuard(tree, ['--release']);
@@ -100,5 +115,27 @@ describe('assert-dist-no-dvc-metadata', () => {
 		const result = runGuard(tree, ['--release']);
 		expect(result.status).toBe(1);
 		expect(result.stderr).toContain('bgm-title.mp3');
+	});
+
+	it('--release fails when explicit-file bytes are stale vs the pointer MD5 (dist parity holds)', async () => {
+		const tree = await makeTree(true);
+		// Both trees carry the same stale bytes: SHA-256 parity passes, but
+		// they no longer match the pointer a fresh `dvc checkout` would pin.
+		await write(tree, 'public/game/assets/animation-pack.png', 'stale-bytes');
+		await write(tree, 'dist/game/assets/animation-pack.png', 'stale-bytes');
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('animation-pack.png');
+		expect(result.stderr).toContain('MD5 differs');
+	});
+
+	it('--release fails when a directory member is stale vs its manifest MD5 (dist parity holds)', async () => {
+		const tree = await makeTree(true);
+		await write(tree, 'public/game/assets/overworld/tiles.png', 'stale-bytes');
+		await write(tree, 'dist/game/assets/overworld/tiles.png', 'stale-bytes');
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('tiles.png');
+		expect(result.stderr).toContain('MD5 differs');
 	});
 });

@@ -43,6 +43,13 @@ describe('removeDvcMetadataFromOutputDir', () => {
 		await expect(readFile(join(outDir, 'game', '.gitignore'), 'utf8')).rejects.toThrow();
 	});
 
+	it('is a no-op when the output dir does not exist (failed build)', async () => {
+		outDir = await mkdtemp(join(tmpdir(), 'gliese-dvc-output-missing-'));
+		await rm(outDir, { recursive: true, force: true });
+
+		await expect(removeDvcMetadataFromOutputDir(outDir)).resolves.toBeUndefined();
+	});
+
 	it('leaves an empty output dir untouched', async () => {
 		outDir = await mkdtemp(join(tmpdir(), 'gliese-dvc-output-empty-'));
 
