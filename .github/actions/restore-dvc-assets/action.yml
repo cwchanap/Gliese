@@ -18,16 +18,20 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Setup Python (pinned for DVC)
-      uses: actions/setup-python@v5
+    - name: Setup uv with Python (pinned for DVC)
+      uses: astral-sh/setup-uv@v10
       with:
         python-version: '3.12'
-        cache: pip
-        cache-dependency-path: requirements-dvc.txt
+        enable-cache: true
+        cache-dependency-glob: |
+          **/requirements-dvc.txt
 
     - name: Install DVC (exact pins)
       shell: bash
-      run: python -m pip install -r requirements-dvc.txt
+      run: |
+        uv venv /tmp/dvc-venv --python 3.12
+        VIRTUAL_ENV=/tmp/dvc-venv uv pip install -r requirements-dvc.txt
+        echo "/tmp/dvc-venv/bin" >> "$GITHUB_PATH"
 
     # Runner-local only, on this ephemeral Ubuntu consumer: hardlinked cache
     # files are read-only, which is fine for tests/builds that never mutate
