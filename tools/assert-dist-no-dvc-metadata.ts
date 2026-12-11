@@ -23,9 +23,11 @@ import { basename, join, relative } from 'node:path';
 //
 // `--release` (the `tauri build` / `build:tauri` path) additionally requires
 // complete hydration: every `*.dvc` pointer target under `public/` must be
-// present with SHA-256 parity in `dist/`. A packaging build must never
-// succeed in an unhydrated checkout, while compile-only checks keep the
-// lenient default above.
+// present with SHA-256 parity in `dist/`, and every member listed in a
+// directory target's `.dir` manifest must be present in `public/` (walking
+// `public/` alone cannot see a member deleted from both trees). A packaging
+// build must never succeed in an unhydrated checkout, while compile-only
+// checks keep the lenient default above.
 const root = process.cwd();
 const distDir = join(root, 'dist');
 const publicDir = join(root, 'public');
@@ -99,6 +101,23 @@ if (requireHydrated && existsSync(publicDir)) {
 			);
 			continue;
 		}
+		if (statSync(targetPublic).isDirectory()) {
+			const members = directoryManifestRelpaths(pointerPath);
+			if (members === null) {
+				violations.push(
+					`${pointerPath}: cannot verify directory completeness — DVC directory manifest (.dir) not found under .dvc/cache; release builds require a hydrated checkout — run 'dvc checkout' (or 'dvc pull -j 4') first`
+				);
+			} else {
+				for (const rel of members) {
+					const memberPath = join(targetPublic, rel);
+					if (!existsSync(memberPath)) {
+						violations.push(
+							`${memberPath}: DVC directory member listed in the ${pointerPath} manifest is missing from public/; release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+						);
+					}
+				}
+			}
+		}
 		const publicFiles = statSync(targetPublic).isDirectory()
 			? [...walkEntries(targetPublic)].filter(
 					(entry) => statSync(entry).isFile() && basename(entry) !== '.gitignore'
@@ -126,6 +145,41 @@ if (violations.length > 0) {
 console.log('No DVC metadata in dist/. Sampled assets:');
 for (const line of sampled) {
 	console.log(`- ${line}`);
+}
+
+// Members of a directory target, from its `.dir` manifest in the local DVC
+// cache (`.dvc/cache/files/md5/<2>/<rest>.dir`, a JSON list of `{md5,
+// relpath}` entries). Returns null when the pointer carries no `.dir` md5 or
+// the manifest cannot be read/parsed. shortcut: assumes the default cache
+// layout; a custom `cache.dir` fails closed at the caller — extend the
+// lookup if a custom cache location is ever used for release builds.
+function directoryManifestRelpaths(pointerPath: string): string[] | null {
+	const match = readFileSync(pointerPath, 'utf8').match(/md5:\s*([0-9a-f]+)\.dir\b/);
+	if (!match) return null;
+	const md5 = match[1];
+	const manifestPath = join(
+		root,
+		'.dvc',
+		'cache',
+		'files',
+		'md5',
+		md5.slice(0, 2),
+		`${md5.slice(2)}.dir`
+	);
+	try {
+		const entries: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
+		if (!Array.isArray(entries)) return null;
+		return entries.flatMap((entry) =>
+			typeof entry === 'object' &&
+			entry !== null &&
+			'relpath' in entry &&
+			typeof entry.relpath === 'string'
+				? [entry.relpath]
+				: []
+		);
+	} catch {
+		return null;
+	}
 }
 
 function sha256(filePath: string): string {

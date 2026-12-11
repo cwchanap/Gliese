@@ -72,7 +72,7 @@ Use `::: unsupported-hook` for unsupported story needs, or record the owning run
 
 ## DVC-Managed Assets
 
-Overworld source art (`art/overworld/`) and the baked runtime output (`public/game/assets/overworld/tiles.png`, `objects.png`, `sea.jpg`) are paired DVC targets. Restore both before editing or previewing (`dvc checkout`, then `dvc status --json` must print exactly `{}`; full workflow in `CLAUDE.md`, "DVC-managed assets"). Edit the source, run `bun run map:tileset`, then `dvc add` both owning targets, `dvc push -j 4`, and commit the pointers together — DVC objects are pushed before Git pointers, and only a machine/agent with working Drive write auth may publish. Map-preview PNGs and other evidence captures belong in `.artifacts/` or `verification-output/`, never inside DVC-managed directories. GitHub/MCP reads of these paths return pointer YAML, not image bytes.
+Overworld source art (`art/overworld/`) and the baked runtime output (`public/game/assets/overworld/tiles.png`, `objects.png`, `sea.jpg`) are paired DVC targets. Restore both before editing or previewing (`dvc checkout`, then `dvc status --json` must print exactly `{}`; full workflow in `CLAUDE.md`, "DVC-managed assets"). Edit the source, run `bun run map:tileset`, then `dvc add` both owning targets, `dvc push -j 4`, and commit the pointers together — DVC objects are pushed before Git pointers, and only a machine/agent with working Drive write auth may publish. Map-preview PNGs and other evidence captures belong in `.artifacts/` or `verification-output/`, never inside DVC-managed directories. GitHub/MCP cannot read these paths' bytes — they are absent until hydration, and only the sibling `.dvc` pointers (metadata) are readable.
 
 ## Art Handoffs
 

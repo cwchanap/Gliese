@@ -163,9 +163,11 @@ Drive folder — Viewer to read, Editor to push). The first real step is then
 `dvc pull -j 4` on the empty cache: DVC opens a browser OAuth flow using its
 bundled default client and caches the token outside Git. Caveat: that shared
 default OAuth client can be slow or rate-limited and Google may show
-unverified-app warnings; for a quieter setup point
-`gdrive_user_credentials_file` at your own OAuth client JSON via
-`dvc remote modify --local gdrive_storage gdrive_user_credentials_file <path>`.
+unverified-app warnings; for a quieter setup configure your own OAuth client
+with `dvc remote modify --local gdrive_storage gdrive_client_id <id>` and
+`dvc remote modify --local gdrive_storage gdrive_client_secret <secret>`
+(both or neither). `gdrive_user_credentials_file` is a separate setting —
+the path to a stored user-token file, not an OAuth client JSON.
 CI uses the separate service-account route (see below); credentials never
 live in Git either way.
 
@@ -198,7 +200,8 @@ files from the resolved output dir after the public copy; after any build,
 `bun tools/assert-dist-no-dvc-metadata.ts` verifies zero DVC metadata in
 `dist/` plus SHA-256 parity for sampled assets when hydrated (the server
 project's `tools/strip-dvc-output-metadata.test.ts` covers the plugin
-itself). The dev server may still serve pointer YAML at public paths —
+itself). The dev server may still serve the sibling `*.dvc` pointer files
+from `public/` (asset paths themselves are absent while unhydrated) —
 harmless non-secret metadata, but do not deploy `bun run dev` publicly; use a
 production build. In CI only the Unit Tests and Playwright E2E jobs hydrate
 assets, via `.github/actions/restore-dvc-assets/`: uv-cached exact-pin
@@ -212,18 +215,20 @@ secret: unchanged assets can hydrate from a warm cache, but cold or
 new-object fork runs fail with guidance — use a trusted same-repository branch
 for asset changes. Never switch this workflow to `pull_request_target`.
 
-**Troubleshooting.** A "PNG" that is a few hundred bytes of YAML, missing
-images, or sharp/decode failures in tests means the tree is unhydrated: run
-the restore steps above. `dvc status --json` printing anything but `{}` (or
+**Troubleshooting.** Missing images (asset paths absent — only the sibling
+`.dvc` pointers are in Git), or sharp/decode failures in tests, means the
+tree is unhydrated: run the restore steps above. `dvc status --json` printing anything but `{}` (or
 output that does not parse as JSON) means objects are missing or differ.
 Access denied on pull means your local auth in `.dvc/config.local` is missing
 or expired — re-authenticate locally; credentials never live in Git.
 
-**MCP read limitation.** GitHub/MCP file reads of DVC-managed paths return the
-pointer YAML, not image bytes. Binary inspection requires a hydrated checkout
-(`dvc checkout`), or resolving the directory manifest (`*.dvc`) and the object
-in `.dvc/cache/`/Drive. Never assume a pointer file is an image, and never
-edit one as if it were.
+**MCP read limitation.** GitHub/MCP file reads cannot see DVC-managed asset
+bytes: the asset paths are absent until hydration, and the readable files are
+the sibling `.dvc` pointers (per-file `<name>.png.dvc`, per-directory
+`<dir>.dvc`) and their `.dir` manifests in metadata only. Binary inspection
+requires a hydrated checkout (`dvc checkout`), or resolving the directory
+manifest (`*.dvc`) and the object in `.dvc/cache/`/Drive. Never assume a
+pointer file is an image, and never edit one as if it were.
 
 **Future R2 remote (documented only — do not implement yet).** Moving the DVC
 remote to R2 later means: take a complete non-shallow history, `dvc fetch
