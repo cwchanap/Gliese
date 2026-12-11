@@ -145,12 +145,13 @@ before `bun run dev`, `bun run build`, `bun run test:e2e`, or `bun run tauri dev
 
 ```sh
 pip install -r requirements-dvc.txt   # exact pins; or an existing matching dvc
-dvc checkout
+dvc pull -j 4                         # fetch missing objects and check them out
 dvc status --json                     # must print exactly {}
 ```
 
-If objects are missing locally, `dvc pull -j 4` fetches them using your local
-auth from the gitignored `.dvc/config.local`. A clean status is necessary but
+`dvc pull -j 4` fetches any missing objects using your local auth from the
+gitignored `.dvc/config.local` (a bare `dvc checkout` only works from a
+populated cache). A clean status is necessary but
 not byte proof on its own — the unit suite's SHA-256 asset checks are the byte
 proof. In an active tree, inspect `git status` **and** `dvc status` before
 restoring, and never force-checkout over intentional edits.

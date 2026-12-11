@@ -107,7 +107,7 @@ if (requireHydrated && existsSync(publicDir)) {
 			const members = directoryManifestEntries(pointerPath);
 			if (members === null) {
 				violations.push(
-					`${pointerPath}: cannot verify directory completeness — DVC directory manifest (.dir) not found under .dvc/cache; release builds require a hydrated checkout — run 'dvc checkout' (or 'dvc pull -j 4') first`
+					`${pointerPath}: cannot verify directory completeness — DVC directory manifest (.dir) missing or malformed under .dvc/cache; release builds require a hydrated checkout — run 'dvc checkout' (or 'dvc pull -j 4') first`
 				);
 			} else {
 				for (const member of members) {
@@ -166,9 +166,10 @@ for (const line of sampled) {
 
 // Members of a directory target, from its `.dir` manifest in the local DVC
 // cache (`.dvc/cache/files/md5/<2>/<rest>.dir`, a JSON list of `{md5,
-// relpath}` entries). Returns null when the pointer carries no `.dir` md5 or
-// the manifest cannot be read/parsed. shortcut: assumes the default cache
-// layout; a custom `cache.dir` fails closed at the caller — extend the
+// relpath}` entries). Returns null when the pointer carries no `.dir` md5,
+// the manifest cannot be read/parsed, or any entry is malformed (discarding
+// one could hide a member missing from both trees). shortcut: assumes the
+// default cache layout; a custom `cache.dir` fails closed at the caller — extend the
 // lookup if a custom cache location is ever used for release builds.
 function directoryManifestEntries(
 	pointerPath: string
@@ -188,16 +189,21 @@ function directoryManifestEntries(
 	try {
 		const entries: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
 		if (!Array.isArray(entries)) return null;
-		return entries.flatMap((entry) =>
-			typeof entry === 'object' &&
-			entry !== null &&
-			'relpath' in entry &&
-			typeof entry.relpath === 'string' &&
-			'md5' in entry &&
-			typeof entry.md5 === 'string'
-				? [{ md5: entry.md5, relpath: entry.relpath }]
-				: []
-		);
+		const members: Array<{ md5: string; relpath: string }> = [];
+		for (const entry of entries) {
+			if (
+				typeof entry !== 'object' ||
+				entry === null ||
+				!('relpath' in entry) ||
+				typeof entry.relpath !== 'string' ||
+				!('md5' in entry) ||
+				typeof entry.md5 !== 'string'
+			) {
+				return null;
+			}
+			members.push({ md5: entry.md5, relpath: entry.relpath });
+		}
+		return members;
 	} catch {
 		return null;
 	}
