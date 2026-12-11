@@ -227,7 +227,7 @@ jobs:
           fi
           budget_s=$(( remaining_s - 180 ))
           PLAYWRIGHT_GLOBAL_TIMEOUT_MS=$(( budget_s * 1000 )) bun run test:e2e
-          bun tools/assert-dist-no-dvc-metadata.ts
+          bun tools/assert-dist-no-dvc-metadata.ts --release
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}

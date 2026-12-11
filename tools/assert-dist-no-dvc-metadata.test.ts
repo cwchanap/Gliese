@@ -26,25 +26,30 @@ describe('assert-dist-no-dvc-metadata', () => {
 		root = undefined;
 	});
 
-	// Fake directory-target md5s; the matching `.dir` manifests live in the
-	// fake cache below, mirroring `.dvc/cache/files/md5/<2>/<rest>.dir`.
-	const overworldMd5 = 'fedcba9876543210fedcba9876543210';
-	const audioMd5 = '0123456789abcdef0123456789abcdef';
-	const audioManifestRel = `.dvc/cache/files/md5/${audioMd5.slice(0, 2)}/${audioMd5.slice(2)}.dir`;
+	// The fake cache mirrors `.dvc/cache/files/md5/<2>/<rest>.dir`, and each
+	// `.dir` filename is the real MD5 of its manifest bytes (content-addressed,
+	// exactly as DVC names them) — the guard verifies that invariant.
+	let audioManifestRel = '';
 
 	const md5Of = (contents: string) => createHash('md5').update(contents).digest('hex');
 
+	async function writeManifestRaw(pointerRel: string, manifestJson: string, nfiles: number) {
+		const dirMd5 = md5Of(manifestJson);
+		const manifestRel = `.dvc/cache/files/md5/${dirMd5.slice(0, 2)}/${dirMd5.slice(2)}.dir`;
+		await write(root!, manifestRel, manifestJson);
+		await write(root!, pointerRel, `outs:\n- md5: ${dirMd5}.dir\n  nfiles: ${nfiles}\n`);
+		return manifestRel;
+	}
+
 	async function writeManifest(
-		relPath: string,
-		dirMd5: string,
+		pointerRel: string,
 		members: Array<{ relpath: string; contents: string }>
 	) {
-		await write(
-			root!,
-			`.dvc/cache/files/md5/${dirMd5.slice(0, 2)}/${dirMd5.slice(2)}.dir`,
-			JSON.stringify(members.map(({ relpath, contents }) => ({ md5: md5Of(contents), relpath })))
+		return writeManifestRaw(
+			pointerRel,
+			JSON.stringify(members.map(({ relpath, contents }) => ({ md5: md5Of(contents), relpath }))),
+			members.length
 		);
-		await write(root!, relPath, `outs:\n- md5: ${dirMd5}.dir\n  nfiles: ${members.length}\n`);
 	}
 
 	async function makeTree(hydrated: boolean) {
@@ -55,10 +60,10 @@ describe('assert-dist-no-dvc-metadata', () => {
 			'public/game/assets/animation-pack.png.dvc',
 			`outs:\n- md5: ${md5Of('png-bytes')}\n`
 		);
-		await writeManifest('public/game/assets/overworld.dvc', overworldMd5, [
+		await writeManifest('public/game/assets/overworld.dvc', [
 			{ relpath: 'tiles.png', contents: 'tiles-bytes' }
 		]);
-		await writeManifest('public/game/audio.dvc', audioMd5, [
+		audioManifestRel = await writeManifest('public/game/audio.dvc', [
 			{ relpath: 'bgm-title.mp3', contents: 'mp3-bytes' }
 		]);
 		if (hydrated) {
@@ -96,14 +101,10 @@ describe('assert-dist-no-dvc-metadata', () => {
 		const tree = await makeTree(true);
 		// bgm-battle.mp3 is listed in the audio `.dir` manifest but present in
 		// neither public/ nor dist/ (and is not a sampled asset).
-		await write(
-			tree,
-			audioManifestRel,
-			JSON.stringify([
-				{ md5: md5Of('mp3-bytes'), relpath: 'bgm-title.mp3' },
-				{ md5: md5Of('battle-bytes'), relpath: 'bgm-battle.mp3' }
-			])
-		);
+		await writeManifest('public/game/audio.dvc', [
+			{ relpath: 'bgm-title.mp3', contents: 'mp3-bytes' },
+			{ relpath: 'bgm-battle.mp3', contents: 'battle-bytes' }
+		]);
 		const result = runGuard(tree, ['--release']);
 		expect(result.status).toBe(1);
 		expect(result.stderr).toContain('bgm-battle.mp3');
@@ -113,13 +114,13 @@ describe('assert-dist-no-dvc-metadata', () => {
 		const tree = await makeTree(true);
 		// bgm-battle.mp3 has no md5 and is present in neither tree; discarding
 		// the entry would let --release pass, so the manifest must fail closed.
-		await write(
-			tree,
-			audioManifestRel,
+		await writeManifestRaw(
+			'public/game/audio.dvc',
 			JSON.stringify([
 				{ md5: md5Of('mp3-bytes'), relpath: 'bgm-title.mp3' },
 				{ relpath: 'bgm-battle.mp3' }
-			])
+			]),
+			2
 		);
 		const result = runGuard(tree, ['--release']);
 		expect(result.status).toBe(1);
@@ -154,5 +155,54 @@ describe('assert-dist-no-dvc-metadata', () => {
 		expect(result.status).toBe(1);
 		expect(result.stderr).toContain('tiles.png');
 		expect(result.stderr).toContain('MD5 differs');
+	});
+
+	it('--release fails when the cached .dir manifest no longer matches its pointer MD5', async () => {
+		const tree = await makeTree(true);
+		// Truncated to an empty list under the original content-addressed
+		// name: accepting it would silently drop every audio member.
+		await write(tree, audioManifestRel, '[]');
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('cannot verify directory completeness');
+	});
+
+	it('--release fails when an unlisted file sits inside a DVC directory (dist parity holds)', async () => {
+		const tree = await makeTree(true);
+		// Gitignored stray copied to dist/ with matching bytes: parity passes,
+		// but the manifest never listed it, so it must not ship.
+		await write(tree, 'public/game/audio/stray.mp3', 'stray-bytes');
+		await write(tree, 'dist/game/audio/stray.mp3', 'stray-bytes');
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('stray.mp3');
+		expect(result.stderr).toContain('not listed');
+	});
+
+	it('--release fails when a directory member path is a directory, not a file', async () => {
+		const tree = await makeTree(true);
+		await writeManifest('public/game/audio.dvc', [
+			{ relpath: 'bgm-title.mp3', contents: 'mp3-bytes' },
+			{ relpath: 'bgm-extra.mp3', contents: 'extra-bytes' }
+		]);
+		// A directory colliding with the member path must record a violation,
+		// not throw EISDIR from the MD5 read.
+		await mkdir(join(tree, 'public/game/audio/bgm-extra.mp3'), { recursive: true });
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('bgm-extra.mp3');
+		expect(result.stderr).toContain('is not a file');
+	});
+
+	it('--release fails when a file pointer carries a .dir md5 instead of a file pin', async () => {
+		const tree = await makeTree(true);
+		await write(
+			tree,
+			'public/game/assets/animation-pack.png.dvc',
+			`outs:\n- md5: ${md5Of('png-bytes')}.dir\n`
+		);
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('cannot verify asset bytes');
 	});
 });

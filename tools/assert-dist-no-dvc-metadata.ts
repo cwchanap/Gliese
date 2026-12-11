@@ -103,7 +103,13 @@ if (requireHydrated && existsSync(publicDir)) {
 			);
 			continue;
 		}
-		if (statSync(targetPublic).isDirectory()) {
+		const isDirectoryTarget = statSync(targetPublic).isDirectory();
+		const publicFiles = isDirectoryTarget
+			? [...walkEntries(targetPublic)].filter(
+					(entry) => statSync(entry).isFile() && basename(entry) !== '.gitignore'
+				)
+			: [targetPublic];
+		if (isDirectoryTarget) {
 			const members = directoryManifestEntries(pointerPath);
 			if (members === null) {
 				violations.push(
@@ -116,9 +122,24 @@ if (requireHydrated && existsSync(publicDir)) {
 						violations.push(
 							`${memberPath}: DVC directory member listed in the ${pointerPath} manifest is missing from public/; release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
 						);
+					} else if (!statSync(memberPath).isFile()) {
+						violations.push(
+							`${memberPath}: DVC directory member listed in the ${pointerPath} manifest is not a file in public/; release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+						);
 					} else if (md5(memberPath) !== member.md5) {
 						violations.push(
 							`${memberPath}: MD5 differs from the ${pointerPath} manifest (stale or altered asset); release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+						);
+					}
+				}
+				// DVC directories are gitignored, so a stray file here is invisible
+				// to git yet Vite copies it into dist/ and parity passes — flag any
+				// file the manifest does not list instead of shipping it silently.
+				const expected = new Set(members.map((member) => join(targetPublic, member.relpath)));
+				for (const file of publicFiles) {
+					if (!expected.has(file)) {
+						violations.push(
+							`${file}: file inside DVC directory ${targetPublic} is not listed in the ${pointerPath} manifest (untracked asset would ship in dist/); remove it or 'dvc add' the owning target, push, and commit the updated pointer`
 						);
 					}
 				}
@@ -135,11 +156,6 @@ if (requireHydrated && existsSync(publicDir)) {
 				);
 			}
 		}
-		const publicFiles = statSync(targetPublic).isDirectory()
-			? [...walkEntries(targetPublic)].filter(
-					(entry) => statSync(entry).isFile() && basename(entry) !== '.gitignore'
-				)
-			: [targetPublic];
 		for (const file of publicFiles) {
 			const distFile = join(distDir, relative(publicDir, file));
 			if (!existsSync(distFile)) {
@@ -187,7 +203,12 @@ function directoryManifestEntries(
 		`${dirMd5.slice(2)}.dir`
 	);
 	try {
-		const entries: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
+		const raw = readFileSync(manifestPath);
+		// The cache filename is the manifest's own md5 (content-addressed);
+		// a truncated or edited manifest under the old name fails closed
+		// here instead of silently dropping members.
+		if (createHash('md5').update(raw).digest('hex') !== dirMd5) return null;
+		const entries: unknown = JSON.parse(raw.toString('utf8'));
 		if (!Array.isArray(entries)) return null;
 		const members: Array<{ md5: string; relpath: string }> = [];
 		for (const entry of entries) {
@@ -209,10 +230,10 @@ function directoryManifestEntries(
 	}
 }
 
-// The file md5 a pointer pins (`md5: <hash>` without `.dir`; the `.dir`
-// suffix is stripped so a directory pointer never passes as a file pin).
+// The file md5 a pointer pins (`md5: <hash>`); a `.dir` directory pointer
+// returns null so it never passes as a file pin.
 function pointerMd5(pointerPath: string): string | null {
-	const match = readFileSync(pointerPath, 'utf8').match(/md5:\s*([0-9a-f]+)(?:\.dir)?\b/);
+	const match = readFileSync(pointerPath, 'utf8').match(/md5:\s*([0-9a-f]+)(?!\.dir)\b/);
 	return match ? match[1] : null;
 }
 
