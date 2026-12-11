@@ -41,12 +41,27 @@ runs:
       shell: bash
       run: dvc config --local cache.type hardlink,copy
 
+    # Immutable cache key from tracked pointer blobs only, computed before
+    # hydration. `git ls-files -s` output (mode + blob SHA per path) is
+    # deterministic on the clean CI checkout. Unlike hashFiles('**/*.dvc'),
+    # it ignores mutable files under .dvc/ (restored cache, config.local):
+    # the glob also matches the .dvc directory itself, so re-evaluating it
+    # at save time hashed the restored cache and saved under a different
+    # key than restore requested (run 48697570876).
+    - name: Compute DVC cache key
+      id: dvc-key
+      shell: bash
+      run: |
+        set -euo pipefail
+        hash="$(git ls-files -s -- '*.dvc' .dvc/config | sha256sum | cut -d' ' -f1)"
+        echo "asset-key=dvc-cache-v1-$hash" >> "$GITHUB_OUTPUT"
+
     - name: Restore DVC cache
       id: dvc-cache
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: .dvc/cache
-        key: dvc-cache-v1-${{ hashFiles('**/*.dvc', '.dvc/config') }}
+        key: ${{ steps.dvc-key.outputs.asset-key }}
         restore-keys: |
           dvc-cache-v1-
 
@@ -156,4 +171,5 @@ runs:
       uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: .dvc/cache
-        key: dvc-cache-v1-${{ hashFiles('**/*.dvc', '.dvc/config') }}
+        # Same key restore requested, never recomputed after hydration.
+        key: ${{ steps.dvc-cache.outputs.cache-primary-key }}
