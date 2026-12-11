@@ -109,6 +109,23 @@ describe('assert-dist-no-dvc-metadata', () => {
 		expect(result.stderr).toContain('bgm-battle.mp3');
 	});
 
+	it('--release fails when a manifest entry is malformed (no md5) instead of discarding it', async () => {
+		const tree = await makeTree(true);
+		// bgm-battle.mp3 has no md5 and is present in neither tree; discarding
+		// the entry would let --release pass, so the manifest must fail closed.
+		await write(
+			tree,
+			audioManifestRel,
+			JSON.stringify([
+				{ md5: md5Of('mp3-bytes'), relpath: 'bgm-title.mp3' },
+				{ relpath: 'bgm-battle.mp3' }
+			])
+		);
+		const result = runGuard(tree, ['--release']);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('cannot verify directory completeness');
+	});
+
 	it('--release fails when a hydrated directory member is missing from dist/', async () => {
 		const tree = await makeTree(true);
 		await rm(join(tree, 'dist/game/audio/bgm-title.mp3'));

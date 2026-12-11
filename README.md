@@ -32,12 +32,12 @@ running or building the game:
 
 ```sh
 pip install -r requirements-dvc.txt   # Python 3.12
-dvc checkout
+dvc pull -j 4                         # fetch missing objects and check them out
 dvc status --json                     # must print exactly {}
 ```
 
-`dvc pull -j 4` fetches missing objects with your local Drive auth
-(`.dvc/config.local`, never committed). A new writer first creates that file
+Pulling needs your local Drive auth (`.dvc/config.local`, never committed); a
+bare `dvc checkout` only works once the cache is populated. A new writer first creates that file
 with `dvc remote modify --local gdrive_storage gdrive_acknowledge_abuse true`
 (your Google account needs access to the shared Drive folder), then runs
 `dvc pull -j 4` on the empty cache as the first real step — DVC opens a
