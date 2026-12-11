@@ -182,7 +182,11 @@ work there, or stage generated assets outside the repo for an authorized
 workstation to add and push. Never hand-edit a `*.dvc` pointer, never commit
 `.dvc/config.local` or any credential, and never run remote/cloud GC. A local
 `dvc gc -w` prunes only your workspace cache, but it can discard objects you
-have not pushed yet — check `dvc status` first.
+have not pushed yet. Local `dvc status` cannot prove an object was pushed —
+it only sees the current workspace, so a stashed pointer hides its object
+from status while `gc -w` deletes the only cached copy. Before `dvc gc -w`,
+push every pending object (or back up `.dvc/cache/`); a clean status alone
+is not enough.
 
 **Tile source/output pairing.** `art/overworld/` holds the tile-ready source
 PNGs; `public/game/assets/overworld/tiles.png`, `objects.png`, and `sea.jpg`
