@@ -201,7 +201,7 @@ project's `tools/strip-dvc-output-metadata.test.ts` covers the plugin
 itself). The dev server may still serve pointer YAML at public paths —
 harmless non-secret metadata, but do not deploy `bun run dev` publicly; use a
 production build. In CI only the Unit Tests and Playwright E2E jobs hydrate
-assets, via `.github/actions/restore-dvc-assets/`: pip-cached exact-pin
+assets, via `.github/actions/restore-dvc-assets/`: uv-cached exact-pin
 install, CI-local `hardlink,copy` cache type, cache restore of `.dvc/cache/`
 only, credential-free `dvc checkout` with a fail-closed `dvc status --json`
 check, and a service-account `dvc pull -j 4` fallback (repo secret
