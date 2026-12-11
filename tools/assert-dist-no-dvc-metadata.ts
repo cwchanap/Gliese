@@ -23,11 +23,13 @@ import { basename, join, relative } from 'node:path';
 //
 // `--release` (the `tauri build` / `build:tauri` path) additionally requires
 // complete hydration: every `*.dvc` pointer target under `public/` must be
-// present with SHA-256 parity in `dist/`, and every member listed in a
+// present with SHA-256 parity in `dist/`, every member listed in a
 // directory target's `.dir` manifest must be present in `public/` (walking
-// `public/` alone cannot see a member deleted from both trees). A packaging
-// build must never succeed in an unhydrated checkout, while compile-only
-// checks keep the lenient default above.
+// `public/` alone cannot see a member deleted from both trees), and every
+// target's bytes must MD5-match its pointer / manifest entry — dist-vs-
+// public parity alone accepts a stale checkout left behind by a skipped
+// `dvc checkout`. A packaging build must never succeed in an unhydrated
+// or stale checkout, while compile-only checks keep the lenient default.
 const root = process.cwd();
 const distDir = join(root, 'dist');
 const publicDir = join(root, 'public');
@@ -102,20 +104,35 @@ if (requireHydrated && existsSync(publicDir)) {
 			continue;
 		}
 		if (statSync(targetPublic).isDirectory()) {
-			const members = directoryManifestRelpaths(pointerPath);
+			const members = directoryManifestEntries(pointerPath);
 			if (members === null) {
 				violations.push(
 					`${pointerPath}: cannot verify directory completeness — DVC directory manifest (.dir) not found under .dvc/cache; release builds require a hydrated checkout — run 'dvc checkout' (or 'dvc pull -j 4') first`
 				);
 			} else {
-				for (const rel of members) {
-					const memberPath = join(targetPublic, rel);
+				for (const member of members) {
+					const memberPath = join(targetPublic, member.relpath);
 					if (!existsSync(memberPath)) {
 						violations.push(
 							`${memberPath}: DVC directory member listed in the ${pointerPath} manifest is missing from public/; release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
 						);
+					} else if (md5(memberPath) !== member.md5) {
+						violations.push(
+							`${memberPath}: MD5 differs from the ${pointerPath} manifest (stale or altered asset); release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+						);
 					}
 				}
+			}
+		} else {
+			const expectedMd5 = pointerMd5(pointerPath);
+			if (expectedMd5 === null) {
+				violations.push(
+					`${pointerPath}: cannot verify asset bytes — DVC pointer carries no md5; release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+				);
+			} else if (md5(targetPublic) !== expectedMd5) {
+				violations.push(
+					`${targetPublic}: MD5 differs from the ${pointerPath} pointer (stale or altered asset); release builds require complete hydration — run 'dvc checkout' (or 'dvc pull -j 4') first`
+				);
 			}
 		}
 		const publicFiles = statSync(targetPublic).isDirectory()
@@ -153,18 +170,20 @@ for (const line of sampled) {
 // the manifest cannot be read/parsed. shortcut: assumes the default cache
 // layout; a custom `cache.dir` fails closed at the caller — extend the
 // lookup if a custom cache location is ever used for release builds.
-function directoryManifestRelpaths(pointerPath: string): string[] | null {
+function directoryManifestEntries(
+	pointerPath: string
+): Array<{ md5: string; relpath: string }> | null {
 	const match = readFileSync(pointerPath, 'utf8').match(/md5:\s*([0-9a-f]+)\.dir\b/);
 	if (!match) return null;
-	const md5 = match[1];
+	const dirMd5 = match[1];
 	const manifestPath = join(
 		root,
 		'.dvc',
 		'cache',
 		'files',
 		'md5',
-		md5.slice(0, 2),
-		`${md5.slice(2)}.dir`
+		dirMd5.slice(0, 2),
+		`${dirMd5.slice(2)}.dir`
 	);
 	try {
 		const entries: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
@@ -173,13 +192,26 @@ function directoryManifestRelpaths(pointerPath: string): string[] | null {
 			typeof entry === 'object' &&
 			entry !== null &&
 			'relpath' in entry &&
-			typeof entry.relpath === 'string'
-				? [entry.relpath]
+			typeof entry.relpath === 'string' &&
+			'md5' in entry &&
+			typeof entry.md5 === 'string'
+				? [{ md5: entry.md5, relpath: entry.relpath }]
 				: []
 		);
 	} catch {
 		return null;
 	}
+}
+
+// The file md5 a pointer pins (`md5: <hash>` without `.dir`; the `.dir`
+// suffix is stripped so a directory pointer never passes as a file pin).
+function pointerMd5(pointerPath: string): string | null {
+	const match = readFileSync(pointerPath, 'utf8').match(/md5:\s*([0-9a-f]+)(?:\.dir)?\b/);
+	return match ? match[1] : null;
+}
+
+function md5(filePath: string): string {
+	return createHash('md5').update(readFileSync(filePath)).digest('hex');
 }
 
 function sha256(filePath: string): string {

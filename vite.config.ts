@@ -14,7 +14,15 @@ import path from 'node:path';
 // output dir, so source/public/DVC metadata and real asset bytes are never
 // touched, and runtime asset URLs do not change.
 export async function removeDvcMetadataFromOutputDir(outDir: string): Promise<void> {
-	const entries = await readdir(outDir, { withFileTypes: true });
+	// Vite runs closeBundle even when the build failed before writing any
+	// output, so a missing dir is a no-op here — never mask the real error.
+	let entries;
+	try {
+		entries = await readdir(outDir, { withFileTypes: true });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+		throw error;
+	}
 	for (const entry of entries) {
 		const entryPath = path.join(outDir, entry.name);
 		if (entry.isDirectory()) {
@@ -27,14 +35,17 @@ export async function removeDvcMetadataFromOutputDir(outDir: string): Promise<vo
 
 function stripDvcMetadataFromOutput(): Plugin {
 	let outDir = '';
+	let writeOutput = true;
 	return {
 		name: 'strip-dvc-output-metadata',
 		apply: 'build',
 		enforce: 'post',
 		configResolved(config) {
 			outDir = path.resolve(config.root, config.build.outDir);
+			writeOutput = config.build.write !== false;
 		},
 		async closeBundle() {
+			if (!writeOutput || !outDir) return;
 			await removeDvcMetadataFromOutputDir(outDir);
 		}
 	};
