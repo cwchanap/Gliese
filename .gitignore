@@ -39,16 +39,45 @@ docs/superpowers/reports/entry-map-playtest/
 # Archived disposable evidence (DVC migration): bytes recoverable from
 # Recovery Point 1 / commit b475642d history (Phase 4 must re-point these
 # links to the RP1 archive). New captures belong in ignored test output
-# (test-results/, verification-output/, .artifacts/), not Git.
-/docs/visual-references/heroic-ui/runtime/
-/docs/superpowers/reports/img/
-/docs/art/overworld-art-pass/
-/docs/art/rounded-corners/
-/docs/art/grass-edge-pass/
-/docs/art/forest-floor-banks/
-/docs/maps/overworld-map-pass/
-/docs/combat/battle-hud/
-/docs/combat/enemy-patterns/
+# (test-results/, verification-output/, .artifacts/), not Git. Binary-only:
+# scoped image extensions so future Markdown/TXT/JSON reports in these
+# directories stay visible to git status/add.
+/docs/visual-references/heroic-ui/runtime/**/*.png
+/docs/visual-references/heroic-ui/runtime/**/*.jpg
+/docs/visual-references/heroic-ui/runtime/**/*.jpeg
+/docs/visual-references/heroic-ui/runtime/**/*.gif
+/docs/superpowers/reports/img/**/*.png
+/docs/superpowers/reports/img/**/*.jpg
+/docs/superpowers/reports/img/**/*.jpeg
+/docs/superpowers/reports/img/**/*.gif
+/docs/art/overworld-art-pass/**/*.png
+/docs/art/overworld-art-pass/**/*.jpg
+/docs/art/overworld-art-pass/**/*.jpeg
+/docs/art/overworld-art-pass/**/*.gif
+/docs/art/rounded-corners/**/*.png
+/docs/art/rounded-corners/**/*.jpg
+/docs/art/rounded-corners/**/*.jpeg
+/docs/art/rounded-corners/**/*.gif
+/docs/art/grass-edge-pass/**/*.png
+/docs/art/grass-edge-pass/**/*.jpg
+/docs/art/grass-edge-pass/**/*.jpeg
+/docs/art/grass-edge-pass/**/*.gif
+/docs/art/forest-floor-banks/**/*.png
+/docs/art/forest-floor-banks/**/*.jpg
+/docs/art/forest-floor-banks/**/*.jpeg
+/docs/art/forest-floor-banks/**/*.gif
+/docs/maps/overworld-map-pass/**/*.png
+/docs/maps/overworld-map-pass/**/*.jpg
+/docs/maps/overworld-map-pass/**/*.jpeg
+/docs/maps/overworld-map-pass/**/*.gif
+/docs/combat/battle-hud/**/*.png
+/docs/combat/battle-hud/**/*.jpg
+/docs/combat/battle-hud/**/*.jpeg
+/docs/combat/battle-hud/**/*.gif
+/docs/combat/enemy-patterns/**/*.png
+/docs/combat/enemy-patterns/**/*.jpg
+/docs/combat/enemy-patterns/**/*.jpeg
+/docs/combat/enemy-patterns/**/*.gif
 
 # Playwright CLI debug logs
 .playwright-cli/
