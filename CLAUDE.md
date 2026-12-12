@@ -602,8 +602,9 @@ same lines; only `speaker:` values, the names in those prefixes, and prose chang
 locale to its own `StoryCatalog` (default locale first), and both draft and strict mode fail if a
 declared translation file is missing or its shape drifts from English. `get_npc_dialogue` /
 `get_story_scene` serve the catalog whose `locale` equals the request locale and fall back to the
-first (English) catalog for any other locale. When you edit an English beat, update every
-translation of it in the same change.
+first (English) catalog for any other locale. The check compares shape, not prose, so an
+English edit that keeps the same shape passes with a stale translation: when you edit an
+English beat, update every translation of it in the same change.
 
 **The workflow that bites:** `generated.rs` is checked into git and CI runs
 `story_check --mode=strict --check-generated`. After editing anything under `story/`, run
