@@ -716,7 +716,7 @@ describe('WorldScene', () => {
 	});
 
 	it('registers animation pack frames and creates animated hero and enemy sprites', async () => {
-		const { animationPackAsset } = await import('$lib/game/content/assets');
+		const { animationPackAsset, heroFootCentreX } = await import('$lib/game/content/assets');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
@@ -751,6 +751,10 @@ describe('WorldScene', () => {
 		);
 		expect(scene.anims.create).toHaveBeenCalledWith(
 			expect.objectContaining({ key: 'forestWolf-idle', frameRate: 3, repeat: -1 })
+		);
+		expect(phaserState.playerMarker.setOrigin).toHaveBeenCalledWith(
+			heroFootCentreX / animationPackAsset.cellWidth,
+			0.5
 		);
 		expect(phaserState.playerMarker.play).toHaveBeenCalledWith('hero-idle', true);
 		expect(phaserState.enemyMarker.play).toHaveBeenCalledWith('forestWolf-idle', true);

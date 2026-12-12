@@ -53,6 +53,7 @@ export const phaserState = (() => {
 			setDepth: ReturnType<typeof vi.fn>;
 			setDisplaySize: ReturnType<typeof vi.fn>;
 			setFlipX: ReturnType<typeof vi.fn>;
+			setOrigin: ReturnType<typeof vi.fn>;
 			setTint: ReturnType<typeof vi.fn>;
 			setVisible: ReturnType<typeof vi.fn>;
 			play: ReturnType<typeof vi.fn>;
@@ -80,6 +81,7 @@ export const phaserState = (() => {
 				marker.flipX = flip;
 				return marker;
 			}),
+			setOrigin: vi.fn(() => marker),
 			setTint: vi.fn(() => marker),
 			setVisible: vi.fn((visible: boolean) => {
 				marker.visible = visible;
@@ -677,6 +679,7 @@ export const phaserState = (() => {
 			graphicsMarkers.splice(0, graphicsMarkers.length);
 			playerMarker.setDisplaySize.mockClear();
 			playerMarker.setFlipX.mockClear();
+			playerMarker.setOrigin.mockClear();
 			playerMarker.setDepth.mockClear();
 			playerMarker.clearTint.mockClear();
 			playerMarker.setTint.mockClear();

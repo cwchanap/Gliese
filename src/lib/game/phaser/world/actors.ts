@@ -18,6 +18,7 @@ export type ActorMarker = {
 	setDisplaySize: (width: number, height: number) => unknown;
 	setVisible: (visible: boolean) => unknown;
 	setFlipX: (flip: boolean) => unknown;
+	setOrigin: (x: number, y?: number) => unknown;
 	play: (key: string, ignoreIfPlaying?: boolean) => unknown;
 };
 
