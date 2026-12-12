@@ -48,9 +48,11 @@ export const phaserState = (() => {
 			displayHeight: number;
 			frame: { name: string } | undefined;
 			visible: boolean;
+			flipX: boolean;
 			clearTint: ReturnType<typeof vi.fn>;
 			setDepth: ReturnType<typeof vi.fn>;
 			setDisplaySize: ReturnType<typeof vi.fn>;
+			setFlipX: ReturnType<typeof vi.fn>;
 			setTint: ReturnType<typeof vi.fn>;
 			setVisible: ReturnType<typeof vi.fn>;
 			play: ReturnType<typeof vi.fn>;
@@ -63,6 +65,7 @@ export const phaserState = (() => {
 			displayHeight: 0,
 			frame: undefined as { name: string } | undefined,
 			visible: true,
+			flipX: false,
 			clearTint: vi.fn(() => marker),
 			setDepth: vi.fn((depth: number) => {
 				marker.depth = depth;
@@ -71,6 +74,10 @@ export const phaserState = (() => {
 			setDisplaySize: vi.fn((width: number, height: number) => {
 				marker.displayWidth = width;
 				marker.displayHeight = height;
+				return marker;
+			}),
+			setFlipX: vi.fn((flip: boolean) => {
+				marker.flipX = flip;
 				return marker;
 			}),
 			setTint: vi.fn(() => marker),
@@ -650,7 +657,8 @@ export const phaserState = (() => {
 				displayWidth: 0,
 				displayHeight: 0,
 				frame: undefined,
-				visible: true
+				visible: true,
+				flipX: false
 			});
 			Object.assign(enemyMarker, {
 				x: 0,
@@ -668,6 +676,7 @@ export const phaserState = (() => {
 			tileSpriteMarkers.splice(0, tileSpriteMarkers.length);
 			graphicsMarkers.splice(0, graphicsMarkers.length);
 			playerMarker.setDisplaySize.mockClear();
+			playerMarker.setFlipX.mockClear();
 			playerMarker.setDepth.mockClear();
 			playerMarker.clearTint.mockClear();
 			playerMarker.setTint.mockClear();

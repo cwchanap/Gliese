@@ -1,3 +1,5 @@
+import type { Direction } from '$lib/game/core/types';
+
 export const starterPackAsset = {
 	key: 'starter-pack',
 	path: '/game/assets/starter-pack.png',
@@ -250,20 +252,20 @@ function buildAnimationFrames(): Record<AnimationFrameName, AnimationFrame> {
 	) as Record<AnimationFrameName, AnimationFrame>;
 }
 
-function buildClip(actorId: ActorAnimationId, clip: ActorAnimationKey): ActorAnimationClip {
-	const frameRateByClip: Record<ActorAnimationKey, number> = {
-		idle: 3,
-		walk: 6,
-		attack: 10,
-		dead: 8
-	};
-	const repeatByClip: Record<ActorAnimationKey, number> = {
-		idle: -1,
-		walk: -1,
-		attack: 0,
-		dead: 0
-	};
+const frameRateByClip: Record<ActorAnimationKey, number> = {
+	idle: 3,
+	walk: 6,
+	attack: 10,
+	dead: 8
+};
+const repeatByClip: Record<ActorAnimationKey, number> = {
+	idle: -1,
+	walk: -1,
+	attack: 0,
+	dead: 0
+};
 
+function buildClip(actorId: ActorAnimationId, clip: ActorAnimationKey): ActorAnimationClip {
 	return {
 		key: `${actorId}-${clip}`,
 		frames: Array.from(
@@ -435,6 +437,80 @@ export const actorAnimationAssets: Record<ActorAnimationId, ActorAnimationAsset>
 		}
 	)
 };
+
+/**
+ * The three field-only hero rows `hero-facings.png` adds to the side-view `hero-*` clips:
+ * Grik walking toward and away from the viewer, and standing with his back to it.
+ */
+const heroFacingRows = [
+	{ clip: 'hero-walk-down', frame: 'heroWalkDown', pose: 'walk' },
+	{ clip: 'hero-walk-up', frame: 'heroWalkUp', pose: 'walk' },
+	{ clip: 'hero-idle-up', frame: 'heroIdleUp', pose: 'idle' }
+] as const;
+
+type HeroFacingFrameName = `${(typeof heroFacingRows)[number]['frame']}${number}`;
+type HeroFacingClipKey = (typeof heroFacingRows)[number]['clip'];
+
+export const heroFacingsAsset = {
+	key: 'hero-facings',
+	path: '/game/assets/hero-facings.png',
+	cellWidth: animationCellSize,
+	cellHeight: animationCellSize,
+	columns: animationFrameCount,
+	rows: heroFacingRows.length,
+	frames: Object.fromEntries(
+		heroFacingRows.flatMap(({ frame }, row) =>
+			Array.from({ length: animationFrameCount }, (_, column) => [
+				`${frame}${column}`,
+				{
+					x: column * animationCellSize,
+					y: row * animationCellSize,
+					w: animationCellSize,
+					h: animationCellSize
+				}
+			])
+		)
+	) as Record<HeroFacingFrameName, AnimationFrame>
+} as const;
+
+/** Clips on the `hero-facings` texture, at the hero's own walk and idle rates. */
+export const heroFacingClips = Object.fromEntries(
+	heroFacingRows.map(({ clip, frame, pose }) => [
+		clip,
+		{
+			key: clip,
+			frames: Array.from({ length: animationFrameCount }, (_, index) => `${frame}${index}`),
+			frameRate: frameRateByClip[pose],
+			repeat: repeatByClip[pose]
+		}
+	])
+) as Record<
+	HeroFacingClipKey,
+	{ key: HeroFacingClipKey; frames: HeroFacingFrameName[]; frameRate: number; repeat: number }
+>;
+
+/** What Grik's sprite shows: a clip key and whether the art is mirrored. */
+export type HeroClip = { key: string; flipX: boolean };
+
+/** Clips that replace the side-view one when Grik faces up or down; the rest reuse it. */
+const heroVerticalClipKeys: Partial<
+	Record<Direction, Partial<Record<ActorAnimationKey, HeroFacingClipKey>>>
+> = {
+	up: { idle: 'hero-idle-up', walk: 'hero-walk-up' },
+	down: { walk: 'hero-walk-down' }
+};
+
+/**
+ * The clip Grik plays on the field for `facing` and `pose`. The side-view art faces right, so
+ * facing left mirrors it; facing down stands on the existing idle; every clip follows the same
+ * mirroring rule, so the dead pose is mirrored on the left too.
+ */
+export function heroClipForFacing(facing: Direction, pose: ActorAnimationKey): HeroClip {
+	return {
+		key: heroVerticalClipKeys[facing]?.[pose] ?? actorAnimationAssets.hero.clips[pose].key,
+		flipX: facing === 'left'
+	};
+}
 
 const enemyActorIds: Record<string, ActorAnimationId> = {
 	'forest-wolf': 'forestWolf',

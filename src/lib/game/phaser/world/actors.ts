@@ -4,6 +4,9 @@ import {
 	animationPackAsset,
 	getActorAnimationAsset,
 	getEnemyActorId,
+	heroClipForFacing,
+	heroFacingClips,
+	heroFacingsAsset,
 	type ActorAnimationKey
 } from '$lib/game/content/assets';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
@@ -14,6 +17,7 @@ export type ActorMarker = {
 	y: number;
 	setDisplaySize: (width: number, height: number) => unknown;
 	setVisible: (visible: boolean) => unknown;
+	setFlipX: (flip: boolean) => unknown;
 	play: (key: string, ignoreIfPlaying?: boolean) => unknown;
 };
 
@@ -55,27 +59,41 @@ export function ensureActorAnimations(scene: WorldScene) {
 			});
 		}
 	}
+
+	for (const clip of Object.values(heroFacingClips)) {
+		if (scene.anims.exists(clip.key)) {
+			continue;
+		}
+
+		scene.anims.create({
+			key: clip.key,
+			frames: clip.frames.map((frame) => ({ key: heroFacingsAsset.key, frame })),
+			frameRate: clip.frameRate,
+			repeat: clip.repeat
+		});
+	}
 }
 
-export function playHeroAnimation(
-	scene: WorldScene,
-	clipName: ActorAnimationKey,
-	ignoreIfPlaying = true
-) {
-	scene.player?.play(getActorAnimationAsset('hero').clips[clipName].key, ignoreIfPlaying);
-}
-
+/**
+ * Shows Grik in `pose` for the way he faces now (`scene.facing`). Holding the same clip and
+ * mirroring is a no-op while `ignoreIfPlaying`, so a held direction does not restart the loop,
+ * and turning switches clips.
+ */
 export function setHeroAnimation(
 	scene: WorldScene,
-	clipName: ActorAnimationKey,
+	pose: ActorAnimationKey,
 	ignoreIfPlaying = true
 ) {
-	if (scene.heroVisualState === clipName && ignoreIfPlaying) {
+	const clip = heroClipForFacing(scene.facing, pose);
+	const shown = scene.heroVisualState;
+
+	if (ignoreIfPlaying && shown?.key === clip.key && shown.flipX === clip.flipX) {
 		return;
 	}
 
-	scene.heroVisualState = clipName;
-	playHeroAnimation(scene, clipName, ignoreIfPlaying);
+	scene.heroVisualState = clip;
+	scene.player?.setFlipX(clip.flipX);
+	scene.player?.play(clip.key, ignoreIfPlaying);
 }
 
 export function defeatHero(scene: WorldScene) {
