@@ -71,8 +71,10 @@ copy of every beat. The translation of the manifest beat file `F` (for example
 fails the check in draft and strict mode.
 
 A translation is the same Markdown beat format, with the same `::: story`, `::: dialogue`,
-`::: scene` and `::: unsupported-hook` blocks in the same order: identical beat and scene ids,
-`chapter`, `npc`, `map`, `branch`, `choices`, `shop` and hook ids and kinds. Only these change:
+`::: scene` and `::: unsupported-hook` blocks, the scenes, dialogues and hooks each in the same
+order as in English (where a scene sits between dialogues is not checked): identical beat and
+scene ids, `chapter`, `npc`, `map`, `branch`, `choices`, `shop` and hook ids and kinds. Only
+these change:
 
 - `speaker:` values and `[Name] ` line prefixes. The prefix needs the ASCII space after `]`
   (a full-width space does not count): `[格里克] 我會的，爺爺。` is a speaker prefix,
