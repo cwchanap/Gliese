@@ -473,6 +473,13 @@ export const heroFacingsAsset = {
 	) as Record<HeroFacingFrameName, AnimationFrame>
 } as const;
 
+/**
+ * Where Grik's feet centre sits across a 192px cell, in cell pixels. The art is not centred in its
+ * cell (96), so the field sprite takes this as its x origin: `setFlipX` mirrors around the origin,
+ * and a mirror around the cell centre would jump his body sideways on every left/right turn.
+ */
+export const heroFootCentreX = 89;
+
 /** Clips on the `hero-facings` texture, at the hero's own walk and idle rates. */
 export const heroFacingClips = Object.fromEntries(
 	heroFacingRows.map(({ clip, frame, pose }) => [
