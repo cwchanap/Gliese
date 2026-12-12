@@ -17,6 +17,10 @@ background (a DVC file target, like the other top-level sheets).
 | 1   | Walk up, back to the viewer: hair tie, feather, satchel strap and spear visible            |
 | 2   | Idle up, back to the viewer: gentle breathing, like the idle row                            |
 
+There is no idle-down row on purpose: standing facing down reuses the side view's `hero-idle` row
+in `animation-pack.png`, which already faces the viewer (`heroClipForFacing` in
+`src/lib/game/content/assets.ts`).
+
 The walk rows are real walk cycles: the legs swap between frames 0 and 2, like the side view's
 walk row. "Left" and "right" below are the viewer's.
 
@@ -34,8 +38,10 @@ walk row. "Left" and "right" below are the viewer's.
   bone-tipped spear.
 - Chunky SNES-era pixel art, 3/4 top-down JRPG view, dark 1 px outline, the reference's palette
   and pixel density.
-- The same height as the side view's idle in a 192 px cell, feet on its foot line (bottom at
-  y 187), feet centred on x 89 (the side view's feet centre, which the field also mirrors around).
+- The same height as the side view's idle in a 192 px cell, feet on its foot line: the lowest
+  opaque row is y 187, so each frame's bounding box ends at y 188 (exclusive, the packing's
+  `foot_y`). Feet are centred on x 89 (the side view's feet centre, which the field also mirrors
+  around).
 - The drop shadow is the side view's own, copied from its first idle frame into every cell, so the
   shadow does not change when Grik turns.
 - Raw generations are drawn on a flat pure magenta (#FF00FF) background, no grid lines, labels,
@@ -43,9 +49,15 @@ walk row. "Left" and "right" below are the viewer's.
 
 ## Processing
 
-The walk rows come from a 4 × 2 Codex sheet and the idle-up row from the third row of the first
-4 × 3 sheet. Key hard on magentaness (min(r, b) − g above 40 is background): Codex paints its
-own shadow in dark magenta, and a soft key turns it into a heavy reddish smear, so it is dropped
-and replaced by the side view's. Slice each raw sheet by connected blob (sprites overhang the raw
-grid), scale each sheet by one factor so its median frame matches the side idle's height, then
-bottom-align every frame on the foot line and centre its feet on x 89, so the loops do not jitter.
+Two raw Codex sheets feed the result. The walk rows come from a 4 × 2 sheet (walk down, walk up)
+generated in the second round. The idle-up row is the third row of the first round's 4 × 3 sheet
+(walk down, walk up, idle up; candidate A of three, made for the superseded #94), whose walk rows
+were dropped because their legs did not alternate.
+
+Key hard on magentaness (min(r, b) − g above 40 is background): Codex paints its own shadow in
+dark magenta, and a soft key turns it into a heavy reddish smear, so it is dropped and replaced by
+the side view's. Slice each raw sheet by connected blob (sprites overhang the raw grid). Scale
+each raw sheet by one factor: the side idle's height divided by the median height of all that
+sheet's frames (all 8 frames of the 4 × 2 sheet, all 12 of the 4 × 3 sheet, even though only its
+idle-up row is used). Then bottom-align every frame on the foot line and centre its feet on x 89,
+so the loops do not jitter.
