@@ -149,6 +149,7 @@ describe('BootScene', () => {
 			animationPackAsset,
 			battleBackgroundAssets,
 			environmentDressingAsset,
+			heroFacingsAsset,
 			interiorPropAsset,
 			npcPackAsset,
 			starterPackAsset,
@@ -162,6 +163,7 @@ describe('BootScene', () => {
 		expect(scene.load.on).toHaveBeenCalledWith('loaderror', expect.any(Function));
 		expect(scene.load.image).toHaveBeenCalledWith(starterPackAsset.key, starterPackAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(animationPackAsset.key, animationPackAsset.path);
+		expect(scene.load.image).toHaveBeenCalledWith(heroFacingsAsset.key, heroFacingsAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(npcPackAsset.key, npcPackAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(interiorPropAsset.key, interiorPropAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(

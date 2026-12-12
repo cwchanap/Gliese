@@ -4,6 +4,7 @@ import {
 	animationPackAsset,
 	battleBackgroundAssets,
 	environmentDressingAsset,
+	heroFacingsAsset,
 	interiorPropAsset,
 	npcPackAsset,
 	snareEffectAssets,
@@ -152,6 +153,7 @@ export class BootScene extends Phaser.Scene {
 		this.load.image(GRID_SEA_TILESET.key, GRID_SEA_TILESET.path);
 		this.load.image(GRID_OBJECT_SHEET.key, GRID_OBJECT_SHEET.path);
 		this.load.image(animationPackAsset.key, animationPackAsset.path);
+		this.load.image(heroFacingsAsset.key, heroFacingsAsset.path);
 		this.load.image(npcPackAsset.key, npcPackAsset.path);
 		this.load.image(interiorPropAsset.key, interiorPropAsset.path);
 		this.load.image(environmentDressingAsset.key, environmentDressingAsset.path);
