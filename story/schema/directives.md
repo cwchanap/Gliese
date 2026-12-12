@@ -93,3 +93,8 @@ translations/zh-Hant/beats/prologue/morning.md: has `scene prologue.dusk (1 line
 
 Content references (quests, objectives, shops, scene coverage) are validated on the English
 beats only.
+
+The check compares shape only, never prose or speaker names. An English edit that keeps the
+same blocks, line count and prefixes (changing "Four clumps" to "Five clumps", say) passes
+with the old translation, and so does an English copy pasted in as a placeholder translation.
+Whoever edits an English line updates or reviews every translation of it in the same change.
