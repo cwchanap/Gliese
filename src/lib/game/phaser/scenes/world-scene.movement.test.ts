@@ -750,6 +750,45 @@ describe('WorldScene', () => {
 		expect(phaserState.playerMarker.flipX).toBe(false);
 	});
 
+	it('mirrors the hero on a direct left-right turn that keeps the walk clip', async () => {
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+
+		scene.create({ mapId: 'overworld' });
+		Object.assign(phaserState.playerMarker, openGround);
+		phaserState.cursorKeys.left.isDown = true;
+		scene.update(0, 16);
+
+		expect(phaserState.playerMarker.play).toHaveBeenLastCalledWith('hero-walk', true);
+		expect(phaserState.playerMarker.flipX).toBe(true);
+
+		// Left to right with no stop between: the clip key stays hero-walk and only the mirroring
+		// changes, so a guard that compared the key alone would leave Grik walking backwards.
+		phaserState.playerMarker.play.mockClear();
+		phaserState.playerMarker.setFlipX.mockClear();
+		phaserState.cursorKeys.left.isDown = false;
+		phaserState.cursorKeys.right.isDown = true;
+		scene.update(16, 16);
+
+		expect(scene.facing).toBe('right');
+		expect(phaserState.playerMarker.setFlipX).toHaveBeenLastCalledWith(false);
+		expect(phaserState.playerMarker.flipX).toBe(false);
+		// Phaser keeps a clip that is already playing when ignoreIfPlaying is true, so the loop does
+		// not restart; a call that forced a fresh start would pass false.
+		expect(phaserState.playerMarker.play).not.toHaveBeenCalledWith(expect.anything(), false);
+
+		// Holding right afterwards neither replays the clip nor touches the mirroring again.
+		phaserState.playerMarker.play.mockClear();
+		phaserState.playerMarker.setFlipX.mockClear();
+		scene.update(32, 16);
+		scene.update(48, 16);
+		scene.update(64, 16);
+
+		expect(phaserState.playerMarker.play).not.toHaveBeenCalled();
+		expect(phaserState.playerMarker.setFlipX).not.toHaveBeenCalled();
+		expect(phaserState.playerMarker.flipX).toBe(false);
+	});
+
 	it('faces sideways on a diagonal, as the facing rule does', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
