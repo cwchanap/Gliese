@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 
 use super::types::{
@@ -43,14 +45,20 @@ pub struct StorySceneResponse {
     pub lines: Vec<StoryLine>,
 }
 
+/// The compiled catalogs, built once on the first story request.
+fn story_catalogs() -> &'static [StoryCatalog] {
+    static CATALOGS: OnceLock<Vec<StoryCatalog>> = OnceLock::new();
+    CATALOGS.get_or_init(super::generated::story_catalogs)
+}
+
 #[tauri::command]
 pub fn get_npc_dialogue(request: StoryDialogueRequest) -> Result<StoryDialogueResponse, String> {
-    get_npc_dialogue_from_catalogs(&super::generated::story_catalogs(), request)
+    get_npc_dialogue_from_catalogs(story_catalogs(), request)
 }
 
 #[tauri::command]
 pub fn get_story_scene(request: StorySceneRequest) -> Result<StorySceneResponse, String> {
-    get_story_scene_from_catalogs(&super::generated::story_catalogs(), request)
+    get_story_scene_from_catalogs(story_catalogs(), request)
 }
 
 pub fn get_npc_dialogue_from_catalogs(
@@ -139,7 +147,7 @@ fn select_branch<'a>(
         .or_else(|| find(StoryBranchCondition::Always))
 }
 
-pub(super) fn branch_condition_key(condition: &StoryBranchCondition) -> String {
+fn branch_condition_key(condition: &StoryBranchCondition) -> String {
     match condition {
         StoryBranchCondition::Always => "always".to_string(),
         StoryBranchCondition::Quest(id) => format!("quest:{}", id),

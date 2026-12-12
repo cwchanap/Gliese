@@ -7,11 +7,10 @@ use std::path::Path;
 
 use super::beat::{parse_beat_markdown, StoryBeat, UnsupportedHook};
 use super::codegen::{generate_browser_catalogs_json, generate_story_catalogs_source};
-use super::commands::branch_condition_key;
 use super::compiler::{compile_catalog, parse_branch_condition};
 use super::manifest::{parse_manifest, validate_manifest, StoryManifest};
 use super::reference;
-use super::types::{StoryBranchCondition, StoryCatalog, StoryIntent};
+use super::types::{StoryBranchCondition, StoryCatalog};
 
 const GENERATED_RUST_PATH: &str = "src-tauri/src/story/generated.rs";
 const GENERATED_BROWSER_PATH: &str = "src/lib/game/story/browser-catalog.generated.json";
@@ -298,13 +297,18 @@ fn check_story_package_sources(
     errors.extend(validate_manifest_beat_references(&manifest, &beats));
 
     // Translations are checked once the manifest itself is valid. Content references and
-    // coverage stay on the default locale; a translation only has to mirror its shape.
+    // coverage stay on the default locale; a translation only has to mirror its beat's shape.
     let mut translated_beats = Vec::new();
     if manifest_is_valid {
         for locale in &manifest.translations {
-            let beats =
-                parse_translated_beats(locale, &manifest, &translation_sources, &mut errors);
-            translated_beats.push((locale, beats));
+            let translated = parse_translated_beats(
+                locale,
+                &manifest,
+                &beats,
+                &translation_sources,
+                &mut errors,
+            );
+            translated_beats.push((locale, translated));
         }
     }
 
@@ -349,10 +353,7 @@ fn check_story_package_sources(
     let mut translation_errors = Vec::new();
     for (locale, beats) in translated_beats {
         match compile_catalog(&manifest.id, locale, &beats) {
-            Ok(translated) => {
-                translation_errors.extend(validate_translation_parity(&catalog, &translated));
-                translations.push(translated);
-            }
+            Ok(translated) => translations.push(translated),
             Err(error) => translation_errors.push(format!(
                 "{locale}: failed to compile story catalog: {error}"
             )),
@@ -376,10 +377,12 @@ fn check_story_package_sources(
 }
 
 /// Parses the translation of every manifest beat for `locale`, reporting a missing file,
-/// a parse failure, or a beat id that differs from the manifest's.
+/// a parse failure, a beat id that differs from the manifest's, or a beat whose shape
+/// differs from its default-locale beat in `base_beats`.
 fn parse_translated_beats(
     locale: &str,
     manifest: &StoryManifest,
+    base_beats: &[StoryBeat],
     translation_sources: &[(String, String, String)],
     errors: &mut Vec<String>,
 ) -> Vec<StoryBeat> {
@@ -393,7 +396,13 @@ fn parse_translated_beats(
             continue;
         };
         match parse_beat_markdown(source) {
-            Ok(beat) if beat.id == manifest_beat.id => beats.push(beat),
+            Ok(beat) if beat.id == manifest_beat.id => {
+                let base = base_beats.iter().find(|base| base.id == beat.id);
+                errors.extend(base.and_then(|base| {
+                    validate_translated_beat(&path, &manifest.default_locale, base, &beat)
+                }));
+                beats.push(beat);
+            }
             Ok(beat) => errors.push(format!(
                 "{path}: beat id {} does not match manifest id {}",
                 beat.id, manifest_beat.id
@@ -404,100 +413,61 @@ fn parse_translated_beats(
     beats
 }
 
-/// One npc, npc branch, or scene of a catalog, in catalog order.
-struct CatalogBlock {
-    /// Names the block in errors, for example `npc borak branch always` or `scene prologue.opening`.
-    key: String,
-    /// Everything but the prose: the npc's map, a branch's or scene's beat, a branch's actions.
-    layout: String,
-    /// Lines in the branch or scene; 0 for an npc.
-    lines: usize,
-}
-
-fn catalog_blocks(catalog: &StoryCatalog) -> Vec<CatalogBlock> {
-    let mut blocks = Vec::new();
-    for dialogue in &catalog.npc_dialogues {
-        blocks.push(CatalogBlock {
-            key: format!("npc {}", dialogue.npc_id),
-            layout: format!("map {}", dialogue.map_id),
-            lines: 0,
-        });
-        for branch in &dialogue.branches {
-            let actions = branch
-                .actions
-                .iter()
-                .map(|action| match &action.intent {
-                    StoryIntent::OpenShop { shop_id } => {
-                        format!("{}=open-shop:{shop_id}", action.id)
-                    }
-                    StoryIntent::Close => format!("{}=close", action.id),
-                })
-                .collect::<Vec<_>>()
-                .join(", ");
-            blocks.push(CatalogBlock {
-                key: format!(
-                    "npc {} branch {}",
-                    dialogue.npc_id,
-                    branch_condition_key(&branch.condition)
-                ),
-                layout: format!("beat {}, actions [{actions}]", branch.beat_id),
-                lines: branch.lines.len(),
-            });
-        }
-    }
-    for scene in &catalog.scenes {
-        blocks.push(CatalogBlock {
-            key: format!("scene {}", scene.id),
-            layout: format!("beat {}", scene.beat_id),
-            lines: scene.lines.len(),
-        });
-    }
-    blocks
-}
-
-/// A translation must have the shape of the default catalog: the same npcs and maps, the
-/// same branches and scenes in the same order with the same beats and actions, and the same
-/// number of lines in each. Speakers and text are free.
-fn validate_translation_parity(default: &StoryCatalog, translation: &StoryCatalog) -> Vec<String> {
-    let base = &default.locale;
-    let locale = &translation.locale;
-    let expected = catalog_blocks(default);
-    let found = catalog_blocks(translation);
-    let mut errors = Vec::new();
-
-    for block in &expected {
-        match found.iter().find(|candidate| candidate.key == block.key) {
-            None => errors.push(format!("{locale}: missing {}", block.key)),
-            Some(other) if other.layout != block.layout => errors.push(format!(
-                "{locale}: {} is `{}`, {base} has `{}`",
-                block.key, other.layout, block.layout
-            )),
-            Some(other) if other.lines != block.lines => errors.push(format!(
-                "{locale}: {} has {} lines, {base} has {}",
-                block.key, other.lines, block.lines
-            )),
-            Some(_) => {}
-        }
-    }
-    for block in &found {
-        if !expected.iter().any(|candidate| candidate.key == block.key) {
-            errors.push(format!("{locale}: {} is not in {base}", block.key));
-        }
-    }
-    if errors.is_empty() {
-        // The same blocks, so any difference left is their order.
-        if let Some((want, got)) = expected
+/// Everything about a beat but its speakers and prose, one entry per block: the chapter,
+/// then each scene, each dialogue, and each unsupported hook in source order, with its
+/// metadata and line count.
+fn beat_shape(beat: &StoryBeat) -> Vec<String> {
+    let mut shape = vec![format!("chapter {}", beat.chapter)];
+    shape.extend(
+        beat.scenes
             .iter()
-            .zip(&found)
-            .find(|(want, got)| want.key != got.key)
-        {
-            errors.push(format!(
-                "{locale}: blocks are in a different order than {base}: expected {}, found {}",
-                want.key, got.key
-            ));
+            .map(|scene| format!("scene {} ({} lines)", scene.id, scene.lines.len())),
+    );
+    shape.extend(beat.dialogues.iter().map(|dialogue| {
+        format!(
+            "dialogue npc {} map {} branch {} choices [{}] shop {} ({} lines)",
+            dialogue.npc_id,
+            dialogue.map_id,
+            dialogue.branch,
+            dialogue.choices.join(", "),
+            dialogue.shop.as_deref().unwrap_or("none"),
+            dialogue.lines.len()
+        )
+    }));
+    shape.extend(
+        beat.unsupported_hooks
+            .iter()
+            .map(|hook| format!("unsupported-hook {} ({})", hook.id, hook.kind)),
+    );
+    shape
+}
+
+/// A translated beat must have the shape of the default-locale beat: the same chapter, the
+/// same scenes, dialogues, and hooks in the same order with the same metadata, and the same
+/// number of lines in each. Speakers and prose are free. Reports the first difference.
+fn validate_translated_beat(
+    path: &str,
+    base_locale: &str,
+    base: &StoryBeat,
+    translated: &StoryBeat,
+) -> Option<String> {
+    let expected = beat_shape(base);
+    let found = beat_shape(translated);
+    let mut found_blocks = found.iter();
+    for want in &expected {
+        match found_blocks.next() {
+            Some(got) if got == want => {}
+            Some(got) => {
+                return Some(format!(
+                    "{path}: has `{got}` where {base_locale} has `{want}`"
+                ))
+            }
+            None => return Some(format!("{path}: is missing `{want}`")),
         }
     }
-    errors
+    found_blocks
+        .next()
+        .map(|extra| format!("{path}: has `{extra}`, which {base_locale} does not"))
 }
 
 fn validate_beat_references(beat: &StoryBeat, references: &ContentReferences) -> Vec<String> {
@@ -965,83 +935,150 @@ shop: herb-hut
         assert!(broken.contains("translations/zh-Hant/beats/prologue/morning.md"));
     }
 
-    #[test]
-    fn reports_translation_blocks_that_fail_to_compile() {
-        let error = translation_error(&ZH_BEAT.replace(
-            "branch: always\nspeaker: 波拉克",
-            "branch: objective:talk-to-borak\nspeaker: 波拉克",
-        ));
+    const ZH_PATH: &str = "translations/zh-Hant/beats/prologue/morning.md";
+    const BORAK_TALK: &str = "dialogue npc borak map hero-house branch objective:talk-to-borak choices [] shop none (1 lines)";
+    const BORAK_ALWAYS: &str =
+        "dialogue npc borak map hero-house branch always choices [] shop none (1 lines)";
+    const MIRA: &str =
+        "dialogue npc mira map item-shop branch always choices [shop, close] shop herb-hut (1 lines)";
 
-        assert!(error.contains("zh-Hant: failed to compile story catalog"));
-        assert!(error.contains("more than one objective:talk-to-borak branch"));
+    fn assert_shape_error(translation: &str, expected: &str) {
+        let error = translation_error(translation);
+        assert!(
+            error.contains(&format!("{ZH_PATH}: {expected}")),
+            "expected `{expected}` in:\n{error}"
+        );
     }
 
     #[test]
     fn translation_parity_reports_a_different_line_count() {
-        let error =
-            translation_error(&ZH_BEAT.replace("坐下，格里克。", "坐下，格里克。\n\n你遲到了。"));
-
-        assert!(error
-            .contains("zh-Hant: npc borak branch objective:talk-to-borak has 2 lines, en has 1"));
-    }
-
-    #[test]
-    fn translation_parity_reports_missing_and_extra_blocks() {
-        let missing_branch = translation_error(&ZH_BEAT.replace(
-            "branch: objective:talk-to-borak",
-            "branch: quest:prologue-morning",
-        ));
-        assert!(
-            missing_branch.contains("zh-Hant: missing npc borak branch objective:talk-to-borak")
+        assert_shape_error(
+            &ZH_BEAT.replace("坐下，格里克。", "坐下，格里克。\n\n你遲到了。"),
+            &format!(
+                "has `{}` where en has `{BORAK_TALK}`",
+                BORAK_TALK.replace("(1 lines)", "(2 lines)")
+            ),
         );
-        assert!(missing_branch
-            .contains("zh-Hant: npc borak branch quest:prologue-morning is not in en"));
-
-        let scene =
-            translation_error(&ZH_BEAT.replace("id: prologue.opening", "id: prologue.dusk"));
-        assert!(scene.contains("zh-Hant: missing scene prologue.opening"));
-        assert!(scene.contains("zh-Hant: scene prologue.dusk is not in en"));
     }
 
     #[test]
-    fn translation_parity_reports_a_different_map_or_actions() {
-        let map = translation_error(&ZH_BEAT.replace("map: item-shop\n", "map: hero-house\n"));
-        assert!(map.contains("zh-Hant: npc mira is `map hero-house`, en has `map item-shop`"));
+    fn translation_parity_reports_a_different_chapter() {
+        assert_shape_error(
+            &ZH_BEAT.replace("chapter: prologue", "chapter: typo"),
+            "has `chapter typo` where en has `chapter prologue`",
+        );
+    }
 
-        let actions = translation_error(&ZH_BEAT.replace("choices: shop, close", "choices: close"));
-        assert!(actions.contains(
-            "zh-Hant: npc mira branch always is `beat prologue.morning, actions [close=close]`"
-        ));
-        assert!(actions.contains(
-            "en has `beat prologue.morning, actions [shop=open-shop:herb-hut, close=close]`"
-        ));
+    #[test]
+    fn translation_parity_reports_missing_extra_and_duplicated_blocks() {
+        assert_shape_error(
+            &ZH_BEAT.replace("id: prologue.opening", "id: prologue.dusk"),
+            "has `scene prologue.dusk (1 lines)` where en has `scene prologue.opening (1 lines)`",
+        );
+
+        let without_mira = &ZH_BEAT[..ZH_BEAT.rfind("::: dialogue").unwrap()];
+        assert_shape_error(without_mira, &format!("is missing `{MIRA}`"));
+
+        assert_shape_error(
+            &format!(
+                "{ZH_BEAT}\n::: dialogue\nnpc: mira\nmap: item-shop\nbranch: quest:prologue-morning\nspeaker: 米拉\n:::\n\n多出來的。\n"
+            ),
+            "has `dialogue npc mira map item-shop branch quest:prologue-morning choices [] shop none (1 lines)`, which en does not",
+        );
+
+        // Two objective branches would not compile; the shape check names the block first.
+        assert_shape_error(
+            &ZH_BEAT.replace(
+                "branch: always\nspeaker: 波拉克",
+                "branch: objective:talk-to-borak\nspeaker: 波拉克",
+            ),
+            &format!("has `{BORAK_TALK}` where en has `{BORAK_ALWAYS}`"),
+        );
+    }
+
+    #[test]
+    fn translation_parity_reports_a_different_map_choices_or_shop() {
+        assert_shape_error(
+            &ZH_BEAT.replace("map: item-shop\n", "map: hero-house\n"),
+            &format!(
+                "has `{}` where en has `{MIRA}`",
+                MIRA.replace("map item-shop", "map hero-house")
+            ),
+        );
+        assert_shape_error(
+            &ZH_BEAT.replace("choices: shop, close", "choices: close"),
+            &format!(
+                "has `{}` where en has `{MIRA}`",
+                MIRA.replace("[shop, close]", "[close]")
+            ),
+        );
+        // A shop on a block without a shop choice never reaches the catalog, but still
+        // differs from English.
+        assert_shape_error(
+            &ZH_BEAT.replace(
+                "branch: always\nspeaker: 波拉克",
+                "branch: always\nspeaker: 波拉克\nshop: herb-hut",
+            ),
+            &format!(
+                "has `{}` where en has `{BORAK_ALWAYS}`",
+                BORAK_ALWAYS.replace("shop none", "shop herb-hut")
+            ),
+        );
     }
 
     #[test]
     fn translation_parity_reports_blocks_in_a_different_order() {
-        let swapped = ZH_BEAT
+        let swapped_branches = ZH_BEAT
             .replace("branch: objective:talk-to-borak", "branch: TMP")
             .replace(
                 "branch: always\nspeaker: 波拉克",
                 "branch: objective:talk-to-borak\nspeaker: 波拉克",
             )
             .replace("branch: TMP", "branch: always");
-        let error = translation_error(&swapped);
+        assert_shape_error(
+            &swapped_branches,
+            &format!("has `{BORAK_ALWAYS}` where en has `{BORAK_TALK}`"),
+        );
 
-        assert!(error.contains("zh-Hant: blocks are in a different order than en"));
-        assert!(error.contains(
-            "expected npc borak branch objective:talk-to-borak, found npc borak branch always"
-        ));
+        // The catalog sorts npcs by id, so only the source shows that Mira moved first.
+        let mira_at = ZH_BEAT.rfind("::: dialogue").unwrap();
+        let borak_at = ZH_BEAT.find("::: dialogue").unwrap();
+        let mira_first = format!(
+            "{}{}\n{}",
+            &ZH_BEAT[..borak_at],
+            &ZH_BEAT[mira_at..],
+            &ZH_BEAT[borak_at..mira_at]
+        );
+        assert_shape_error(
+            &mira_first,
+            &format!("has `{MIRA}` where en has `{BORAK_TALK}`"),
+        );
+    }
+
+    #[test]
+    fn translation_parity_reports_a_hook_only_the_translation_has() {
+        let hooked = format!(
+            "{ZH_BEAT}\n::: unsupported-hook\nid: camera.pan\nkind: camera-pan\nreason: Needs camera support.\n:::\n"
+        );
+
+        for mode in [CheckMode::Draft, CheckMode::Strict] {
+            let error = check_translated(mode, Some(&hooked))
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains(&format!(
+                "{ZH_PATH}: has `unsupported-hook camera.pan (camera-pan)`, which en does not"
+            )));
+        }
     }
 
     #[test]
     fn translations_are_not_checked_against_game_content() {
         // `shop: forge` is not a known shop, but only the English beats are validated
-        // against game content; the translation just fails to mirror English's action.
+        // against game content; the translation just fails to mirror English's shop.
         let error = translation_error(&ZH_BEAT.replace("shop: herb-hut", "shop: forge"));
 
         assert!(!error.contains("unknown shop"));
-        assert!(error.contains("open-shop:forge"));
+        assert!(error.contains("shop forge"));
     }
 
     #[test]

@@ -2777,7 +2777,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "過來，孩子。彎個腰。我這雙老膝蓋，構不著你的脖子。".to_string(),
+                                    text: "過來，孩子。彎個腰。我這雙老膝蓋，搆不著你的脖子。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -4721,7 +4721,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "人間どもは一軒一軒、家を探しておる。火が燃え尽きる前に、社にも来るじゃろう。".to_string(),
+                                    text: "人間どもは家を一軒ずつ調べておる。火が燃え尽きる前に、社にも来るじゃろう。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
