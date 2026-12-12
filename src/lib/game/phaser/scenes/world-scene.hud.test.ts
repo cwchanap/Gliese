@@ -1472,8 +1472,8 @@ describe('WorldScene', () => {
 			expect.objectContaining({
 				status: 'JP Miraが近くにいる',
 				dialogue: expect.objectContaining({
-					speaker: 'Mira',
-					line: 'Herbs, salves, and potions, all fresh. What will it be?',
+					speaker: 'ミラ',
+					line: '薬草に、軟膏に、ポーション。どれも新鮮だよ。何にする？',
 					choices: expect.arrayContaining([expect.objectContaining({ id: 'shop' })])
 				})
 			})
@@ -1541,8 +1541,8 @@ describe('WorldScene', () => {
 			expect.objectContaining({
 				status: 'JP Borakが近くにいる',
 				dialogue: expect.objectContaining({
-					speaker: 'Borak',
-					line: 'Not yet. A hunter does not walk into the lodge with empty hands.'
+					speaker: 'ボラク',
+					line: 'まだだ。手ぶらで集会所に入る狩人はいない。'
 				})
 			})
 		);

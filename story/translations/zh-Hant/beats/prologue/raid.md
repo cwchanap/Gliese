@@ -109,7 +109,7 @@ branch: always
 speaker: 格里克
 :::
 
-德洛格，撐住。
+哥，撐住。
 
 ::: dialogue
 npc: tikka-captive
