@@ -5,11 +5,10 @@ import {
 	animationPackAsset,
 	environmentDressingAsset,
 	getActorAnimationAsset,
-	heroFacingsAsset,
 	interiorPropAsset,
 	npcPackAsset,
 	starterPackAsset,
-	type HeroClip
+	type ActorAnimationKey
 } from '$lib/game/content/assets';
 import type { MapBackgroundPackageSelection } from '$lib/game/content/backgrounds/map-background-package';
 import { openingMapId, type WorldMapDefinition } from '$lib/game/content/maps';
@@ -33,6 +32,7 @@ import {
 	registerAssetFrames,
 	ensureActorAnimations,
 	defeatHero,
+	playHeroAnimation,
 	setHeroAnimation,
 	type ActorMarker
 } from '../world/actors';
@@ -132,8 +132,7 @@ export class WorldScene extends Phaser.Scene {
 	facing: Direction = 'down';
 	player?: ActorMarker;
 	heroDefeated = false;
-	/** The clip Grik's sprite is showing (null until create() sets one); setHeroAnimation compares it. */
-	heroVisualState: HeroClip | null = null;
+	heroVisualState: ActorAnimationKey = 'idle';
 	/** The gameplay menu is open: the world stands still. */
 	simulationPaused = false;
 	nav!: MapNavigation;
@@ -199,7 +198,7 @@ export class WorldScene extends Phaser.Scene {
 		this.mapId = map.id;
 		this.facing = activeSave?.player.facing ?? map.spawnDirection;
 		this.heroDefeated = false;
-		this.heroVisualState = null;
+		this.heroVisualState = 'idle';
 		this.simulationPaused = false;
 		this.storyDialogueSeq++;
 		this.storySceneIncarnation += 1;
@@ -219,7 +218,6 @@ export class WorldScene extends Phaser.Scene {
 		registerAssetFrames(this, environmentDressingAsset);
 		registerAssetFrames(this, interiorPropAsset);
 		registerAssetFrames(this, animationPackAsset);
-		registerAssetFrames(this, heroFacingsAsset);
 		registerAssetFrames(this, GRID_OBJECT_SHEET);
 		ensureActorAnimations(this);
 		this.terrain.ensureTilesetTexture();
@@ -245,7 +243,7 @@ export class WorldScene extends Phaser.Scene {
 		if (this.run.playerProgress.hp === 0) {
 			defeatHero(this);
 		} else {
-			setHeroAnimation(this, 'idle');
+			playHeroAnimation(this, 'idle');
 		}
 
 		this.encounters.setup(map);
@@ -401,9 +399,8 @@ export class WorldScene extends Phaser.Scene {
 					up: Boolean(this.cursorKeys?.up?.isDown || this.wasdKeys?.up?.isDown),
 					down: Boolean(this.cursorKeys?.down?.isDown || this.wasdKeys?.down?.isDown)
 				});
-		// movePlayer turns Grik to face `direction`, so he moves first and the clip follows.
-		movePlayer(this, direction, delta);
 		setHeroAnimation(this, direction.x !== 0 || direction.y !== 0 ? 'walk' : 'idle');
+		movePlayer(this, direction, delta);
 
 		const explorationChanged = revealCurrentMapArea(this);
 		const areaChanged = this.hud.refreshPublishedRegion();

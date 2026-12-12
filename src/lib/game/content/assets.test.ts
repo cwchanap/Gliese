@@ -12,9 +12,6 @@ import {
 	getBattleEnvironmentId,
 	getEnemyActorId,
 	getEnemyPlateArtPath,
-	heroClipForFacing,
-	heroFacingClips,
-	heroFacingsAsset,
 	interiorPropAsset,
 	isNpcPackFrameName,
 	npcPackAsset,
@@ -291,73 +288,6 @@ describe('animation pack metadata', () => {
 
 	it('gives every prologue enemy its own battle plate', () => {
 		expect(getEnemyPlateArtPath('mist-toad')).toBe('/game/assets/heroic-ui/enemies/mist-toad.png');
-	});
-});
-
-describe('hero facings sheet', () => {
-	it('lays out walk down, walk up, and idle up as three rows of four 192px cells', () => {
-		expect(heroFacingsAsset).toMatchObject({
-			key: 'hero-facings',
-			path: '/game/assets/hero-facings.png',
-			cellWidth: 192,
-			cellHeight: 192,
-			columns: 4,
-			rows: 3
-		});
-		expect(Object.keys(heroFacingsAsset.frames)).toHaveLength(12);
-		expect(heroFacingsAsset.frames.heroWalkDown0).toEqual({ x: 0, y: 0, w: 192, h: 192 });
-		expect(heroFacingsAsset.frames.heroWalkUp3).toEqual({ x: 576, y: 192, w: 192, h: 192 });
-		expect(heroFacingsAsset.frames.heroIdleUp0).toEqual({ x: 0, y: 384, w: 192, h: 192 });
-		assertFramesInsideSheetBounds(heroFacingsAsset);
-	});
-
-	it('animates each row at the hero walk and idle rates on its own frames', () => {
-		expect(heroFacingClips).toEqual({
-			'hero-walk-down': {
-				key: 'hero-walk-down',
-				frames: ['heroWalkDown0', 'heroWalkDown1', 'heroWalkDown2', 'heroWalkDown3'],
-				frameRate: actorAnimationAssets.hero.clips.walk.frameRate,
-				repeat: -1
-			},
-			'hero-walk-up': {
-				key: 'hero-walk-up',
-				frames: ['heroWalkUp0', 'heroWalkUp1', 'heroWalkUp2', 'heroWalkUp3'],
-				frameRate: actorAnimationAssets.hero.clips.walk.frameRate,
-				repeat: -1
-			},
-			'hero-idle-up': {
-				key: 'hero-idle-up',
-				frames: ['heroIdleUp0', 'heroIdleUp1', 'heroIdleUp2', 'heroIdleUp3'],
-				frameRate: actorAnimationAssets.hero.clips.idle.frameRate,
-				repeat: -1
-			}
-		});
-		expect(actorAnimationAssets.hero.clips.walk.frameRate).toBe(6);
-		expect(actorAnimationAssets.hero.clips.idle.frameRate).toBe(3);
-
-		for (const clip of Object.values(heroFacingClips)) {
-			for (const frameName of clip.frames) {
-				expect(heroFacingsAsset.frames[frameName]).toBeDefined();
-			}
-		}
-	});
-
-	it('picks the field clip and mirroring for every facing', () => {
-		expect(heroClipForFacing('right', 'walk')).toEqual({ key: 'hero-walk', flipX: false });
-		expect(heroClipForFacing('right', 'idle')).toEqual({ key: 'hero-idle', flipX: false });
-		expect(heroClipForFacing('left', 'walk')).toEqual({ key: 'hero-walk', flipX: true });
-		expect(heroClipForFacing('left', 'idle')).toEqual({ key: 'hero-idle', flipX: true });
-		expect(heroClipForFacing('down', 'walk')).toEqual({ key: 'hero-walk-down', flipX: false });
-		expect(heroClipForFacing('down', 'idle')).toEqual({ key: 'hero-idle', flipX: false });
-		expect(heroClipForFacing('up', 'walk')).toEqual({ key: 'hero-walk-up', flipX: false });
-		expect(heroClipForFacing('up', 'idle')).toEqual({ key: 'hero-idle-up', flipX: false });
-	});
-
-	it('keeps the dead art for every facing and mirrors it only on the left', () => {
-		expect(heroClipForFacing('left', 'dead')).toEqual({ key: 'hero-dead', flipX: true });
-		for (const facing of ['up', 'down', 'right'] as const) {
-			expect(heroClipForFacing(facing, 'dead')).toEqual({ key: 'hero-dead', flipX: false });
-		}
 	});
 });
 
