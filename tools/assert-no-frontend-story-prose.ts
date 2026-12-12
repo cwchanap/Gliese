@@ -2,8 +2,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const distDir = join(process.cwd(), 'dist');
-// Every compiled story line long enough to be distinctive, in every locale. The catalogs
-// are the browser fixture's data, written by `bun run story:check`.
+// Every compiled story line long enough to be distinctive, in every locale. Length is in
+// UTF-8 bytes, so a CJK line (3 bytes a character) counts from 8 characters, as dense as an
+// English line from 24. The catalogs are the browser fixture's data, written by
+// `bun run story:check`.
 const catalogsPath = join(process.cwd(), 'src/lib/game/story/browser-catalog.generated.json');
 const catalogs = JSON.parse(readFileSync(catalogsPath, 'utf8')) as Array<{
 	npcDialogues: Array<{ branches: Array<{ lines: Array<{ text: string }> }> }>;
@@ -17,7 +19,7 @@ const blockedPhrases = [
 				...catalog.scenes
 			])
 			.flatMap(({ lines }) => lines.map((line) => line.text))
-			.filter((text) => text.length >= 24)
+			.filter((text) => Buffer.byteLength(text, 'utf8') >= 24)
 	)
 ];
 

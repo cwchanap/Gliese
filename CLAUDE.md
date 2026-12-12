@@ -597,8 +597,8 @@ src/lib/game/story/client.ts       Frontend boundary; browser-fixture.ts is the 
 have a translated copy of every beat; the translation of the manifest file `F` lives at
 `story/translations/<locale>/F`. It is the same beat format and mirrors the English beat: the
 same chapter, scenes, dialogues and hooks (each kind in the same order), ids, npcs, maps,
-branches, choices and shops, and the same number of lines in each block; only `speaker:`
-values, `[Name] ` prefixes and prose change. `story_check` compiles each
+branches, choices and shops, and the same lines in each block with `[Name] ` prefixes on the
+same lines; only `speaker:` values, the names in those prefixes, and prose change. `story_check` compiles each
 locale to its own `StoryCatalog` (default locale first), and both draft and strict mode fail if a
 declared translation file is missing or its shape drifts from English. `get_npc_dialogue` /
 `get_story_scene` serve the catalog whose `locale` equals the request locale and fall back to the

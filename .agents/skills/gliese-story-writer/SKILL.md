@@ -19,7 +19,8 @@ Use this when writing or editing Gliese story content.
    `story/translations/<locale>/<same path>` for every locale in the manifest's
    `translations` (zh-Hant and ja, for example
    `story/translations/ja/beats/prologue/raid.md`). Keep the same blocks and the same line
-   count per block; only `speaker:` values, `[Name] ` prefixes and prose differ. Names follow
+   count per block, with `[Name] ` prefixes (ASCII space after `]`) on the same lines; only
+   `speaker:` values, the names in those prefixes, and prose differ. Names follow
    that locale's UI file (`src/lib/game/i18n/messages/zh-Hant.ts`, `ja.ts`).
 8. Run `bun run story:check`; it fails when a translation drifts from the English shape.
 9. Summarize changed beats and any integration-report entries.

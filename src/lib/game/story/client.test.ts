@@ -5,6 +5,7 @@ import {
 	createSceneSessionFromStory,
 	getNpcStoryDialogue,
 	getNpcStoryDialogueWithRuntime,
+	getStoryScene,
 	getStorySceneWithRuntime,
 	type StoryDialogueResponse
 } from '$lib/game/story/client';
@@ -105,6 +106,29 @@ describe('story client', () => {
 			mode: 'conversation',
 			choices: []
 		});
+	});
+
+	it('loads browser fixture dialogue and scenes in the app locale', async () => {
+		const session = await getNpcStoryDialogue({
+			npcId: 'mira',
+			mapId: 'item-shop',
+			locale: 'zh-Hant',
+			progress: { questId: 'prologue-proving-morning', objectiveId: 'collect-herb-pouch' }
+		});
+		const scene = await getStoryScene({ sceneId: 'prologue.opening', locale: 'ja' });
+
+		expect(session).toMatchObject({
+			id: 'npc:mira:objective:collect-herb-pouch',
+			speaker: '米拉',
+			line: '這是你的藥草袋，準獵人。裡面有三瓶野外藥水，今早剛調好的。'
+		});
+		expect(scene.lines.slice(0, 2)).toEqual([
+			{
+				speaker: '',
+				text: '茅葺きのすき間から、朝の光が斜めに差し込んでいる。外のどこかで、ニワトリがヤギと口喧嘩をして、どうやら負けそうだ。'
+			},
+			{ speaker: 'ティカ', text: 'グリク。グリク！起きなさいってば！' }
+		]);
 	});
 
 	it('invokes the Tauri story commands with the app locale unchanged', async () => {
