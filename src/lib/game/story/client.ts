@@ -7,8 +7,6 @@ import type { StoryProgress } from '$lib/game/core/quests';
 import type { Locale } from '$lib/game/i18n/locales';
 import { t } from '$lib/game/i18n/translate';
 
-export type StoryLocale = 'en';
-
 export type StoryLine = { speaker: string; text: string };
 
 export type StoryIntent = { type: 'openShop'; shopId: string } | { type: 'close' };
@@ -24,7 +22,7 @@ export type StoryProgressRequest = {
 export type StoryDialogueRequest = {
 	npcId: string;
 	mapId: string;
-	locale: StoryLocale;
+	locale: Locale;
 	progress: StoryProgressRequest;
 };
 
@@ -36,7 +34,7 @@ export type StoryDialogueResponse = {
 
 export type StorySceneRequest = {
 	sceneId: string;
-	locale: StoryLocale;
+	locale: Locale;
 };
 
 export type StorySceneResponse = {
@@ -56,10 +54,6 @@ export type StoryRuntime =
 				getBrowserStoryScene(request: StorySceneRequest): StorySceneResponse;
 			};
 	  };
-
-export function toStoryLocale(_locale: Locale): StoryLocale {
-	return 'en';
-}
 
 export function createDialogueSessionFromStory(
 	response: StoryDialogueResponse,
@@ -133,7 +127,7 @@ export async function getNpcStoryDialogueWithRuntime(
 	const storyRequest: StoryDialogueRequest = {
 		npcId: request.npcId,
 		mapId: request.mapId,
-		locale: toStoryLocale(request.locale),
+		locale: request.locale,
 		progress: { questId: request.progress.questId, objectiveId: request.progress.objectiveId }
 	};
 	const response =
@@ -157,7 +151,7 @@ export async function getStorySceneWithRuntime(
 ): Promise<DialogueSession> {
 	const storyRequest: StorySceneRequest = {
 		sceneId: request.sceneId,
-		locale: toStoryLocale(request.locale)
+		locale: request.locale
 	};
 	const response =
 		runtime.mode === 'tauri'

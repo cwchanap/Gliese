@@ -2,6 +2,8 @@ id: gliese-prologue
 title: Gliese Prologue
 entryBeat: prologue.proving-morning
 defaultLocale: en
+translations:
+  - zh-Hant
 chapters:
   - id: prologue
     title: Prologue

@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct StoryCatalog {
     pub package_id: String,
-    pub default_locale: String,
+    /// The locale the prose is written in: `en`, or one of the manifest's translations.
+    pub locale: String,
     pub npc_dialogues: Vec<NpcStoryDialogue>,
     pub scenes: Vec<StoryScene>,
 }
@@ -81,7 +82,7 @@ mod tests {
     fn story_catalog_uses_camel_case_fields_and_tagged_conditions() {
         let catalog = StoryCatalog {
             package_id: "gliese-core".to_string(),
-            default_locale: "en".to_string(),
+            locale: "en".to_string(),
             npc_dialogues: vec![NpcStoryDialogue {
                 npc_id: "borak".to_string(),
                 map_id: "guild-hall".to_string(),
@@ -114,6 +115,7 @@ mod tests {
         let value = serde_json::to_value(catalog).expect("catalog should serialize");
 
         assert_eq!(value["packageId"], "gliese-core");
+        assert_eq!(value["locale"], "en");
         assert_eq!(value["npcDialogues"][0]["npcId"], "borak");
         assert_eq!(value["npcDialogues"][0]["mapId"], "guild-hall");
         let branch = &value["npcDialogues"][0]["branches"][0];
