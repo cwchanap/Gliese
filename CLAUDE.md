@@ -130,10 +130,10 @@ directories, or `dvc add` would track them as assets): `public/game/audio/`,
 `public/game/assets/interiors/`, `public/game/assets/items/`,
 `public/game/assets/overworld/`, `public/game/assets/snare-battle/`,
 `public/game/assets/heroic-ui/busts/`, `public/game/assets/heroic-ui/enemies/`,
-`art/overworld/`, the eight top-level PNGs in `public/game/assets/`
+`art/overworld/`, the nine top-level PNGs in `public/game/assets/`
 (`animation-pack`, `battle-neutral`, `battle-ruins`, `environment-dressing`,
-`interior-props`, `npc-pack`, `starter-pack`, `terrain-tiles`), and the five
-top-level PNGs in `public/game/assets/heroic-ui/` (`battle-backdrop`,
+`hero-facings`, `interior-props`, `npc-pack`, `starter-pack`, `terrain-tiles`),
+and the five top-level PNGs in `public/game/assets/heroic-ui/` (`battle-backdrop`,
 `grik-paper-doll`, `grik-portrait`, `title-key-art`, `victory-flourish`).
 Everything else — code, story Markdown, JSON manifests, Tauri icons, the
 heroic-ui SVGs — stays in Git. Rationale and the full inventory:
