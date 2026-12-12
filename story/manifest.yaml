@@ -4,6 +4,7 @@ entryBeat: prologue.proving-morning
 defaultLocale: en
 translations:
   - zh-Hant
+  - ja
 chapters:
   - id: prologue
     title: Prologue

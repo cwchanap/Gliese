@@ -593,7 +593,7 @@ src-tauri/src/story/generated.rs   @generated catalogs (`story_catalogs()`) — 
 src/lib/game/story/client.ts       Frontend boundary; browser-fixture.ts is the dev stand-in
 ```
 
-**Translations.** The manifest's optional `translations: [zh-Hant]` lists the locales that
+**Translations.** The manifest's optional `translations: [zh-Hant, ja]` lists the locales that
 have a translated copy of every beat; the translation of the manifest file `F` lives at
 `story/translations/<locale>/F`. It is the same beat format and mirrors the English beat: the
 same blocks, ids, npcs, maps, branches, choices and shops, and the same number of lines in each
@@ -601,8 +601,8 @@ block; only `speaker:` values, `[Name] ` prefixes and prose change. `story_check
 locale to its own `StoryCatalog` (default locale first), and both draft and strict mode fail if a
 declared translation file is missing or its shape drifts from English. `get_npc_dialogue` /
 `get_story_scene` serve the catalog whose `locale` equals the request locale and fall back to the
-first (English) catalog for any other, so `ja` reads English until it has a translation. When you
-edit an English beat, update its translation in the same change.
+first (English) catalog for any other locale. When you edit an English beat, update every
+translation of it in the same change.
 
 **The workflow that bites:** `generated.rs` is checked into git and CI runs
 `story_check --mode=strict --check-generated`. After editing anything under `story/`, run

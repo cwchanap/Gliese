@@ -64,7 +64,7 @@ Required fields are `id`, `kind`, and `reason`.
 
 ## Translations
 
-The manifest's optional `translations: [zh-Hant]` lists the locales that have a translated
+The manifest's optional `translations: [zh-Hant, ja]` lists the locales that have a translated
 copy of every beat. The translation of the manifest beat file `F` (for example
 `beats/prologue/raid.md`) lives at `story/translations/<locale>/F`
 (`story/translations/zh-Hant/beats/prologue/raid.md`). A declared locale with a missing file

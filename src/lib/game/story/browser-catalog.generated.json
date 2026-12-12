@@ -2269,7 +2269,7 @@
               },
               {
                 "speaker": "格里克",
-                "text": "德洛格。謝謝你。"
+                "text": "哥。謝謝你。"
               },
               {
                 "speaker": "德洛格",
@@ -2544,7 +2544,7 @@
             "lines": [
               {
                 "speaker": "格里克",
-                "text": "德洛格，撐住。"
+                "text": "哥，撐住。"
               }
             ],
             "actions": []
@@ -3143,7 +3143,7 @@
               },
               {
                 "speaker": "格里克",
-                "text": "父親。德洛格。他們……"
+                "text": "父親。哥。他們……"
               },
               {
                 "speaker": "老莫特",
@@ -3802,6 +3802,1910 @@
           {
             "speaker": "",
             "text": "第一章：狩獵。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "packageId": "gliese-prologue",
+    "locale": "ja",
+    "npcDialogues": [
+      {
+        "npcId": "borak",
+        "mapId": "guild-hall",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-proving-morning"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "まだだ。手ぶらで集会所に入る狩人はいない。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "お前の短槍はオレンの鍛冶場、薬草はミラの小屋にある。受け取ってから戻ってこい。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "objective",
+              "id": "report-to-borak"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "グリク。来たか。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "サンドロップの狩人は誰もが、今お前が立っている場所に立ってきた。今日、お前は狩人の三つの試練に挑む。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "第一の試練は、大地を読むこと。トゲセイノシシが野林を荒らしている。足跡を見つけ出し、仕留めろ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "第二の試練は、村を養うこと。狩人は、自分の腹だけでなく、村の蓄えも満たすものだ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "第三の試練は、獣の王に挑むこと。そこへたどり着いたとき、お前にもわかる。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "心配すんなって、親父。ウサギを仕留めてきたら、ちっこいちっこいイノシシってことにしとこうぜ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "ドロッグ。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "へいへい、黙ってるって。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "野林は東、川を越えた先だ。行け。狩人になって戻ってこい。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-tracks",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-trial-tracks"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "トゲセイノシシは野林で寝ている。追う前に、足跡を読め。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "目をつぶって突っ込む狩人は、担がれて帰ってくることになる。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-tracks",
+            "condition": {
+              "type": "objective",
+              "id": "report-first-trial"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "見つけ出し、跡を追い、仕留めたか。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "リラが痕跡を読むのを手伝ってくれたんだ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "ならば、人の言うことに耳を傾けることも覚えたということだ。よし。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "……"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "第一の試練。合格だ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "第二の試練は、戦いではない。狩人は村を養うものだ。ミラの冬の蓄えが足りないらしい。何が要るのか、行って聞いてこい。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-trial-mistfen"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "狩人が養うのは村であって、己の誇りではない。ミラが必要としているものを届けてやれ。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-boar-king",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-trial-boar-king"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "銀松林のイノシシ王。俺の親父もあいつに挑み、俺も挑んだ。次はお前の番だ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "ドロッグが北門で待っている。行け。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "report-boar-king"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "ドロッグが歌いながら門をくぐってきた。村じゅうに聞こえたぞ。その半分が、ここまでくっついてきた。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "銀松林のイノシシ王だ。お前は大地を読み、村を養い、獣の王に挑んだ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "ひざまずけ、グリク。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "三つの試練を越えた今、お前はサンドロップの狩人だ。名は集会所の壁に刻まれる。俺と、親父の名の隣にな。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "このナイフは、俺が初めて腰に提げた刃だ。今日からお前のものだ。いつも研いでおけ。そして、見栄のために抜くな。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "父さん、俺……"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "家に帰れ。ティカが昼からずっと料理している。遅れたら、後悔させられるぞ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "コインも少し持っていけ。オレンも、本物の狩人が何を買うのか見たがるだろう。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "集会所が建っていられるのは、狩人が帰ってくるからだ。お前も必ず帰ってこい。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "borak-gate",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "objective",
+              "id": "repel-the-soldiers"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "グリク！下がれ！奴らは路地にいる、お前の後ろだ。家々から追い払え！"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "路地が片づくまで、俺のところへは来るな。行け！"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "objective",
+              "id": "reach-the-gate"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "グリク……"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "いや。それを見るな。俺を見ろ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "暗いうちに橋を越えてきた。大勢だ。奴らの鎧は、槍をまるで何でもないかのように弾く。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "できる限り門を守った。だが、持たなかった。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "お前の兄は、ティカを追っていった。井戸のほうだ。二人を見つけろ、グリク。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "お前はサンドロップの狩人だ。名は壁に刻まれている。俺の隣にな。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "今日は……本当に、誇らしかった……"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "グリク",
+                "text": "父さん。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "……見つけるよ。約束する。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "borak-home",
+        "mapId": "hero-house",
+        "branches": [
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "share-the-dinner"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "……"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "お前の母さんが生きていた頃、よく言っていた。この子は俺たちの誰よりも立派な狩人になる、とな。俺は、頑固すぎると返した。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "あいつは正しかった。だが、俺も正しかった。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "食え、グリク。それから、じいさんの話を聞いてやれ。一日じゅう、お前に話したくて待っていたんだ。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "食え。それだけのことはした。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "drogg-falls",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.trial-boar-king",
+            "condition": {
+              "type": "objective",
+              "id": "talk-to-drogg-falls"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "聞こえたか？高台にいるな。俺たちが来たのに気づいてる。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "聞け、グリク。今回ばかりは、冗談抜きだ。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "あんなでかい獣が向かってくると、体じゅうが後ずさりしたがる。だが、下がるな。後ろ向きに走って、あいつから逃げ切れるわけがないだろ。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "横へ避けろ。やり過ごせ。向きを変えるところを叩け。狩りなんて、結局それだけだ。立っちゃいけない場所を知ってるかどうか、ってな。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "兄貴。ありがとう。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "しんみりさせんなよ。ほら、行け。まずいことになったら、俺がここにいる。ならないけどな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-boar-king",
+            "condition": {
+              "type": "objective",
+              "id": "defeat-boar-king"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "高台の上だ。横に避けて、それから叩け。怒り出すだろうが、そのときこそ頭は冷やしとけ。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-boar-king",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "滝はうるさいな。ちょうどいい。俺の心臓の音をごまかしてくれる。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "drogg-home",
+        "mapId": "hero-house",
+        "branches": [
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "share-the-dinner"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "イノシシ王が突っ込んできた瞬間の話、したっけ？グリクのやつ、瞬きひとつしなかったんだぜ。踊るみたいにひらりとかわしてさ。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "みんなに話したろ。三回も。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "じゃあ四回目だ。あれは、今まで見た中で最高だった、チビ。マジでな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "ティカに聞かれたら、俺は二杯目なんか食ってないって言っとけよ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "drogg-lodge",
+        "mapId": "guild-hall",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-proving-morning"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "チビ！ウサギと暮らしに出ていったのかと思い始めてたところだぞ。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "さっさと装備を揃えてこいよ。親父、さっきから戸口を睨みっぱなしだ。あの戸に金でも貸してるみたいな顔でな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-tracks",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-trial-tracks"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "まだいたのか？イノシシのほうから来てくれやしないぞ、チビ。まあ、もし来たら叫べよ。見てみたいからな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-trial-mistfen"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "苔摘みだってよ！恐れ知らずの狩人様がな！村じゅうに、キノコは全部しまって鍵をかけとけって知らせてやらなきゃな。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "わかったわかった。冬は長いし、熱病はもっとたちが悪い。大事なことだ。親父には、俺が言ったって黙っとけよ。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "親父がまた昔話を始めやがった。助けてくれ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "drogg-north-gate",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.trial-boar-king",
+            "condition": {
+              "type": "objective",
+              "id": "meet-drogg-north-gate"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "来たな。親父に、肉を持って帰るのを手伝えって言われてな。それだけだ。心配してるからじゃないぞ。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "父さん、心配してるんだな。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "心配どころじゃない、震え上がってるさ。これも親父には内緒な。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "イノシシ王は、北の道を上った銀松林を縄張りにしてる。年寄りで、でかくて、朝メシ抜きのオレンよりタチが悪い。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "足跡は、松林の上のほうから始まってる。探してこい。俺はすぐ後ろにいる。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-boar-king",
+            "condition": {
+              "type": "objective",
+              "id": "track-the-boar-king"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "北だ、銀松林を登っていけ。足跡を探せ。見逃しようがない。木が勝手に寝転がったりはしないからな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-boar-king",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "銀松林はあっちだ。おっかないほうな。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "drogg-well",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "objective",
+              "id": "find-drogg"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "チビか。よく見つけたな。よかった、退屈してたとこだ。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "それは見るな。たいしたことない。……いや、ひどいもんだ、グリク。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "ティカが連れていかれた。リラが引き離そうとして、リラまで捕まった。二人とも広場の、古い立て札のそばに引きずられていった。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "そこに隊長がいる。胸に太陽の紋だ。でかいぞ。イノシシ王よりでかい。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "兄貴を、ここに置いてなんかいけない。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "置いていくんだよ。行け。横に避けて、それから叩け。覚えてるだろ？"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "行け。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "objective",
+              "id": "charge-the-captain"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "行け……グリク……"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "グリク",
+                "text": "兄貴。持ちこたえてくれ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "lirra-captive",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "グリク、あいつら多すぎる！やめて、お願い。逃げて！"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "lirra-forest",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.trial-tracks",
+            "condition": {
+              "type": "objective",
+              "id": "meet-lirra-forest"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "あ、グリク！偶然ね。わたしはただ、薬草を摘んでただけ。ここで。野林のはずれで。試練の日に。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "ミラが、ここにいるって言ってたぞ。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "ミラはおしゃべりが過ぎるのよ。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "まあ、せっかくここにいるんだし。トゲセイノシシを探してるんでしょ？夜明けに、森の入口を横切るのを見たわ。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "手がかりは三つ。泥に残った蹄の跡、折られた若木、樹皮についた牙の傷。三つとも読めば、どこで寝てるかわかるわ。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "後ろからついていくわね。噛みつくものは踏まないように気をつけて。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-tracks",
+            "condition": {
+              "type": "objective",
+              "id": "read-boar-signs"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "泥の蹄の跡、折れた若木、樹皮の牙の傷。三つとも見つけてね。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "今朝はオオカミたちが気が立ってるの。襲ってきても、走っちゃだめ。逃げる獲物が大好きなんだから。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-tracks",
+            "condition": {
+              "type": "objective",
+              "id": "defeat-thornback-boar"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "足跡は北へ続いてるわ。あの古い洞窟を越えて上った先、高台のくぼ地で寝てるはずよ。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "トゲセイノシシは、追い詰められると突っ込んでくるの。ポーションは、すぐ手が届くところに。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-tracks",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "野林って、村から見るといつも優しそうに見えるのよね。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "lirra-herb-hut",
+        "mapId": "item-shop",
+        "branches": [
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "walk-lirra-home"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "着いたね。送ってくれてありがとう、狩人さん。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "グリクでいいって。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "今夜はだめ。今夜は狩人さん。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "はい、これ。トゲセイノシシから見つかった矢。一日じゅう持ってたの。グリクが持ってて。見つけた狩人のものだから。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "ただのオークの矢だろ。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "なら、幸運のオークの矢ね。とにかく持ってて。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "明日ね、川で。今度は寝坊しないで。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "おやすみ、グリク。明日、忘れないでね。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "lirra-mistfen",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "objective",
+              "id": "meet-lirra-mistfen"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "もう第二の試練？どんどん速くなってるじゃない。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "月光苔は、霧の中でほのかに光るの。水辺で淡い緑の光を探して。この窪地のあちこちに、点々と生えてるわ。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "沼の花はきれいよ。でも、匂いは嗅がないで。本気で言ってるの。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "objective",
+              "id": "gather-moonmoss"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "四株ね。光をたどって、足元はしっかりした地面を歩いて。"
+              },
+              {
+                "speaker": "リラ",
+                "text": "ガマが膨らんだら、先に叩けって合図だと思って。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "objective",
+              "id": "rest-at-the-pond"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "四株、ちゃんと揃った？じゃあ、帰る前に池のほとりでちょっとだけ座っていかない？ほんの少しだけ。先に行って待ってるわ。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "リラ",
+                "text": "ここは霧が、何もかも隠してくれる。それが、たまに心地いいの。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "lodge-keeper",
+        "mapId": "guild-hall",
+        "branches": [
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "集会所の倉番",
+                "text": "集会所の蓄えだよ。縄、携行食、それに狩人たちが置いていった物が少々。入り用なものを持っていきな。ただし、払うものは払ってくれよ。"
+              }
+            ],
+            "actions": [
+              {
+                "id": "shop",
+                "label": "Shop",
+                "intent": {
+                  "type": "openShop",
+                  "shopId": "guild-quartermaster"
+                }
+              },
+              {
+                "id": "close",
+                "label": "Close",
+                "intent": {
+                  "type": "close"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "npcId": "mira",
+        "mapId": "item-shop",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "objective",
+              "id": "collect-herb-pouch"
+            },
+            "lines": [
+              {
+                "speaker": "ミラ",
+                "text": "はい、あんたの薬草袋だよ、狩人の卵さん。フィールドポーションが三本、今朝調合したばかりさ。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "傷がなかなか塞がらないときは、一本飲みな。物が二重に見えるようになるまで待つんじゃないよ。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "リラも夜明け前から起きてたよ。野林のはずれで摘みたい薬草があるんだとさ。今日。よりによって今日にね。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "もちろん、ただの偶然だろうけどね。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "objective",
+              "id": "ask-mira-about-stores"
+            },
+            "lines": [
+              {
+                "speaker": "ミラ",
+                "text": "ボラクの使いかい？いいね。薬草屋に村の入り用を聞きに来る狩人なんて、立派なもんだ。あんたの父親は教え上手だね。今もこうして、あんたに教えてるんだから。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "冬の蓄えの月光苔が足りないんだ。雪が降る頃に熱を遠ざけてくれる苔でね、霧沼の奥にしか生えないのさ。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "四株あれば乗り切れる。沼のことなら、リラが誰よりも詳しい。村の西の、霧沼の橋で待ってるよ。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "ガマには気をつけな。怒ると膨れ上がるんだけど、あいつらは年中怒ってるからね。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-trial-mistfen"
+            },
+            "lines": [
+              {
+                "speaker": "ミラ",
+                "text": "月光苔を四株、霧沼の奥からだよ。道中に入り用なものはあるかい？"
+              }
+            ],
+            "actions": [
+              {
+                "id": "shop",
+                "label": "Shop",
+                "intent": {
+                  "type": "openShop",
+                  "shopId": "miras-item-shop"
+                }
+              },
+              {
+                "id": "close",
+                "label": "Close",
+                "intent": {
+                  "type": "close"
+                }
+              }
+            ]
+          },
+          {
+            "beatId": "prologue.trial-mistfen",
+            "condition": {
+              "type": "objective",
+              "id": "deliver-moonmoss"
+            },
+            "lines": [
+              {
+                "speaker": "ミラ",
+                "text": "四株、葉っぱ一枚傷んでないね。これでこの冬、村は安心して眠れるよ。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "それに、リラが笑って帰ってきたよ。苔くらいで、あの子があんな顔をするもんかね。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "あんたが出てる間に、ボラクが寄っていったよ。第三の試練は、銀松林のイノシシ王だってさ。ドロッグが北門で待ってるよ。"
+              },
+              {
+                "speaker": "ミラ",
+                "text": "はっきり言えって頼まれたから、そのとおり言うよ。気をつけるんだよ、グリク。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ミラ",
+                "text": "薬草に、軟膏に、ポーション。どれも新鮮だよ。何にする？"
+              }
+            ],
+            "actions": [
+              {
+                "id": "shop",
+                "label": "Shop",
+                "intent": {
+                  "type": "openShop",
+                  "shopId": "miras-item-shop"
+                }
+              },
+              {
+                "id": "close",
+                "label": "Close",
+                "intent": {
+                  "type": "close"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "npcId": "mott-hearth",
+        "mapId": "hero-house",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "objective",
+              "id": "talk-to-mott"
+            },
+            "lines": [
+              {
+                "speaker": "モット爺",
+                "text": "おお、来たか。サンドロップで一番遅く起きるゴブリンが、よりによって、この大事な朝にのう。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "こっちへ来い、坊主。身をかがめてみろ。年寄りの膝では、お前の首まで背伸びできんでな。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "この護符はな、わしの父のもの、その前は父の母のものじゃった。遠い昔から、うちの狩人は皆、これを首に掛けてきたんじゃ。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "牙までは防げん。じゃが、お前がどんな血を継いでおるかを思い出させてくれる。身につけて、そして、必ず持って帰ってこい。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "わかったよ、じいちゃん。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "うむ。オレンのところに、お前の父が頼んでおいた短槍がある。ミラのところには薬草袋じゃ。ボラクのもとへ行く前に、両方とも受け取ってこい。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "hear-motts-tale"
+            },
+            "lines": [
+              {
+                "speaker": "モット爺",
+                "text": "火のそばに座れ、坊主。狩人たる者、自分がどこから来たのかを知っておくものじゃ。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "昔々、世界は平和じゃった。ゴブリンも、オークも、エルフも、北の魔族でさえな。わしらは交易をし、宴を開き、互いの氏族へ嫁ぎ、婿に入った。長い平和じゃった。誰にも数えきれぬほど長いな。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "そこへ、海を越えて勇者がやってきた。人間じゃ。太陽のように燃える剣を携えておった。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "勇者は、魔族は世界を覆う闇だと言った。付き従った人間たちは、その言葉を信じたのじゃ。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "魔族は倒れた。ひとり残らずな。魔族がいなくなると、人間どもは残ったわしらに目を向け、そこに獣を見たのじゃ。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "人間どもはそれを「大狩り」と呼んだ。村はひとつ、またひとつと焼かれた。生き延びた者は、山や深い森へ逃げ込んだ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "親父。今夜はやめてくれ。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "この子はもう狩人じゃ、ボラク。わしらを狩るものが何か、知っておくべきじゃろう。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "いずれ知る。今夜じゃない。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "……お前の言うとおりにしよう。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "もうひとつだけ、坊主。社の下に古いトンネルがある。お前の父が生まれるより前から、封じられたままじゃ。誰も入ってはならん。誰もじゃ。わかったな？"
+              },
+              {
+                "speaker": "グリク",
+                "text": "はい、じいちゃん。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "よし。さて、妹が言うには、リラがそろそろ帰るそうじゃ。誰かが送ってやらんとな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "objective",
+              "id": "heed-mott"
+            },
+            "lines": [
+              {
+                "speaker": "モット爺",
+                "text": "人間じゃ。人間が、村に……。二度とこの目で見ることはあるまいと思っておったが。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "お前の父とドロッグは門へ走った。ティカは夜明け前に水を汲みに井戸へ行ったきり、戻らん。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "短槍とナイフを持て。皆を探すんじゃ。行け！"
+              },
+              {
+                "speaker": "グリク",
+                "text": "じいちゃんも一緒に……"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "わしの足は、走るには老いすぎて、隠れるには頑固すぎる。社におる。行け！"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-trial-tracks"
+            },
+            "lines": [
+              {
+                "speaker": "モット爺",
+                "text": "もう戻ったのか？野林は東、川の向こうじゃ。イノシシが、お前の昼寝が終わるのを待ってくれるものか。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "モット爺",
+                "text": "ん？おお、気にするな。目を休めておるだけじゃ。この目は、ずいぶんといろいろ見てきたからのう。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "mott-shrine",
+        "mapId": "shrine-of-aurora-interior",
+        "branches": [
+          {
+            "beatId": "prologue.escape",
+            "condition": {
+              "type": "objective",
+              "id": "wake-in-the-shrine"
+            },
+            "lines": [
+              {
+                "speaker": "モット爺",
+                "text": "落ち着け、落ち着け、坊主。ここは社じゃ。わしが自分で担いできたんじゃ。年寄りだなどとは言わせんぞ。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "父さん。兄貴。二人は……"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "わかっておる。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "ティカとリラが、連れていかれた。俺が行かなきゃ……"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "お前は生きねばならん。今夜お前がすべきことは、それだけじゃ。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "人間どもは一軒一軒、家を探しておる。火が燃え尽きる前に、社にも来るじゃろう。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "昨夜わしが言ったことを覚えておるか？社の下のトンネルじゃ。誰も入ってはならんと言うたな。今夜、お前は入る。"
+              },
+              {
+                "speaker": "モット爺",
+                "text": "山の下を抜けて、野林の、古い洞窟の先に出る。わしらの祖先が掘ったのじゃ。大狩りが最初に来たときにな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.escape",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "モット爺",
+                "text": "トンネルが待っておる、坊主。行け。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "oren",
+        "mapId": "blacksmith-interior",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "objective",
+              "id": "collect-practice-spear"
+            },
+            "lines": [
+              {
+                "speaker": "オレン",
+                "text": "ボラクの倅か！お前の親父さんが一週間前に代金を払っていってな、お前には黙ってろと俺に誓わせたんだ。"
+              },
+              {
+                "speaker": "オレン",
+                "text": "練習用の短槍だ。柄はトネリコ、穂先は鉄。短い腕に合わせて重心を取ってある。悪く思うなよ。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "ちょっとは思ったよ。"
+              },
+              {
+                "speaker": "オレン",
+                "text": "はは！そのうち手に馴染むさ。出かけるときは、すぐ構えられるようにしとけ。袋に入れたままの槍で、獲物を仕留めた奴なんざいないからな。"
+              },
+              {
+                "speaker": "オレン",
+                "text": "コインを稼いで帰ってきたら、また寄れ。本物の狩人には、もっといい鋼を取っておいてやる。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "オレン",
+                "text": "金を払える奴には鋼を、払えねえ奴には助言をやる。今日の助言は、なんとタダだ。"
+              }
+            ],
+            "actions": [
+              {
+                "id": "shop",
+                "label": "Shop",
+                "intent": {
+                  "type": "openShop",
+                  "shopId": "sundrop-forge"
+                }
+              },
+              {
+                "id": "close",
+                "label": "Close",
+                "intent": {
+                  "type": "close"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "npcId": "tikka-captive",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.raid",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ティカ",
+                "text": "グリク！だめ、やめて！逃げて！お願い、とにかく走って！"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "tikka-home",
+        "mapId": "hero-house",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-proving-morning"
+            },
+            "lines": [
+              {
+                "speaker": "ティカ",
+                "text": "まだここにいたの？オレンのところで短槍、ミラのところで薬草、それから集会所！そのくらいあたしでも知ってるよ。試されるのは、あたしじゃないのに。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "share-the-dinner"
+            },
+            "lines": [
+              {
+                "speaker": "ティカ",
+                "text": "座って！ちがう、そこはおじいちゃんの席！ここ。うん、よし。"
+              },
+              {
+                "speaker": "ティカ",
+                "text": "ドロッグ、お皿。父さん、それ研ぐのはやめて、パンを回して。グリク、もう狩人なんだから、シチュー鍋くらい運べるでしょ。"
+              },
+              {
+                "speaker": "ティカ",
+                "text": "イノシシに決まってるでしょ。午後ずっと煮込んだんだから。感謝してよね。"
+              },
+              {
+                "speaker": "ティカ",
+                "text": "あ、そうそう。グリクのこと、誇りに思ってるから。でも調子に乗らないでよ。皿洗いはやってもらうからね。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "walk-lirra-home"
+            },
+            "lines": [
+              {
+                "speaker": "ティカ",
+                "text": "リラが帰るって！薬草小屋まで送ってあげて。ほら、狩人さん。行って！"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.hunters-name",
+            "condition": {
+              "type": "objective",
+              "id": "go-to-sleep"
+            },
+            "lines": [
+              {
+                "speaker": "ティカ",
+                "text": "帰ってきたね。よし。ほら、寝なさい、狩人さん。リラが言ってたよ、明日は大事な日だって。理由は教えてくれなかったけど。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ティカ",
+                "text": "今夜のために、いいものを作ってるの。だめ、中身は教えない。ほら、試練に行ってきなさい。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "villager-io",
+        "mapId": "villager-house-3",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-proving-morning"
+            },
+            "lines": [
+              {
+                "speaker": "イオ",
+                "text": "本物の狩人になったらさ、オオカミの牙を持ってきてくれる？おっきいやつ！ね、お願い！"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "イオ",
+                "text": "おれもいつか狩人になるんだ。グリクみたいに。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "villager-lynn",
+        "mapId": "villager-house-1",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-proving-morning"
+            },
+            "lines": [
+              {
+                "speaker": "リン",
+                "text": "今日が試練の狩りだったわよね？がんばってね、グリク。骨より肉のほうが多い獲物をお願いね。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "リン",
+                "text": "サンドロップは今日も静かね。静かなのは好きよ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "villager-toma",
+        "mapId": "villager-house-2",
+        "branches": [
+          {
+            "beatId": "prologue.proving-morning",
+            "condition": {
+              "type": "quest",
+              "id": "prologue-proving-morning"
+            },
+            "lines": [
+              {
+                "speaker": "トマ",
+                "text": "俺の最初の試練のとき、集会所のみんなの前で自分の槍につまずいてな。ボラクは、いまだにその話を持ち出すんだ。"
+              },
+              {
+                "speaker": "トマ",
+                "text": "お前ならもっとうまくやれるさ。これ以上ひどくするほうが難しいくらいだ。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.village",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "トマ",
+                "text": "屋根は雨漏りするし、ヤギは噛むし、女房には「いびきがうるさい」と言われる。それでも、いい暮らしだよ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      }
+    ],
+    "scenes": [
+      {
+        "id": "prologue.opening",
+        "beatId": "prologue.proving-morning",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "茅葺きのすき間から、朝の光が斜めに差し込んでいる。外のどこかで、ニワトリがヤギと口喧嘩をして、どうやら負けそうだ。"
+          },
+          {
+            "speaker": "ティカ",
+            "text": "グリク。グリク！起きなさいってば！"
+          },
+          {
+            "speaker": "グリク",
+            "text": "うーん……あと五呼吸だけ……"
+          },
+          {
+            "speaker": "ティカ",
+            "text": "今日は試練の狩りでしょ、この寝ぼすけ！父さんもドロッグも、日が昇る前に集会所へ行っちゃったんだから。"
+          },
+          {
+            "speaker": "ティカ",
+            "text": "父さんを待たせたら、怒ってないふりをするんだよ。そっちのほうがずっと怖いの。おじいちゃんが先に、炉のそばで待ってるって。早く行って！"
+          }
+        ]
+      },
+      {
+        "id": "prologue.boar-sign-hoofprints",
+        "beatId": "prologue.trial-tracks",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "道のわきのやわらかい泥に、深く割れた蹄の跡がめり込んでいる。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "でかいな。前足に、やけに体重がかかってる。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "しかも新しいわ。まだ水が溜まってないでしょ？今朝ここを通ったのよ。北へ向かってる。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.boar-sign-sapling",
+        "beatId": "prologue.trial-tracks",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "若いシラカバが膝の高さでへし折れ、樹皮が長い帯のように裂けて剥がれている。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "避けなかったのね。そのまま突っ切ったんだわ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "てことは、怒ってるのか。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "それとも、今まで一度も道を譲ったことがない相手なのかも。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.boar-sign-tusk-scrape",
+        "beatId": "prologue.trial-tracks",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "古いカシの木に、グリクの頭より高いところまで白っぽい深い傷が刻まれている。傷口からは、まだ樹液がにじんでいる。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "この辺りを縄張りにしてるんだ。寝床は近いぞ。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "ふふ、ちゃんと大地を読めてるじゃない。ボラクだって、ちょっとは頬がゆるむかもね。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.sun-arrow",
+        "beatId": "prologue.trial-tracks",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "トゲセイノシシは、もう動かない。グリクの手は震えていた。彼は、震えるにまかせた。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "グリク。脇腹を見て。"
+          },
+          {
+            "speaker": "",
+            "text": "イノシシの分厚い皮に、折れた矢が埋まっている。傷口は半分ふさがりかけていた。鏃は鉄、矢柄はまっすぐに削られ、矢羽には小さな金色の太陽の刻印が入っている。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "うちのじゃない。ゴブリンはこんな矢を作らない。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "じゃあ、誰の？"
+          },
+          {
+            "speaker": "グリク",
+            "text": "たぶんオークの隊商だろ。たまに峠を越えてくるんだ。大したことじゃないさ。"
+          },
+          {
+            "speaker": "",
+            "text": "リラは矢を引き抜くと、何も言わずに肩掛けの鞄にしまった。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.mistfen-pond-rest",
+        "beatId": "prologue.trial-mistfen",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "霧が、静まり返った水面に濃く垂れこめている。しばらく、二人とも何も言わなかった。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "先のこと、考えたりする？狩人になったあとのことよ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "狩りをして、蓄えを満たして、年を取って、じいちゃんみたいにつまらない昔話をするんだ。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "それは先のことじゃないわ。ただの、今日の続きよ。"
+          },
+          {
+            "speaker": "リラ",
+            "text": "明日、全部終わったら、川までわたしと来て。見せたい場所があるの。グリクにだけ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "どんな場所だ？"
+          },
+          {
+            "speaker": "リラ",
+            "text": "見ればわかる場所よ。さあ、行こう。ミラに、ガマに食べられたと思われちゃう。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.boar-king-trail",
+        "beatId": "prologue.trial-boar-king",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "それは足跡というより、もはや一本の道だった。若木はなぎ倒され、石はひっくり返され、地面は畝のように掘り返されている。"
+          },
+          {
+            "speaker": "",
+            "text": "蹄の跡は一つ残らず、グリクが両手を並べて広げた幅よりも大きい。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "滝のほうへ登っていったな。"
+          },
+          {
+            "speaker": "",
+            "text": "前方のどこかから、水音の向こうに、低くきしむような鼻息が聞こえてくる。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.boar-king-felled",
+        "beatId": "prologue.trial-boar-king",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "イノシシ王はふらつき、うめき、苔の上に倒れ込んだ。地面が一度だけ揺れ、森は静まり返った。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "やったな。グリク、本当にやりやがった！"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "親父に見せるのが待ちきれねえ！村じゅうにもな！"
+          },
+          {
+            "speaker": "",
+            "text": "ドロッグは巨大なイノシシを肩に担ぎ上げ、よろけ、笑い、山を下りはじめた。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "言っただろ、肉を運びに来たってな。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.nightfall",
+        "beatId": "prologue.hunters-name",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "グリクはいつまでも寝つけず、太陽の刻印の矢を指先で何度もひっくり返している。"
+          },
+          {
+            "speaker": "",
+            "text": "壁の向こうから、ドロッグのいびきと、やめなさいと叱るティカの声が聞こえる。モット爺は炉端で古い歌を口ずさんでいる。"
+          },
+          {
+            "speaker": "",
+            "text": "明日は、川だ。"
+          },
+          {
+            "speaker": "",
+            "text": "グリクは眠りに落ちる。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.raid-wakes",
+        "beatId": "prologue.raid",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "角笛が鳴った。続けてもう一つ。低く長く尾を引く音で、サンドロップの狩りの角笛とはまるで違う。"
+          },
+          {
+            "speaker": "",
+            "text": "扉の下から煙が入り込んでくる。外では、誰かが叫んでいる。"
+          },
+          {
+            "speaker": "モット爺",
+            "text": "グリク！起きろ！起きるんじゃ、坊主！"
+          }
+        ]
+      },
+      {
+        "id": "prologue.captain-sneers",
+        "beatId": "prologue.raid",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "世界が暗く、静かになっていく。遠くのどこかで、低い声が笑っている。"
+          },
+          {
+            "speaker": "隊長",
+            "text": "そいつは捨て置け。"
+          },
+          {
+            "speaker": "隊長",
+            "text": "縄を無駄にするな。どうせ小僧は、こんな場所では長く生きられん。"
+          },
+          {
+            "speaker": "隊長",
+            "text": "残りを積め。夜が明けしだい、南へ進軍する。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.tunnel-seals",
+        "beatId": "prologue.escape",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "モット爺が、社の床から彫刻の入った石を引き抜く。暗闇の底から、冷たい風が吹き上がってくる。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "一緒に来てくれ。"
+          },
+          {
+            "speaker": "モット爺",
+            "text": "お前が通ったら、誰かが扉を閉めねばならん。やり方を知っておるのは、もうわしだけじゃ。"
+          },
+          {
+            "speaker": "モット爺",
+            "text": "生きるんじゃ、グリク。わしらを忘れるな。"
+          },
+          {
+            "speaker": "モット爺",
+            "text": "さあ、ここからはお前の狩りじゃ。"
+          },
+          {
+            "speaker": "",
+            "text": "グリクは闇の中へ降りていく。背後で、石と石が擦れる音がする。やがて天井が轟き、トンネルが崩れ落ちた。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.ridge-overlook",
+        "beatId": "prologue.escape",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "洞窟は、野林を見下ろす高い尾根に開けている。遥か下、川の向こうで、サンドロップは夜明けの空に黒い煙の染みとなって滲んでいる。"
+          },
+          {
+            "speaker": "",
+            "text": "南の街道を、兵士の長い列が村から遠ざかっていく。その間を、縄でつながれたサンドロップのゴブリンたちが歩かされている。"
+          },
+          {
+            "speaker": "",
+            "text": "ティカとリラの姿は見えない。目が痛くなるまで、グリクは見つめ続ける。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.the-vow",
+        "beatId": "prologue.escape",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "グリクの手が、荷袋の中で何かに触れる。まっすぐな矢柄。鉄の鏃。矢羽には、小さな金色の太陽が刻まれている。"
+          },
+          {
+            "speaker": "",
+            "text": "オークの矢ではない。最初から、そうではなかった。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "あいつらは、俺たちを獣のように狩った。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "今度は、俺があいつらを狩る。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.chapter-one",
+        "beatId": "prologue.escape",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "第一章：狩り"
           }
         ]
       }
