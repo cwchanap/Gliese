@@ -130,10 +130,10 @@ directories, or `dvc add` would track them as assets): `public/game/audio/`,
 `public/game/assets/interiors/`, `public/game/assets/items/`,
 `public/game/assets/overworld/`, `public/game/assets/snare-battle/`,
 `public/game/assets/heroic-ui/busts/`, `public/game/assets/heroic-ui/enemies/`,
-`art/overworld/`, the eight top-level PNGs in `public/game/assets/`
+`art/overworld/`, the nine top-level PNGs in `public/game/assets/`
 (`animation-pack`, `battle-neutral`, `battle-ruins`, `environment-dressing`,
-`interior-props`, `npc-pack`, `starter-pack`, `terrain-tiles`), and the five
-top-level PNGs in `public/game/assets/heroic-ui/` (`battle-backdrop`,
+`hero-facings`, `interior-props`, `npc-pack`, `starter-pack`, `terrain-tiles`),
+and the five top-level PNGs in `public/game/assets/heroic-ui/` (`battle-backdrop`,
 `grik-paper-doll`, `grik-portrait`, `title-key-art`, `victory-flourish`).
 Everything else — code, story Markdown, JSON manifests, Tauri icons, the
 heroic-ui SVGs — stays in Git. Rationale and the full inventory:
@@ -587,13 +587,27 @@ renders and executes intents.
 ```
 story/manifest.yaml          Strict YAML: chapters → beats, plus requiredContent (maps,
                              npcs, quests, shops, enemies) that the checker cross-validates
-story/beats/<chapter>/*.md   Markdown beat files — the actual dialogue prose
+story/beats/<chapter>/*.md   Markdown beat files — the actual dialogue prose (English)
+story/translations/<locale>/ Translated beats, mirroring beats/ (e.g. translations/zh-Hant/beats/prologue/raid.md)
 story/schema/directives.md   Beat directive reference
 story/reports/               Generated integration report (story:check --write-report)
 src-tauri/src/story/         Rust: manifest → beat → compiler → codegen → commands
-src-tauri/src/story/generated.rs   @generated catalog — COMMITTED, never hand-edit
+src-tauri/src/story/generated.rs   @generated catalogs (`story_catalogs()`) — COMMITTED, never hand-edit
 src/lib/game/story/client.ts       Frontend boundary; browser-fixture.ts is the dev stand-in
 ```
+
+**Translations.** The manifest's optional `translations: [zh-Hant, ja]` lists the locales that
+have a translated copy of every beat; the translation of the manifest file `F` lives at
+`story/translations/<locale>/F`. It is the same beat format and mirrors the English beat: the
+same chapter, scenes, dialogues and hooks (each kind in the same order), ids, npcs, maps,
+branches, choices and shops, and the same lines in each block with `[Name] ` prefixes on the
+same lines; only `speaker:` values, the names in those prefixes, and prose change. `story_check` compiles each
+locale to its own `StoryCatalog` (default locale first), and both draft and strict mode fail if a
+declared translation file is missing or its shape drifts from English. `get_npc_dialogue` /
+`get_story_scene` serve the catalog whose `locale` equals the request locale and fall back to the
+first (English) catalog for any other locale. The check compares shape, not prose, so an
+English edit that keeps the same shape passes with a stale translation: when you edit an
+English beat, update every translation of it in the same change.
 
 **The workflow that bites:** `generated.rs` is checked into git and CI runs
 `story_check --mode=strict --check-generated`. After editing anything under `story/`, run
@@ -603,8 +617,9 @@ src/lib/game/story/client.ts       Frontend boundary; browser-fixture.ts is the 
 **Runtime split** is driven by `VITE_STORY_RUNTIME` (set to `tauri` in `.env.tauri`, applied
 by `vite build --mode tauri`):
 
-- `tauri` → `client.ts` invokes the Rust `get_npc_dialogue` and `get_story_scene` commands; no prose in the bundle.
-- unset (plain `bun run dev` / `bun run build`) → falls back to `story/browser-fixture.ts`,
+- `tauri` → `client.ts` invokes the Rust `get_npc_dialogue` and `get_story_scene` commands with the app locale unchanged; no prose in the bundle.
+- unset (plain `bun run dev` / `bun run build`) → falls back to `story/browser-fixture.ts`
+  (all catalogs from `browser-catalog.generated.json`, selected by locale like the Rust side),
   which **does** inline prose. That's fine for dev, but it means `bun run build` output is
   not shippable — `build:tauri` runs `tools/assert-no-frontend-story-prose.ts` against
   `dist/` to enforce this.

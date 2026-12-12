@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 
 use super::types::{
@@ -43,21 +45,27 @@ pub struct StorySceneResponse {
     pub lines: Vec<StoryLine>,
 }
 
+/// The compiled catalogs, built once on the first story request.
+fn story_catalogs() -> &'static [StoryCatalog] {
+    static CATALOGS: OnceLock<Vec<StoryCatalog>> = OnceLock::new();
+    CATALOGS.get_or_init(super::generated::story_catalogs)
+}
+
 #[tauri::command]
 pub fn get_npc_dialogue(request: StoryDialogueRequest) -> Result<StoryDialogueResponse, String> {
-    get_npc_dialogue_from_catalog(&super::generated::story_catalog(), request)
+    get_npc_dialogue_from_catalogs(story_catalogs(), request)
 }
 
 #[tauri::command]
 pub fn get_story_scene(request: StorySceneRequest) -> Result<StorySceneResponse, String> {
-    get_story_scene_from_catalog(&super::generated::story_catalog(), request)
+    get_story_scene_from_catalogs(story_catalogs(), request)
 }
 
-pub fn get_npc_dialogue_from_catalog(
-    catalog: &StoryCatalog,
+pub fn get_npc_dialogue_from_catalogs(
+    catalogs: &[StoryCatalog],
     request: StoryDialogueRequest,
 ) -> Result<StoryDialogueResponse, String> {
-    ensure_locale(catalog, &request.locale)?;
+    let catalog = select_catalog(catalogs, &request.locale)?;
 
     let dialogue = catalog
         .npc_dialogues
@@ -86,11 +94,11 @@ pub fn get_npc_dialogue_from_catalog(
     })
 }
 
-pub fn get_story_scene_from_catalog(
-    catalog: &StoryCatalog,
+pub fn get_story_scene_from_catalogs(
+    catalogs: &[StoryCatalog],
     request: StorySceneRequest,
 ) -> Result<StorySceneResponse, String> {
-    ensure_locale(catalog, &request.locale)?;
+    let catalog = select_catalog(catalogs, &request.locale)?;
 
     let scene = catalog
         .scenes
@@ -104,12 +112,17 @@ pub fn get_story_scene_from_catalog(
     })
 }
 
-fn ensure_locale(catalog: &StoryCatalog, locale: &str) -> Result<(), String> {
-    if locale == catalog.default_locale {
-        Ok(())
-    } else {
-        Err(format!("unsupported story locale: {}", locale))
-    }
+/// The catalog written in `locale`; a locale without a translation (for example `fr`)
+/// gets the first catalog, the default locale.
+fn select_catalog<'a>(
+    catalogs: &'a [StoryCatalog],
+    locale: &str,
+) -> Result<&'a StoryCatalog, String> {
+    catalogs
+        .iter()
+        .find(|catalog| catalog.locale == locale)
+        .or_else(|| catalogs.first())
+        .ok_or_else(|| "no story catalogs are compiled".to_string())
 }
 
 /// The current objective wins over the current quest, which wins over `always`.
@@ -166,7 +179,7 @@ mod tests {
     fn catalog() -> StoryCatalog {
         StoryCatalog {
             package_id: "gliese".to_string(),
-            default_locale: "en".to_string(),
+            locale: "en".to_string(),
             npc_dialogues: vec![
                 NpcStoryDialogue {
                     npc_id: "borak".to_string(),
@@ -206,6 +219,20 @@ mod tests {
         }
     }
 
+    /// The `catalog()` shape with the prose translated: the lines of Borak's
+    /// `talk-to-borak` branch and of the scene.
+    fn zh_catalog() -> StoryCatalog {
+        let mut catalog = catalog();
+        catalog.locale = "zh-Hant".to_string();
+        catalog.npc_dialogues[0].branches[2].lines = vec![line("波拉克", "坐下，格里克。")];
+        catalog.scenes[0].lines = vec![line("", "晴滴的黎明。")];
+        catalog
+    }
+
+    fn catalogs() -> Vec<StoryCatalog> {
+        vec![catalog(), zh_catalog()]
+    }
+
     fn request(quest_id: Option<&str>, objective_id: Option<&str>) -> StoryDialogueRequest {
         StoryDialogueRequest {
             npc_id: "borak".to_string(),
@@ -220,31 +247,31 @@ mod tests {
 
     #[test]
     fn prefers_objective_then_quest_then_always() {
-        let objective = get_npc_dialogue_from_catalog(
-            &catalog(),
+        let objective = get_npc_dialogue_from_catalogs(
+            &catalogs(),
             request(Some("prologue-trials"), Some("talk-to-borak")),
         )
         .expect("objective branch");
         assert_eq!(objective.session_id, "npc:borak:objective:talk-to-borak");
         assert_eq!(objective.lines, vec![line("Borak", "Sit down, Grik.")]);
 
-        let quest = get_npc_dialogue_from_catalog(
-            &catalog(),
+        let quest = get_npc_dialogue_from_catalogs(
+            &catalogs(),
             request(Some("prologue-trials"), Some("find-tracks")),
         )
         .expect("quest branch");
         assert_eq!(quest.session_id, "npc:borak:quest:prologue-trials");
 
         let fallback =
-            get_npc_dialogue_from_catalog(&catalog(), request(Some("prologue-raid"), None))
+            get_npc_dialogue_from_catalogs(&catalogs(), request(Some("prologue-raid"), None))
                 .expect("always branch");
         assert_eq!(fallback.session_id, "npc:borak:always");
     }
 
     #[test]
-    fn rejects_unknown_npc_wrong_map_and_unsupported_locale() {
-        let unknown = get_npc_dialogue_from_catalog(
-            &catalog(),
+    fn rejects_unknown_npc_and_wrong_map() {
+        let unknown = get_npc_dialogue_from_catalogs(
+            &catalogs(),
             StoryDialogueRequest {
                 npc_id: "unknown-npc".to_string(),
                 ..request(None, None)
@@ -253,8 +280,8 @@ mod tests {
         .expect_err("unknown npc");
         assert_eq!(unknown, "unknown story npc: unknown-npc");
 
-        let wrong_map = get_npc_dialogue_from_catalog(
-            &catalog(),
+        let wrong_map = get_npc_dialogue_from_catalogs(
+            &catalogs(),
             StoryDialogueRequest {
                 map_id: "overworld".to_string(),
                 ..request(None, None)
@@ -265,16 +292,6 @@ mod tests {
             wrong_map,
             "story npc borak is not available on map overworld"
         );
-
-        let locale = get_npc_dialogue_from_catalog(
-            &catalog(),
-            StoryDialogueRequest {
-                locale: "ja".to_string(),
-                ..request(None, None)
-            },
-        )
-        .expect_err("locale");
-        assert_eq!(locale, "unsupported story locale: ja");
     }
 
     #[test]
@@ -284,7 +301,7 @@ mod tests {
             .branches
             .retain(|branch| branch.condition != StoryBranchCondition::Always);
 
-        let error = get_npc_dialogue_from_catalog(&catalog, request(None, None))
+        let error = get_npc_dialogue_from_catalogs(&[catalog], request(None, None))
             .expect_err("no matching branch");
 
         assert_eq!(error, "no story dialogue branch for npc: borak");
@@ -292,8 +309,8 @@ mod tests {
 
     #[test]
     fn returns_scenes_by_id() {
-        let scene = get_story_scene_from_catalog(
-            &catalog(),
+        let scene = get_story_scene_from_catalogs(
+            &catalogs(),
             StorySceneRequest {
                 scene_id: "prologue.opening".to_string(),
                 locale: "en".to_string(),
@@ -303,8 +320,8 @@ mod tests {
         assert_eq!(scene.session_id, "scene:prologue.opening");
         assert_eq!(scene.lines, vec![line("", "Dawn over Sundrop.")]);
 
-        let missing = get_story_scene_from_catalog(
-            &catalog(),
+        let missing = get_story_scene_from_catalogs(
+            &catalogs(),
             StorySceneRequest {
                 scene_id: "nope".to_string(),
                 locale: "en".to_string(),
@@ -312,6 +329,77 @@ mod tests {
         )
         .expect_err("missing scene");
         assert_eq!(missing, "unknown story scene: nope");
+    }
+
+    #[test]
+    fn serves_the_catalog_of_the_requested_locale() {
+        let objective = Some("talk-to-borak");
+        let dialogue = |locale: &str| {
+            get_npc_dialogue_from_catalogs(
+                &catalogs(),
+                StoryDialogueRequest {
+                    locale: locale.to_string(),
+                    ..request(None, objective)
+                },
+            )
+            .expect("dialogue")
+        };
+        let scene = |locale: &str| {
+            get_story_scene_from_catalogs(
+                &catalogs(),
+                StorySceneRequest {
+                    scene_id: "prologue.opening".to_string(),
+                    locale: locale.to_string(),
+                },
+            )
+            .expect("scene")
+        };
+
+        assert_eq!(
+            dialogue("zh-Hant").lines,
+            vec![line("波拉克", "坐下，格里克。")]
+        );
+        assert_eq!(scene("zh-Hant").lines, vec![line("", "晴滴的黎明。")]);
+        assert_eq!(dialogue("en").lines, vec![line("Borak", "Sit down, Grik.")]);
+        assert_eq!(scene("en").lines, vec![line("", "Dawn over Sundrop.")]);
+    }
+
+    #[test]
+    fn falls_back_to_the_default_catalog_for_a_locale_without_translation() {
+        let dialogue = get_npc_dialogue_from_catalogs(
+            &catalogs(),
+            StoryDialogueRequest {
+                locale: "ja".to_string(),
+                ..request(None, Some("talk-to-borak"))
+            },
+        )
+        .expect("ja falls back to en");
+        assert_eq!(dialogue.lines, vec![line("Borak", "Sit down, Grik.")]);
+
+        let scene = get_story_scene_from_catalogs(
+            &catalogs(),
+            StorySceneRequest {
+                scene_id: "prologue.opening".to_string(),
+                locale: "ja".to_string(),
+            },
+        )
+        .expect("ja falls back to en");
+        assert_eq!(scene.lines, vec![line("", "Dawn over Sundrop.")]);
+    }
+
+    #[test]
+    fn errors_without_any_catalog_and_ships_the_default_locale_first() {
+        let error = get_story_scene_from_catalogs(
+            &[],
+            StorySceneRequest {
+                scene_id: "prologue.opening".to_string(),
+                locale: "en".to_string(),
+            },
+        )
+        .expect_err("no catalogs");
+        assert_eq!(error, "no story catalogs are compiled");
+
+        assert_eq!(super::super::generated::story_catalogs()[0].locale, "en");
     }
 
     #[test]
@@ -324,7 +412,7 @@ mod tests {
         }))
         .expect("request deserializes");
 
-        let response = get_npc_dialogue_from_catalog(&catalog(), request).expect("dialogue");
+        let response = get_npc_dialogue_from_catalogs(&catalogs(), request).expect("dialogue");
         let value = serde_json::to_value(response).expect("response serializes");
 
         assert_eq!(value["sessionId"], "npc:mira:always");

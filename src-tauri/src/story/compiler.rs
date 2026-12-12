@@ -13,7 +13,7 @@ struct NpcDialogueAccumulator {
 
 pub fn compile_catalog(
     package_id: &str,
-    default_locale: &str,
+    locale: &str,
     beats: &[StoryBeat],
 ) -> Result<StoryCatalog, String> {
     let mut dialogues_by_npc: BTreeMap<String, NpcDialogueAccumulator> = BTreeMap::new();
@@ -63,7 +63,7 @@ pub fn compile_catalog(
 
     Ok(StoryCatalog {
         package_id: package_id.to_string(),
-        default_locale: default_locale.to_string(),
+        locale: locale.to_string(),
         npc_dialogues: dialogues_by_npc
             .into_iter()
             .map(|(npc_id, dialogue)| NpcStoryDialogue {
@@ -235,6 +235,7 @@ The sun sets.
 
         let catalog = compile_catalog("gliese", "en", &[morning, evening]).expect("compile");
 
+        assert_eq!(catalog.locale, "en");
         assert_eq!(catalog.npc_dialogues.len(), 1);
         let borak = &catalog.npc_dialogues[0];
         assert_eq!(borak.map_id, "guild-hall");
@@ -260,6 +261,21 @@ The sun sets.
         assert_eq!(borak.branches[1].actions[0].intent, StoryIntent::Close);
         assert_eq!(catalog.scenes[0].id, "scene.dusk");
         assert_eq!(catalog.scenes[0].lines[0].speaker, "");
+    }
+
+    #[test]
+    fn stamps_the_catalog_with_the_requested_locale() {
+        let beat = beat(
+            "::: story\nid: a\nchapter: prologue\nmap: guild-hall\n:::\n\n::: dialogue\nnpc: borak\nbranch: always\nspeaker: 波拉克\n:::\n\n你來了。\n",
+        );
+
+        let catalog = compile_catalog("gliese", "zh-Hant", &[beat]).expect("compile");
+
+        assert_eq!(catalog.locale, "zh-Hant");
+        assert_eq!(
+            catalog.npc_dialogues[0].branches[0].lines[0].speaker,
+            "波拉克"
+        );
     }
 
     #[test]

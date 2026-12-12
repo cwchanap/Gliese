@@ -5,6 +5,7 @@ import {
 	createSceneSessionFromStory,
 	getNpcStoryDialogue,
 	getNpcStoryDialogueWithRuntime,
+	getStoryScene,
 	getStorySceneWithRuntime,
 	type StoryDialogueResponse
 } from '$lib/game/story/client';
@@ -90,11 +91,11 @@ describe('story client', () => {
 		);
 	});
 
-	it('loads browser fixture dialogue for the current objective with app locales', async () => {
+	it('loads browser fixture dialogue for the current objective', async () => {
 		const session = await getNpcStoryDialogue({
 			npcId: 'mira',
 			mapId: 'item-shop',
-			locale: 'zh-Hant',
+			locale: 'en',
 			progress: { questId: 'prologue-proving-morning', objectiveId: 'collect-herb-pouch' }
 		});
 
@@ -107,7 +108,30 @@ describe('story client', () => {
 		});
 	});
 
-	it('invokes the Tauri story commands with normalized request envelopes', async () => {
+	it('loads browser fixture dialogue and scenes in the app locale', async () => {
+		const session = await getNpcStoryDialogue({
+			npcId: 'mira',
+			mapId: 'item-shop',
+			locale: 'zh-Hant',
+			progress: { questId: 'prologue-proving-morning', objectiveId: 'collect-herb-pouch' }
+		});
+		const scene = await getStoryScene({ sceneId: 'prologue.opening', locale: 'ja' });
+
+		expect(session).toMatchObject({
+			id: 'npc:mira:objective:collect-herb-pouch',
+			speaker: '米拉',
+			line: '這是你的藥草袋，準獵人。裡面有三瓶野外藥水，今早剛調好的。'
+		});
+		expect(scene.lines.slice(0, 2)).toEqual([
+			{
+				speaker: '',
+				text: '茅葺きのすき間から、朝の光が斜めに差し込んでいる。外のどこかで、ニワトリがヤギと口喧嘩をして、どうやら負けそうだ。'
+			},
+			{ speaker: 'ティカ', text: 'グリク。グリク！起きなさいってば！' }
+		]);
+	});
+
+	it('invokes the Tauri story commands with the app locale unchanged', async () => {
 		const calls: Array<{ command: string; args: unknown }> = [];
 		const invoke = async <T>(command: string, args: Record<string, unknown>): Promise<T> => {
 			calls.push({ command, args });
@@ -139,14 +163,14 @@ describe('story client', () => {
 					request: {
 						npcId: 'mira',
 						mapId: 'item-shop',
-						locale: 'en',
+						locale: 'zh-Hant',
 						progress: { questId: 'prologue-trial-tracks', objectiveId: 'read-boar-signs' }
 					}
 				}
 			},
 			{
 				command: 'get_story_scene',
-				args: { request: { sceneId: 'prologue.opening', locale: 'en' } }
+				args: { request: { sceneId: 'prologue.opening', locale: 'ja' } }
 			}
 		]);
 		expect(session.choices[0]?.label).toBe('商店');

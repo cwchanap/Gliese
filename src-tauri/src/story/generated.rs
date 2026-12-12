@@ -6,1783 +6,5342 @@ use super::types::{
     StoryIntent, StoryLine, StoryScene,
 };
 
-pub fn story_catalog() -> StoryCatalog {
-    StoryCatalog {
-        package_id: "gliese-prologue".to_string(),
-        default_locale: "en".to_string(),
-        npc_dialogues: vec![
-            NpcStoryDialogue {
-                npc_id: "borak".to_string(),
-                map_id: "guild-hall".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Not yet. A hunter does not walk into the lodge with empty hands.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Your spear is at Oren's forge, your herbs are at Mira's hut. Then come back.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Objective("report-to-borak".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Grik. You came.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Every hunter of Sundrop has stood where you stand. Today you face the Three Trials of the Hunter.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The first: read the land. A thornback boar has been tearing up the Wildwood. Find its trail and bring it down.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The second: feed the village. A hunter fills the stores, not just his own belly.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The third: face the king of beasts. When you reach it, you will know.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Don't worry, Father. If he comes back with a rabbit, we'll call it a very small boar.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Drogg.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Quiet. Yes.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The Wildwood is east, past the river. Go, and come back a hunter.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-tracks".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The thornback beds down in the Wildwood. Read its trail before you chase it.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "A hunter who runs in blind comes home carried.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-tracks".to_string(),
-                        condition: StoryBranchCondition::Objective("report-first-trial".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "You found it. Tracked it. Brought it down.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Lirra helped me read the signs.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Then you also learned to listen. Good.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "...".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The first trial. Passed.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The second trial is not a fight. A hunter feeds the village, and Mira's winter stores are short. Go and ask her what she needs.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "A hunter feeds the village, not his pride. Bring Mira what she needs.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-boar-king".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-trial-boar-king".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The Boar King of Silverpine. My father faced it, and I faced it. Now it is your turn.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Drogg is waiting at the north gate. Go.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("report-boar-king".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Drogg came through the gate singing. The whole village heard him. Half of them followed him here.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The Boar King of Silverpine. You read the land, you fed the village, and you faced the king of beasts.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Kneel, Grik.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "By the Three Trials, you are a hunter of Sundrop. Your name goes on the lodge wall, beside mine and my father's.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "This knife was the first I ever carried. It is yours now. Keep it sharp, and never draw it for pride.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Father, I...".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Go home. Tikka has been cooking since noon, and if we are late, she will make us regret it.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Take a few coins too. Oren will want to see what a real hunter buys.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "The lodge stands because its hunters come home. Mind that you do.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "borak-gate".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Objective("repel-the-soldiers".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Grik! Get back! They are in the lanes, behind you. Drive them away from the houses!".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Don't come to me until the lanes are clear. Go!".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Objective("reach-the-gate".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Grik...".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "No. Don't look at it. Look at me.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "They came over the bridge in the dark. So many. Their armour turns a spear like it is nothing.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "I held the gate as long as I could. It was not long enough.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Your brother went after Tikka. Toward the well. Find them, Grik.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "You are a hunter of Sundrop. Your name is on the wall. Beside mine.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "I was so proud... today...".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Father.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "...I'll find them. I promise.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "borak-home".to_string(),
-                map_id: "hero-house".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "...".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "When your mother was alive, she used to say you would be the best of us. I told her you were too stubborn.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "She was right. I was also right.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Eat, Grik. Then listen to your grandfather. He has been waiting all day to tell you something.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Eat. You earned it.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "drogg-falls".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-boar-king".to_string(),
-                        condition: StoryBranchCondition::Objective("talk-to-drogg-falls".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Hear that? It's up on the terrace. It knows we're here.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Listen, little brother. No jokes for once.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "When a beast that big comes at you, every part of you will want to back away. Don't. You can't outrun it backwards.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Step to the side. Let it pass. Strike while it turns. That's all hunting is, really. Knowing where not to stand.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Drogg. Thank you.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Don't make it strange. Go on. I'll be right here if it goes badly. Which it won't.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-boar-king".to_string(),
-                        condition: StoryBranchCondition::Objective("defeat-boar-king".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Up on the terrace. Sidestep, then strike. When it gets angry, and it will, keep your head.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-boar-king".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Falls are loud. Good. Hides how hard my heart is beating.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "drogg-home".to_string(),
-                map_id: "hero-house".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Have I told you about the moment the Boar King charged? Grik didn't even flinch. Stepped aside like a dancer.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "You told everyone. Three times.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Then I'll tell them a fourth. It was the best thing I've ever seen, little brother. Honestly.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "If Tikka asks, I didn't take a second bowl.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "drogg-lodge".to_string(),
-                map_id: "guild-hall".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Little brother! We were starting to think you'd run off to live with the rabbits.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Hurry up and get your gear. Father has been staring at the door like it owes him money.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-tracks".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Still here? The boar won't come to you, little brother. Though if it does, scream. I'd like to see that.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Picking moss! The fearsome hunter! I'll warn the village to lock up its mushrooms.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Fine, fine. Winter is long and fevers are worse. It matters. Don't tell Father I said that.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Father is talking about the old days again. Save me.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "drogg-north-gate".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-boar-king".to_string(),
-                        condition: StoryBranchCondition::Objective("meet-drogg-north-gate".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "There he is. Father sent me to help carry the meat home. That's all. Not because he's worried.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "He's worried.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "He's terrified. Don't tell him I said that either.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "The Boar King roams Silverpine, up the north trail. Old, huge, and meaner than Oren before breakfast.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Its trail starts up in the pines. Go and find it. I'll be right behind you.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-boar-king".to_string(),
-                        condition: StoryBranchCondition::Objective("track-the-boar-king".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "North, up into Silverpine. Look for the trail. You can't miss it. Trees don't usually lie down on their own.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-boar-king".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Silverpine is that way. The scary way.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "drogg-well".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Objective("find-drogg".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Little brother. You found me. Good, I was getting bored.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Don't look at that. It's nothing. It's... it's bad, Grik.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "They took Tikka. Lirra tried to pull her free, and they took her too. Dragged them both to the green, by the old signboard.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "There's a captain there. Sun on his chest. Big. Bigger than the Boar King.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "I'm not leaving you here.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "You are. Go. Sidestep, then strike. Remember?".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Go.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Objective("charge-the-captain".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Drogg".to_string(),
-                                text: "Go... Grik...".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Drogg. Hold on.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "lirra-captive".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Grik, there are too many of them! Don't, please. Go!".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "lirra-forest".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-tracks".to_string(),
-                        condition: StoryBranchCondition::Objective("meet-lirra-forest".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Oh! Grik. What a surprise. I was just picking herbs. Here. At the edge of the Wildwood. On your proving day.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Mira said you'd be here.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Mira says too much.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Well, since I'm here anyway. You're looking for a thornback, aren't you? I saw it cross the mouth of the forest at dawn.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Look for three signs: hoofprints in the mud, a sapling it smashed, and tusk scrapes on the bark. Read all three and you'll know where it sleeps.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "I'll keep up. Try not to step on anything that bites.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-tracks".to_string(),
-                        condition: StoryBranchCondition::Objective("read-boar-signs".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Hoofprints in the mud, a broken sapling, and tusk scrapes on the bark. Find all three.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "The wolves are restless this morning. If they come at you, don't run. They love it when you run.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-tracks".to_string(),
-                        condition: StoryBranchCondition::Objective("defeat-thornback-boar".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "The trail goes north, up past the old cave. It will be bedded down in the high pocket.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Thornbacks charge when they're cornered. Keep a potion close.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-tracks".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "The Wildwood always looks friendlier from the village.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "lirra-herb-hut".to_string(),
-                map_id: "item-shop".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Here we are. Thank you for walking me home, hunter.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "You can just call me Grik.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Not tonight. Tonight you're a hunter.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Here. The arrow from the thornback. I've been carrying it all day. You should keep it. It belongs to the hunter who found it.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "It's just an orc arrow.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Then it's a lucky orc arrow. Keep it anyway.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Tomorrow. The river. Don't oversleep this time.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Goodnight, Grik. Tomorrow, remember.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "lirra-mistfen".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Objective("meet-lirra-mistfen".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Second trial already? You're getting faster.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Moonmoss glows faintly in the fog. Look for pale green light near the water. There are clumps scattered all through the basin.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "The marsh flowers are pretty. Don't smell them. I'm serious.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Objective("gather-moonmoss".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "Four clumps. Follow the glow and stay on the firm ground.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "If the toads swell up, that's your cue to hit them first.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Objective("rest-at-the-pond".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "That's all four? Then come and sit by the pond with me before we go back. Just for a moment. I'll meet you there.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lirra".to_string(),
-                                text: "The fog hides everything out here. I like that, sometimes.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "lodge-keeper".to_string(),
-                map_id: "guild-hall".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lodge Keeper".to_string(),
-                                text: "Lodge stores. Rope, rations, and a few things the hunters left behind. Take what you need, pay what you owe.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                            StoryDialogueAction {
-                                id: "shop".to_string(),
-                                label: "Shop".to_string(),
-                                intent: StoryIntent::OpenShop {
-                                    shop_id: "guild-quartermaster".to_string(),
+/// The default locale first, then each translation in manifest order.
+pub fn story_catalogs() -> Vec<StoryCatalog> {
+    vec![
+        StoryCatalog {
+            package_id: "gliese-prologue".to_string(),
+            locale: "en".to_string(),
+            npc_dialogues: vec![
+                NpcStoryDialogue {
+                    npc_id: "borak".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Not yet. A hunter does not walk into the lodge with empty hands.".to_string(),
                                 },
-                            },
-                            StoryDialogueAction {
-                                id: "close".to_string(),
-                                label: "Close".to_string(),
-                                intent: StoryIntent::Close,
-                            },
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "mira".to_string(),
-                map_id: "item-shop".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Objective("collect-herb-pouch".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Your herb pouch, hunter-to-be. Three field potions, mixed this morning.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Drink one when a wound will not close on its own. Do not wait until you are seeing two of everything.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Lirra was up before dawn too. She said she needed herbs from the Wildwood edge. Today. Of all days.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "I'm sure it's a coincidence.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Objective("ask-mira-about-stores".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Borak sent you? Good. A hunter who asks the herb-wife what the village needs. Your father taught him well, and he is teaching you.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "The winter stores are short on moonmoss. It keeps fever away when the snow comes, and it grows only in the deep Mistfen.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Four clumps will see us through. Lirra knows the marsh better than anyone. She'll meet you at the Mistfen bridge, west of the village.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Mind the toads. They puff up when they're angry, and they are always angry.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Four clumps of moonmoss, from the deep Mistfen. Do you need anything for the road?".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                            StoryDialogueAction {
-                                id: "shop".to_string(),
-                                label: "Shop".to_string(),
-                                intent: StoryIntent::OpenShop {
-                                    shop_id: "miras-item-shop".to_string(),
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Your spear is at Oren's forge, your herbs are at Mira's hut. Then come back.".to_string(),
                                 },
-                            },
-                            StoryDialogueAction {
-                                id: "close".to_string(),
-                                label: "Close".to_string(),
-                                intent: StoryIntent::Close,
-                            },
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.trial-mistfen".to_string(),
-                        condition: StoryBranchCondition::Objective("deliver-moonmoss".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Four clumps, and not a leaf bruised. The village will sleep easier this winter.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "And Lirra came back smiling, which she does not do for moss.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Borak stopped by while you were out. The third trial is the Boar King of Silverpine. Drogg is waiting for you at the north gate.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "He told me to say it plainly, so I will: be careful, Grik.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Mira".to_string(),
-                                text: "Herbs, salves, and potions, all fresh. What will it be?".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                            StoryDialogueAction {
-                                id: "shop".to_string(),
-                                label: "Shop".to_string(),
-                                intent: StoryIntent::OpenShop {
-                                    shop_id: "miras-item-shop".to_string(),
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("report-to-borak".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Grik. You came.".to_string(),
                                 },
-                            },
-                            StoryDialogueAction {
-                                id: "close".to_string(),
-                                label: "Close".to_string(),
-                                intent: StoryIntent::Close,
-                            },
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "mott-hearth".to_string(),
-                map_id: "hero-house".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Objective("talk-to-mott".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "There he is. The last goblin in Sundrop to wake, on the one morning it matters.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Come here, boy. Bend down. My knees will not reach your neck.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "This amulet was my father's, and his mother's before him. It has hung on every hunter in our family since the old days.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "It will not stop a tusk. But it will remind you whose blood you carry. Wear it, and bring it home.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "I will, Grandfather.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Good. Oren has the spear your father ordered, and Mira has your herb pouch. Fetch them both before you go to Borak.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("hear-motts-tale".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Sit by the fire, boy. A hunter should know where he comes from.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Long ago, the world was at peace. Goblins, orcs, elves, even the demons of the north. We traded, we feasted, we married into each other's clans. A long peace, longer than anyone could count.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Then a hero came across the sea. A human, with a sword that burned like the sun.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "He said the demons were a darkness on the world. And the humans who followed him believed him.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "The demons fell. All of them. And when there were no demons left, the humans looked at the rest of us, and they saw beasts.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "They called it the Great Hunt. Village after village burned. The ones who lived ran into the mountains and the deep woods.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "Father. Not tonight.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "He is a hunter now, Borak. He should know what hunts us.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Borak".to_string(),
-                                text: "He will. Not tonight.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "...As you say.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "One more thing, boy. Under the shrine there is an old tunnel, sealed since before your father was born. No one goes in. No one. Do you understand?".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Yes, Grandfather.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Good. Now, your sister says Lirra is about to leave, and someone should walk her home.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Objective("heed-mott".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Humans. Humans, in the village. I thought I would never see it again.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Your father and Drogg ran for the gate. Tikka went to the well for water before dawn. She has not come back.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Take your spear and your knife. Find them. Go!".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Grandfather, come with me...".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "My legs are too old to run, and too stubborn to hide. I will be at the shrine. Go!".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Back so soon? The Wildwood is east, past the river. The boar will not wait for you to finish napping.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Hm? Oh, don't mind me. I'm only resting my eyes. They've seen a great deal.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "mott-shrine".to_string(),
-                map_id: "shrine-of-aurora-interior".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.escape".to_string(),
-                        condition: StoryBranchCondition::Objective("wake-in-the-shrine".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Easy. Easy, boy. You are in the shrine. I carried you here myself, so don't tell me I'm too old.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Father. Drogg. They...".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "I know.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Tikka and Lirra. They took them. I have to...".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "You have to live. That is all you have to do tonight.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "The humans are searching every house. They will reach the shrine before the fire burns out.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "Do you remember what I told you last night? The tunnel under the shrine. I told you no one goes in. Tonight, you do.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "It runs under the mountain and comes out in the Wildwood, past the old cave. Our ancestors dug it, when the Great Hunt came the first time.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.escape".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Old Mott".to_string(),
-                                text: "The tunnel is waiting, boy. Go.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "oren".to_string(),
-                map_id: "blacksmith-interior".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Objective("collect-practice-spear".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Oren".to_string(),
-                                text: "Borak's boy! Your father paid for this a week ago and made me swear not to tell you.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Oren".to_string(),
-                                text: "A practice spear. Ash shaft, iron head, balanced for a short arm. No offence.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Grik".to_string(),
-                                text: "Some offence.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Oren".to_string(),
-                                text: "Ha! Grow into it. Keep it ready when you leave. A spear in a bag has never killed anything.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Oren".to_string(),
-                                text: "If you come home with coin, come back. I keep better steel for real hunters.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Oren".to_string(),
-                                text: "Steel for those who can pay, advice for those who can't. Today, the advice is free.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                            StoryDialogueAction {
-                                id: "shop".to_string(),
-                                label: "Shop".to_string(),
-                                intent: StoryIntent::OpenShop {
-                                    shop_id: "sundrop-forge".to_string(),
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Every hunter of Sundrop has stood where you stand. Today you face the Three Trials of the Hunter.".to_string(),
                                 },
-                            },
-                            StoryDialogueAction {
-                                id: "close".to_string(),
-                                label: "Close".to_string(),
-                                intent: StoryIntent::Close,
-                            },
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "tikka-captive".to_string(),
-                map_id: "overworld".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.raid".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "Grik! No, don't! Run! Please, just run!".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "tikka-home".to_string(),
-                map_id: "hero-house".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "Why are you still here? Spear from Oren, herbs from Mira, then the lodge. Even I know that, and I'm not the one being proved.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "Sit! No, not there, that's Grandfather's spot. There. Good.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "Drogg, plates. Father, stop sharpening that and pass the bread. Grik, you're a hunter now, so you can carry the stew pot.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "It's the boar, obviously. I've been stewing it all afternoon. You're welcome.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "I'm proud of you, by the way. Don't let it go to your head. You'll still do the dishes.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "Lirra's leaving! Walk her back to the herb hut. Go on, hunter. Go!".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.hunters-name".to_string(),
-                        condition: StoryBranchCondition::Objective("go-to-sleep".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "You're home. Good. Bed, hunter. Big day tomorrow, Lirra says. She wouldn't tell me why.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Tikka".to_string(),
-                                text: "I'm making something good for tonight. No, you can't know what. Go and do your trials.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "villager-io".to_string(),
-                map_id: "villager-house-3".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Io".to_string(),
-                                text: "When you're a real hunter, will you bring me a wolf tooth? A big one. Please?".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Io".to_string(),
-                                text: "I'm going to be a hunter too, one day. Just like you.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "villager-lynn".to_string(),
-                map_id: "villager-house-1".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lynn".to_string(),
-                                text: "The proving hunt is today, isn't it? Good luck, Grik. Bring back something with more meat than bone.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Lynn".to_string(),
-                                text: "Sundrop is quiet today. I like quiet.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-            NpcStoryDialogue {
-                npc_id: "villager-toma".to_string(),
-                map_id: "villager-house-2".to_string(),
-                branches: vec![
-                    StoryDialogueBranch {
-                        beat_id: "prologue.proving-morning".to_string(),
-                        condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Toma".to_string(),
-                                text: "My first proving, I tripped over my own spear in front of the whole lodge. Borak still tells that story.".to_string(),
-                            },
-                            StoryLine {
-                                speaker: "Toma".to_string(),
-                                text: "You'll do better. You can hardly do worse.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                    StoryDialogueBranch {
-                        beat_id: "prologue.village".to_string(),
-                        condition: StoryBranchCondition::Always,
-                        lines: vec![
-                            StoryLine {
-                                speaker: "Toma".to_string(),
-                                text: "My roof leaks, my goat bites, and my wife says I snore. Still, it's a good life.".to_string(),
-                            },
-                        ],
-                        actions: vec![
-                        ],
-                    },
-                ],
-            },
-        ],
-        scenes: vec![
-            StoryScene {
-                id: "prologue.opening".to_string(),
-                beat_id: "prologue.proving-morning".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Morning light slants through the gaps in the thatch. Somewhere outside, a rooster is losing an argument with a goat.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Tikka".to_string(),
-                        text: "Grik. Grik! Get up!".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "Mm. Five more breaths.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Tikka".to_string(),
-                        text: "Today is your proving hunt, you lump! Father and Drogg left for the lodge before the sun was up.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Tikka".to_string(),
-                        text: "If you make Father wait, he'll pretend he isn't angry. That's worse. Grandfather wants you by the hearth first. Go!".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.boar-sign-hoofprints".to_string(),
-                beat_id: "prologue.trial-tracks".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Deep, split hoofprints sink into the soft mud beside the trail.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "Big. Heavy on the front feet.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "And fresh. See how the water hasn't filled them yet? It passed here this morning. Heading north.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.boar-sign-sapling".to_string(),
-                beat_id: "prologue.trial-tracks".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "A young birch lies snapped at knee height, its bark peeled back in long strips.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "It didn't go around. It went through.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "So it's angry.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "Or it's something that has never needed to go around anything.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.boar-sign-tusk-scrape".to_string(),
-                beat_id: "prologue.trial-tracks".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Pale gouges score an old oak, higher than Grik's head. Sap still weeps from them.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "It marks its ground up here. The bed is close.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "Look at you, reading the land. Borak would almost smile.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.sun-arrow".to_string(),
-                beat_id: "prologue.trial-tracks".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "The thornback lies still. Grik's hands are shaking, and he lets them.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "Grik. Look at its flank.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "A broken arrow is buried in the boar's hide, half grown over. The head is iron, the shaft is straight and planed, and the fletching is stamped with a small golden sun.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "That isn't ours. No goblin fletches like that.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "Then who?".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "An orc caravan, probably. They come through the passes sometimes. It's nothing.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Lirra works the arrow free and tucks it into her satchel without a word.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.mistfen-pond-rest".to_string(),
-                beat_id: "prologue.trial-mistfen".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "The fog lies thick over the still water. For a while neither of them says anything.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "Do you ever think about later? After you're a hunter, I mean.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "I'll hunt. I'll fill the stores. I'll get old and tell bad stories like Grandfather.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "That's not later. That's just more of today.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "Tomorrow, after all this, come to the river with me. There's a place I want to show you. Just you.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "What kind of place?".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Lirra".to_string(),
-                        text: "The kind you have to see. Now come on. Mira will think the toads ate us.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.boar-king-trail".to_string(),
-                beat_id: "prologue.trial-boar-king".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "The trail is not a trail so much as a road. Saplings are flattened, stones are overturned, and the earth is churned into ridges.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Each hoofprint is wider than Grik's two hands spread together.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "It went up toward the falls.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "From somewhere ahead, over the noise of the water, comes a low, grinding snort.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.boar-king-felled".to_string(),
-                beat_id: "prologue.trial-boar-king".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "The Boar King sways, groans, and crashes into the moss. The ground shakes once, and then the forest is quiet.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Drogg".to_string(),
-                        text: "You did it. Grik, you actually did it!".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Drogg".to_string(),
-                        text: "Wait until Father sees this. Wait until the whole village sees this!".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Drogg heaves the great boar across his shoulders, staggers, laughs, and sets off down the mountain.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Drogg".to_string(),
-                        text: "Told you I came to carry the meat.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.nightfall".to_string(),
-                beat_id: "prologue.hunters-name".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Grik lies awake for a long time, turning the sun-stamped arrow over in his fingers.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Through the wall he can hear Drogg snoring and Tikka telling him to stop. Old Mott hums an old song by the fire.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Tomorrow, the river.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "He sleeps.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.raid-wakes".to_string(),
-                beat_id: "prologue.raid".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "A horn. Then another, long and low, nothing like the hunting horns of Sundrop.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Smoke is coming in under the door. Outside, someone is screaming.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Old Mott".to_string(),
-                        text: "Grik! Up! Up, boy!".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.captain-sneers".to_string(),
-                beat_id: "prologue.raid".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "The world goes dark and quiet. Somewhere far away, a deep voice laughs.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Captain".to_string(),
-                        text: "Leave that one.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Captain".to_string(),
-                        text: "Don't waste a rope on him. The little one won't last long out here anyway.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Captain".to_string(),
-                        text: "Load the rest. We march south at first light.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.tunnel-seals".to_string(),
-                beat_id: "prologue.escape".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Old Mott pulls a carved stone from the shrine floor. Cold air breathes up out of the dark.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "Come with me.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Old Mott".to_string(),
-                        text: "Someone has to close the door behind you. I am the only one left who knows how.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Old Mott".to_string(),
-                        text: "Live, Grik. Remember us.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Old Mott".to_string(),
-                        text: "Now, this is your hunt.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Grik steps down into the dark. Behind him, stone grinds on stone. Then the ceiling roars, and the tunnel falls in.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.ridge-overlook".to_string(),
-                beat_id: "prologue.escape".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "The cave opens onto a high ridge above the Wildwood. Far below, beyond the river, Sundrop is a smudge of black smoke against the dawn.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "On the southern road, a long line of soldiers marches away from the village. Between them, roped together, walk the goblins of Sundrop.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "He can't see Tikka or Lirra. He looks until his eyes hurt.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.the-vow".to_string(),
-                beat_id: "prologue.escape".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Grik's hand finds something in his pack. Straight shaft. Iron head. A small golden sun stamped into the fletching.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Not an orc arrow. It never was.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "They hunted us like beasts.".to_string(),
-                    },
-                    StoryLine {
-                        speaker: "Grik".to_string(),
-                        text: "Now I will hunt them.".to_string(),
-                    },
-                ],
-            },
-            StoryScene {
-                id: "prologue.chapter-one".to_string(),
-                beat_id: "prologue.escape".to_string(),
-                lines: vec![
-                    StoryLine {
-                        speaker: "".to_string(),
-                        text: "Chapter One: The Hunt.".to_string(),
-                    },
-                ],
-            },
-        ],
-    }
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The first: read the land. A thornback boar has been tearing up the Wildwood. Find its trail and bring it down.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The second: feed the village. A hunter fills the stores, not just his own belly.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The third: face the king of beasts. When you reach it, you will know.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Don't worry, Father. If he comes back with a rabbit, we'll call it a very small boar.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Drogg.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Quiet. Yes.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The Wildwood is east, past the river. Go, and come back a hunter.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The thornback beds down in the Wildwood. Read its trail before you chase it.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "A hunter who runs in blind comes home carried.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("report-first-trial".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "You found it. Tracked it. Brought it down.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Lirra helped me read the signs.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Then you also learned to listen. Good.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The first trial. Passed.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The second trial is not a fight. A hunter feeds the village, and Mira's winter stores are short. Go and ask her what she needs.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "A hunter feeds the village, not his pride. Bring Mira what she needs.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The Boar King of Silverpine. My father faced it, and I faced it. Now it is your turn.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Drogg is waiting at the north gate. Go.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("report-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Drogg came through the gate singing. The whole village heard him. Half of them followed him here.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The Boar King of Silverpine. You read the land, you fed the village, and you faced the king of beasts.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Kneel, Grik.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "By the Three Trials, you are a hunter of Sundrop. Your name goes on the lodge wall, beside mine and my father's.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "This knife was the first I ever carried. It is yours now. Keep it sharp, and never draw it for pride.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Father, I...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Go home. Tikka has been cooking since noon, and if we are late, she will make us regret it.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Take a few coins too. Oren will want to see what a real hunter buys.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The lodge stands because its hunters come home. Mind that you do.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "borak-gate".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("repel-the-soldiers".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Grik! Get back! They are in the lanes, behind you. Drive them away from the houses!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Don't come to me until the lanes are clear. Go!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("reach-the-gate".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Grik...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "No. Don't look at it. Look at me.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "They came over the bridge in the dark. So many. Their armour turns a spear like it is nothing.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "I held the gate as long as I could. It was not long enough.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Your brother went after Tikka. Toward the well. Find them, Grik.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "You are a hunter of Sundrop. Your name is on the wall. Beside mine.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "I was so proud... today...".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Father.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "...I'll find them. I promise.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "borak-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "When your mother was alive, she used to say you would be the best of us. I told her you were too stubborn.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "She was right. I was also right.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Eat, Grik. Then listen to your grandfather. He has been waiting all day to tell you something.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Eat. You earned it.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-falls".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-drogg-falls".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Hear that? It's up on the terrace. It knows we're here.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Listen, little brother. No jokes for once.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "When a beast that big comes at you, every part of you will want to back away. Don't. You can't outrun it backwards.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Step to the side. Let it pass. Strike while it turns. That's all hunting is, really. Knowing where not to stand.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Drogg. Thank you.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Don't make it strange. Go on. I'll be right here if it goes badly. Which it won't.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("defeat-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Up on the terrace. Sidestep, then strike. When it gets angry, and it will, keep your head.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Falls are loud. Good. Hides how hard my heart is beating.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Have I told you about the moment the Boar King charged? Grik didn't even flinch. Stepped aside like a dancer.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "You told everyone. Three times.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Then I'll tell them a fourth. It was the best thing I've ever seen, little brother. Honestly.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "If Tikka asks, I didn't take a second bowl.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-lodge".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Little brother! We were starting to think you'd run off to live with the rabbits.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Hurry up and get your gear. Father has been staring at the door like it owes him money.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Still here? The boar won't come to you, little brother. Though if it does, scream. I'd like to see that.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Picking moss! The fearsome hunter! I'll warn the village to lock up its mushrooms.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Fine, fine. Winter is long and fevers are worse. It matters. Don't tell Father I said that.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Father is talking about the old days again. Save me.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-north-gate".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-drogg-north-gate".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "There he is. Father sent me to help carry the meat home. That's all. Not because he's worried.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "He's worried.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "He's terrified. Don't tell him I said that either.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "The Boar King roams Silverpine, up the north trail. Old, huge, and meaner than Oren before breakfast.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Its trail starts up in the pines. Go and find it. I'll be right behind you.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("track-the-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "North, up into Silverpine. Look for the trail. You can't miss it. Trees don't usually lie down on their own.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Silverpine is that way. The scary way.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-well".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("find-drogg".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Little brother. You found me. Good, I was getting bored.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Don't look at that. It's nothing. It's... it's bad, Grik.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "They took Tikka. Lirra tried to pull her free, and they took her too. Dragged them both to the green, by the old signboard.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "There's a captain there. Sun on his chest. Big. Bigger than the Boar King.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "I'm not leaving you here.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "You are. Go. Sidestep, then strike. Remember?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Go.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("charge-the-captain".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Go... Grik...".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Drogg. Hold on.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-captive".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Grik, there are too many of them! Don't, please. Go!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-forest".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-lirra-forest".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Oh! Grik. What a surprise. I was just picking herbs. Here. At the edge of the Wildwood. On your proving day.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Mira said you'd be here.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Mira says too much.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Well, since I'm here anyway. You're looking for a thornback, aren't you? I saw it cross the mouth of the forest at dawn.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Look for three signs: hoofprints in the mud, a sapling it smashed, and tusk scrapes on the bark. Read all three and you'll know where it sleeps.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "I'll keep up. Try not to step on anything that bites.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("read-boar-signs".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Hoofprints in the mud, a broken sapling, and tusk scrapes on the bark. Find all three.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "The wolves are restless this morning. If they come at you, don't run. They love it when you run.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("defeat-thornback-boar".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "The trail goes north, up past the old cave. It will be bedded down in the high pocket.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Thornbacks charge when they're cornered. Keep a potion close.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "The Wildwood always looks friendlier from the village.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-herb-hut".to_string(),
+                    map_id: "item-shop".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Here we are. Thank you for walking me home, hunter.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "You can just call me Grik.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Not tonight. Tonight you're a hunter.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Here. The arrow from the thornback. I've been carrying it all day. You should keep it. It belongs to the hunter who found it.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "It's just an orc arrow.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Then it's a lucky orc arrow. Keep it anyway.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Tomorrow. The river. Don't oversleep this time.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Goodnight, Grik. Tomorrow, remember.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-mistfen".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-lirra-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Second trial already? You're getting faster.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Moonmoss glows faintly in the fog. Look for pale green light near the water. There are clumps scattered all through the basin.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "The marsh flowers are pretty. Don't smell them. I'm serious.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("gather-moonmoss".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Four clumps. Follow the glow and stay on the firm ground.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "If the toads swell up, that's your cue to hit them first.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("rest-at-the-pond".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "That's all four? Then come and sit by the pond with me before we go back. Just for a moment. I'll meet you there.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "The fog hides everything out here. I like that, sometimes.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lodge-keeper".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lodge Keeper".to_string(),
+                                    text: "Lodge stores. Rope, rations, and a few things the hunters left behind. Take what you need, pay what you owe.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "guild-quartermaster".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mira".to_string(),
+                    map_id: "item-shop".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("collect-herb-pouch".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Your herb pouch, hunter-to-be. Three field potions, mixed this morning.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Drink one when a wound will not close on its own. Do not wait until you are seeing two of everything.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Lirra was up before dawn too. She said she needed herbs from the Wildwood edge. Today. Of all days.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "I'm sure it's a coincidence.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("ask-mira-about-stores".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Borak sent you? Good. A hunter who asks the herb-wife what the village needs. Your father taught him well, and he is teaching you.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "The winter stores are short on moonmoss. It keeps fever away when the snow comes, and it grows only in the deep Mistfen.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Four clumps will see us through. Lirra knows the marsh better than anyone. She'll meet you at the Mistfen bridge, west of the village.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Mind the toads. They puff up when they're angry, and they are always angry.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Four clumps of moonmoss, from the deep Mistfen. Do you need anything for the road?".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "miras-item-shop".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("deliver-moonmoss".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Four clumps, and not a leaf bruised. The village will sleep easier this winter.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "And Lirra came back smiling, which she does not do for moss.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Borak stopped by while you were out. The third trial is the Boar King of Silverpine. Drogg is waiting for you at the north gate.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "He told me to say it plainly, so I will: be careful, Grik.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Mira".to_string(),
+                                    text: "Herbs, salves, and potions, all fresh. What will it be?".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "miras-item-shop".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mott-hearth".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-mott".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "There he is. The last goblin in Sundrop to wake, on the one morning it matters.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Come here, boy. Bend down. My knees will not reach your neck.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "This amulet was my father's, and his mother's before him. It has hung on every hunter in our family since the old days.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "It will not stop a tusk. But it will remind you whose blood you carry. Wear it, and bring it home.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "I will, Grandfather.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Good. Oren has the spear your father ordered, and Mira has your herb pouch. Fetch them both before you go to Borak.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("hear-motts-tale".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Sit by the fire, boy. A hunter should know where he comes from.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Long ago, the world was at peace. Goblins, orcs, elves, even the demons of the north. We traded, we feasted, we married into each other's clans. A long peace, longer than anyone could count.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Then a hero came across the sea. A human, with a sword that burned like the sun.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "He said the demons were a darkness on the world. And the humans who followed him believed him.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "The demons fell. All of them. And when there were no demons left, the humans looked at the rest of us, and they saw beasts.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "They called it the Great Hunt. Village after village burned. The ones who lived ran into the mountains and the deep woods.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Father. Not tonight.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "He is a hunter now, Borak. He should know what hunts us.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "He will. Not tonight.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "...As you say.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "One more thing, boy. Under the shrine there is an old tunnel, sealed since before your father was born. No one goes in. No one. Do you understand?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Yes, Grandfather.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Good. Now, your sister says Lirra is about to leave, and someone should walk her home.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("heed-mott".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Humans. Humans, in the village. I thought I would never see it again.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Your father and Drogg ran for the gate. Tikka went to the well for water before dawn. She has not come back.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Take your spear and your knife. Find them. Go!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Grandfather, come with me...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "My legs are too old to run, and too stubborn to hide. I will be at the shrine. Go!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Back so soon? The Wildwood is east, past the river. The boar will not wait for you to finish napping.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Hm? Oh, don't mind me. I'm only resting my eyes. They've seen a great deal.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mott-shrine".to_string(),
+                    map_id: "shrine-of-aurora-interior".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.escape".to_string(),
+                            condition: StoryBranchCondition::Objective("wake-in-the-shrine".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Easy. Easy, boy. You are in the shrine. I carried you here myself, so don't tell me I'm too old.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Father. Drogg. They...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "I know.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Tikka and Lirra. They took them. I have to...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "You have to live. That is all you have to do tonight.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "The humans are searching every house. They will reach the shrine before the fire burns out.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Do you remember what I told you last night? The tunnel under the shrine. I told you no one goes in. Tonight, you do.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "It runs under the mountain and comes out in the Wildwood, past the old cave. Our ancestors dug it, when the Great Hunt came the first time.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.escape".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "The tunnel is waiting, boy. Go.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "oren".to_string(),
+                    map_id: "blacksmith-interior".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("collect-practice-spear".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Oren".to_string(),
+                                    text: "Borak's boy! Your father paid for this a week ago and made me swear not to tell you.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Oren".to_string(),
+                                    text: "A practice spear. Ash shaft, iron head, balanced for a short arm. No offence.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Some offence.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Oren".to_string(),
+                                    text: "Ha! Grow into it. Keep it ready when you leave. A spear in a bag has never killed anything.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Oren".to_string(),
+                                    text: "If you come home with coin, come back. I keep better steel for real hunters.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Oren".to_string(),
+                                    text: "Steel for those who can pay, advice for those who can't. Today, the advice is free.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "sundrop-forge".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "tikka-captive".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "Grik! No, don't! Run! Please, just run!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "tikka-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "Why are you still here? Spear from Oren, herbs from Mira, then the lodge. Even I know that, and I'm not the one being proved.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "Sit! No, not there, that's Grandfather's spot. There. Good.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "Drogg, plates. Father, stop sharpening that and pass the bread. Grik, you're a hunter now, so you can carry the stew pot.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "It's the boar, obviously. I've been stewing it all afternoon. You're welcome.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "I'm proud of you, by the way. Don't let it go to your head. You'll still do the dishes.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "Lirra's leaving! Walk her back to the herb hut. Go on, hunter. Go!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("go-to-sleep".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "You're home. Good. Bed, hunter. Big day tomorrow, Lirra says. She wouldn't tell me why.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Tikka".to_string(),
+                                    text: "I'm making something good for tonight. No, you can't know what. Go and do your trials.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-io".to_string(),
+                    map_id: "villager-house-3".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Io".to_string(),
+                                    text: "When you're a real hunter, will you bring me a wolf tooth? A big one. Please?".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Io".to_string(),
+                                    text: "I'm going to be a hunter too, one day. Just like you.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-lynn".to_string(),
+                    map_id: "villager-house-1".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lynn".to_string(),
+                                    text: "The proving hunt is today, isn't it? Good luck, Grik. Bring back something with more meat than bone.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Lynn".to_string(),
+                                    text: "Sundrop is quiet today. I like quiet.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-toma".to_string(),
+                    map_id: "villager-house-2".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Toma".to_string(),
+                                    text: "My first proving, I tripped over my own spear in front of the whole lodge. Borak still tells that story.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Toma".to_string(),
+                                    text: "You'll do better. You can hardly do worse.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Toma".to_string(),
+                                    text: "My roof leaks, my goat bites, and my wife says I snore. Still, it's a good life.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+            ],
+            scenes: vec![
+                StoryScene {
+                    id: "prologue.opening".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Morning light slants through the gaps in the thatch. Somewhere outside, a rooster is losing an argument with a goat.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Grik. Grik! Get up!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Mm. Five more breaths.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Today is your proving hunt, you lump! Father and Drogg left for the lodge before the sun was up.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "If you make Father wait, he'll pretend he isn't angry. That's worse. Grandfather wants you by the hearth first. Go!".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-hoofprints".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Deep, split hoofprints sink into the soft mud beside the trail.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Big. Heavy on the front feet.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "And fresh. See how the water hasn't filled them yet? It passed here this morning. Heading north.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-sapling".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "A young birch lies snapped at knee height, its bark peeled back in long strips.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "It didn't go around. It went through.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "So it's angry.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "Or it's something that has never needed to go around anything.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-tusk-scrape".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Pale gouges score an old oak, higher than Grik's head. Sap still weeps from them.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "It marks its ground up here. The bed is close.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "Look at you, reading the land. Borak would almost smile.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.sun-arrow".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The thornback lies still. Grik's hands are shaking, and he lets them.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "Grik. Look at its flank.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "A broken arrow is buried in the boar's hide, half grown over. The head is iron, the shaft is straight and planed, and the fletching is stamped with a small golden sun.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "That isn't ours. No goblin fletches like that.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "Then who?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "An orc caravan, probably. They come through the passes sometimes. It's nothing.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Lirra works the arrow free and tucks it into her satchel without a word.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.mistfen-pond-rest".to_string(),
+                    beat_id: "prologue.trial-mistfen".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The fog lies thick over the still water. For a while neither of them says anything.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "Do you ever think about later? After you're a hunter, I mean.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "I'll hunt. I'll fill the stores. I'll get old and tell bad stories like Grandfather.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "That's not later. That's just more of today.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "Tomorrow, after all this, come to the river with me. There's a place I want to show you. Just you.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "What kind of place?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Lirra".to_string(),
+                            text: "The kind you have to see. Now come on. Mira will think the toads ate us.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-king-trail".to_string(),
+                    beat_id: "prologue.trial-boar-king".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The trail is not a trail so much as a road. Saplings are flattened, stones are overturned, and the earth is churned into ridges.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Each hoofprint is wider than Grik's two hands spread together.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "It went up toward the falls.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "From somewhere ahead, over the noise of the water, comes a low, grinding snort.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-king-felled".to_string(),
+                    beat_id: "prologue.trial-boar-king".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The Boar King sways, groans, and crashes into the moss. The ground shakes once, and then the forest is quiet.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "You did it. Grik, you actually did it!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Wait until Father sees this. Wait until the whole village sees this!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Drogg heaves the great boar across his shoulders, staggers, laughs, and sets off down the mountain.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Told you I came to carry the meat.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.nightfall".to_string(),
+                    beat_id: "prologue.hunters-name".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik lies awake for a long time, turning the sun-stamped arrow over in his fingers.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Through the wall he can hear Drogg snoring and Tikka telling him to stop. Old Mott hums an old song by the fire.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Tomorrow, the river.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "He sleeps.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.raid-wakes".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "A horn. Then another, long and low, nothing like the hunting horns of Sundrop.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Smoke is coming in under the door. Outside, someone is screaming.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Old Mott".to_string(),
+                            text: "Grik! Up! Up, boy!".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.captain-sneers".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The world goes dark and quiet. Somewhere far away, a deep voice laughs.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Captain".to_string(),
+                            text: "Leave that one.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Captain".to_string(),
+                            text: "Don't waste a rope on him. The little one won't last long out here anyway.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Captain".to_string(),
+                            text: "Load the rest. We march south at first light.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.tunnel-seals".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Old Mott pulls a carved stone from the shrine floor. Cold air breathes up out of the dark.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Come with me.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Old Mott".to_string(),
+                            text: "Someone has to close the door behind you. I am the only one left who knows how.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Old Mott".to_string(),
+                            text: "Live, Grik. Remember us.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Old Mott".to_string(),
+                            text: "Now, this is your hunt.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik steps down into the dark. Behind him, stone grinds on stone. Then the ceiling roars, and the tunnel falls in.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.ridge-overlook".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The cave opens onto a high ridge above the Wildwood. Far below, beyond the river, Sundrop is a smudge of black smoke against the dawn.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "On the southern road, a long line of soldiers marches away from the village. Between them, roped together, walk the goblins of Sundrop.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "He can't see Tikka or Lirra. He looks until his eyes hurt.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.the-vow".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik's hand finds something in his pack. Straight shaft. Iron head. A small golden sun stamped into the fletching.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Not an orc arrow. It never was.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "They hunted us like beasts.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Now I will hunt them.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.chapter-one".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Chapter One: The Hunt.".to_string(),
+                        },
+                    ],
+                },
+            ],
+        },
+        StoryCatalog {
+            package_id: "gliese-prologue".to_string(),
+            locale: "zh-Hant".to_string(),
+            npc_dialogues: vec![
+                NpcStoryDialogue {
+                    npc_id: "borak".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "還不行。獵人不空手走進會所。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "短矛在歐倫的鐵匠鋪，藥草在米拉的採藥小屋。拿齊了再回來。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("report-to-borak".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "格里克。你來了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "晴滴的每一位獵人，都站過你現在站的地方。今天，你要面對獵人三試。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "第一試：讀懂土地。一頭棘背野豬正在把野林翻得亂七八糟。找出牠的足跡，獵倒牠。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "第二試：餵養村子。獵人要填滿的是存糧，不只是自己的肚子。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "第三試：面對野獸之王。你走到牠面前時，自然會明白。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "別擔心，父親。要是他帶隻兔子回來，我們就說那是一頭特別小的野豬。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "德洛格。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "好，我閉嘴。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "野林在東邊，過了河就是。去吧，回來時就是獵人了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "棘背野豬睡在野林裡。追牠之前，先讀懂牠的足跡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "閉著眼睛亂衝的獵人，回來時是被人抬回來的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("report-first-trial".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "找到了。追上了。放倒了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "莉拉幫我讀了那些痕跡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "那你也學會了聽人說話。很好。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "第一試，過了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "第二試不是戰鬥。獵人要餵飽村子，而米拉的冬季存糧不夠。去問問她需要什麼。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "獵人餵飽的是村子，不是自己的面子。把米拉需要的帶給她。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "銀松林的野豬王。我父親面對過牠，我也面對過牠。現在輪到你了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "德洛格在北門等你。去吧。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("report-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "德洛格唱著歌穿過村門，全村都聽見了，還有一半的人跟著他一路來到這裡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "銀松林的野豬王。你讀懂了土地，餵飽了村子，也面對了野獸之王。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "跪下，格里克。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "憑獵人三試，你是晴滴的獵人。你的名字會刻在會所的牆上，就在我和我父親的旁邊。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "這把獵刀是我第一次佩在身上的刀，現在歸你了。保持鋒利，永遠不要為了面子拔刀。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "父親，我……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "回家去吧。蒂卡從中午就開始煮了，我們要是晚到，她會讓我們後悔的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "也帶幾枚金幣去。歐倫會想看看真正的獵人都買些什麼。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "會所能屹立不倒，是因為獵人們都回得了家。你也要記得回來。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "borak-gate".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("repel-the-soldiers".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "格里克！退後！他們就在巷子裡，在你後面。把他們從屋子旁邊趕開！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "巷子清乾淨之前，不准過來找我。去！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("reach-the-gate".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "格里克……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "不。別看那個。看著我。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "他們趁黑過了橋，太多了。那身盔甲連矛都刺不穿。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "我已經盡力守住村門了，可還是撐得不夠久。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "你哥哥追著蒂卡去了，往井邊的方向。去找他們，格里克。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "你是晴滴的獵人。你的名字在牆上，就在我旁邊。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "我今天……好驕傲……".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "父親。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "……我會找到他們。我保證。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "borak-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "你母親還在的時候，常說你會是我們之中最好的。我說你太固執。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "她是對的，我也是對的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "吃吧，格里克。吃完聽聽你爺爺說什麼，他等了一整天，就想告訴你一件事。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "吃吧，這是你應得的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-falls".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-drogg-falls".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "聽到了嗎？牠就在上面的高台。牠知道我們來了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "聽好，小老弟。這次不開玩笑。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "那麼大的野獸衝過來時，你全身都會想往後退。別退，你倒著跑不贏牠。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "往旁邊閃，讓牠衝過去，趁牠轉身時出手。說穿了，打獵就是這麼回事，要知道哪裡不能站。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "哥。謝謝你。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "別搞得這麼彆扭。去吧。要是情況不妙，我就在這裡。當然不會不妙啦。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("defeat-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "就在上面的高台。往旁邊閃，然後出手。牠一定會發怒，到時候你要穩住。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "瀑布吵死了。很好，剛好蓋住我的心跳聲。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "我有沒有說過野豬王衝過來的那一刻？格里克連眼睛都沒眨一下，像跳舞一樣側身一閃。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你跟所有人都說過了，說了三遍。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "那我就說第四遍。那是我這輩子看過最了不起的事，小老弟，說真的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "要是蒂卡問起，我可沒盛第二碗。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-lodge".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "小老弟！我們都快以為你跑去跟兔子一起住了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "快去把裝備拿齊。父親盯著門口，活像那扇門欠了他錢。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "還在這？野豬不會自己找上門的，小老弟。不過要是牠真的來了，你就尖叫吧。我很想看。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "採苔蘚耶！威風凜凜的獵人！我得去通知全村，把蘑菇都鎖好。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "好啦好啦。冬天很長，發燒更慘。這件事確實重要。別跟父親說是我講的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "父親又在講當年的事了。快救救我。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-north-gate".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-drogg-north-gate".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "來了來了。父親派我來幫忙把肉扛回家。就這樣，不是因為他擔心。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "他在擔心。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "他怕死了。這個也別跟他說。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "野豬王在銀松林一帶出沒，沿著北邊那條小徑上去就是。又老又大，脾氣比還沒吃早飯的歐倫更壞。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "牠的足跡從松林上頭開始。去找吧，我就在你後面。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("track-the-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "往北，上銀松林去。找足跡就對了，不可能錯過的。畢竟樹不會自己躺下來。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "銀松林往那邊走。很嚇人的那邊。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-well".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("find-drogg".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "小老弟，你找到我了。很好，我正閒得發慌。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "別看那個。沒事的。其實……其實很糟，格里克。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "他們抓走了蒂卡。莉拉想把她拉回來，結果連她也被抓了。兩個人都被拖到廣場去了，就在那塊舊告示牌旁邊。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "那裡有個隊長，胸口是太陽徽記，塊頭很大，比野豬王還大。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我不會把你丟在這裡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "你要走。快走。往旁邊閃，然後出手。記得嗎？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "去吧。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("charge-the-captain".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "去……格里克……".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "哥，撐住。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-captive".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "格里克，他們人太多了！別這樣，拜託。快走！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-forest".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-lirra-forest".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "哎呀！格里克。好巧喔。我只是剛好在這裡採藥。野林邊上。在你試煉狩獵的這一天。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "米拉說你會在這裡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "米拉就是話太多。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "嗯，反正我都在這了。你是來找棘背野豬的吧？天亮的時候，我看見牠穿過林子口。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "找三個痕跡：泥地上的蹄印、被撞斷的樹苗、樹皮上的獠牙刮痕。三樣都讀懂，就知道牠睡在哪了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "我會跟在後面。小心別踩到會咬人的東西喔。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("read-boar-signs".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "泥地上的蹄印、斷掉的樹苗、樹皮上的獠牙刮痕。三個都要找出來。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "今早狼群很躁動。要是牠們撲過來，別跑。你一跑，牠們最開心了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("defeat-thornback-boar".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "足跡往北，經過那個老洞穴再往上。牠應該睡在高處那塊凹地裡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "棘背野豬被逼急了會猛衝。藥水要放在隨手拿得到的地方。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "從村子裡看，野林總是比較友善。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-herb-hut".to_string(),
+                    map_id: "item-shop".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "到了。謝謝你送我回家，獵人。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "叫我格里克就好。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "今晚不行。今晚你是獵人。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "給你。從棘背野豬身上取下來的那支箭，我帶了一整天。你收著吧，它屬於找到它的獵人。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "只是一支獸人的箭而已。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "那就是一支幸運的獸人箭。總之收下吧。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "明天，河邊。這次別睡過頭。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "晚安，格里克。明天，別忘了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-mistfen".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-lirra-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "已經是第二試了？你越來越快了嘛。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "月光苔在霧裡會發出淡淡的光。去水邊找淡綠色的光。這一整片沼地到處都有。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "沼澤的花很漂亮。別去聞。我是認真的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("gather-moonmoss".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "四叢。跟著光，踩著實地走。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "蟾蜍要是鼓起來，你就搶先出手。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("rest-at-the-pond".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "四叢都採到了？那回去之前，先陪我去水塘邊坐一下。一下下就好。我在那邊等你。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "這裡的霧把什麼都藏了起來。有時候，我挺喜歡這樣的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lodge-keeper".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "會所倉管".to_string(),
+                                    text: "會所倉庫。繩索、口糧，還有幾樣獵人留下的東西。需要什麼自己拿，該付的錢別少。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "guild-quartermaster".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mira".to_string(),
+                    map_id: "item-shop".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("collect-herb-pouch".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "這是你的藥草袋，準獵人。裡面有三瓶野外藥水，今早剛調好的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "傷口遲遲不肯癒合時，就喝一瓶。別等到看東西都有重影了才喝。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "莉拉也是天沒亮就起來了。她說要去野林邊採藥。偏偏是今天。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "我當然相信，這純粹是巧合。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("ask-mira-about-stores".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "是波拉克叫你來的？很好。肯來問採藥婦村子缺什麼的獵人，才算有出息。你父親教得好，如今也正在教你。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "冬季存糧裡，月光苔不夠了。下雪時它能防發燒，而且只長在霧沼深處。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "四叢就夠我們撐過去了。論熟悉沼澤，沒人比得上莉拉。她會在村子西邊的霧沼橋等你。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "小心那些蟾蜍。牠們一生氣就鼓成一團，偏偏牠們老是在生氣。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "四叢月光苔，要從霧沼深處採。路上需要帶點什麼嗎？".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "miras-item-shop".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("deliver-moonmoss".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "四叢，連一片葉子都沒壓傷。今年冬天，村子可以睡得安穩些了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "還有，莉拉是笑著回來的，她可從來不會為了苔蘚笑成那樣。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "你出門的時候，波拉克來過了。第三試是銀松林的野豬王。德洛格在北門等你。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "他要我直接講清楚，那我就說了：小心點，格里克。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "米拉".to_string(),
+                                    text: "藥草、藥膏、藥水，樣樣都新鮮。要來點什麼？".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "miras-item-shop".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mott-hearth".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-mott".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "來了啊。全晴滴最晚起床的哥布林，偏偏挑在最要緊的這個早晨。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "過來，孩子。彎個腰。我這雙老膝蓋，搆不著你的脖子。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "這護符是我父親的，在他之前是他母親的。從很久以前起，我們家每一位獵人的脖子上都掛過它。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "它擋不住獠牙，但會提醒你身上流著誰的血。戴著它，再把它帶回家來。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我會的，爺爺。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "很好。歐倫那裡有你父親訂的短矛，米拉那裡有你的藥草袋。去見波拉克之前，兩樣都先去拿。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("hear-motts-tale".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "來火邊坐，孩子。獵人該知道自己是從哪裡來的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "很久很久以前，世界是和平的。哥布林、獸人、精靈，連北方的魔族也在內。我們互通買賣，同桌宴飲，還彼此通婚。那是一段長久的和平，長到沒人數得清有多少年。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "後來，有一位勇者渡海而來。是個人類，手持一把像太陽一樣燃燒的劍。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "他說魔族是世界上的黑暗，追隨他的人類都信了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "魔族倒下了，全都倒下了。等到一個魔族也不剩，人類回頭看著我們其他人，看到的卻是野獸。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "他們把這叫做「大狩獵」。一座又一座村子被燒毀，活下來的人逃進了山裡和深林。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "父親，今晚別說這個。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "他現在是獵人了，波拉克。他該知道是什麼在獵殺我們。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "他會知道的，但不是今晚。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "……好，依你。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "還有一件事，孩子。神社底下有一條古老的隧道，在你父親出生之前就封死了。誰都不能進去，誰都不行。你明白嗎？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "明白了，爺爺。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "很好。對了，你妹妹說莉拉快要走了，該有人送她回家。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("heed-mott".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "人類。人類進了村子。我還以為這輩子不會再看到這一幕。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "你父親和德洛格往村門衝過去了。蒂卡天亮前去井邊打水，到現在還沒回來。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "帶上你的短矛和獵刀，去找他們。快去！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "爺爺，跟我一起走……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "我這雙腿，老得跑不動，倔得不肯躲。我會在神社。快去！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "這麼快就回來了？野林在東邊，過了河就是。野豬可不會等你打完盹。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "嗯？噢，別管我，我只是閉目養神。這雙眼睛，看過太多事了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mott-shrine".to_string(),
+                    map_id: "shrine-of-aurora-interior".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.escape".to_string(),
+                            condition: StoryBranchCondition::Objective("wake-in-the-shrine".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "慢點，慢點，孩子。你在神社裡，是我親自把你扛來的，所以別跟我說我太老了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "父親。哥。他們……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "我知道。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "蒂卡和莉拉，她們被抓走了。我得去……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "你得活下去。今晚你要做的，就只有這一件事。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "人類正在一間一間搜屋子。火還沒燒完，他們就會搜到神社來。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "還記得我昨晚跟你說的嗎？神社底下的隧道，我說誰都不能進去。今晚，你要進去。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "它從山底下穿過去，出口在野林，就在那座老洞穴的另一頭。那是我們的祖先在大狩獵第一次降臨時挖的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.escape".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "隧道在等你，孩子。去吧。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "oren".to_string(),
+                    map_id: "blacksmith-interior".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("collect-practice-spear".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "歐倫".to_string(),
+                                    text: "波拉克家的小子！你父親一週前就付了錢，還逼我發誓不准告訴你。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "歐倫".to_string(),
+                                    text: "一把練習用短矛。梣木桿，鐵矛頭，重心是照短手臂調的。別見怪啊。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我有點見怪。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "歐倫".to_string(),
+                                    text: "哈！等你長大就合手了。出門時先拿好，隨時能用。收在袋子裡的矛，從來沒獵到過任何東西。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "歐倫".to_string(),
+                                    text: "要是你帶著錢回來，再來找我。好鋼我都留給真正的獵人。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "歐倫".to_string(),
+                                    text: "付得起的，買鋼鐵；付不起的，聽忠告。今天的忠告，免費。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "sundrop-forge".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "tikka-captive".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "格里克！不要，別過來！快跑！拜託，快跑啊！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "tikka-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "你怎麼還在這裡？先去歐倫那拿短矛，再去米拉那拿藥草，然後去會所。連我都知道，接受試煉的又不是我。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "坐下！不對，不是那裡，那是爺爺的位子。這裡。很好。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "德洛格，擺盤子。父親，別磨那個了，把麵包遞過來。格里克，你都是獵人了，燉鍋就由你來端。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "當然是野豬肉啊。我可是燉了一整個下午，不客氣喔。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "順帶一提，我為你驕傲。不過別得意忘形，碗還是你洗。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "莉拉要走了！送她回採藥小屋啦。快去呀，獵人。快去！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("go-to-sleep".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "你回來啦。很好。上床睡覺，獵人。莉拉說明天是大日子，可她不肯告訴我是為什麼。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "蒂卡".to_string(),
+                                    text: "我今晚要做好吃的。不行，不能告訴你是什麼。快去闖你的試煉啦。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-io".to_string(),
+                    map_id: "villager-house-3".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "伊歐".to_string(),
+                                    text: "等你當上真正的獵人，可以帶一顆狼牙給我嗎？要大顆的。拜託啦？".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "伊歐".to_string(),
+                                    text: "我以後也要當獵人，跟你一樣。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-lynn".to_string(),
+                    map_id: "villager-house-1".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "琳恩".to_string(),
+                                    text: "試煉狩獵就是今天吧？祝你好運，格里克。帶點肉多骨頭少的獵物回來啊。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "琳恩".to_string(),
+                                    text: "今天的晴滴很安靜。我喜歡安靜。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-toma".to_string(),
+                    map_id: "villager-house-2".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "托馬".to_string(),
+                                    text: "我第一次試煉的時候，當著整個會所的面被自己的矛絆倒。波拉克到現在還在講這件事。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "托馬".to_string(),
+                                    text: "你一定會比我好。想比我更糟都難。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "托馬".to_string(),
+                                    text: "我家屋頂漏水，山羊愛咬人，老婆還嫌我打呼。就算這樣，日子還是過得不錯。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+            ],
+            scenes: vec![
+                StoryScene {
+                    id: "prologue.opening".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "晨光從茅草的縫隙斜斜照進來。屋外不知哪裡，一隻公雞正在跟山羊吵架，眼看就要吵輸了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "格里克。格里克！起床啦！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "嗯……再睡五個呼吸就好。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "今天是你的試煉狩獵啦，你這塊懶骨頭！父親和德洛格天還沒亮就去會所了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "你要是讓父親等，他會假裝不生氣，那才更可怕。爺爺要你先去爐火邊一趟。快去！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-hoofprints".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "小徑旁的軟泥裡，陷著又深又分岔的蹄印。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "好大。前腳壓得特別重。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "而且是新的。你看，水都還沒積滿。牠今天早上才經過這裡，往北走了。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-sapling".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "一棵小樺樹在膝蓋的高度被攔腰折斷，樹皮一條條地剝開。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "牠沒有繞路，是直接撞過去的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "所以牠在發怒。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "又或者，牠根本是從來不必繞過任何東西的傢伙。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-tusk-scrape".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "一棵老橡樹上留著幾道泛白的深痕，比格里克的頭還高。樹汁還在從痕裡滲出來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "牠在這一帶標記地盤。窩就在附近。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "瞧瞧你，都會讀懂土地了。連波拉克看了，都會差點露出笑容。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.sun-arrow".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "棘背野豬倒在地上，一動也不動。格里克的雙手在發抖，他也就由著它們抖。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "格里克。看牠的側腹。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "一支斷箭嵌在野豬的厚皮裡，傷口已經長回了一半。箭頭是鐵的，箭桿筆直刨平，箭羽上印著一個小小的金色太陽。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "這不是我們的。哥布林不會做這種箭。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "那會是誰？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "大概是獸人商隊的吧。他們有時會從山口過來。沒什麼大不了的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "莉拉把箭拔了出來，一句話也沒說，就收進她的肩背包裡。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.mistfen-pond-rest".to_string(),
+                    beat_id: "prologue.trial-mistfen".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "濃霧壓在靜止的水面上。有好一會兒，兩個人都沒說話。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "你有沒有想過以後？我是說，當上獵人之後。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "我會打獵，會存糧，會變老，然後像爺爺一樣講爛故事。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "那不是以後，只是更多的今天。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "明天，等這一切結束，跟我一起去河邊。有個地方想帶你去看，只給你看。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "什麼樣的地方？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "莉拉".to_string(),
+                            text: "要親眼看了才懂的那種。好啦，走吧。米拉會以為我們被蟾蜍吃掉了。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-king-trail".to_string(),
+                    beat_id: "prologue.trial-boar-king".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "這與其說是足跡，不如說是一條路。樹苗被壓平，石頭被掀翻，泥土被翻攪成一道道隆起。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "每個蹄印都比格里克並排張開的兩隻手掌還要寬。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "牠往瀑布那邊上去了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "前方某處，在水聲之上，傳來一聲低沉又粗礪的噴鼻聲。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-king-felled".to_string(),
+                    beat_id: "prologue.trial-boar-king".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "野豬王搖晃了幾下，低吼一聲，轟然倒進苔蘚裡。大地震動了一下，然後森林安靜下來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "你做到了。格里克，你真的做到了！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "真想快點讓父親看到！讓全村都看到！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "德洛格使勁把巨大的野豬扛上肩頭，晃了兩步，哈哈大笑，朝山下走去。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "就說我是來扛肉的。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.nightfall".to_string(),
+                    beat_id: "prologue.hunters-name".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克躺了很久都沒睡著，手指一遍又一遍翻轉著那支太陽印記的箭。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "隔著牆，他聽得見德洛格的鼾聲，還有蒂卡叫他別再打呼。老莫特在爐火邊哼著一首老歌。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "明天，河邊。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他睡著了。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.raid-wakes".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "一聲號角。接著又是一聲，又長又低，和晴滴的獵號完全不同。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "濃煙從門縫底下鑽進來。外頭有人在尖叫。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "老莫特".to_string(),
+                            text: "格里克！起來！快起來，孩子！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.captain-sneers".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "世界陷入黑暗與寂靜。很遠的地方，有個低沉的聲音在笑。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "隊長".to_string(),
+                            text: "留下那個。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "隊長".to_string(),
+                            text: "別浪費繩子在他身上，小的在這裡反正也活不久。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "隊長".to_string(),
+                            text: "把其他的裝上車，天一亮就往南走。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.tunnel-seals".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "老莫特從神社地板上抽出一塊雕刻過的石頭。冷空氣從黑暗深處緩緩湧了上來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "跟我一起走。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "老莫特".to_string(),
+                            text: "得有人在你身後把門關上。知道怎麼關的，只剩我一個了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "老莫特".to_string(),
+                            text: "活下去，格里克。記住我們。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "老莫特".to_string(),
+                            text: "現在，這就是你的狩獵。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克踏進黑暗之中。身後，石頭摩擦著石頭。接著頭頂一聲轟鳴，隧道塌了下來。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.ridge-overlook".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "洞口通往野林上方的高處山脊。遠遠的下方，河的那一頭，晴滴只剩一抹黑煙，映在破曉的天色裡。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "南邊的路上，一長列士兵正離開村子。隊伍之間，被繩子串在一起走著的，是晴滴的哥布林。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他看不見蒂卡，也看不見莉拉。他一直看，看到眼睛發疼。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.the-vow".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克的手在行囊裡摸到了什麼。筆直的箭桿，鐵製的箭頭，箭羽上印著一個小小的金色太陽。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "不是獸人的箭。從來都不是。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "他們像獵野獸一樣獵殺我們。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "現在，換我來獵殺他們。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.chapter-one".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "第一章：狩獵。".to_string(),
+                        },
+                    ],
+                },
+            ],
+        },
+        StoryCatalog {
+            package_id: "gliese-prologue".to_string(),
+            locale: "ja".to_string(),
+            npc_dialogues: vec![
+                NpcStoryDialogue {
+                    npc_id: "borak".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "まだだ。手ぶらで集会所に入る狩人はいない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "お前の短槍はオレンの鍛冶場、薬草はミラの小屋にある。受け取ってから戻ってこい。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("report-to-borak".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "グリク。来たか。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "サンドロップの狩人は誰もが、今お前が立っている場所に立ってきた。今日、お前は狩人の三つの試練に挑む。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "第一の試練は、大地を読むこと。トゲセイノシシが野林を荒らしている。足跡を見つけ出し、仕留めろ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "第二の試練は、村を養うこと。狩人は、自分の腹だけでなく、村の蓄えも満たすものだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "第三の試練は、獣の王に挑むこと。そこへたどり着いたとき、お前にもわかる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "心配すんなって、親父。ウサギを仕留めてきたら、ちっこいちっこいイノシシってことにしとこうぜ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "ドロッグ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "へいへい、黙ってるって。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "野林は東、川を越えた先だ。行け。狩人になって戻ってこい。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "トゲセイノシシは野林で寝ている。追う前に、足跡を読め。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "目をつぶって突っ込む狩人は、担がれて帰ってくることになる。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("report-first-trial".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "見つけ出し、跡を追い、仕留めたか。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "リラが痕跡を読むのを手伝ってくれたんだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "ならば、人の言うことに耳を傾けることも覚えたということだ。よし。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "第一の試練。合格だ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "第二の試練は、戦いではない。狩人は村を養うものだ。ミラの冬の蓄えが足りないらしい。何が要るのか、行って聞いてこい。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "狩人が養うのは村であって、己の誇りではない。ミラが必要としているものを届けてやれ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "銀松林のイノシシ王。俺の親父もあいつに挑み、俺も挑んだ。次はお前の番だ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "ドロッグが北門で待っている。行け。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("report-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "ドロッグが歌いながら門をくぐってきた。村じゅうに聞こえたぞ。その半分が、ここまでくっついてきた。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "銀松林のイノシシ王だ。お前は大地を読み、村を養い、獣の王に挑んだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "ひざまずけ、グリク。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "三つの試練を越えた今、お前はサンドロップの狩人だ。名は集会所の壁に刻まれる。俺と、親父の名の隣にな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "このナイフは、俺が初めて腰に提げた刃だ。今日からお前のものだ。いつも研いでおけ。そして、見栄のために抜くな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "父さん、俺……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "家に帰れ。ティカが昼からずっと料理している。遅れたら、後悔させられるぞ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "コインも少し持っていけ。オレンも、本物の狩人が何を買うのか見たがるだろう。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "集会所が建っていられるのは、狩人が帰ってくるからだ。お前も必ず帰ってこい。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "borak-gate".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("repel-the-soldiers".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "グリク！下がれ！奴らは路地にいる、お前の後ろだ。家々から追い払え！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "路地が片づくまで、俺のところへは来るな。行け！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("reach-the-gate".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "グリク……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "いや。それを見るな。俺を見ろ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "暗いうちに橋を越えてきた。大勢だ。奴らの鎧は、槍をまるで何でもないかのように弾く。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "できる限り門を守った。だが、持たなかった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "お前の兄は、ティカを追っていった。井戸のほうだ。二人を見つけろ、グリク。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "お前はサンドロップの狩人だ。名は壁に刻まれている。俺の隣にな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "今日は……本当に、誇らしかった……".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "父さん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "……見つけるよ。約束する。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "borak-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "お前の母さんが生きていた頃、よく言っていた。この子は俺たちの誰よりも立派な狩人になる、とな。俺は、頑固すぎると返した。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "あいつは正しかった。だが、俺も正しかった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "食え、グリク。それから、じいさんの話を聞いてやれ。一日じゅう、お前に話したくて待っていたんだ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "食え。それだけのことはした。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-falls".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-drogg-falls".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "聞こえたか？高台にいるな。俺たちが来たのに気づいてる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "聞け、グリク。今回ばかりは、冗談抜きだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "あんなでかい獣が向かってくると、体じゅうが後ずさりしたがる。だが、下がるな。後ろ向きに走って、あいつから逃げ切れるわけがないだろ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "横へ避けろ。やり過ごせ。向きを変えるところを叩け。狩りなんて、結局それだけだ。立っちゃいけない場所を知ってるかどうか、ってな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "兄貴。ありがとう。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "しんみりさせんなよ。ほら、行け。まずいことになったら、俺がここにいる。ならないけどな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("defeat-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "高台の上だ。横に避けて、それから叩け。怒り出すだろうが、そのときこそ頭は冷やしとけ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "滝はうるさいな。ちょうどいい。俺の心臓の音をごまかしてくれる。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "イノシシ王が突っ込んできた瞬間の話、したっけ？グリクのやつ、瞬きひとつしなかったんだぜ。踊るみたいにひらりとかわしてさ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "みんなに話したろ。三回も。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "じゃあ四回目だ。あれは、今まで見た中で最高だった、チビ。マジでな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "ティカに聞かれたら、俺は二杯目なんか食ってないって言っとけよ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-lodge".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "チビ！ウサギと暮らしに出ていったのかと思い始めてたところだぞ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "さっさと装備を揃えてこいよ。親父、さっきから戸口を睨みっぱなしだ。あの戸に金でも貸してるみたいな顔でな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "まだいたのか？イノシシのほうから来てくれやしないぞ、チビ。まあ、もし来たら叫べよ。見てみたいからな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "苔摘みだってよ！恐れ知らずの狩人様がな！村じゅうに、キノコは全部しまって鍵をかけとけって知らせてやらなきゃな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "わかったわかった。冬は長いし、熱病はもっとたちが悪い。大事なことだ。親父には、俺が言ったって黙っとけよ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "親父がまた昔話を始めやがった。助けてくれ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-north-gate".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-drogg-north-gate".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "来たな。親父に、肉を持って帰るのを手伝えって言われてな。それだけだ。心配してるからじゃないぞ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "父さん、心配してるんだな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "心配どころじゃない、震え上がってるさ。これも親父には内緒な。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "イノシシ王は、北の道を上った銀松林を縄張りにしてる。年寄りで、でかくて、朝メシ抜きのオレンよりタチが悪い。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "足跡は、松林の上のほうから始まってる。探してこい。俺はすぐ後ろにいる。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Objective("track-the-boar-king".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "北だ、銀松林を登っていけ。足跡を探せ。見逃しようがない。木が勝手に寝転がったりはしないからな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-boar-king".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "銀松林はあっちだ。おっかないほうな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "drogg-well".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("find-drogg".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "チビか。よく見つけたな。よかった、退屈してたとこだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "それは見るな。たいしたことない。……いや、ひどいもんだ、グリク。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "ティカが連れていかれた。リラが引き離そうとして、リラまで捕まった。二人とも広場の、古い立て札のそばに引きずられていった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "そこに隊長がいる。胸に太陽の紋だ。でかいぞ。イノシシ王よりでかい。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "兄貴を、ここに置いてなんかいけない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "置いていくんだよ。行け。横に避けて、それから叩け。覚えてるだろ？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "行け。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("charge-the-captain".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "行け……グリク……".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "兄貴。持ちこたえてくれ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-captive".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "グリク、あいつら多すぎる！やめて、お願い。逃げて！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-forest".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-lirra-forest".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "あ、グリク！偶然ね。わたしはただ、薬草を摘んでただけ。ここで。野林のはずれで。試練の日に。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "ミラが、ここにいるって言ってたぞ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "ミラはおしゃべりが過ぎるのよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "まあ、せっかくここにいるんだし。トゲセイノシシを探してるんでしょ？夜明けに、森の入口を横切るのを見たわ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "手がかりは三つ。泥に残った蹄の跡、折られた若木、樹皮についた牙の傷。三つとも読めば、どこで寝てるかわかるわ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "後ろからついていくわね。噛みつくものは踏まないように気をつけて。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("read-boar-signs".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "泥の蹄の跡、折れた若木、樹皮の牙の傷。三つとも見つけてね。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "今朝はオオカミたちが気が立ってるの。襲ってきても、走っちゃだめ。逃げる獲物が大好きなんだから。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Objective("defeat-thornback-boar".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "足跡は北へ続いてるわ。あの古い洞窟を越えて上った先、高台のくぼ地で寝てるはずよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "トゲセイノシシは、追い詰められると突っ込んでくるの。ポーションは、すぐ手が届くところに。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-tracks".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "野林って、村から見るといつも優しそうに見えるのよね。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-herb-hut".to_string(),
+                    map_id: "item-shop".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "着いたね。送ってくれてありがとう、狩人さん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "グリクでいいって。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "今夜はだめ。今夜は狩人さん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "はい、これ。トゲセイノシシから見つかった矢。一日じゅう持ってたの。グリクが持ってて。見つけた狩人のものだから。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "ただのオークの矢だろ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "なら、幸運のオークの矢ね。とにかく持ってて。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "明日ね、川で。今度は寝坊しないで。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "おやすみ、グリク。明日、忘れないでね。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lirra-mistfen".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("meet-lirra-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "もう第二の試練？どんどん速くなってるじゃない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "月光苔は、霧の中でほのかに光るの。水辺で淡い緑の光を探して。この窪地のあちこちに、点々と生えてるわ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "沼の花はきれいよ。でも、匂いは嗅がないで。本気で言ってるの。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("gather-moonmoss".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "四株ね。光をたどって、足元はしっかりした地面を歩いて。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "ガマが膨らんだら、先に叩けって合図だと思って。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("rest-at-the-pond".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "四株、ちゃんと揃った？じゃあ、帰る前に池のほとりでちょっとだけ座っていかない？ほんの少しだけ。先に行って待ってるわ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "ここは霧が、何もかも隠してくれる。それが、たまに心地いいの。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "lodge-keeper".to_string(),
+                    map_id: "guild-hall".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "集会所の倉番".to_string(),
+                                    text: "集会所の蓄えだよ。縄、携行食、それに狩人たちが置いていった物が少々。入り用なものを持っていきな。ただし、払うものは払ってくれよ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "guild-quartermaster".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mira".to_string(),
+                    map_id: "item-shop".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("collect-herb-pouch".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "はい、あんたの薬草袋だよ、狩人の卵さん。フィールドポーションが三本、今朝調合したばかりさ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "傷がなかなか塞がらないときは、一本飲みな。物が二重に見えるようになるまで待つんじゃないよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "リラも夜明け前から起きてたよ。野林のはずれで摘みたい薬草があるんだとさ。今日。よりによって今日にね。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "もちろん、ただの偶然だろうけどね。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("ask-mira-about-stores".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "ボラクの使いかい？いいね。薬草屋に村の入り用を聞きに来る狩人なんて、立派なもんだ。あんたの父親は教え上手だね。今もこうして、あんたに教えてるんだから。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "冬の蓄えの月光苔が足りないんだ。雪が降る頃に熱を遠ざけてくれる苔でね、霧沼の奥にしか生えないのさ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "四株あれば乗り切れる。沼のことなら、リラが誰よりも詳しい。村の西の、霧沼の橋で待ってるよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "ガマには気をつけな。怒ると膨れ上がるんだけど、あいつらは年中怒ってるからね。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-mistfen".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "月光苔を四株、霧沼の奥からだよ。道中に入り用なものはあるかい？".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "miras-item-shop".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.trial-mistfen".to_string(),
+                            condition: StoryBranchCondition::Objective("deliver-moonmoss".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "四株、葉っぱ一枚傷んでないね。これでこの冬、村は安心して眠れるよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "それに、リラが笑って帰ってきたよ。苔くらいで、あの子があんな顔をするもんかね。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "あんたが出てる間に、ボラクが寄っていったよ。第三の試練は、銀松林のイノシシ王だってさ。ドロッグが北門で待ってるよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "はっきり言えって頼まれたから、そのとおり言うよ。気をつけるんだよ、グリク。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ミラ".to_string(),
+                                    text: "薬草に、軟膏に、ポーション。どれも新鮮だよ。何にする？".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "miras-item-shop".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mott-hearth".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-mott".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "おお、来たか。サンドロップで一番遅く起きるゴブリンが、よりによって、この大事な朝にのう。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "こっちへ来い、坊主。身をかがめてみろ。年寄りの膝では、お前の首まで背伸びできんでな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "この護符はな、わしの父のもの、その前は父の母のものじゃった。遠い昔から、うちの狩人は皆、これを首に掛けてきたんじゃ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "牙までは防げん。じゃが、お前がどんな血を継いでおるかを思い出させてくれる。身につけて、そして、必ず持って帰ってこい。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "わかったよ、じいちゃん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "うむ。オレンのところに、お前の父が頼んでおいた短槍がある。ミラのところには薬草袋じゃ。ボラクのもとへ行く前に、両方とも受け取ってこい。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("hear-motts-tale".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "火のそばに座れ、坊主。狩人たる者、自分がどこから来たのかを知っておくものじゃ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "昔々、世界は平和じゃった。ゴブリンも、オークも、エルフも、北の魔族でさえな。わしらは交易をし、宴を開き、互いの氏族へ嫁ぎ、婿に入った。長い平和じゃった。誰にも数えきれぬほど長いな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "そこへ、海を越えて勇者がやってきた。人間じゃ。太陽のように燃える剣を携えておった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "勇者は、魔族は世界を覆う闇だと言った。付き従った人間たちは、その言葉を信じたのじゃ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "魔族は倒れた。ひとり残らずな。魔族がいなくなると、人間どもは残ったわしらに目を向け、そこに獣を見たのじゃ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "人間どもはそれを「大狩り」と呼んだ。村はひとつ、またひとつと焼かれた。生き延びた者は、山や深い森へ逃げ込んだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "親父。今夜はやめてくれ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "この子はもう狩人じゃ、ボラク。わしらを狩るものが何か、知っておくべきじゃろう。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "いずれ知る。今夜じゃない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "……お前の言うとおりにしよう。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "もうひとつだけ、坊主。社の下に古いトンネルがある。お前の父が生まれるより前から、封じられたままじゃ。誰も入ってはならん。誰もじゃ。わかったな？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "はい、じいちゃん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "よし。さて、妹が言うには、リラがそろそろ帰るそうじゃ。誰かが送ってやらんとな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Objective("heed-mott".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "人間じゃ。人間が、村に……。二度とこの目で見ることはあるまいと思っておったが。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "お前の父とドロッグは門へ走った。ティカは夜明け前に水を汲みに井戸へ行ったきり、戻らん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "短槍とナイフを持て。皆を探すんじゃ。行け！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "じいちゃんも一緒に……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "わしの足は、走るには老いすぎて、隠れるには頑固すぎる。社におる。行け！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-trial-tracks".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "もう戻ったのか？野林は東、川の向こうじゃ。イノシシが、お前の昼寝が終わるのを待ってくれるものか。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "ん？おお、気にするな。目を休めておるだけじゃ。この目は、ずいぶんといろいろ見てきたからのう。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "mott-shrine".to_string(),
+                    map_id: "shrine-of-aurora-interior".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.escape".to_string(),
+                            condition: StoryBranchCondition::Objective("wake-in-the-shrine".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "落ち着け、落ち着け、坊主。ここは社じゃ。わしが自分で担いできたんじゃ。年寄りだなどとは言わせんぞ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "父さん。兄貴。二人は……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "わかっておる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "ティカとリラが、連れていかれた。俺が行かなきゃ……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "お前は生きねばならん。今夜お前がすべきことは、それだけじゃ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "人間どもは家を一軒ずつ調べておる。火が燃え尽きる前に、社にも来るじゃろう。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "昨夜わしが言ったことを覚えておるか？社の下のトンネルじゃ。誰も入ってはならんと言うたな。今夜、お前は入る。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "山の下を抜けて、野林の、古い洞窟の先に出る。わしらの祖先が掘ったのじゃ。大狩りが最初に来たときにな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.escape".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "トンネルが待っておる、坊主。行け。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "oren".to_string(),
+                    map_id: "blacksmith-interior".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("collect-practice-spear".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "オレン".to_string(),
+                                    text: "ボラクの倅か！お前の親父さんが一週間前に代金を払っていってな、お前には黙ってろと俺に誓わせたんだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "オレン".to_string(),
+                                    text: "練習用の短槍だ。柄はトネリコ、穂先は鉄。短い腕に合わせて重心を取ってある。悪く思うなよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "ちょっとは思ったよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "オレン".to_string(),
+                                    text: "はは！そのうち手に馴染むさ。出かけるときは、すぐ構えられるようにしとけ。袋に入れたままの槍で、獲物を仕留めた奴なんざいないからな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "オレン".to_string(),
+                                    text: "コインを稼いで帰ってきたら、また寄れ。本物の狩人には、もっといい鋼を取っておいてやる。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "オレン".to_string(),
+                                    text: "金を払える奴には鋼を、払えねえ奴には助言をやる。今日の助言は、なんとタダだ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                                StoryDialogueAction {
+                                    id: "shop".to_string(),
+                                    label: "Shop".to_string(),
+                                    intent: StoryIntent::OpenShop {
+                                        shop_id: "sundrop-forge".to_string(),
+                                    },
+                                },
+                                StoryDialogueAction {
+                                    id: "close".to_string(),
+                                    label: "Close".to_string(),
+                                    intent: StoryIntent::Close,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "tikka-captive".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.raid".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "グリク！だめ、やめて！逃げて！お願い、とにかく走って！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "tikka-home".to_string(),
+                    map_id: "hero-house".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "まだここにいたの？オレンのところで短槍、ミラのところで薬草、それから集会所！そのくらいあたしでも知ってるよ。試されるのは、あたしじゃないのに。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("share-the-dinner".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "座って！ちがう、そこはおじいちゃんの席！ここ。うん、よし。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "ドロッグ、お皿。父さん、それ研ぐのはやめて、パンを回して。グリク、もう狩人なんだから、シチュー鍋くらい運べるでしょ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "イノシシに決まってるでしょ。午後ずっと煮込んだんだから。感謝してよね。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "あ、そうそう。グリクのこと、誇りに思ってるから。でも調子に乗らないでよ。皿洗いはやってもらうからね。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("walk-lirra-home".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "リラが帰るって！薬草小屋まで送ってあげて。ほら、狩人さん。行って！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.hunters-name".to_string(),
+                            condition: StoryBranchCondition::Objective("go-to-sleep".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "帰ってきたね。よし。ほら、寝なさい、狩人さん。リラが言ってたよ、明日は大事な日だって。理由は教えてくれなかったけど。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ティカ".to_string(),
+                                    text: "今夜のために、いいものを作ってるの。だめ、中身は教えない。ほら、試練に行ってきなさい。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-io".to_string(),
+                    map_id: "villager-house-3".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "イオ".to_string(),
+                                    text: "本物の狩人になったらさ、オオカミの牙を持ってきてくれる？おっきいやつ！ね、お願い！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "イオ".to_string(),
+                                    text: "おれもいつか狩人になるんだ。グリクみたいに。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-lynn".to_string(),
+                    map_id: "villager-house-1".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リン".to_string(),
+                                    text: "今日が試練の狩りだったわよね？がんばってね、グリク。骨より肉のほうが多い獲物をお願いね。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "リン".to_string(),
+                                    text: "サンドロップは今日も静かね。静かなのは好きよ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "villager-toma".to_string(),
+                    map_id: "villager-house-2".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Quest("prologue-proving-morning".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "トマ".to_string(),
+                                    text: "俺の最初の試練のとき、集会所のみんなの前で自分の槍につまずいてな。ボラクは、いまだにその話を持ち出すんだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "トマ".to_string(),
+                                    text: "お前ならもっとうまくやれるさ。これ以上ひどくするほうが難しいくらいだ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.village".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "トマ".to_string(),
+                                    text: "屋根は雨漏りするし、ヤギは噛むし、女房には「いびきがうるさい」と言われる。それでも、いい暮らしだよ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+            ],
+            scenes: vec![
+                StoryScene {
+                    id: "prologue.opening".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "茅葺きのすき間から、朝の光が斜めに差し込んでいる。外のどこかで、ニワトリがヤギと口喧嘩をして、どうやら負けそうだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "グリク。グリク！起きなさいってば！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "うーん……あと五呼吸だけ……".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "今日は試練の狩りでしょ、この寝ぼすけ！父さんもドロッグも、日が昇る前に集会所へ行っちゃったんだから。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "父さんを待たせたら、怒ってないふりをするんだよ。そっちのほうがずっと怖いの。おじいちゃんが先に、炉のそばで待ってるって。早く行って！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-hoofprints".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "道のわきのやわらかい泥に、深く割れた蹄の跡がめり込んでいる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "でかいな。前足に、やけに体重がかかってる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "しかも新しいわ。まだ水が溜まってないでしょ？今朝ここを通ったのよ。北へ向かってる。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-sapling".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "若いシラカバが膝の高さでへし折れ、樹皮が長い帯のように裂けて剥がれている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "避けなかったのね。そのまま突っ切ったんだわ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "てことは、怒ってるのか。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "それとも、今まで一度も道を譲ったことがない相手なのかも。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-sign-tusk-scrape".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "古いカシの木に、グリクの頭より高いところまで白っぽい深い傷が刻まれている。傷口からは、まだ樹液がにじんでいる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "この辺りを縄張りにしてるんだ。寝床は近いぞ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "ふふ、ちゃんと大地を読めてるじゃない。ボラクだって、ちょっとは頬がゆるむかもね。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.sun-arrow".to_string(),
+                    beat_id: "prologue.trial-tracks".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "トゲセイノシシは、もう動かない。グリクの手は震えていた。彼は、震えるにまかせた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "グリク。脇腹を見て。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "イノシシの分厚い皮に、折れた矢が埋まっている。傷口は半分ふさがりかけていた。鏃は鉄、矢柄はまっすぐに削られ、矢羽には小さな金色の太陽の刻印が入っている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "うちのじゃない。ゴブリンはこんな矢を作らない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "じゃあ、誰の？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "たぶんオークの隊商だろ。たまに峠を越えてくるんだ。大したことじゃないさ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "リラは矢を引き抜くと、何も言わずに肩掛けの鞄にしまった。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.mistfen-pond-rest".to_string(),
+                    beat_id: "prologue.trial-mistfen".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "霧が、静まり返った水面に濃く垂れこめている。しばらく、二人とも何も言わなかった。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "先のこと、考えたりする？狩人になったあとのことよ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "狩りをして、蓄えを満たして、年を取って、じいちゃんみたいにつまらない昔話をするんだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "それは先のことじゃないわ。ただの、今日の続きよ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "明日、全部終わったら、川までわたしと来て。見せたい場所があるの。グリクにだけ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "どんな場所だ？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "リラ".to_string(),
+                            text: "見ればわかる場所よ。さあ、行こう。ミラに、ガマに食べられたと思われちゃう。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-king-trail".to_string(),
+                    beat_id: "prologue.trial-boar-king".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "それは足跡というより、もはや一本の道だった。若木はなぎ倒され、石はひっくり返され、地面は畝のように掘り返されている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "蹄の跡は一つ残らず、グリクが両手を並べて広げた幅よりも大きい。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "滝のほうへ登っていったな。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "前方のどこかから、水音の向こうに、低くきしむような鼻息が聞こえてくる。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.boar-king-felled".to_string(),
+                    beat_id: "prologue.trial-boar-king".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "イノシシ王はふらつき、うめき、苔の上に倒れ込んだ。地面が一度だけ揺れ、森は静まり返った。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "やったな。グリク、本当にやりやがった！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "親父に見せるのが待ちきれねえ！村じゅうにもな！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "ドロッグは巨大なイノシシを肩に担ぎ上げ、よろけ、笑い、山を下りはじめた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "言っただろ、肉を運びに来たってな。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.nightfall".to_string(),
+                    beat_id: "prologue.hunters-name".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクはいつまでも寝つけず、太陽の刻印の矢を指先で何度もひっくり返している。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "壁の向こうから、ドロッグのいびきと、やめなさいと叱るティカの声が聞こえる。モット爺は炉端で古い歌を口ずさんでいる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "明日は、川だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクは眠りに落ちる。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.raid-wakes".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "角笛が鳴った。続けてもう一つ。低く長く尾を引く音で、サンドロップの狩りの角笛とはまるで違う。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "扉の下から煙が入り込んでくる。外では、誰かが叫んでいる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "モット爺".to_string(),
+                            text: "グリク！起きろ！起きるんじゃ、坊主！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.captain-sneers".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "世界が暗く、静かになっていく。遠くのどこかで、低い声が笑っている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "隊長".to_string(),
+                            text: "そいつは捨て置け。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "隊長".to_string(),
+                            text: "縄を無駄にするな。どうせ小僧は、こんな場所では長く生きられん。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "隊長".to_string(),
+                            text: "残りを積め。夜が明けしだい、南へ進軍する。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.tunnel-seals".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "モット爺が、社の床から彫刻の入った石を引き抜く。暗闇の底から、冷たい風が吹き上がってくる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "一緒に来てくれ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "モット爺".to_string(),
+                            text: "お前が通ったら、誰かが扉を閉めねばならん。やり方を知っておるのは、もうわしだけじゃ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "モット爺".to_string(),
+                            text: "生きるんじゃ、グリク。わしらを忘れるな。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "モット爺".to_string(),
+                            text: "さあ、ここからはお前の狩りじゃ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクは闇の中へ降りていく。背後で、石と石が擦れる音がする。やがて天井が轟き、トンネルが崩れ落ちた。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.ridge-overlook".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "洞窟は、野林を見下ろす高い尾根に開けている。遥か下、川の向こうで、サンドロップは夜明けの空に黒い煙の染みとなって滲んでいる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "南の街道を、兵士の長い列が村から遠ざかっていく。その間を、縄でつながれたサンドロップのゴブリンたちが歩かされている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "ティカとリラの姿は見えない。目が痛くなるまで、グリクは見つめ続ける。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.the-vow".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクの手が、荷袋の中で何かに触れる。まっすぐな矢柄。鉄の鏃。矢羽には、小さな金色の太陽が刻まれている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "オークの矢ではない。最初から、そうではなかった。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "あいつらは、俺たちを獣のように狩った。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "今度は、俺があいつらを狩る。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.chapter-one".to_string(),
+                    beat_id: "prologue.escape".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "第一章：狩り".to_string(),
+                        },
+                    ],
+                },
+            ],
+        },
+    ]
 }

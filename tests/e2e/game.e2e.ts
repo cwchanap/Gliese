@@ -3676,8 +3676,8 @@ test('HPA-839 Mira salve economy, potion prices, and tooltip clearance', async (
 
 	type PassLocale = 'en' | 'ja' | 'zh-Hant';
 	type PassCopy = {
-		// The dialogue panel's accessible name is the story speaker string —
-		// 'Mira' in every locale — while the shop dialog takes the localized
+		// The dialogue panel's accessible name is the localized story speaker
+		// ('Mira', 'ミラ', '米拉'), while the shop dialog takes the localized
 		// shop name.
 		miraName: string;
 		shopName: string;
@@ -3702,7 +3702,7 @@ test('HPA-839 Mira salve economy, potion prices, and tooltip clearance', async (
 			coins: (n) => `Coins: ${n}`
 		},
 		ja: {
-			miraName: 'Mira',
+			miraName: 'ミラ',
 			shopName: 'ミラの薬草小屋',
 			shopChoice: '店',
 			nextChoice: '次へ',
@@ -3713,7 +3713,7 @@ test('HPA-839 Mira salve economy, potion prices, and tooltip clearance', async (
 			coins: (n) => `コイン: ${n}`
 		},
 		'zh-Hant': {
-			miraName: 'Mira',
+			miraName: '米拉',
 			shopName: '米拉的採藥小屋',
 			shopChoice: '商店',
 			nextChoice: '下一步',

@@ -1,7 +1,7 @@
 // Browser-only fixture for Vite dev and Playwright. Tauri release builds use
 // VITE_STORY_RUNTIME=tauri and must tree-shake this module, because the catalog
 // below is the compiled story prose (written by `bun run story:check`).
-import catalogJson from '$lib/game/story/browser-catalog.generated.json';
+import catalogsJson from '$lib/game/story/browser-catalog.generated.json';
 import type {
 	StoryAction,
 	StoryDialogueRequest,
@@ -18,7 +18,8 @@ type StoryBranchCondition =
 
 export type BrowserStoryCatalog = {
 	packageId: string;
-	defaultLocale: string;
+	/** The locale the prose is written in. */
+	locale: string;
 	npcDialogues: Array<{
 		npcId: string;
 		mapId: string;
@@ -32,15 +33,21 @@ export type BrowserStoryCatalog = {
 	scenes: Array<{ id: string; beatId: string; lines: StoryLine[] }>;
 };
 
-export const browserStoryCatalog = catalogJson as BrowserStoryCatalog;
+/** The default locale's catalog first, then each translation (written by `bun run story:check`). */
+export type BrowserStoryCatalogs = [BrowserStoryCatalog, ...BrowserStoryCatalog[]];
+
+export const browserStoryCatalogs = catalogsJson as BrowserStoryCatalogs;
+
+/** The default (first) catalog: the one game content is checked against. */
+export const browserStoryCatalog = browserStoryCatalogs[0];
 
 // Mirrors `select_branch` in src-tauri/src/story/commands.rs: the current
 // objective wins over the current quest, which wins over `always`.
 export function getBrowserNpcDialogue(
 	request: StoryDialogueRequest,
-	catalog: BrowserStoryCatalog = browserStoryCatalog
+	catalogs: BrowserStoryCatalogs = browserStoryCatalogs
 ): StoryDialogueResponse {
-	assertLocale(catalog, request.locale);
+	const catalog = selectCatalog(catalogs, request.locale);
 	const dialogue = catalog.npcDialogues.find((candidate) => candidate.npcId === request.npcId);
 	if (!dialogue) throw new Error(`unknown story npc: ${request.npcId}`);
 	if (dialogue.mapId !== request.mapId) {
@@ -69,17 +76,19 @@ export function getBrowserNpcDialogue(
 
 export function getBrowserStoryScene(
 	request: StorySceneRequest,
-	catalog: BrowserStoryCatalog = browserStoryCatalog
+	catalogs: BrowserStoryCatalogs = browserStoryCatalogs
 ): StorySceneResponse {
-	assertLocale(catalog, request.locale);
+	const catalog = selectCatalog(catalogs, request.locale);
 	const scene = catalog.scenes.find((candidate) => candidate.id === request.sceneId);
 	if (!scene) throw new Error(`unknown story scene: ${request.sceneId}`);
 
 	return { sessionId: `scene:${scene.id}`, lines: scene.lines };
 }
 
-function assertLocale(catalog: BrowserStoryCatalog, locale: string) {
-	if (locale !== catalog.defaultLocale) throw new Error(`unsupported story locale: ${locale}`);
+// Mirrors `select_catalog` in src-tauri/src/story/commands.rs: the catalog written in the
+// request's locale, else the first (default) one, so a locale without a translation reads English.
+function selectCatalog(catalogs: BrowserStoryCatalogs, locale: string): BrowserStoryCatalog {
+	return catalogs.find((catalog) => catalog.locale === locale) ?? catalogs[0];
 }
 
 function conditionKey(condition: StoryBranchCondition): string {
