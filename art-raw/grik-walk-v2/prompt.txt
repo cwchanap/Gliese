@@ -1,0 +1,19 @@
+The attached image is the field sprite sheet of Grik, a young goblin hunter in a pixel-art JRPG: a 4x4 grid of 192 px cells whose rows are idle, walk, attack and dead, all facing the viewer's right. Its walk row is a proper walk cycle: frames 1 and 3 are opposite contact poses.
+
+Draw a NEW sprite sheet of the SAME character, in exactly the same pixel-art style, palette, outline, proportions and size as the reference: chunky SNES-era pixel art, 3/4 top-down JRPG view, dark 1 px outline, a faint soft drop shadow under the feet. Same face, green skin, long pointed ears, messy dark hair tied back with a single feather, fur-trimmed leather vest, wrapped forearms, small satchel, bone-tipped spear held upright in the same hand in every frame.
+
+Layout: a grid of 4 columns and 2 rows of equal square cells (the whole image 2:1), one pose per cell, the character the same size and centred in every cell, his feet on the same baseline.
+
+Row 1: a 4-frame walk cycle FACING THE VIEWER, walking toward the camera. The two legs must clearly swap between frame 1 and frame 3:
+- Frame 1 (contact A): the foot on the VIEWER'S LEFT is stepped forward toward the camera, planted, drawn lower in the cell; the foot on the viewer's right is back, on its toes.
+- Frame 2 (passing): feet together under the body, the viewer's-right leg swinging forward with its foot slightly lifted; the body a pixel or two higher.
+- Frame 3 (contact B): the mirror of frame 1 for the legs only: the foot on the VIEWER'S RIGHT is stepped forward, planted, drawn lower; the viewer's-left foot is back, on its toes.
+- Frame 4 (passing): feet together, the viewer's-left leg swinging forward with its foot slightly lifted; the body a pixel or two higher.
+
+Row 2: a 4-frame walk cycle SEEN FROM BEHIND, walking away from the camera (we see the back of his messy hair with the hair tie and feather, the satchel strap across his back, the spear upright). The two legs must clearly swap between frame 1 and frame 3:
+- Frame 1 (contact A): the foot on the VIEWER'S LEFT is the back foot, nearest the camera, drawn lower in the cell with its heel raised so the sole shows; the viewer's-right foot is stepped forward, away from the camera, drawn higher.
+- Frame 2 (passing): feet together under the body, the viewer's-left leg swinging forward; the body a pixel or two higher.
+- Frame 3 (contact B): the mirror of frame 1 for the legs only: the foot on the VIEWER'S RIGHT is the back foot, lower in the cell with its sole showing; the viewer's-left foot is stepped forward, higher.
+- Frame 4 (passing): feet together, the viewer's-right leg swinging forward; the body a pixel or two higher.
+
+Background: one flat pure magenta (#FF00FF) everywhere, no gradient, no ground plane, no grid lines, no labels, no text, no frame. No part of the character touches the image edge or crosses into a neighbouring cell.
