@@ -61,3 +61,26 @@ Documents a requested engine behavior that the current parser should report rath
 generate.
 
 Required fields are `id`, `kind`, and `reason`.
+
+## Translations
+
+The manifest's optional `translations: [zh-Hant]` lists the locales that have a translated
+copy of every beat. The translation of the manifest beat file `F` (for example
+`beats/prologue/raid.md`) lives at `story/translations/<locale>/F`
+(`story/translations/zh-Hant/beats/prologue/raid.md`). A declared locale with a missing file
+fails the check in draft and strict mode.
+
+A translation is the same Markdown beat format, with the same `::: story`, `::: dialogue` and
+`::: scene` blocks in the same order: identical beat and scene ids, `npc`, `map`, `branch`,
+`choices` and `shop`. Only these change:
+
+- `speaker:` values and `[Name] ` line prefixes. The prefix needs the ASCII space after `]`
+  (a full-width space does not count): `[格里克] 我會的，爺爺。` is a speaker prefix,
+  `[格里克]我會的` is plain text.
+- The prose.
+
+Each block must have the same number of lines (paragraphs) as in English. The check reports
+every difference, naming the locale and the block, for example
+`zh-Hant: npc borak branch quest:prologue-proving-morning has 2 lines, en has 3` or
+`zh-Hant: missing scene prologue.opening`. Content references (quests, objectives, shops,
+scene coverage) are validated on the English beats only.

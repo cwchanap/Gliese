@@ -2,16 +2,20 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const distDir = join(process.cwd(), 'dist');
-// Every compiled story line long enough to be distinctive. The catalog is the
-// browser fixture's data, written by `bun run story:check`.
-const catalogPath = join(process.cwd(), 'src/lib/game/story/browser-catalog.generated.json');
-const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as {
+// Every compiled story line long enough to be distinctive, in every locale. The catalogs
+// are the browser fixture's data, written by `bun run story:check`.
+const catalogsPath = join(process.cwd(), 'src/lib/game/story/browser-catalog.generated.json');
+const catalogs = JSON.parse(readFileSync(catalogsPath, 'utf8')) as Array<{
 	npcDialogues: Array<{ branches: Array<{ lines: Array<{ text: string }> }> }>;
 	scenes: Array<{ lines: Array<{ text: string }> }>;
-};
+}>;
 const blockedPhrases = [
 	...new Set(
-		[...catalog.npcDialogues.flatMap((dialogue) => dialogue.branches), ...catalog.scenes]
+		catalogs
+			.flatMap((catalog) => [
+				...catalog.npcDialogues.flatMap((dialogue) => dialogue.branches),
+				...catalog.scenes
+			])
 			.flatMap(({ lines }) => lines.map((line) => line.text))
 			.filter((text) => text.length >= 24)
 	)

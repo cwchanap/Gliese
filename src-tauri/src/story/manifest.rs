@@ -9,6 +9,9 @@ pub struct StoryManifest {
     pub title: String,
     pub entry_beat: String,
     pub default_locale: String,
+    /// Locales with a translated copy of every beat under `story/translations/<locale>/`.
+    #[serde(default)]
+    pub translations: Vec<String>,
     pub chapters: Vec<StoryManifestChapter>,
 }
 
@@ -32,6 +35,9 @@ pub fn parse_manifest(source: &str) -> Result<StoryManifest, serde_yaml::Error> 
     serde_yaml::from_str(source)
 }
 
+/// The game's non-default locales; a `translations` entry must be one of them.
+const TRANSLATION_LOCALES: [&str; 2] = ["ja", "zh-Hant"];
+
 pub fn validate_manifest(manifest: &StoryManifest) -> Vec<String> {
     let mut errors = Vec::new();
     let mut chapter_ids = HashSet::new();
@@ -42,6 +48,15 @@ pub fn validate_manifest(manifest: &StoryManifest) -> Vec<String> {
             "unsupported defaultLocale {}",
             manifest.default_locale
         ));
+    }
+
+    let mut translations = HashSet::new();
+    for locale in &manifest.translations {
+        if !TRANSLATION_LOCALES.contains(&locale.as_str()) {
+            errors.push(format!("unsupported translations entry {locale}"));
+        } else if !translations.insert(locale.as_str()) {
+            errors.push(format!("duplicate translations entry {locale}"));
+        }
     }
 
     for chapter in &manifest.chapters {
@@ -93,6 +108,57 @@ chapters:
             manifest.chapters[0].beats[0].file,
             "beats/prologue/guild-master.md"
         );
+        assert!(manifest.translations.is_empty());
+        assert!(validate_manifest(&manifest).is_empty());
+    }
+
+    fn manifest_with_translations(translations: &str) -> StoryManifest {
+        parse_manifest(&format!(
+            r#"
+id: sundrop-ruins
+title: Sundrop Ruins
+entryBeat: prologue.guild-master
+defaultLocale: en
+translations: {translations}
+chapters:
+  - id: prologue
+    title: Prologue
+    beats:
+      - id: prologue.guild-master
+        file: beats/prologue/guild-master.md
+"#
+        ))
+        .expect("manifest should parse")
+    }
+
+    #[test]
+    fn parses_and_accepts_translations() {
+        let manifest = manifest_with_translations("[zh-Hant, ja]");
+
+        assert_eq!(manifest.translations, vec!["zh-Hant", "ja"]);
+        assert!(validate_manifest(&manifest).is_empty());
+    }
+
+    #[test]
+    fn rejects_unsupported_and_duplicate_translations() {
+        for entry in ["zh-hant", "en", "fr", "\"\""] {
+            let errors = validate_manifest(&manifest_with_translations(&format!("[{entry}]")));
+            assert!(
+                errors
+                    .iter()
+                    .any(|error| error.starts_with("unsupported translations entry")),
+                "{entry} should be rejected: {errors:?}"
+            );
+        }
+        let typo = validate_manifest(&manifest_with_translations("[zh-hant]"));
+        assert!(typo
+            .iter()
+            .any(|error| error == "unsupported translations entry zh-hant"));
+
+        let duplicate = validate_manifest(&manifest_with_translations("[zh-Hant, zh-Hant]"));
+        assert!(duplicate
+            .iter()
+            .any(|error| error.contains("duplicate translations entry zh-Hant")));
     }
 
     #[test]

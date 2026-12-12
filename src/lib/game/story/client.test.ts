@@ -90,11 +90,11 @@ describe('story client', () => {
 		);
 	});
 
-	it('loads browser fixture dialogue for the current objective with app locales', async () => {
+	it('loads browser fixture dialogue for the current objective', async () => {
 		const session = await getNpcStoryDialogue({
 			npcId: 'mira',
 			mapId: 'item-shop',
-			locale: 'zh-Hant',
+			locale: 'en',
 			progress: { questId: 'prologue-proving-morning', objectiveId: 'collect-herb-pouch' }
 		});
 
@@ -107,7 +107,7 @@ describe('story client', () => {
 		});
 	});
 
-	it('invokes the Tauri story commands with normalized request envelopes', async () => {
+	it('invokes the Tauri story commands with the app locale unchanged', async () => {
 		const calls: Array<{ command: string; args: unknown }> = [];
 		const invoke = async <T>(command: string, args: Record<string, unknown>): Promise<T> => {
 			calls.push({ command, args });
@@ -139,14 +139,14 @@ describe('story client', () => {
 					request: {
 						npcId: 'mira',
 						mapId: 'item-shop',
-						locale: 'en',
+						locale: 'zh-Hant',
 						progress: { questId: 'prologue-trial-tracks', objectiveId: 'read-boar-signs' }
 					}
 				}
 			},
 			{
 				command: 'get_story_scene',
-				args: { request: { sceneId: 'prologue.opening', locale: 'en' } }
+				args: { request: { sceneId: 'prologue.opening', locale: 'ja' } }
 			}
 		]);
 		expect(session.choices[0]?.label).toBe('商店');
