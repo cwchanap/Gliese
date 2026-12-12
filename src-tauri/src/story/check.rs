@@ -5,7 +5,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use super::beat::{parse_beat_markdown, StoryBeat, UnsupportedHook};
+use super::beat::{parse_beat_markdown, BeatLine, StoryBeat, UnsupportedHook};
 use super::codegen::{generate_browser_catalogs_json, generate_story_catalogs_source};
 use super::compiler::{compile_catalog, parse_branch_condition};
 use super::manifest::{parse_manifest, validate_manifest, StoryManifest};
@@ -415,23 +415,26 @@ fn parse_translated_beats(
 
 /// Everything about a beat but its speakers and prose, one entry per block: the chapter,
 /// then each scene, each dialogue, and each unsupported hook in source order, with its
-/// metadata and line count.
+/// metadata and its lines (see `line_shape`).
 fn beat_shape(beat: &StoryBeat) -> Vec<String> {
     let mut shape = vec![format!("chapter {}", beat.chapter)];
-    shape.extend(
-        beat.scenes
-            .iter()
-            .map(|scene| format!("scene {} ({} lines)", scene.id, scene.lines.len())),
-    );
+    shape.extend(beat.scenes.iter().map(|scene| {
+        let speaker = if scene.speaker.is_some() {
+            " with speaker"
+        } else {
+            ""
+        };
+        format!("scene {}{speaker} ({})", scene.id, line_shape(&scene.lines))
+    }));
     shape.extend(beat.dialogues.iter().map(|dialogue| {
         format!(
-            "dialogue npc {} map {} branch {} choices [{}] shop {} ({} lines)",
+            "dialogue npc {} map {} branch {} choices [{}] shop {} ({})",
             dialogue.npc_id,
             dialogue.map_id,
             dialogue.branch,
             dialogue.choices.join(", "),
             dialogue.shop.as_deref().unwrap_or("none"),
-            dialogue.lines.len()
+            line_shape(&dialogue.lines)
         )
     }));
     shape.extend(
@@ -442,9 +445,21 @@ fn beat_shape(beat: &StoryBeat) -> Vec<String> {
     shape
 }
 
+/// A block's lines as `N lines: ` and one mark per line: `P` for a line with a `[Name] `
+/// prefix, `.` for one in the block's own voice. A prefix typed without its ASCII space
+/// reads as prose, so it shows up here as a `.` where English has a `P`.
+fn line_shape(lines: &[BeatLine]) -> String {
+    let marks = lines
+        .iter()
+        .map(|line| if line.speaker.is_some() { 'P' } else { '.' })
+        .collect::<String>();
+    format!("{} lines: {marks}", lines.len())
+}
+
 /// A translated beat must have the shape of the default-locale beat: the same chapter, the
 /// same scenes, dialogues, and hooks in the same order with the same metadata, and the same
-/// number of lines in each. Speakers and prose are free. Reports the first difference.
+/// lines in each, with `[Name] ` prefixes on the same lines. Speaker names and prose are
+/// free. Reports the first difference.
 fn validate_translated_beat(
     path: &str,
     base_locale: &str,
@@ -847,10 +862,18 @@ shop: herb-hut
         mode: CheckMode,
         translation: Option<&str>,
     ) -> Result<StoryCheckResult, StoryCheckError> {
+        check_translated_beat(mode, VALID_BEAT, translation)
+    }
+
+    fn check_translated_beat(
+        mode: CheckMode,
+        english: &str,
+        translation: Option<&str>,
+    ) -> Result<StoryCheckResult, StoryCheckError> {
         check_story_package_sources(
             mode,
             TRANSLATED_MANIFEST,
-            vec![beat_source(VALID_BEAT)],
+            vec![beat_source(english)],
             translation
                 .map(|source| {
                     (
@@ -936,11 +959,11 @@ shop: herb-hut
     }
 
     const ZH_PATH: &str = "translations/zh-Hant/beats/prologue/morning.md";
-    const BORAK_TALK: &str = "dialogue npc borak map hero-house branch objective:talk-to-borak choices [] shop none (1 lines)";
+    const BORAK_TALK: &str = "dialogue npc borak map hero-house branch objective:talk-to-borak choices [] shop none (1 lines: .)";
     const BORAK_ALWAYS: &str =
-        "dialogue npc borak map hero-house branch always choices [] shop none (1 lines)";
+        "dialogue npc borak map hero-house branch always choices [] shop none (1 lines: .)";
     const MIRA: &str =
-        "dialogue npc mira map item-shop branch always choices [shop, close] shop herb-hut (1 lines)";
+        "dialogue npc mira map item-shop branch always choices [shop, close] shop herb-hut (1 lines: .)";
 
     fn assert_shape_error(translation: &str, expected: &str) {
         let error = translation_error(translation);
@@ -956,8 +979,32 @@ shop: herb-hut
             &ZH_BEAT.replace("坐下，格里克。", "坐下，格里克。\n\n你遲到了。"),
             &format!(
                 "has `{}` where en has `{BORAK_TALK}`",
-                BORAK_TALK.replace("(1 lines)", "(2 lines)")
+                BORAK_TALK.replace("(1 lines: .)", "(2 lines: ..)")
             ),
+        );
+    }
+
+    #[test]
+    fn translation_parity_reports_a_speaker_prefix_on_a_different_line() {
+        let english = VALID_BEAT.replace("Sit down, Grik.", "[Borak] Sit down, Grik.");
+        let prefixed = ZH_BEAT.replace("坐下，格里克。", "[波拉克] 坐下，格里克。");
+        let talk = BORAK_TALK.replace("(1 lines: .)", "(1 lines: P)");
+
+        check_translated_beat(CheckMode::Strict, &english, Some(&prefixed))
+            .expect("the same prefixed line passes");
+
+        // A full-width space after `]` makes the prefix plain prose.
+        let full_width = ZH_BEAT.replace("坐下，格里克。", "[波拉克]\u{3000}坐下，格里克。");
+        let error = check_translated_beat(CheckMode::Strict, &english, Some(&full_width))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(&format!(
+            "{ZH_PATH}: has `{BORAK_TALK}` where en has `{talk}`"
+        )));
+
+        assert_shape_error(
+            &prefixed,
+            &format!("has `{talk}` where en has `{BORAK_TALK}`"),
         );
     }
 
@@ -973,7 +1020,7 @@ shop: herb-hut
     fn translation_parity_reports_missing_extra_and_duplicated_blocks() {
         assert_shape_error(
             &ZH_BEAT.replace("id: prologue.opening", "id: prologue.dusk"),
-            "has `scene prologue.dusk (1 lines)` where en has `scene prologue.opening (1 lines)`",
+            "has `scene prologue.dusk (1 lines: .)` where en has `scene prologue.opening (1 lines: .)`",
         );
 
         let without_mira = &ZH_BEAT[..ZH_BEAT.rfind("::: dialogue").unwrap()];
@@ -983,7 +1030,7 @@ shop: herb-hut
             &format!(
                 "{ZH_BEAT}\n::: dialogue\nnpc: mira\nmap: item-shop\nbranch: quest:prologue-morning\nspeaker: 米拉\n:::\n\n多出來的。\n"
             ),
-            "has `dialogue npc mira map item-shop branch quest:prologue-morning choices [] shop none (1 lines)`, which en does not",
+            "has `dialogue npc mira map item-shop branch quest:prologue-morning choices [] shop none (1 lines: .)`, which en does not",
         );
 
         // Two objective branches would not compile; the shape check names the block first.

@@ -81,11 +81,14 @@ these change:
   `[格里克]我會的` is plain text.
 - The prose.
 
-Each block must have the same number of lines (paragraphs) as in English. The check reports
-the first difference in each translated file, for example:
+Each block must have the same number of lines (paragraphs) as in English, with a `[Name] `
+prefix on the same lines. The check reports the first difference in each translated file, and
+shows each block's lines as marks: `P` for a line with a prefix, `.` for one in the block's own
+voice. A prefix typed with a full-width space shows up as a `.` where English has a `P`. For
+example:
 
 ```text
-translations/zh-Hant/beats/prologue/morning.md: has `scene prologue.dusk (1 lines)` where en has `scene prologue.opening (1 lines)`
+translations/zh-Hant/beats/prologue/morning.md: has `scene prologue.dusk (1 lines: .)` where en has `scene prologue.opening (1 lines: .)`
 ```
 
 Content references (quests, objectives, shops, scene coverage) are validated on the English

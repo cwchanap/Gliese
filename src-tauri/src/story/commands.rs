@@ -112,7 +112,7 @@ pub fn get_story_scene_from_catalogs(
     })
 }
 
-/// The catalog written in `locale`; a locale without a translation (for example `ja`)
+/// The catalog written in `locale`; a locale without a translation (for example `fr`)
 /// gets the first catalog, the default locale.
 fn select_catalog<'a>(
     catalogs: &'a [StoryCatalog],
