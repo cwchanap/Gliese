@@ -80,17 +80,6 @@
 		}
 	});
 
-	let fieldStatusKey = $state(0);
-	// svelte-ignore state_referenced_locally
-	let lastStatus = hudState.status;
-	$effect(() => {
-		const status = hudState.status;
-		if (status !== lastStatus) {
-			lastStatus = status;
-			fieldStatusKey++;
-		}
-	});
-
 	// Disabled-tile explanation for Heal when the field pack has no potions.
 	const healUnavailable = $derived(
 		hudState.ready && hudState.heals < 1 ? t($locale, 'ui.fieldCmds.noPotions') : undefined
@@ -275,21 +264,10 @@
 	</div>
 </div>
 
-<!-- The live region must survive grid open/close: unmounting it swallows
-		status changes (Rest at full HP was silent). While the grid is open it's
-		kept in the a11y tree but visually offscreen; an empty status keeps the
-		region mounted but drops the pill's visual frame. -->
-<div
-	class="heroic-field-card heroic-field-status"
-	class:heroic-field-status-offscreen={commandOpen}
-	class:heroic-field-status-empty={!hudState.status}
-	role="status"
-	aria-label={t($locale, 'ui.fieldStatus')}
-	aria-live="polite"
->
-	{#key fieldStatusKey}
-		<span class:heroic-anim={!commandOpen}>{hudState.status}</span>
-	{/key}
+<!-- The visible bottom-center status pill is intentionally removed. Keep the
+		live region mounted offscreen so status changes still announce. -->
+<div class="sr-only" role="status" aria-label={t($locale, 'ui.fieldStatus')} aria-live="polite">
+	{hudState.status}
 </div>
 
 <style>
@@ -696,44 +674,6 @@
 		);
 	}
 
-	/* ---- Transient status ------------------------------------------------ */
-	.heroic-field-status {
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 7rem;
-		z-index: 20;
-		width: fit-content;
-		max-width: min(24rem, calc(100vw - 2rem));
-		margin-inline: auto;
-		border-radius: 999px;
-		padding: 0.52rem 0.85rem;
-		font-size: 0.8rem;
-		font-weight: 900;
-		color: var(--color-sapphire);
-		pointer-events: none;
-	}
-
-	/* Same specificity as .heroic-field-status above; source order wins. */
-	.heroic-field-status-offscreen {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-		border: 0;
-	}
-
-	/* Empty status: the live region stays mounted, but no floating pill. */
-	.heroic-field-status-empty {
-		background: none;
-		border-color: transparent;
-		box-shadow: none;
-	}
-
 	/* Narrow portrait: flow the card above the command-grid / side-HUD row so
 	   the gap is real no matter how tall the card renders — a fixed top anchor
 	   silently overlapped the card once its content grew past min-height. */
@@ -782,11 +722,6 @@
 		.quest-banner {
 			padding: 0.65rem 0.7rem;
 			margin-top: 0;
-		}
-
-		.heroic-field-status {
-			bottom: 16.5rem;
-			max-width: min(24rem, calc(100vw - 1.5rem));
 		}
 	}
 

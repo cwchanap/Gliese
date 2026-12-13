@@ -3028,23 +3028,19 @@ test('mobile HUD stacks without overlapping controls', async ({ page }) => {
 	const minimap = page.getByTestId('hud-minimap');
 	const partyPanel = page.getByTestId('hud-party-panel');
 	const sideHud = page.getByTestId('hud-side-panel');
-	const fieldStatusMessage = fieldStatus(page);
 	await expect(menuButton).toBeVisible();
 	await expect(minimap).toBeVisible();
 	await expect(partyPanel).toBeVisible();
 	await expect(sideHud).toBeVisible();
-	await expect(fieldStatusMessage).toBeVisible();
 
 	const menuBox = await menuButton.boundingBox();
 	const minimapBox = await minimap.boundingBox();
 	const partyBox = await partyPanel.boundingBox();
 	const sideBox = await sideHud.boundingBox();
-	const fieldStatusBox = await fieldStatusMessage.boundingBox();
 	expect(menuBox).not.toBeNull();
 	expect(minimapBox).not.toBeNull();
 	expect(partyBox).not.toBeNull();
 	expect(sideBox).not.toBeNull();
-	expect(fieldStatusBox).not.toBeNull();
 	const partyRight = partyBox!.x + partyBox!.width;
 	// Hero card top-left with the Menu button clear of it top-right.
 	expect(partyRight).toBeLessThan(menuBox!.x - 8);
@@ -3057,8 +3053,6 @@ test('mobile HUD stacks without overlapping controls', async ({ page }) => {
 	const gridBox = await commandBox(page).boundingBox();
 	expect(gridBox).not.toBeNull();
 	expect((gridBox?.x ?? 0) + (gridBox?.width ?? 0)).toBeLessThan(sideBox!.x - 8);
-
-	expect(fieldStatusBox!.width).toBeLessThan((viewport?.width ?? 0) * 0.75);
 });
 
 test('inventory overlay opens from the menu', async ({ page }) => {
@@ -3121,7 +3115,7 @@ test('area map opens from the menu and closes back to field HUD', async ({ page 
 	await page.keyboard.press('Escape');
 	await expect(commandBox(page)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
-	await expect(fieldStatus(page)).toBeVisible();
+	await expect(page.getByTestId('hud-party-panel')).toBeVisible();
 });
 
 const openFieldPosition = { x: 4_336, y: 7_856, facing: 'down' };
@@ -3486,7 +3480,7 @@ test('full hp potions explain why they cannot be consumed', async ({ page }) => 
 	await fieldPotionSlot.dblclick();
 	await inventoryDialog.getByRole('button', { name: 'Close' }).click();
 	await page.keyboard.press('Escape');
-	// The status pill only renders while the command grid is closed (Task 4).
+	// The visually hidden live region still receives field status updates.
 	await expect(fieldStatus(page)).toContainText('HP already full');
 });
 
@@ -5311,8 +5305,8 @@ test('HPA-839 reporting the Boar King equips the hunter knife and persists it', 
 		'Borak knife handoff line rendered'
 	).toBe(true);
 	await expect.poll(async () => (await readHud())?.dialogue ?? null).toBeNull();
-	// The +4 knife replaces the +1 spear automatically and the status pill
-	// shows the equipped name once the dialogue closes.
+	// The +4 knife replaces the +1 spear automatically and the status live
+	// region receives the equipped name once the dialogue closes.
 	await expect(fieldStatus(page)).toHaveText("Equipped Hunter's Knife");
 	await hpa839Shot(page, 'borak-knife-status.png');
 	const awarded = await readHud();
@@ -5786,7 +5780,6 @@ test('quest log shows main quest and completes proving morning at Borak', async 
 	await expect(detailPanel).toContainText('Reported to Borak: 1 / 1');
 	await questDialog.getByRole('button', { name: 'Close' }).click();
 	await page.keyboard.press('Escape');
-	// The status pill only renders while the command grid is closed (Task 4);
 	// resume-game restores the nearby-NPC prompt once the grid closes.
 	await expect(fieldStatus(page)).toHaveText('Borak nearby');
 });
@@ -6441,8 +6434,8 @@ test('HPA-840 compact field HUD at 640×360 hides the minimap, keeps M, and stay
 	await expect(page.getByText('Loading game')).toHaveCount(0, { timeout: 30_000 });
 	await expect(page.getByTestId('hud-party-panel')).toBeVisible();
 
-	// Compact layout: the minimap is removed entirely while the shrunken
-	// card, Menu chip, quest tracker, wallet and status stay onscreen.
+	// Compact layout: the minimap and field-status pill are removed while the
+	// shrunken card, Menu chip, quest tracker and wallet stay onscreen.
 	await expect(page.getByTestId('hud-minimap')).toBeHidden();
 	await expect(page.locator('.jrpg-menu-anchor')).toBeVisible();
 	await expect(page.locator('.quest-banner')).toBeVisible();
@@ -6454,8 +6447,7 @@ test('HPA-840 compact field HUD at 640×360 hides the minimap, keeps M, and stay
 			['party', '[data-testid="hud-party-panel"]'],
 			['menu', '.jrpg-menu-anchor'],
 			['questBanner', '.quest-banner'],
-			['wallet', '.wallet-pill'],
-			['status', '.heroic-field-status']
+			['wallet', '.wallet-pill']
 		] as const;
 		return selectors
 			.map(([id, selector]) => {
@@ -6464,10 +6456,9 @@ test('HPA-840 compact field HUD at 640×360 hides the minimap, keeps M, and stay
 			})
 			.filter((entry) => entry !== null);
 	});
-	// An empty status pill can collapse to zero size; only surfaces with a real
-	// box participate in the bounds and disjointness gates.
+	// Only surfaces with a real box participate in the bounds and disjointness gates.
 	const sizedRects = surfaceRects.filter(([, rect]) => rect.width > 0 && rect.height > 0);
-	expect(sizedRects.length).toBeGreaterThanOrEqual(4);
+	expect(sizedRects.length).toBe(4);
 	for (const [id, rect] of sizedRects) {
 		expect(rect.top, `${id} top`).toBeGreaterThanOrEqual(0);
 		expect(rect.left, `${id} left`).toBeGreaterThanOrEqual(0);
