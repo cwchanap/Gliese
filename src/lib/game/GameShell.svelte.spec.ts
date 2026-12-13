@@ -1257,18 +1257,28 @@ describe('GameShell field status', () => {
 		await expect.element(page.getByText(/Battle start/)).toBeVisible();
 	});
 
-	it('anchors the status pill at the lower-left edge instead of bottom-center', async () => {
-		render(GameShell);
-		emitHudState(baseHudState({ status: 'Ready' }));
-		await expect.element(page.getByText('Ready')).toBeVisible();
+	it.each([
+		{ width: 1280, height: 720 },
+		{ width: 640, height: 360 },
+		{ width: 390, height: 844 }
+	])(
+		'anchors the status pill at the lower-left edge instead of bottom-center at $width×$height',
+		async ({ width, height }) => {
+			await page.viewport(width, height);
+			render(GameShell);
+			emitHudState(baseHudState({ status: 'Ready' }));
+			await expect.element(page.getByText('Ready')).toBeVisible();
 
-		const rect = document
-			.querySelector<HTMLElement>('.heroic-field-status')!
-			.getBoundingClientRect();
-		expect(rect.left).toBeLessThanOrEqual(36);
-		expect(rect.right).toBeLessThan(window.innerWidth / 2);
-		expect(rect.bottom).toBeGreaterThan(window.innerHeight - 50);
-	});
+			const rect = document
+				.querySelector<HTMLElement>('.heroic-field-status')!
+				.getBoundingClientRect();
+			expect(rect.left).toBeLessThanOrEqual(36);
+			expect(rect.right).toBeLessThan(width / 2);
+			expect(rect.top).toBeGreaterThanOrEqual(0);
+			expect(rect.bottom).toBeLessThanOrEqual(height);
+			expect(rect.bottom).toBeGreaterThan(height - 50);
+		}
+	);
 
 	it('shows loading feedback before the field is ready', async () => {
 		render(GameShell);
