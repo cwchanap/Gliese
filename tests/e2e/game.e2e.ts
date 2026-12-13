@@ -4477,10 +4477,9 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	await pressInteractUntilDialog(page, 'Old Mott');
 	await advanceDialogue();
 	// HPA-839: the amulet auto-equips when Mott's actual reward dialogue
-	// closes. The named status must render on the remounted FieldHud — the
-	// hidden HUD payload alone is not the acceptance signal.
+	// closes. The named status reaches the live region on the remounted FieldHud.
 	await expect(fieldStatus(page)).toHaveText('Equipped Ancestral Amulet');
-	await hpa839Shot(page, 'mott-amulet-status.png');
+	await hpa839Shot(page, 'mott-amulet-field.png');
 	const afterMott = await readHud();
 	expect(afterMott?.inventory?.equipped?.accessory).toBe('ancestral-amulet');
 	// The amulet's +2 max HP must not refill current HP; its +1 DEF is
@@ -4696,9 +4695,9 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 		'no line still asks the player to equip manually'
 	).toBe(false);
 	// The spear auto-equips when the reward dialogue closes; the FieldHud
-	// status renders the equipped name, not just a hidden payload field.
+	// status live region receives the equipped name.
 	await expect(fieldStatus(page)).toHaveText('Equipped Practice Spear');
-	await hpa839Shot(page, 'oren-spear-status.png');
+	await hpa839Shot(page, 'oren-spear-field.png');
 	await expect
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
 		.toBe('collect-herb-pouch');
@@ -5020,10 +5019,10 @@ test('HPA-839 Oren reward equips the practice spear and shows it on the field HU
 		'no line still asks the player to equip manually'
 	).toBe(false);
 	await expect.poll(async () => (await readHud())?.dialogue ?? null).toBeNull();
-	// The spear auto-equips when the reward dialogue closes; the rendered
-	// FieldHud status shows the equipped name.
+	// The spear auto-equips when the reward dialogue closes; the FieldHud
+	// status live region receives the equipped name.
 	await expect(fieldStatus(page)).toHaveText('Equipped Practice Spear');
-	await hpa839Shot(page, 'checkpoint-oren-spear-status.png');
+	await hpa839Shot(page, 'checkpoint-oren-spear-field.png');
 	const afterOren = await readHud();
 	expect(afterOren?.inventory?.equipped?.weapon).toBe('practice-spear');
 	expect(afterOren?.inventory?.equipped?.accessory).toBe('ancestral-amulet');
@@ -5308,7 +5307,7 @@ test('HPA-839 reporting the Boar King equips the hunter knife and persists it', 
 	// The +4 knife replaces the +1 spear automatically and the status live
 	// region receives the equipped name once the dialogue closes.
 	await expect(fieldStatus(page)).toHaveText("Equipped Hunter's Knife");
-	await hpa839Shot(page, 'borak-knife-status.png');
+	await hpa839Shot(page, 'borak-knife-field.png');
 	const awarded = await readHud();
 	expect(awarded?.inventory?.equipped?.weapon).toBe('hunters-knife');
 	expect(awarded?.inventory?.equipment?.map((item) => item.itemId)).toEqual(
@@ -6440,6 +6439,10 @@ test('HPA-840 compact field HUD at 640×360 hides the minimap, keeps M, and stay
 	await expect(page.locator('.jrpg-menu-anchor')).toBeVisible();
 	await expect(page.locator('.quest-banner')).toBeVisible();
 	await expect(page.locator('.wallet-pill')).toBeVisible();
+	const fieldStatusBox = await fieldStatus(page).boundingBox();
+	expect(fieldStatusBox).not.toBeNull();
+	expect(fieldStatusBox!.width).toBeLessThanOrEqual(1);
+	expect(fieldStatusBox!.height).toBeLessThanOrEqual(1);
 	await hpa840Shot(page, 'field-hud-640x360.png');
 
 	const surfaceRects = await page.evaluate(() => {

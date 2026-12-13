@@ -1269,7 +1269,7 @@ describe('GameShell field status', () => {
 		expect(region.getClientRects().length).toBeGreaterThan(0);
 	});
 
-	it('keeps field status out of the visible HUD', async () => {
+	it('keeps field status out of the visible HUD while updating its live region', async () => {
 		render(GameShell);
 		emitHudState(baseHudState({ status: 'Ready' }));
 
@@ -1277,10 +1277,18 @@ describe('GameShell field status', () => {
 			expect(document.querySelector('[role="status"]')?.textContent).toContain('Ready');
 		});
 		const region = document.querySelector<HTMLElement>('[role="status"]')!;
-		expect(region.textContent).toContain('Ready');
 		expect(region.classList.contains('sr-only')).toBe(true);
 		expect(region.classList.contains('heroic-field-status')).toBe(false);
 		expect(region.getAttribute('aria-live')).toBe('polite');
+		const rect = region.getBoundingClientRect();
+		expect(rect.width).toBeLessThanOrEqual(1);
+		expect(rect.height).toBeLessThanOrEqual(1);
+		expect(region.getClientRects().length).toBeGreaterThan(0);
+
+		emitHudState(baseHudState({ status: 'Battle start' }));
+		await vi.waitFor(() => {
+			expect(region.textContent).toContain('Battle start');
+		});
 	});
 });
 
