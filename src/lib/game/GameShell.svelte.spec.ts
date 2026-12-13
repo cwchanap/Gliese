@@ -1248,9 +1248,32 @@ describe('GameShell battle summary', () => {
 });
 
 describe('GameShell field status', () => {
+	it('re-animates the status text when the status changes', async () => {
+		render(GameShell);
+		emitHudState(baseHudState({ status: 'Exploring' }));
+		await expect.element(page.getByText(/Exploring/)).toBeVisible();
+
+		emitHudState(baseHudState({ status: 'Battle start' }));
+		await expect.element(page.getByText(/Battle start/)).toBeVisible();
+	});
+
+	it('anchors the status pill at the lower-left edge instead of bottom-center', async () => {
+		render(GameShell);
+		emitHudState(baseHudState({ status: 'Ready' }));
+		await expect.element(page.getByText('Ready')).toBeVisible();
+
+		const rect = document
+			.querySelector<HTMLElement>('.heroic-field-status')!
+			.getBoundingClientRect();
+		expect(rect.left).toBeLessThanOrEqual(36);
+		expect(rect.right).toBeLessThan(window.innerWidth / 2);
+		expect(rect.bottom).toBeGreaterThan(window.innerHeight - 50);
+	});
+
 	it('keeps the status live region announcing while the command grid is open', async () => {
-		// Rest at full HP: WorldScene answers with a status change, and the
-		// visually hidden live region must stay mounted in the accessibility tree.
+		// Rest at full HP: WorldScene answers with a status change, but the
+		// grid covers the field HUD — the live region must stay mounted and
+		// in the accessibility tree (final-review finding 8).
 		render(GameShell);
 		emitHudState(baseHudState({ status: 'Ready', heals: 2 }));
 
@@ -1265,30 +1288,26 @@ describe('GameShell field status', () => {
 		});
 		expect(document.querySelector('[role="status"]')).toBe(region);
 		expect(region.getAttribute('aria-live')).toBe('polite');
-		// Offscreen but rendered — not display:none.
+		// Offscreen while the grid is open, but rendered — not display:none.
 		expect(region.getClientRects().length).toBeGreaterThan(0);
 	});
 
-	it('keeps field status out of the visible HUD while updating its live region', async () => {
+	it('suppresses the status pill background while the status is empty', async () => {
 		render(GameShell);
 		emitHudState(baseHudState({ status: 'Ready' }));
-
-		await vi.waitFor(() => {
-			expect(document.querySelector('[role="status"]')?.textContent).toContain('Ready');
-		});
+		await expect.element(page.getByText('Ready')).toBeVisible();
 		const region = document.querySelector<HTMLElement>('[role="status"]')!;
-		expect(region.classList.contains('sr-only')).toBe(true);
-		expect(region.classList.contains('heroic-field-status')).toBe(false);
-		expect(region.getAttribute('aria-live')).toBe('polite');
-		const rect = region.getBoundingClientRect();
-		expect(rect.width).toBeLessThanOrEqual(1);
-		expect(rect.height).toBeLessThanOrEqual(1);
-		expect(region.getClientRects().length).toBeGreaterThan(0);
+		expect(region.classList.contains('heroic-field-status-empty')).toBe(false);
 
-		emitHudState(baseHudState({ status: 'Battle start' }));
+		// Nonempty → empty: the live region stays mounted for announcements,
+		// but the empty pill must not paint a floating card on the field.
+		emitHudState(baseHudState({ status: '' }));
 		await vi.waitFor(() => {
-			expect(region.textContent).toContain('Battle start');
+			expect(region.classList.contains('heroic-field-status-empty')).toBe(true);
 		});
+		expect(getComputedStyle(region).backgroundImage).toBe('none');
+		expect(region.getAttribute('aria-live')).toBe('polite');
+		expect(region.getClientRects().length).toBeGreaterThan(0);
 	});
 });
 
@@ -6246,12 +6265,13 @@ describe('GameShell compact HUD layout (HPA-840)', () => {
 
 		// Distinct visible HUD/control rectangles only — wrappers already
 		// represented by their children (side HUD, hud-top/hud-row) are skipped,
-		// as are the removed minimap and field-status pill.
+		// as is the removed minimap.
 		const surfaces = [
 			['hud-party-panel', page.getByTestId('hud-party-panel').element() as HTMLElement],
 			['jrpg-menu-anchor', document.querySelector<HTMLElement>('.jrpg-menu-anchor')!],
 			['quest-banner', document.querySelector<HTMLElement>('.quest-banner')!],
-			['wallet-pill', document.querySelector<HTMLElement>('.wallet-pill')!]
+			['wallet-pill', document.querySelector<HTMLElement>('.wallet-pill')!],
+			['field-status', document.querySelector<HTMLElement>('.heroic-field-status')!]
 		] as const;
 		const rects = surfaces.map(([id, element]) => [id, rectOf(element)] as const);
 		for (const [id, rect] of rects) {
