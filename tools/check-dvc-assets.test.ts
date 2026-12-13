@@ -1,9 +1,9 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findDvcAssetProblems } from './check-dvc-assets';
+import { findDvcAssetProblems, formatDvcAssetReport, runDvcAssetCheck } from './check-dvc-assets';
 
 const filePointer = (path: string, size: number) =>
 	`outs:\n- md5: 89c1d223424654be4c134a2f850b0f10\n  size: ${size}\n  hash: md5\n  path: ${path}\n`;
@@ -123,6 +123,14 @@ describe('findDvcAssetProblems', () => {
 		}
 	);
 
+	it('reports a pointer that has no path or size', async () => {
+		await writeFile(join(publicDir, 'game', 'assets', 'broken.dvc'), 'outs: []\n');
+
+		expect(findDvcAssetProblems(publicDir)).toEqual([
+			join('public', 'game', 'assets', 'broken.dvc') + ': pointer has no path or size'
+		]);
+	});
+
 	it('finds a pointer in a nested folder', async () => {
 		await mkdir(join(publicDir, 'game', 'assets', 'ui', 'deep'), { recursive: true });
 		await writeFile(
@@ -154,5 +162,71 @@ describe('findDvcAssetProblems', () => {
 	// it needs a hydrated checkout (`dvc pull -j 4`); CI's Unit Tests job hydrates.
 	it('finds no problems in the real public/ tree', () => {
 		expect(findDvcAssetProblems(join(process.cwd(), 'public'))).toEqual([]);
+	});
+});
+
+describe('formatDvcAssetReport', () => {
+	const problems = [
+		'public/game/assets/sheet.png: missing',
+		'public/game/audio: has 1 files, pointer expects 2'
+	];
+
+	it('returns null when there is nothing to report', () => {
+		expect(formatDvcAssetReport([], false)).toBeNull();
+		expect(formatDvcAssetReport([], true)).toBeNull();
+	});
+
+	it('lists each problem, the pull fix, and the vite escape hatch', () => {
+		const report = formatDvcAssetReport(problems, false);
+
+		expect(report).toContain('  - public/game/assets/sheet.png: missing\n');
+		expect(report).toContain('  - public/game/audio: has 1 files, pointer expects 2\n');
+		expect(report).toContain('Fix: run `dvc pull -j 4`');
+		expect(report).toContain('`dvc add <target>`');
+		expect(report).toContain('or start anyway with `bunx vite`.');
+	});
+
+	it('keeps the same text in warn mode but drops the vite hint', () => {
+		const report = formatDvcAssetReport(problems, true);
+
+		expect(report).toContain('  - public/game/assets/sheet.png: missing\n');
+		expect(report).toContain('Fix: run `dvc pull -j 4`');
+		expect(report).toContain('`dvc add <target>` (see CLAUDE.md).');
+		expect(report).not.toContain('bunx vite');
+	});
+});
+
+describe('runDvcAssetCheck', () => {
+	let root: string;
+	let errors: ReturnType<typeof vi.spyOn>;
+
+	beforeEach(async () => {
+		root = await mkdtemp(join(tmpdir(), 'gliese-dvc-run-'));
+		await writeFile(join(root, 'sheet.png.dvc'), filePointer('sheet.png', 4));
+		errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+	});
+
+	afterEach(async () => {
+		errors.mockRestore();
+		await rm(root, { recursive: true, force: true });
+	});
+
+	it('prints the report and fails when a target is missing', () => {
+		expect(runDvcAssetCheck(root, false)).toBe(1);
+		expect(errors).toHaveBeenCalledOnce();
+		expect(errors.mock.calls[0]?.[0]).toContain('sheet.png: missing');
+	});
+
+	it('prints the same report but still succeeds with --warn', () => {
+		expect(runDvcAssetCheck(root, true)).toBe(0);
+		expect(errors).toHaveBeenCalledOnce();
+		expect(errors.mock.calls[0]?.[0]).toContain('sheet.png: missing');
+	});
+
+	it('prints nothing and succeeds when every target matches', async () => {
+		await writeFile(join(root, 'sheet.png'), 'abcd');
+
+		expect(runDvcAssetCheck(root, false)).toBe(0);
+		expect(errors).not.toHaveBeenCalled();
 	});
 });
