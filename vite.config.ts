@@ -105,7 +105,9 @@ export default defineConfig({
 						// Vite output metadata stripper: temp-dir fs only.
 						'tools/strip-dvc-output-metadata.test.ts',
 						// Dist DVC-metadata guard: temp-dir trees + bun subprocess.
-						'tools/assert-dist-no-dvc-metadata.test.ts'
+						'tools/assert-dist-no-dvc-metadata.test.ts',
+						// Dev-time DVC hydration check: temp-dir trees, stat-only.
+						'tools/check-dvc-assets.test.ts'
 					],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

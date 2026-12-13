@@ -156,6 +156,13 @@ not byte proof on its own — the unit suite's SHA-256 asset checks are the byte
 proof. In an active tree, inspect `git status` **and** `dvc status` before
 restoring, and never force-checkout over intentional edits.
 
+`bun run dev` (and so `bun run tauri dev`) first runs `tools/check-dvc-assets.ts`, a
+stat-only check that refuses to start while any `public/` DVC target is missing or differs
+in size or file count from its pointer, and prints the `dvc pull -j 4` fix. The husky
+`post-merge` and branch `post-checkout` hooks print the same warning after a `git pull` or
+branch switch without ever failing git, since a pull brings new pointers but not their
+bytes. `bunx vite` bypasses the check.
+
 **New writer read auth.** To publish (or read on a machine with an empty DVC
 cache), first create the gitignored `.dvc/config.local` with
 `dvc remote modify --local gdrive_storage gdrive_acknowledge_abuse true`
@@ -654,6 +661,8 @@ When writing or editing beats, use the `gliese-story-writer` skill (`.claude/ski
 ### Hooks
 
 `.husky/pre-commit` runs `lint-staged` (prettier + eslint --fix on staged JS/TS/Svelte).
+
+`.husky/post-merge` and `.husky/post-checkout` (branch switches) run `tools/check-dvc-assets.ts --warn`, which only warns.
 
 ---
 

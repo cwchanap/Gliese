@@ -4,7 +4,7 @@
 	"version": "0.0.1",
 	"type": "module",
 	"scripts": {
-		"dev": "vite",
+		"dev": "bun tools/check-dvc-assets.ts && vite",
 		"build": "vite build",
 		"build:tauri": "bun run story:check:strict && vite build --mode tauri && bun run story:assert-no-frontend-prose && bun tools/assert-dist-no-dvc-metadata.ts --release",
 		"preview": "vite preview",
