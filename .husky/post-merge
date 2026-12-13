@@ -1,1 +1,1 @@
-bun tools/check-dvc-assets.ts --warn || true
+command -v bun >/dev/null 2>&1 && bun tools/check-dvc-assets.ts --warn || true

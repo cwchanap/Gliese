@@ -123,6 +123,50 @@ describe('findDvcAssetProblems', () => {
 		}
 	);
 
+	it('reports a file pointer whose target is a directory', async () => {
+		const assets = await hydrate();
+		await rm(join(assets, 'sheet.png'));
+		await mkdir(join(assets, 'sheet.png'));
+
+		expect(findDvcAssetProblems(publicDir)).toEqual([
+			join('public', 'game', 'assets', 'sheet.png') + ': expected a file'
+		]);
+	});
+
+	it('reports a directory pointer whose target is a file', async () => {
+		const assets = await hydrate();
+		await rm(join(assets, 'sounds'), { recursive: true });
+		await writeFile(join(assets, 'sounds'), 'abcde');
+
+		expect(findDvcAssetProblems(publicDir)).toEqual([
+			join('public', 'game', 'assets', 'sounds') + ': expected a directory'
+		]);
+	});
+
+	it('reads a quoted or spaced path from a pointer', async () => {
+		const assets = await hydrate();
+		await writeFile(join(assets, 'single.png.dvc'), filePointer("'my sheet.png'", 4));
+		await writeFile(join(assets, 'double.png.dvc'), filePointer('"my icon.png"', 4));
+		await writeFile(join(assets, 'bare.png.dvc'), filePointer('my bare.png', 4));
+		await writeFile(join(assets, 'my sheet.png'), 'abcd');
+		await writeFile(join(assets, 'my icon.png'), 'abcd');
+		await writeFile(join(assets, 'my bare.png'), 'abcd');
+
+		expect(findDvcAssetProblems(publicDir)).toEqual([]);
+	});
+
+	it('reports a directory pointer that has no nfiles', async () => {
+		const assets = await hydrate();
+		await writeFile(
+			join(assets, 'sounds.dvc'),
+			dirPointer('sounds', 5, 2).replace('  nfiles: 2\n', '')
+		);
+
+		expect(findDvcAssetProblems(publicDir)).toEqual([
+			join('public', 'game', 'assets', 'sounds.dvc') + ': directory pointer has no nfiles'
+		]);
+	});
+
 	it('reports a pointer that has no path or size', async () => {
 		await writeFile(join(publicDir, 'game', 'assets', 'broken.dvc'), 'outs: []\n');
 
@@ -152,7 +196,7 @@ describe('findDvcAssetProblems', () => {
 		expect(pointers.length).toBeGreaterThan(0);
 		for (const pointer of pointers) {
 			const text = await readFile(join(realPublic, pointer), 'utf8');
-			expect(text, pointer).toMatch(/^\s*path:\s*\S+/m);
+			expect(text, pointer).toMatch(/^\s*path:[ \t]*\S/m);
 			expect(text, pointer).toMatch(/^\s*size:\s*\d+/m);
 			if (/md5:\s*\w+\.dir\b/.test(text)) expect(text, pointer).toMatch(/^\s*nfiles:\s*\d+/m);
 		}
