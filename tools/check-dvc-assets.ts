@@ -59,21 +59,30 @@ function listFiles(dir: string): { path: string; size: number }[] {
 	});
 }
 
+/** The text the CLI prints for `problems`, or null when there is nothing to report. */
+export function formatDvcAssetReport(problems: string[], warn: boolean): string | null {
+	if (problems.length === 0) return null;
+	const publish = 'Changed an asset on purpose? Publish it with `dvc add <target>` (see CLAUDE.md)';
+	return [
+		'Game assets are missing or out of date (public/ does not match its DVC pointers):',
+		...problems.map((problem) => `  - ${problem}`),
+		'',
+		'Fix: run `dvc pull -j 4` (afterwards `dvc status --json` should print {}).',
+		warn ? `${publish}.` : `${publish}, or start anyway with \`bunx vite\`.`
+	].join('\n');
+}
+
+/** Prints the report for `publicDir` to stderr, if any; returns the exit code (always 0 when `warn`). */
+export function runDvcAssetCheck(publicDir: string, warn: boolean): number {
+	const report = formatDvcAssetReport(findDvcAssetProblems(publicDir), warn);
+	if (!report) return 0;
+	console.error(report);
+	return warn ? 0 : 1;
+}
+
 if (import.meta.main) {
-	const warn = process.argv.includes('--warn');
-	const problems = findDvcAssetProblems(join(process.cwd(), 'public'));
-	if (problems.length > 0) {
-		const publish =
-			'Changed an asset on purpose? Publish it with `dvc add <target>` (see CLAUDE.md)';
-		console.error(
-			[
-				'Game assets are missing or out of date (public/ does not match its DVC pointers):',
-				...problems.map((problem) => `  - ${problem}`),
-				'',
-				'Fix: run `dvc pull -j 4` (afterwards `dvc status --json` should print {}).',
-				warn ? `${publish}.` : `${publish}, or start anyway with \`bunx vite\`.`
-			].join('\n')
-		);
-		if (!warn) process.exitCode = 1;
-	}
+	process.exitCode = runDvcAssetCheck(
+		join(process.cwd(), 'public'),
+		process.argv.includes('--warn')
+	);
 }
