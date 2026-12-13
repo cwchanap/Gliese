@@ -904,17 +904,17 @@ describe('DialoguePanel.svelte', () => {
 		await expect
 			.element(commandBox.getByRole('button', { name: 'Save', exact: true }))
 			.toBeVisible();
-		// The field-status pill is removed; the live region stays mounted but
-		// visually hidden so status changes still announce.
+		// The mockup's grid-open composition shows no status pill; the live
+		// region stays mounted but offscreen so status changes still announce
+		// (Rest at full HP was silent — final-review finding 8).
 		const status = page.getByRole('status', { name: 'Field status' }).element() as HTMLElement;
-		expect(status.className).toContain('sr-only');
+		expect(status.className).toContain('heroic-field-status-offscreen');
 
 		await page.getByRole('button', { name: 'Menu' }).click();
 		expect(page.getByRole('region', { name: 'Command' }).elements()).toHaveLength(0);
 		await expect
 			.element(page.getByRole('status', { name: 'Field status' }))
 			.toHaveTextContent('HP already full');
-		expect(status.className).toContain('sr-only');
 
 		expect(document.getElementById('game-settings-panel')).toBeNull();
 	});
