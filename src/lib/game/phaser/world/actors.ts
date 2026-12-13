@@ -7,6 +7,7 @@ import {
 	heroClipForFacing,
 	heroFacingClips,
 	heroFacingsAsset,
+	heroOriginX,
 	type ActorAnimationKey
 } from '$lib/game/content/assets';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
@@ -93,6 +94,7 @@ export function setHeroAnimation(
 	}
 
 	scene.heroVisualState = clip;
+	scene.player?.setOrigin(heroOriginX(clip.flipX), 0.5);
 	scene.player?.setFlipX(clip.flipX);
 	scene.player?.play(clip.key, ignoreIfPlaying);
 }

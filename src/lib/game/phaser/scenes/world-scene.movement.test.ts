@@ -720,6 +720,7 @@ describe('WorldScene', () => {
 
 			expect(phaserState.playerMarker.play).toHaveBeenLastCalledWith(idle, true);
 			expect(phaserState.playerMarker.flipX).toBe(flipX);
+			expect(phaserState.playerMarker.originX).toBeCloseTo((flipX ? 103 : 89) / 192);
 		}
 	);
 
@@ -761,6 +762,9 @@ describe('WorldScene', () => {
 
 		expect(phaserState.playerMarker.play).toHaveBeenLastCalledWith('hero-walk', true);
 		expect(phaserState.playerMarker.flipX).toBe(true);
+		// Phaser mirrors across the frame centre, so the origin moves to 192 - 89 to keep his feet
+		// on player.x.
+		expect(phaserState.playerMarker.originX).toBeCloseTo(103 / 192);
 
 		// Left to right with no stop between: the clip key stays hero-walk and only the mirroring
 		// changes, so a guard that compared the key alone would leave Grik walking backwards.
@@ -773,6 +777,7 @@ describe('WorldScene', () => {
 		expect(scene.facing).toBe('right');
 		expect(phaserState.playerMarker.setFlipX).toHaveBeenLastCalledWith(false);
 		expect(phaserState.playerMarker.flipX).toBe(false);
+		expect(phaserState.playerMarker.originX).toBeCloseTo(89 / 192);
 		// Phaser keeps a clip that is already playing when ignoreIfPlaying is true, so the loop does
 		// not restart; a call that forced a fresh start would pass false.
 		expect(phaserState.playerMarker.play).not.toHaveBeenCalledWith(expect.anything(), false);

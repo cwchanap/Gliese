@@ -6,7 +6,6 @@ import {
 	environmentDressingAsset,
 	getActorAnimationAsset,
 	heroFacingsAsset,
-	heroFootCentreX,
 	interiorPropAsset,
 	npcPackAsset,
 	starterPackAsset,
@@ -241,7 +240,6 @@ export class WorldScene extends Phaser.Scene {
 			animationPackAsset.key,
 			heroAnimation.clips.idle.frames[0]
 		) as ActorMarker;
-		this.player.setOrigin(heroFootCentreX / animationPackAsset.cellWidth, 0.5);
 		this.player.setDisplaySize(heroAnimation.displaySize.width, heroAnimation.displaySize.height);
 		this.interactions.holdBattleReturnTransitions(battleApplication ? map.transitions : []);
 		if (this.run.playerProgress.hp === 0) {

@@ -716,7 +716,7 @@ describe('WorldScene', () => {
 	});
 
 	it('registers animation pack frames and creates animated hero and enemy sprites', async () => {
-		const { animationPackAsset, heroFootCentreX } = await import('$lib/game/content/assets');
+		const { animationPackAsset, heroOriginX } = await import('$lib/game/content/assets');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
@@ -752,10 +752,7 @@ describe('WorldScene', () => {
 		expect(scene.anims.create).toHaveBeenCalledWith(
 			expect.objectContaining({ key: 'forestWolf-idle', frameRate: 3, repeat: -1 })
 		);
-		expect(phaserState.playerMarker.setOrigin).toHaveBeenCalledWith(
-			heroFootCentreX / animationPackAsset.cellWidth,
-			0.5
-		);
+		expect(phaserState.playerMarker.setOrigin).toHaveBeenCalledWith(heroOriginX(false), 0.5);
 		expect(phaserState.playerMarker.play).toHaveBeenCalledWith('hero-idle', true);
 		expect(phaserState.enemyMarker.play).toHaveBeenCalledWith('forestWolf-idle', true);
 	});
@@ -796,6 +793,21 @@ describe('WorldScene', () => {
 			frameRate: 3,
 			repeat: -1
 		});
+	});
+
+	it('keeps the hero facing clips the game already has when the scene is created again', async () => {
+		const { heroFacingClips } = await import('$lib/game/content/assets');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const facingKeys = new Set<string>(Object.keys(heroFacingClips));
+		vi.mocked(scene.anims.exists).mockImplementation((key: string) => facingKeys.has(key));
+
+		scene.create({ mapId: 'overworld' });
+
+		for (const key of facingKeys) {
+			expect(scene.anims.create).not.toHaveBeenCalledWith(expect.objectContaining({ key }));
+		}
+		expect(scene.anims.create).toHaveBeenCalledWith(expect.objectContaining({ key: 'hero-idle' }));
 	});
 
 	it.each([
