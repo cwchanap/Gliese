@@ -13,6 +13,8 @@ import {
 	getEnemyActorId,
 	getEnemyPlateArtPath,
 	heroClipForFacing,
+	heroFootCentreX,
+	heroOriginX,
 	heroFacingClips,
 	heroFacingsAsset,
 	interiorPropAsset,
@@ -351,6 +353,19 @@ describe('hero facings sheet', () => {
 		expect(heroClipForFacing('down', 'idle')).toEqual({ key: 'hero-idle', flipX: false });
 		expect(heroClipForFacing('up', 'walk')).toEqual({ key: 'hero-walk-up', flipX: false });
 		expect(heroClipForFacing('up', 'idle')).toEqual({ key: 'hero-idle-up', flipX: false });
+	});
+
+	it("keeps Grik's feet on the sprite position whether or not the frame is mirrored", () => {
+		const cell = 192;
+		// Phaser draws texture pixel p at (p - originPx) unflipped and at ((cell - originPx) - p)
+		// flipped, since it mirrors across the frame centre rather than the origin.
+		const unflipped = heroFootCentreX - heroOriginX(false) * cell;
+		const flipped = cell - heroOriginX(true) * cell - heroFootCentreX;
+
+		expect(heroOriginX(false)).toBeCloseTo(89 / 192);
+		expect(heroOriginX(true)).toBeCloseTo(103 / 192);
+		expect(unflipped).toBeCloseTo(0);
+		expect(flipped).toBeCloseTo(0);
 	});
 
 	it('keeps the dead art for every facing and mirrors it only on the left', () => {

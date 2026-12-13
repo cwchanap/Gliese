@@ -474,11 +474,19 @@ export const heroFacingsAsset = {
 } as const;
 
 /**
- * Where Grik's feet centre sits across a 192px cell, in cell pixels. The art is not centred in its
- * cell (96), so the field sprite takes this as its x origin: `setFlipX` mirrors around the origin,
- * and a mirror around the cell centre would jump his body sideways on every left/right turn.
+ * Where Grik's feet centre sits across a 192px cell, in cell pixels, on both hero sheets. The art is
+ * not centred in its cell (96), so the field sprite's x origin sits on his feet and puts them on
+ * `player.x`. Phaser mirrors a flipped frame across the frame's centre, not across the origin, so a
+ * mirrored frame has its feet at `192 - 89`: `heroOriginX` swaps the origin along with the mirroring,
+ * and a left/right turn keeps his feet on the spot.
  */
 export const heroFootCentreX = 89;
+
+/** The field sprite's x origin (0 to 1) that keeps Grik's feet on `player.x`, mirrored or not. */
+export function heroOriginX(flipX: boolean): number {
+	const feet = heroFootCentreX / animationCellSize;
+	return flipX ? 1 - feet : feet;
+}
 
 /** Clips on the `hero-facings` texture, at the hero's own walk and idle rates. */
 export const heroFacingClips = Object.fromEntries(

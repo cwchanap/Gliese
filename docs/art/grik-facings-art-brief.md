@@ -40,8 +40,8 @@ walk row. "Left" and "right" below are the viewer's.
   and pixel density.
 - The same height as the side view's idle in a 192 px cell, feet on its foot line: the lowest
   opaque row is y 187, so each frame's bounding box ends at y 188 (exclusive, the packing's
-  `foot_y`). Feet are centred on x 89 (the side view's feet centre, which the field also mirrors
-  around).
+  `foot_y`). Feet are centred on x 89, the side view's feet centre and the field sprite's x origin
+  (a mirrored side-view frame uses x 103, 192 - 89, since Phaser flips across the frame centre).
 - The drop shadow is the side view's own, copied from its first idle frame into every cell, so the
   shadow does not change when Grik turns.
 - Raw generations are drawn on a flat pure magenta (#FF00FF) background, no grid lines, labels,

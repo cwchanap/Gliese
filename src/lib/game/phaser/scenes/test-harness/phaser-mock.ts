@@ -49,6 +49,7 @@ export const phaserState = (() => {
 			frame: { name: string } | undefined;
 			visible: boolean;
 			flipX: boolean;
+			originX: number;
 			clearTint: ReturnType<typeof vi.fn>;
 			setDepth: ReturnType<typeof vi.fn>;
 			setDisplaySize: ReturnType<typeof vi.fn>;
@@ -67,6 +68,7 @@ export const phaserState = (() => {
 			frame: undefined as { name: string } | undefined,
 			visible: true,
 			flipX: false,
+			originX: 0.5,
 			clearTint: vi.fn(() => marker),
 			setDepth: vi.fn((depth: number) => {
 				marker.depth = depth;
@@ -81,7 +83,10 @@ export const phaserState = (() => {
 				marker.flipX = flip;
 				return marker;
 			}),
-			setOrigin: vi.fn(() => marker),
+			setOrigin: vi.fn((x: number) => {
+				marker.originX = x;
+				return marker;
+			}),
 			setTint: vi.fn(() => marker),
 			setVisible: vi.fn((visible: boolean) => {
 				marker.visible = visible;
@@ -660,7 +665,8 @@ export const phaserState = (() => {
 				displayHeight: 0,
 				frame: undefined,
 				visible: true,
-				flipX: false
+				flipX: false,
+				originX: 0.5
 			});
 			Object.assign(enemyMarker, {
 				x: 0,
