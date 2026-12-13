@@ -1270,6 +1270,14 @@ describe('GameShell field status', () => {
 		expect(rect.bottom).toBeGreaterThan(window.innerHeight - 50);
 	});
 
+	it('shows loading feedback before the field is ready', async () => {
+		render(GameShell);
+		await page.getByRole('button', { name: /new run/i }).click();
+		emitHudState(baseHudState({ ready: false, status: 'Loading game' }));
+
+		await expect.element(page.getByText('Loading game')).toBeVisible();
+	});
+
 	it('keeps the status live region announcing while the command grid is open', async () => {
 		// Rest at full HP: WorldScene answers with a status change, but the
 		// grid covers the field HUD — the live region must stay mounted and
