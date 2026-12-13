@@ -74,13 +74,13 @@ function listFiles(dir: string): { path: string; size: number }[] {
 /** The text the CLI prints for `problems`, or null when there is nothing to report. */
 export function formatDvcAssetReport(problems: string[], warn: boolean): string | null {
 	if (problems.length === 0) return null;
-	const publish = 'Changed an asset on purpose? Publish it with `dvc add <target>` (see CLAUDE.md)';
 	return [
 		'Game assets are missing or out of date (public/ does not match its DVC pointers):',
 		...problems.map((problem) => `  - ${problem}`),
 		'',
 		'Fix: run `dvc pull -j 4` (afterwards `dvc status --json` should print {}).',
-		warn ? `${publish}.` : `${publish}, or start anyway with \`bunx vite\`.`
+		'Changed an asset on purpose? Publish it with `dvc add <target>`, then `dvc push -j 4`, and only then commit the pointer (see CLAUDE.md).',
+		...(warn ? [] : ['To start anyway, run `bunx vite`.'])
 	].join('\n');
 }
 

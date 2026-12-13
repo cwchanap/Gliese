@@ -226,8 +226,10 @@ describe('formatDvcAssetReport', () => {
 		expect(report).toContain('  - public/game/assets/sheet.png: missing\n');
 		expect(report).toContain('  - public/game/audio: has 1 files, pointer expects 2\n');
 		expect(report).toContain('Fix: run `dvc pull -j 4`');
-		expect(report).toContain('`dvc add <target>`');
-		expect(report).toContain('or start anyway with `bunx vite`.');
+		expect(report).toContain(
+			'`dvc add <target>`, then `dvc push -j 4`, and only then commit the pointer'
+		);
+		expect(report).toContain('\nTo start anyway, run `bunx vite`.');
 	});
 
 	it('keeps the same text in warn mode but drops the vite hint', () => {
@@ -235,7 +237,7 @@ describe('formatDvcAssetReport', () => {
 
 		expect(report).toContain('  - public/game/assets/sheet.png: missing\n');
 		expect(report).toContain('Fix: run `dvc pull -j 4`');
-		expect(report).toContain('`dvc add <target>` (see CLAUDE.md).');
+		expect(report).toContain('`dvc push -j 4`, and only then commit the pointer (see CLAUDE.md).');
 		expect(report).not.toContain('bunx vite');
 	});
 });
