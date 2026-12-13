@@ -18,11 +18,19 @@ export function findDvcAssetProblems(publicDir: string): string[] {
 	for (const { path: pointerPath } of listFiles(publicDir)) {
 		if (!pointerPath.endsWith('.dvc')) continue;
 		const pointer = readFileSync(pointerPath, 'utf8');
-		const path = pointer.match(/^\s*path:\s*(\S+)/m)?.[1];
+		// `path:` is a single-quoted, double-quoted, or bare value (spaces allowed); no YAML escapes.
+		const pathMatch = pointer.match(/^\s*path:[ \t]*(?:'([^']*)'|"([^"]*)"|(\S.*?))[ \t]*$/m);
+		const path = pathMatch?.[1] ?? pathMatch?.[2] ?? pathMatch?.[3];
 		const size = pointer.match(/^\s*size:\s*(\d+)/m)?.[1];
 		const nfiles = pointer.match(/^\s*nfiles:\s*(\d+)/m)?.[1];
+		// DVC marks a directory pointer by the `.dir` suffix on its md5.
+		const isDirectory = /md5:\s*\w+\.dir\b/.test(pointer);
 		if (!path || !size) {
 			problems.push(`${show(pointerPath)}: pointer has no path or size`);
+			continue;
+		}
+		if (isDirectory && nfiles === undefined) {
+			problems.push(`${show(pointerPath)}: directory pointer has no nfiles`);
 			continue;
 		}
 
@@ -32,10 +40,14 @@ export function findDvcAssetProblems(publicDir: string): string[] {
 		const stat = statSync(target, { throwIfNoEntry: false });
 		if (!stat) {
 			problems.push(`${name}: missing`);
-		} else if (nfiles === undefined) {
-			if (stat.size !== Number(size)) {
+		} else if (!isDirectory) {
+			if (!stat.isFile()) {
+				problems.push(`${name}: expected a file`);
+			} else if (stat.size !== Number(size)) {
 				problems.push(`${name}: size is ${stat.size} bytes, pointer expects ${size}`);
 			}
+		} else if (!stat.isDirectory()) {
+			problems.push(`${name}: expected a directory`);
 		} else {
 			// Dotfiles (`.gitignore`, `.DS_Store`) are not part of a DVC directory.
 			const files = listFiles(target).filter((file) => !basename(file.path).startsWith('.'));
