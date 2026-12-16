@@ -1,7 +1,7 @@
 # HPA-1040 — Story-Fade Gear Revert Fix (Design Spec)
 
 **Linear:** [HPA-1040 — Gear changed during a story fade reverts when Grik arrives](https://linear.app/cwchanap/issue/HPA-1040/gear-changed-during-a-story-fade-reverts-when-grik-arrives)
-**Review:** [plan review](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381093174)
+**Reviews:** [plan review 1](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381093174); [plan review 2](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381247601)
 **Delivery:** Single PR (design spec, implementation plan, fix, and scene regression test).
 
 ## Goal and Scope
@@ -24,6 +24,7 @@ Today, `runQuestEffect` calls `scene.saves.buildSaveState()` **before** starting
 ### Explicit Non-Goals
 
 - **Blocking or queueing HUD commands during fades:** Explicitly out of scope; menu interaction during the 600 ms fade remains allowed.
+- **Preserving an in-flight `move-player` effect in mid-fade saves:** `takeNextQuestEffect` pops `move-player` before the fade starts, and unlike `storySceneInFlight` for `play-scene`, no in-flight hold restores it into saves written *during* the 600 ms window (a mid-fade HUD autosave if the app crashes before arrival render, or a manual `save-slot` to slot 1/2). Fixing that rare gap (in `story.ts` and `saves.ts`, dropping the held effect before the arrival snapshot so arrival does not replay the move) is deferred to a separate follow-up if needed.
 - **Other quest effects:** No changes to `play-scene` or `show-prologue-end`.
 - **Deferred lifecycle hardening and edge cases:** Do not add speculative `camerafadeoutcomplete` cancellation/incarnation fences on teardown, input-locking frameworks, or fade-state locks unless a separate ticket requires them.
 - **Backward compatibility / save migrations:** None required — `SaveState` format and storage keys are unchanged.
@@ -69,7 +70,7 @@ const arrive = () => {
 
 #### Why This Preserves All Invariants
 
-- **Single source of truth at arrival:** Both `saveState` (equipment, inventory, wallet, quests, exploration, flags) and `effectiveStats(scene.run).maxHp` now read from the exact same `scene.run` state when `arrive()` runs.
+- **Single source of truth at arrival:** Both `saveState` (equipment, inventory, wallet, quests, exploration, flags) and `effectiveStats(scene.run).maxHp` now read from the exact same `scene.run` state when `arrive()` runs (mid-fade saves prior to arrival remain outside this scope, as noted above).
 - **World updates remain safely frozen during the fade:** `this.storyEffectRunning` is set to `true` at the start of `runQuestEffect`, so `WorldStory.update` holds field movement, transitions, pickups, encounters, and further queued effects until the restart completes. `takeNextQuestEffect` already popped the `move-player` effect before `runQuestEffect` ran, so `saveState.quests` is identical except for any valid HUD mutations to gear/inventory/wallet.
 - **Fallback path parity:** When `!camera.fadeOut` (headless or unstubbed camera mocks), `arrive()` still runs synchronously with the exact same snapshot logic.
 

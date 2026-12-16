@@ -2,7 +2,7 @@
 
 **Linear:** [HPA-1040 — Gear changed during a story fade reverts when Grik arrives](https://linear.app/cwchanap/issue/HPA-1040/gear-changed-during-a-story-fade-reverts-when-grik-arrives)
 **Design Spec:** [2026-12-16-hpa-1040-story-fade-gear-revert-design.md](../specs/2026-12-16-hpa-1040-story-fade-gear-revert-design.md)
-**Review addressed:** [plan review](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381093174)
+**Reviews addressed:** [plan review 1](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381093174); [plan review 2](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381247601)
 **PR Scope:** Single PR containing the spec, plan, fix in `story.ts`, and regression test in `world-scene.story.test.ts`.
 
 ## Single-PR Implementation Plan
@@ -42,12 +42,15 @@ No other source, test-harness, UI, save-schema, or Rust files need changes.
   1. Move `const saveState = scene.saves.buildSaveState();` from line 272 into the body of `const arrive = () => { ... };` immediately before `scene.scene.restart(...)`.
   2. Re-run `bun run test:unit -- --run src/lib/game/phaser/scenes/world-scene.story.test.ts` and confirm all tests in the file pass.
 
-- [ ] **Step 3 — Run full automated checks**:
-  1. `bun run test:unit -- --run`
-  2. `bun run check`
-  3. `bun run lint`
-  4. `bun run build`
-  5. `bun run test:e2e`
+- [ ] **Step 3 — Run automated checks**:
+  - Always run locally (DVC-free):
+    1. `bun run test:unit -- --run src/lib/game/phaser/scenes/world-scene.story.test.ts`
+    2. `bun run check`
+    3. `bun run lint`
+    4. `bun run build`
+  - Only when DVC assets are hydrated (`dvc status --json` prints `{}`; run `dvc pull -j 4` first if credentials are available; otherwise CI's hydrated `Unit Tests` and `Playwright E2E` jobs run them):
+    5. `bun run test:unit -- --run`
+    6. `bun run test:e2e`
 
 ## Automated Acceptance Criteria
 
@@ -55,20 +58,21 @@ No other source, test-harness, UI, save-schema, or Rust files need changes.
 > - **UI changes:** None — no Svelte, CSS, layout, or visual asset changes; visual parity / mock-up comparison is not applicable.
 > - **Backend changes:** None — `src-tauri/` Rust code is untouched.
 > - **Multi-platform verification:** `src/lib/game/phaser/world/story.ts` is shared TypeScript runtime logic across macOS, Windows, and browser builds; single-platform verification against the Vitest and Playwright browser-preview suites is sufficient.
-> - **Why no separately timed DevTools fade test:** Because `WorldScene.create` attaches the HUD command listener and emits the first `gliese:hud-state` before `update()` starts `move-player`, and slot-0 arrival persistence waits for `render` + post-render rather than the HUD event, an externally timed browser command can pass even on the buggy code (firing too early before the stale snapshot or too late after arrival when `unequip-slot` clamps 24 → 20 and autosaves). The captured `camerafadeoutcomplete` callback + `createSlotCaptureStorage` + `render` event in `world-scene.story.test.ts` is the deterministic proof of both timing and durable persistence.
+> - **Timing proof:** The captured `camerafadeoutcomplete` callback and `render` event in `world-scene.story.test.ts` deterministically prove fade-window timing and durable slot-0 arrival persistence.
 
 An agent verifies acceptance end-to-end with zero human sign-off:
 
-1. **Fade-window + durable arrival regression passes (Vitest):**
+1. **Fade-window + durable arrival regression passes (Vitest, DVC-free):**
    - Run `bun run test:unit -- --run src/lib/game/phaser/scenes/world-scene.story.test.ts`.
    - Pass condition: All tests pass, including the new fade-window test proving:
      - `traveler-vest` is equipped when `fadeOut` starts,
      - `equipment.body === null` and `playerProgress.hp === 10` before `camerafadeoutcomplete` fires,
      - the `story-move` restart and recreated arrival scene hold `equipment.body === null` and `hp === effectiveStats(run).maxHp === 20`, and
      - after `render`, autosave slot 0 holds `mapId === 'hero-house'`, `equipment.body === null`, and `player.hp === 20`.
-2. **Full unit, static, and build gates pass:**
-   - Run `bun run test:unit -- --run`, `bun run check`, `bun run lint`, and `bun run build`.
+2. **Static and build gates pass (DVC-free):**
+   - Run `bun run check`, `bun run lint`, and `bun run build`.
    - Pass condition: Every command exits with code `0`.
-3. **Browser E2E suite passes against built `dist/` (single platform):**
-   - Run `bun run test:e2e`.
-   - Pass condition: All Playwright E2E specs pass with zero failures.
+3. **Full unit and browser E2E suites pass when hydrated (local or CI):**
+   - Precondition: `dvc status --json` prints `{}` (run `dvc pull -j 4` if unhydrated locally; in an unhydrated worktree without DVC access, rely on CI's hydrated `Unit Tests` and `Playwright E2E` jobs).
+   - Run `bun run test:unit -- --run` and `bun run test:e2e` (single platform against built `dist/`).
+   - Pass condition: All unit tests (including DVC asset checks) and Playwright E2E specs pass with zero failures.
