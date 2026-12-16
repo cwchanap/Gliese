@@ -269,8 +269,8 @@ export class WorldStory {
 		}
 
 		// Sleep, or wake somewhere new: fade out, rest to full HP, and arrive.
-		const saveState = scene.saves.buildSaveState();
-		const arrive = () =>
+		const arrive = () => {
+			const saveState = scene.saves.buildSaveState();
 			scene.scene.restart({
 				saveState: {
 					...saveState,
@@ -288,6 +288,7 @@ export class WorldStory {
 				// an omitted status keeps the default arrival line otherwise.
 				status: scene.hud.pendingFieldStatus ?? undefined
 			});
+		};
 		const camera = scene.cameras.main;
 		if (!camera.fadeOut) {
 			arrive();

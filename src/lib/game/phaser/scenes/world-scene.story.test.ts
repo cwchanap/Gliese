@@ -1227,4 +1227,120 @@ describe('WorldScene', () => {
 			vi.mocked(storyClient.getStoryScene).mockClear();
 		}
 	});
+
+	it('keeps an unequip made during a story-move fade in the arrival state and durable autosave', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storage = await import('$lib/game/save/storage');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { homeBedside } = await import('$lib/game/content/player');
+		const { STORY_FADE_MS } = await import('$lib/game/phaser/world/story');
+		const { effectiveStats } = await import('$lib/game/phaser/world/run-state');
+		const { WorldScene } = await import('./WorldScene');
+
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+
+		const camera = phaserState.mainCamera as unknown as {
+			once?: (event: string, callback: () => void) => void;
+			fadeOut?: (...args: number[]) => void;
+		};
+		const originalOnce = camera.once;
+		const originalFadeOut = camera.fadeOut;
+
+		try {
+			let onFadeComplete: (() => void) | undefined;
+			const fadeOut = vi.fn();
+			camera.once = vi.fn((event: string, callback: () => void) => {
+				if (event === 'camerafadeoutcomplete') onFadeComplete = callback;
+			});
+			camera.fadeOut = fadeOut;
+
+			const baseSave = createNewSaveState();
+			const scene = new WorldScene();
+			const sceneState = scene as unknown as {
+				run: {
+					equipment: EquipmentState;
+					playerProgress: { hp: number };
+				};
+				handleHudCommand: (command: HudCommand) => void;
+			};
+
+			scene.create({
+				saveState: {
+					...baseSave,
+					mapId: 'overworld',
+					player: { ...baseSave.player, hp: 10 },
+					inventory: { ...baseSave.inventory, equipment: ['traveler-vest'] },
+					equipment: { ...createEmptyEquipment(), body: 'traveler-vest' },
+					quests: {
+						...questStateAt('report-boar-king'),
+						pendingEffects: [{ type: 'move-player', ...homeBedside }]
+					}
+				}
+			});
+
+			scene.update(0, 16);
+
+			expect(fadeOut).toHaveBeenCalledWith(STORY_FADE_MS, 0, 0, 0);
+			expect(scene.scene.restart).not.toHaveBeenCalled();
+			expect(sceneState.run.equipment.body).toBe('traveler-vest');
+
+			sceneState.handleHudCommand({ type: 'unequip-slot', slot: 'body' });
+			expect(sceneState.run.equipment.body).toBeNull();
+			expect(sceneState.run.playerProgress.hp).toBe(10);
+
+			if (!onFadeComplete) throw new Error('Expected camerafadeoutcomplete callback');
+			onFadeComplete();
+
+			expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+			expect(scene.scene.restart).toHaveBeenCalledWith(
+				expect.objectContaining({
+					reason: 'story-move',
+					saveState: expect.objectContaining({
+						mapId: homeBedside.mapId,
+						equipment: expect.objectContaining({ body: null }),
+						player: expect.objectContaining({
+							hp: 20,
+							x: homeBedside.x,
+							y: homeBedside.y,
+							facing: homeBedside.facing
+						})
+					})
+				})
+			);
+
+			const restartPayload = vi.mocked(scene.scene.restart).mock.calls.at(-1)?.[0];
+			if (!restartPayload) throw new Error('Expected story-move restart payload');
+
+			const arrivalScene = new WorldScene();
+			const arrivalState = arrivalScene as unknown as {
+				run: import('$lib/game/phaser/world/run-state').RunState;
+			};
+			arrivalScene.create(restartPayload);
+			arrivalScene.events.emit('render');
+
+			expect(arrivalState.run.equipment.body).toBeNull();
+			expect(arrivalState.run.playerProgress.hp).toBe(20);
+			expect(effectiveStats(arrivalState.run).maxHp).toBe(20);
+
+			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
+			expect(autosave?.kind).toBe('autosave');
+			expect(autosave?.state.mapId).toBe('hero-house');
+			expect(autosave?.state.equipment.body).toBeNull();
+			expect(autosave?.state.player.hp).toBe(20);
+		} finally {
+			if (originalOnce === undefined) {
+				delete camera.once;
+			} else {
+				camera.once = originalOnce;
+			}
+			if (originalFadeOut === undefined) {
+				delete camera.fadeOut;
+			} else {
+				camera.fadeOut = originalFadeOut;
+			}
+			storage.setSaveStorage(undefined);
+		}
+	});
 });
