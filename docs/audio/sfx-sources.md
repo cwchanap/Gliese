@@ -37,7 +37,7 @@ of it and keeps the middle one, so its end still meets its start.
 | `boss-roar` | Huge wild boar enraged squealing roar, deep and loud | 2 s |  |
 | `war-horn` | Distant human war horn blowing over a valley at night | 4 s |  |
 | `flee` | Quick light footsteps scurrying away on dirt | 1.2 s |  |
-| `dream-charge` | A huge beast charging through dense undergrowth toward the listener, heavy pounding hooves and snapping branches growing louder and closer, then sudden silence | 2.5 s |  |
+| `dream-charge` | A huge beast charging through dense undergrowth toward the listener, heavy pounding hooves and snapping branches growing louder and closer, then sudden silence | 2.5 s requested, 2.07 s after trimming; the cut to silence starts at about 1.5 s |  |
 | `title-card` | One deep low hand-drum hit followed by a soft tribal hunting horn call, warm and hopeful, short, with a gentle tail | 3 s |  |
 | `amb-village` | Peaceful forest village daytime ambience, songbirds, light wind in leaves, distant creek | 20 s | yes |
 | `amb-raid` | Burning village at night, crackling fire, distant shouting and clashing metal | 20 s | yes |
