@@ -2,6 +2,7 @@
 
 **Linear:** [HPA-1040 — Gear changed during a story fade reverts when Grik arrives](https://linear.app/cwchanap/issue/HPA-1040/gear-changed-during-a-story-fade-reverts-when-grik-arrives)
 **Design Spec:** [2026-12-16-hpa-1040-story-fade-gear-revert-design.md](../specs/2026-12-16-hpa-1040-story-fade-gear-revert-design.md)
+**Review addressed:** [plan review](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381093174)
 **PR Scope:** Single PR containing the spec, plan, fix in `story.ts`, and regression test in `world-scene.story.test.ts`.
 
 ## Single-PR Implementation Plan
@@ -11,29 +12,31 @@
 | File | Change |
 | --- | --- |
 | `src/lib/game/phaser/world/story.ts` | Move `const saveState = scene.saves.buildSaveState();` inside `arrive` in `WorldStory.runQuestEffect`. |
-| `src/lib/game/phaser/scenes/world-scene.story.test.ts` | Add one scene test verifying an unequip during a `move-player` fade survives arrival with HP equal to the new `maxHp`. |
+| `src/lib/game/phaser/scenes/world-scene.story.test.ts` | Add one scene test verifying an unequip during a `move-player` fade survives arrival and durable slot-0 autosave with HP equal to the new `maxHp`. |
 
 No other source, test-harness, UI, save-schema, or Rust files need changes.
 
 ### Ordered Implementation Checklist
 
 - [ ] **Step 1 — Write the failing fade-window regression test (RED)** in `src/lib/game/phaser/scenes/world-scene.story.test.ts`:
-  1. Seed a `WorldScene` on `'overworld'` with:
+  1. Install `memoryStorage = createSlotCaptureStorage()` via `storage.setSaveStorage(memoryStorage)` (restoring `storage.setSaveStorage(undefined)` in `finally`) so the same test verifies durable slot-0 persistence across the fade and arrival.
+  2. Seed a `WorldScene` on `'overworld'` with:
      - `traveler-vest` (`slot: 'body'`, `+4 maxHp`) in both `inventory.equipment` and `equipment.body` (equipped `maxHp = 24`, unequipped `maxHp = 20` at level 1).
-     - Damaged starting HP (`player.hp = 10`) so the test also verifies arrival rests HP to the new `maxHp` (`20`) rather than leaving HP at `10` or resting to the stale `24`.
+     - Damaged starting HP (`player.hp = 10`) so the test distinguishes a real rest to the new `maxHp` (`20`) from retaining `10` or resting to the stale `24`.
      - `quests` seeded with `pendingEffects: [{ type: 'move-player', ...homeBedside }]` (using `homeBedside` from `$lib/game/content/player` and `questStateAt('report-boar-king')` from `$lib/game/core/quests.fixtures`).
-  2. In a `try / finally` block, temporarily attach `once` and `fadeOut` spies on `phaserState.mainCamera` to capture the `'camerafadeoutcomplete'` callback and delete/restore those properties in `finally` (leaving `phaser-mock.ts` unchanged for all other tests).
-  3. Call `scene.update(0, 16)` to trigger `runQuestEffect`:
+  3. In the same `try / finally` block, temporarily attach `once` and `fadeOut` spies on `phaserState.mainCamera` to capture the `'camerafadeoutcomplete'` callback and delete/restore those properties in `finally` (leaving `phaser-mock.ts` unchanged for all other tests).
+  4. Call `scene.update(0, 16)` to trigger `runQuestEffect`:
      - Assert `fadeOut` was called with `(STORY_FADE_MS, 0, 0, 0)`.
      - Assert `scene.scene.restart` has **not** been called yet.
-  4. Dispatch `sceneState.handleHudCommand({ type: 'unequip-slot', slot: 'body' })` while the fade is in progress.
-  5. Invoke the captured `'camerafadeoutcomplete'` callback to complete the fade:
+     - Assert `sceneState.run.equipment.body === 'traveler-vest'` (proving the vest is still on when the fade starts).
+  5. Dispatch `sceneState.handleHudCommand({ type: 'unequip-slot', slot: 'body' })` while the fade is held:
+     - Before releasing the captured `'camerafadeoutcomplete'` callback, assert `sceneState.run.equipment.body === null` and `sceneState.run.playerProgress.hp === 10` (proving the unequip occurred inside the fade window before arrival rest).
+  6. Invoke the captured `'camerafadeoutcomplete'` callback to complete the fade:
      - Assert `scene.scene.restart` was called once with `reason: 'story-move'`, destination coordinates matching `homeBedside`, `saveState.equipment.body === null`, and `saveState.player.hp === 20`.
-  6. Pass the captured restart payload into `scene.create(restartPayload)` (matching the re-create pattern already used in `world-scene.story.test.ts`), and assert that after arrival:
-     - `sceneState.run.equipment.body === null`.
-     - `sceneState.run.playerProgress.hp === 20`.
-     - `effectiveStats(sceneState.run).maxHp === 20`.
-  7. Run `bun run test:unit -- --run src/lib/game/phaser/scenes/world-scene.story.test.ts` and confirm the new test fails on pre-fix code (because `restartPayload.saveState.equipment.body` reverts to `'traveler-vest'`).
+  7. Reuse the arrival persistence pattern from `src/lib/game/phaser/scenes/world-scene.saves.test.ts:130–144`: pass the captured restart payload into a re-created arrival scene (`arrivalScene.create(restartPayload)`), emit `arrivalScene.events.emit('render')` so the `story-move` arrival autosave writes slot 0, and assert:
+     - Live arrived scene: `run.equipment.body === null`, `run.playerProgress.hp === 20`, and `effectiveStats(run).maxHp === 20`.
+     - Persisted autosave in slot 0 (`slots.loadSaveSlots(memoryStorage).slots[0]`): `kind === 'autosave'`, `state.mapId === 'hero-house'`, `state.equipment.body === null`, and `state.player.hp === 20`.
+  8. Run `bun run test:unit -- --run src/lib/game/phaser/scenes/world-scene.story.test.ts` and confirm the new test fails on pre-fix code (because `restartPayload.saveState.equipment.body` reverts to `'traveler-vest'` and the arrival `render` autosave overwrites slot 0 with the reverted vest).
 
 - [ ] **Step 2 — Apply the fix (GREEN)** in `src/lib/game/phaser/world/story.ts`:
   1. Move `const saveState = scene.saves.buildSaveState();` from line 272 into the body of `const arrive = () => { ... };` immediately before `scene.scene.restart(...)`.
@@ -46,34 +49,26 @@ No other source, test-harness, UI, save-schema, or Rust files need changes.
   4. `bun run build`
   5. `bun run test:e2e`
 
-## E2E Acceptance Criteria (MCP)
+## Automated Acceptance Criteria
 
 > **Scope applicability:**
 > - **UI changes:** None — no Svelte, CSS, layout, or visual asset changes; visual parity / mock-up comparison is not applicable.
 > - **Backend changes:** None — `src-tauri/` Rust code is untouched.
-> - **Multi-platform verification:** `src/lib/game/phaser/world/story.ts` is shared TypeScript runtime logic across macOS, Windows, and browser builds; single-platform verification against the browser preview build (`dist/` on `vite preview`) is sufficient.
+> - **Multi-platform verification:** `src/lib/game/phaser/world/story.ts` is shared TypeScript runtime logic across macOS, Windows, and browser builds; single-platform verification against the Vitest and Playwright browser-preview suites is sufficient.
+> - **Why no separately timed DevTools fade test:** Because `WorldScene.create` attaches the HUD command listener and emits the first `gliese:hud-state` before `update()` starts `move-player`, and slot-0 arrival persistence waits for `render` + post-render rather than the HUD event, an externally timed browser command can pass even on the buggy code (firing too early before the stale snapshot or too late after arrival when `unequip-slot` clamps 24 → 20 and autosaves). The captured `camerafadeoutcomplete` callback + `createSlotCaptureStorage` + `render` event in `world-scene.story.test.ts` is the deterministic proof of both timing and durable persistence.
 
 An agent verifies acceptance end-to-end with zero human sign-off:
 
-1. **Scene regression passes (Vitest):**
+1. **Fade-window + durable arrival regression passes (Vitest):**
    - Run `bun run test:unit -- --run src/lib/game/phaser/scenes/world-scene.story.test.ts`.
-   - Pass condition: All tests pass, including the new fade-window test proving `equipment.body === null` and `hp === effectiveStats(run).maxHp === 20` after arrival.
+   - Pass condition: All tests pass, including the new fade-window test proving:
+     - `traveler-vest` is equipped when `fadeOut` starts,
+     - `equipment.body === null` and `playerProgress.hp === 10` before `camerafadeoutcomplete` fires,
+     - the `story-move` restart and recreated arrival scene hold `equipment.body === null` and `hp === effectiveStats(run).maxHp === 20`, and
+     - after `render`, autosave slot 0 holds `mapId === 'hero-house'`, `equipment.body === null`, and `player.hp === 20`.
 2. **Full unit, static, and build gates pass:**
    - Run `bun run test:unit -- --run`, `bun run check`, `bun run lint`, and `bun run build`.
    - Pass condition: Every command exits with code `0`.
 3. **Browser E2E suite passes against built `dist/` (single platform):**
    - Run `bun run test:e2e`.
    - Pass condition: All Playwright E2E specs pass with zero failures.
-4. **Live fade-window E2E check via Chrome DevTools MCP (single platform, `vite preview`):**
-   - Start `bun run preview` (serving `dist/` on `http://localhost:4173`).
-   - Using `chrome-devtools` MCP (`new_page` / `navigate_page` to `http://localhost:4173`, then `evaluate_script`):
-     1. Seed `localStorage['gliese.saves.v1']` with a valid autosave slot 0 on `overworld` containing `traveler-vest` equipped in `body` (and in `inventory.equipment`), `player.hp = 10`, and `quests.pendingEffects = [{ type: 'move-player', mapId: 'hero-house', x: 160, y: 224, facing: 'down' }]`.
-     2. Reload and click **Continue** (via `click`) to enter `WorldScene`, which immediately starts the 600 ms `move-player` fade.
-     3. Immediately during the fade window (`< 250 ms` after entering `WorldScene`), dispatch `window.dispatchEvent(new CustomEvent('gliese:hud-command', { detail: { type: 'unequip-slot', slot: 'body' } }))` via `evaluate_script`.
-     4. Wait until `gliese:hud-state` reports `mapId === 'hero-house'` (fade finished and arrival scene created and rendered).
-     5. Inspect both the latest `gliese:hud-state` and `JSON.parse(localStorage.getItem('gliese.saves.v1')).slots[0].state` via `evaluate_script`, and check `list_console_messages` for errors.
-   - Pass condition:
-     - Arrived `mapId` is `'hero-house'`.
-     - Autosave slot 0 `state.equipment.body === null`.
-     - Autosave slot 0 `state.player.hp === 20` (equal to unequipped level-1 `maxHp`, not `10` and not `24`).
-     - `list_console_messages` reports zero runtime errors.
