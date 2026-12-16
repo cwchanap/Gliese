@@ -1,6 +1,7 @@
 # HPA-1040 — Story-Fade Gear Revert Fix (Design Spec)
 
 **Linear:** [HPA-1040 — Gear changed during a story fade reverts when Grik arrives](https://linear.app/cwchanap/issue/HPA-1040/gear-changed-during-a-story-fade-reverts-when-grik-arrives)
+**Review:** [plan review](https://github.com/cwchanap/Gliese/pull/99#pullrequestreview-6381093174)
 **Delivery:** Single PR (design spec, implementation plan, fix, and scene regression test).
 
 ## Goal and Scope
@@ -18,7 +19,7 @@ Today, `runQuestEffect` calls `scene.saves.buildSaveState()` **before** starting
 ### In-Scope Deliverables
 
 1. Move the `scene.saves.buildSaveState()` call in `WorldStory.runQuestEffect` (`src/lib/game/phaser/world/story.ts`) inside the `arrive` callback so equipment, inventory, and rested HP are all read from live `scene.run` at arrival.
-2. Add one regression test in `src/lib/game/phaser/scenes/world-scene.story.test.ts` that starts a `move-player` fade, unequips an HP-boosting item during the fade, completes the fade, and verifies that the item stays unequipped after arrival and `hp` equals the new `maxHp`.
+2. Add one regression test in `src/lib/game/phaser/scenes/world-scene.story.test.ts` that starts a `move-player` fade, unequips an HP-boosting item during the fade, completes the fade, re-creates the arrival scene, emits `render`, and verifies that both the arrived scene and the persisted autosave in slot 0 keep the item unequipped with `hp` equal to the new `maxHp`.
 
 ### Explicit Non-Goals
 
@@ -34,7 +35,7 @@ Today, `runQuestEffect` calls `scene.saves.buildSaveState()` **before** starting
 | File | Responsibility | Change |
 | --- | --- | --- |
 | `src/lib/game/phaser/world/story.ts` | Executes queued `QuestEffect` items for `WorldScene`. | Move `const saveState = scene.saves.buildSaveState();` inside `arrive` in `runQuestEffect`. |
-| `src/lib/game/phaser/scenes/world-scene.story.test.ts` | Scene-level tests for `WorldStory` effects, fencing, and persistence. | Add one fade-window unequip regression test. |
+| `src/lib/game/phaser/scenes/world-scene.story.test.ts` | Scene-level tests for `WorldStory` effects, fencing, and persistence. | Add one fade-window unequip + arrival autosave regression test. |
 
 No changes to `WorldScene.ts`, `WorldSaves`, `handleHudCommand`, `core/quests.ts`, `save-state.ts`, Svelte HUD components, or `src-tauri/`.
 
