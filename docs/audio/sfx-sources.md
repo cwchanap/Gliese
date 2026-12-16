@@ -2,15 +2,20 @@
 
 Every file in `public/game/audio/` was generated with ElevenLabs Sound Effects
 (`eleven_text_to_sound_v2`, prompt influence 0.3 unless noted). The best take was
-trimmed of leading/trailing silence and loudness-levelled with ffmpeg `loudnorm`
-(one-shots I=-16, loops I=-20, left untrimmed so they stay seamless), then encoded
-as 128 kbps MP3. Keys and playback hooks live in `src/lib/game/content/audio.ts`.
+levelled to I=-16 LUFS for one-shots, trimmed of leading/trailing silence first, and to
+I=-20 for loops, left untrimmed so they stay seamless, then encoded as 128 kbps MP3. The
+first twenty sounds were levelled with ffmpeg `loudnorm`. `dream-charge`, `title-card` and
+`amb-dream` get one static gain instead, aimed with an ffmpeg `ebur128` measurement, so their
+level never moves over time; `amb-dream` then passes a peak limiter at -1.5 dBFS (`alimiter`,
+sample peak). Keys and playback hooks live in `src/lib/game/content/audio.ts`.
 
 A loop must also stay seamless through the MP3 encoder, which otherwise codes each end of
 the file as sound starting from silence and leaves a faint tick at the join. `amb-dream` was
 encoded with one MP3 frame of the loop's own tail before it and of its head after it, and the
 file's gapless (LAME/Info) tag widened to drop those frames again, so ffmpeg and Chromium decode
-exactly the 20 s loop. Every time-varying step on a loop (filter, limiter) runs over three copies
+exactly the 20 s loop. WebKit, the macOS desktop app's webview, is not checked yet: a decoder
+that ignores the tag plays those frames as a short stutter at the join (WebKit bug 228215
+reported this for older Safari). Every time-varying step on a loop (filter, limiter) runs over three copies
 of it and keeps the middle one, so its end still meets its start.
 
 | Key | Prompt | Length | Loop |
@@ -37,4 +42,4 @@ of it and keeps the middle one, so its end still meets its start.
 | `amb-village` | Peaceful forest village daytime ambience, songbirds, light wind in leaves, distant creek | 20 s | yes |
 | `amb-raid` | Burning village at night, crackling fire, distant shouting and clashing metal | 20 s | yes |
 | `amb-tunnel` | Dark cave tunnel ambience, slow water drips, low hollow wind | 20 s | yes |
-| `amb-dream` | Misty forest before dawn ambience, slow hollow wind through tall trees, a faint low drone underneath, sparse distant birdsong, soft and hazy, no voices (generated with Loop on; a 12 dB high shelf at 2 kHz sets the birds under the wind) | 20 s | yes |
+| `amb-dream` | Misty forest before dawn ambience, slow hollow wind through tall trees, a faint low drone underneath, sparse distant birdsong, soft and hazy, no voices (generated with Loop on; a 24 dB high-shelf cut at 2 kHz, an RBJ -12 dB shelf run twice, sets the birds under the wind) | 20 s | yes |
