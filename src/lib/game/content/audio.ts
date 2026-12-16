@@ -21,11 +21,13 @@ export const sfxKeys = [
 	'quest-complete',
 	'boss-roar',
 	'war-horn',
-	'flee'
+	'flee',
+	'dream-charge',
+	'title-card'
 ] as const;
 
 /** Seamless background loops; at most one plays at a time. */
-export const ambienceKeys = ['amb-village', 'amb-raid', 'amb-tunnel'] as const;
+export const ambienceKeys = ['amb-village', 'amb-raid', 'amb-tunnel', 'amb-dream'] as const;
 
 /**
  * Background music, generated with ElevenLabs Music (see `docs/audio/bgm-sources.md`).
