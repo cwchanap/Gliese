@@ -359,7 +359,7 @@ Phaser and Svelte communicate exclusively through custom `window` events (define
 
 - `WorldScene` publishes after every meaningful state change through `WorldHud.publish` (`world/hud.ts`), which calls `emitHudState(...)`
 - The Svelte HUD reads `$hudState` (a readable store backed by `onHudState`)
-- The Svelte HUD dispatches commands via `emitHudCommand(...)`, which `WorldScene` receives via `onHudCommand`. The `HudCommand` union currently covers: `heal`, `save-slot`, `pause-game`, `resume-game`, `use-item`, `equip-item`, `unequip-slot`, `open-shop`, `close-shop`, `buy-shop-item`, `sell-inventory-item`, `dialogue-advance`, `dialogue-close`, `dialogue-choose`, `battle-cycle-target`, `battle-select-target`, `battle-flee`, `dismiss-battle-summary`. When adding a new command, add it to the `HudCommand` union in `ui-bridge/events.ts` and dispatch it from the Svelte HUD either way: a field command is handled in `world/hud-commands.ts` (`WorldScene`), a battle command in `SnareBattleScene`. The battle-scoped ones (`battle-cycle-target` / `battle-select-target` / `battle-flee` / `dismiss-battle-summary`) are ignored by `WorldScene`.
+- The Svelte HUD dispatches commands via `emitHudCommand(...)`, which `WorldScene` receives via `onHudCommand`. The `HudCommand` union currently covers: `heal`, `save-slot`, `pause-game`, `resume-game`, `use-item`, `equip-item`, `unequip-slot`, `open-shop`, `close-shop`, `buy-shop-item`, `sell-inventory-item`, `dialogue-advance`, `dialogue-close`, `dialogue-choose`, `chapter-title-done`, `battle-cycle-target`, `battle-select-target`, `battle-flee`, `dismiss-battle-summary`. When adding a new command, add it to the `HudCommand` union in `ui-bridge/events.ts` and dispatch it from the Svelte HUD either way: a field command is handled in `world/hud-commands.ts` (`WorldScene`), a battle command in `SnareBattleScene`. The battle-scoped ones (`battle-cycle-target` / `battle-select-target` / `battle-flee` / `dismiss-battle-summary`) are ignored by `WorldScene`.
 
 ### Content / Data Model
 
@@ -405,7 +405,7 @@ a walkable graybox first.
   builds) migrates into the autosave slot. Manual saves additionally await the Tauri disk
   flush and report `status.saveFailed` when the file write fails.
   Each slot's `state` payload is a `SaveState` whose `version` field
-  (currently `11`) tracks the schema; bump it and update `isSaveState` in
+  (currently `12`) tracks the schema; bump it and update `isSaveState` in
   `save/save-state.ts` whenever `SaveState` changes shape.
 
 ### Overworld grid maps
