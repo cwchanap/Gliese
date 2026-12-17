@@ -677,6 +677,7 @@
 	   leaves the static border and NEW badge for the 2 s window. */
 	.quest-banner-pulse {
 		position: relative;
+		border-radius: 14px;
 		animation: quest-banner-pulse 600ms ease-in-out infinite alternate;
 		box-shadow:
 			0 0 0 2px rgba(255, 224, 138, 0.9),

@@ -37,6 +37,7 @@
 	.control-hint-pill {
 		position: absolute;
 		left: 50%;
+		transform: translateX(-50%);
 		bottom: 2.125rem;
 		z-index: 20;
 		display: flex;
