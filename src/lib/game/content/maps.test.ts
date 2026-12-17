@@ -48,9 +48,18 @@ import {
 	villagerHouse3Map
 } from '$lib/game/content/maps';
 import type { WorldMapDefinition } from '$lib/game/content/maps';
-import { compileNavigationGrid, isWalkable } from '$lib/game/core/navigation';
+import {
+	compileNavigationGrid,
+	entersUnrelatedDoorZone,
+	isPositionWalkable,
+	isInTransitionZone,
+	isWalkable,
+	resolveMovementSegment
+} from '$lib/game/core/navigation';
 import { walk } from '$lib/game/core/navigation-test-utils';
 import { buildMapNavigationObstacles } from '$lib/game/content/maps/navigation';
+import { startingPlayer } from '$lib/game/content/player';
+import { PLAYER_RADIUS, createMapNavigation } from '$lib/game/phaser/world/movement';
 import {
 	collectStrictCollisionRects,
 	isInsideCollisionRect,
@@ -2221,82 +2230,260 @@ describe('Proving morning staging contracts', () => {
 		expect(grikDoorstep).toEqual({ mapId: 'overworld', ...overworldDoorArrival('hero-house') });
 	});
 
-	it('stages the three morning discoveries with wake-to-approach routes clear of Mott and Tikka', () => {
-		const bedside = { x: 160, y: 224 };
-		const hallToLiving = { x: 352, y: 304 };
-		const wakeToHall = [bedside, { x: 240, y: 224 }, { x: 240, y: 156 }, { x: 352, y: 156 }];
-		const morning = [
-			{
-				id: 'home-gear-hooks',
-				geometry: { x: 176, y: 300, radius: 64 },
-				approach: { x: 208, y: 308 },
-				route: [...wakeToHall, hallToLiving, { x: 208, y: 304 }, { x: 208, y: 308 }]
-			},
-			{
-				id: 'home-father-desk',
-				geometry: { x: 544, y: 208, radius: 72 },
-				approach: { x: 544, y: 228 },
-				route: [
-					...wakeToHall,
-					{ x: 432, y: 156 },
-					{ x: 464, y: 156 },
-					{ x: 464, y: 240 },
-					{ x: 544, y: 240 },
-					{ x: 544, y: 228 }
-				]
-			},
-			{
-				id: 'home-breakfast-table',
-				geometry: { x: 280, y: 432, radius: 72 },
-				approach: { x: 280, y: 368 },
-				route: [...wakeToHall, hallToLiving, { x: 280, y: 304 }, { x: 280, y: 368 }]
-			},
-			{
-				id: 'home-breakfast-table',
-				geometry: { x: 280, y: 432, radius: 72 },
-				approach: { x: 352, y: 432 },
-				route: [...wakeToHall, hallToLiving, { x: 352, y: 432 }]
-			},
-			{
-				id: 'home-breakfast-table',
-				geometry: { x: 280, y: 432, radius: 72 },
-				approach: { x: 280, y: 480 },
-				route: [...wakeToHall, hallToLiving, { x: 352, y: 480 }, { x: 280, y: 480 }]
-			}
-		] as const;
+	// One held-key leg, exactly what holdUntil drives in the E2E: either a
+	// direction held until an axis threshold crosses (released the same frame,
+	// so the landing overshoots by at most one 3.84px step), or a direction
+	// held until the hero enters a door's trigger zone (the map swap).
+	type MorningLeg =
+		| { key: 'w' | 'a' | 's' | 'd'; axis: 'x' | 'y'; direction: 'gte' | 'lte'; value: number }
+		| { key: 'w' | 'a' | 's' | 'd'; until: 'transition'; transitionId: string };
 
+	// The verified morning journey. These are the waypoints the E2E holds
+	// against — update both together (tests/e2e/game.e2e.ts, proving morning
+	// keyboard journey). Landing tolerances are ± one 16 ms frame step.
+	const BEDSIDE = { x: 160, y: 224 } as const;
+	const BED_TO_HOOKS: readonly MorningLeg[] = [
+		{ key: 'd', axis: 'x', direction: 'gte', value: 228 },
+		{ key: 'w', axis: 'y', direction: 'lte', value: 160 },
+		{ key: 'd', axis: 'x', direction: 'gte', value: 352 },
+		{ key: 's', axis: 'y', direction: 'gte', value: 308 },
+		{ key: 'a', axis: 'x', direction: 'lte', value: 208 }
+	];
+	const HOOKS_TO_DESK: readonly MorningLeg[] = [
+		{ key: 'd', axis: 'x', direction: 'gte', value: 352 },
+		{ key: 'w', axis: 'y', direction: 'lte', value: 156 },
+		{ key: 'd', axis: 'x', direction: 'gte', value: 464 },
+		{ key: 's', axis: 'y', direction: 'gte', value: 232 },
+		{ key: 'd', axis: 'x', direction: 'gte', value: 544 },
+		{ key: 'w', axis: 'y', direction: 'lte', value: 228 }
+	];
+	// The desk's painted footprint reaches further south/west than the study
+	// divider's authored rect, so the return nudges south first, retraces
+	// west past the divider column (x≈467, east of its painted face), then
+	// climbs the hall. A northward hold from the desk dead-stops into it.
+	const DESK_TO_TABLE: readonly MorningLeg[] = [
+		{ key: 's', axis: 'y', direction: 'gte', value: 236 },
+		{ key: 'a', axis: 'x', direction: 'lte', value: 470 },
+		{ key: 'w', axis: 'y', direction: 'lte', value: 156 },
+		{ key: 'a', axis: 'x', direction: 'lte', value: 352 },
+		{ key: 's', axis: 'y', direction: 'gte', value: 400 }
+	];
+	const TABLE_TO_MOTT: readonly MorningLeg[] = [
+		{ key: 'w', axis: 'y', direction: 'lte', value: 368 },
+		{ key: 'a', axis: 'x', direction: 'lte', value: 160 }
+	];
+	const MOTT_TO_DOOR: readonly MorningLeg[] = [
+		{ key: 'd', axis: 'x', direction: 'gte', value: 352 },
+		{ key: 's', until: 'transition', transitionId: 'hero-house-to-overworld' }
+	];
+
+	const MORNING_FRAME_MS = 16;
+	const MORNING_STEP_PX = (startingPlayer.moveSpeed * MORNING_FRAME_MS) / 1000;
+	const MORNING_DIRECTION = {
+		w: { x: 0, y: -1 },
+		a: { x: -1, y: 0 },
+		s: { x: 0, y: 1 },
+		d: { x: 1, y: 0 }
+	} as const;
+
+	type MapNavigation = ReturnType<typeof createMapNavigation>;
+
+	/** Drives the real movement resolver frame by frame (240 px/s, 16 ms
+	 * frames, corner slides vetoed off unrelated doors — the movePlayer loop)
+	 * and requires every held leg to cross its threshold. A threshold equal
+	 * to a wall-clamp position never fires under bisection ("stops 0.0003 px
+	 * short"), which is exactly the failure mode this guards. Returns the
+	 * landing position of every leg. */
+	function walkHeldRoute(
+		nav: MapNavigation,
+		start: { x: number; y: number },
+		legs: readonly MorningLeg[],
+		label: string
+	): Array<{ x: number; y: number }> {
+		let position = { ...start };
+		expect(
+			isPositionWalkable(nav.grid, nav.obstacles, position, PLAYER_RADIUS, 'resting-position'),
+			`${label} starts inside a blocker`
+		).toBe(true);
+		const maxFrames = Math.ceil((nav.worldSize.width + nav.worldSize.height) / MORNING_STEP_PX);
+		const landings: Array<{ x: number; y: number }> = [];
+
+		for (const [index, leg] of legs.entries()) {
+			const direction = MORNING_DIRECTION[leg.key];
+			let crossed = false;
+			for (let frame = 0; frame < maxFrames && !crossed; frame += 1) {
+				const target = {
+					x: position.x + direction.x * MORNING_STEP_PX,
+					y: position.y + direction.y * MORNING_STEP_PX
+				};
+				position = resolveMovementSegment(
+					nav.grid,
+					nav.obstacles,
+					position,
+					target,
+					PLAYER_RADIUS,
+					{
+						// A corner slide must not carry the player into a door they
+						// are not walking toward — same veto as movePlayer.
+						canSlideTo: (destination, from, to) =>
+							!entersUnrelatedDoorZone(destination, from, to, nav.transitions)
+					}
+				);
+				expect(
+					isPositionWalkable(nav.grid, nav.obstacles, position, PLAYER_RADIUS),
+					`${label} leg ${index} rests inside a blocker at (${position.x.toFixed(2)}, ${position.y.toFixed(2)})`
+				).toBe(true);
+				if ('until' in leg) {
+					const transition = nav.transitions.find((candidate) => candidate.id === leg.transitionId);
+					expect(transition, `${leg.transitionId} exists`).toBeDefined();
+					crossed = isInTransitionZone(transition!, position);
+				} else {
+					const current = position[leg.axis];
+					crossed = leg.direction === 'gte' ? current >= leg.value : current <= leg.value;
+				}
+			}
+			expect(
+				crossed,
+				`${label} leg ${index} (${leg.key}) never reached its stop; rested at (${position.x.toFixed(2)}, ${position.y.toFixed(2)})`
+			).toBe(true);
+			landings.push({ ...position });
+		}
+		return landings;
+	}
+
+	function morningNpcClearance(npc: NonNullable<WorldMapDefinition['npcs']>[number]): number {
+		return (
+			PLAYER_COLLISION_RADIUS +
+			(isNpcPackFrameName(npc.frameName)
+				? NPC_PACK_COLLISION_RADIUS
+				: STARTER_NPC_COLLISION_RADIUS) +
+			NPC_INTERACTION_RADIUS
+		);
+	}
+
+	it('walks the whole wake-to-approach journey on the navigation grid, clear of Mott and Tikka', () => {
 		const morningMap = applyStoryGates(
 			heroHouseMap,
 			getStoryProgress(questStateAt('put-on-hunting-gear'))
 		);
+		const nav = createMapNavigation(morningMap);
 		const npcs = new Map((morningMap.npcs ?? []).map((npc) => [npc.id, npc] as const));
+
+		// The three morning discoveries stay pinned to their geometry.
+		const morning = [
+			{ id: 'home-gear-hooks', geometry: { x: 176, y: 300, radius: 64 }, approachIndex: 4 },
+			{ id: 'home-father-desk', geometry: { x: 544, y: 208, radius: 72 }, approachIndex: 5 },
+			{ id: 'home-breakfast-table', geometry: { x: 280, y: 432, radius: 72 }, approachIndex: 3 }
+		] as const;
 		for (const entry of morning) {
 			const discovery = heroHouseMap.discoveries?.find((value) => value.id === entry.id);
 			expect(discovery, `${entry.id} is missing`).toBeDefined();
 			expect(discovery).toMatchObject(entry.geometry);
+		}
 
-			// Evening-only NPCs (Drogg, Borak) sleep elsewhere on their own routes,
-			// so the morning routes only owe clearance to who is awake now.
-			expectRouteClear(
-				{ ...heroHouseMap, npcs: morningMap.npcs },
-				entry.route,
-				`morning-${entry.id}`
-			);
+		const hooksLandings = walkHeldRoute(nav, BEDSIDE, BED_TO_HOOKS, 'bed-to-hooks');
+		const deskLandings = walkHeldRoute(nav, hooksLandings[4]!, HOOKS_TO_DESK, 'hooks-to-desk');
+		const tableLandings = walkHeldRoute(nav, deskLandings[5]!, DESK_TO_TABLE, 'desk-to-table');
+		const mottLandings = walkHeldRoute(nav, tableLandings[4]!, TABLE_TO_MOTT, 'table-to-mott');
+		const doorLandings = walkHeldRoute(nav, mottLandings[1]!, MOTT_TO_DOOR, 'mott-to-door');
 
-			// The approach stands inside the discovery's interact radius…
+		// Every inspection approach stands inside its discovery's interact
+		// radius, so the interact reaches the discovery...
+		const approaches = [
+			{ id: 'home-gear-hooks', point: hooksLandings[4]! },
+			{ id: 'home-father-desk', point: deskLandings[5]! },
+			{ id: 'home-breakfast-table', point: tableLandings[4]! }
+		];
+		for (const entry of approaches) {
+			const geometry = morning.find((value) => value.id === entry.id)!.geometry;
 			expect(
-				Math.hypot(entry.approach.x - entry.geometry.x, entry.approach.y - entry.geometry.y)
-			).toBeLessThanOrEqual(PLAYER_COLLISION_RADIUS + entry.geometry.radius);
-			// …and outside both home NPCs' bodies.
-			for (const npcId of ['mott-hearth', 'tikka-home']) {
-				const npc = npcs.get(npcId);
-				expect(npc, `${npcId} is missing`).toBeDefined();
+				Math.hypot(entry.point.x - geometry.x, entry.point.y - geometry.y),
+				`${entry.id} approach outside interact radius`
+			).toBeLessThanOrEqual(PLAYER_COLLISION_RADIUS + geometry.radius);
+		}
+
+		// ...and every approach keeps more than body + interaction distance
+		// from both awake NPCs, so interact priority goes to the discovery
+		// (never straight into NPC talk). The Mott lane landing is exempt —
+		// it is the talk approach, checked against talk range below.
+		for (const npcId of ['mott-hearth', 'tikka-home']) {
+			const npc = npcs.get(npcId);
+			expect(npc, `${npcId} is awake for the morning`).toBeDefined();
+			const clearance = morningNpcClearance(npc!);
+			for (const entry of approaches) {
 				expect(
-					Math.hypot(entry.approach.x - npc!.x, entry.approach.y - npc!.y),
-					`${entry.id} approach crosses ${npcId}`
-				).toBeGreaterThanOrEqual(getTestNpcBodyRadius(npc!));
+					Math.hypot(entry.point.x - npc!.x, entry.point.y - npc!.y),
+					`${entry.id} approach inside ${npcId} talk range`
+				).toBeGreaterThanOrEqual(clearance);
 			}
 		}
+
+		// The Mott lane landing still stands inside talk range of Mott, so the
+		// E2E's 'Old Mott nearby' status and interact actually reach him.
+		const mott = npcs.get('mott-hearth')!;
+		expect(
+			Math.hypot(mottLandings[1]!.x - mott.x, mottLandings[1]!.y - mott.y),
+			'mott lane landing out of talk range'
+		).toBeLessThanOrEqual(morningNpcClearance(mott));
+
+		// The exit leg ends inside the exterior door's trigger zone.
+		const exitTransition = morningMap.transitions?.find(
+			(candidate) => candidate.id === 'hero-house-to-overworld'
+		);
+		expect(exitTransition).toBeDefined();
+		expect(isInTransitionZone(exitTransition!, doorLandings[1]!)).toBe(true);
+
+		// The verified landings, for the report and for the E2E (same numbers):
+		expect([
+			hooksLandings.map((point) => [Math.round(point.x), Math.round(point.y)]),
+			deskLandings.map((point) => [Math.round(point.x), Math.round(point.y)]),
+			tableLandings.map((point) => [Math.round(point.x), Math.round(point.y)]),
+			mottLandings.map((point) => [Math.round(point.x), Math.round(point.y)])
+		]).toMatchSnapshot();
+	});
+
+	it('reaches Drogg from the hero-house doorstep on the overworld navigation grid', () => {
+		const doorTalkMap = applyStoryGates(
+			overworldMap,
+			getStoryProgress(questStateAt('talk-to-drogg-door'))
+		);
+		const nav = createMapNavigation(doorTalkMap);
+		const drogg = doorTalkMap.npcs?.find((npc) => npc.id === 'drogg-door');
+		expect(drogg, 'drogg-door is awake at the door talk').toBeDefined();
+		const arrival = { x: grikDoorstep.x, y: grikDoorstep.y };
+
+		// The E2E holds east until the 'Drogg nearby' status (talk reach):
+		// player radius + interaction radius + Drogg's body radius.
+		const reach = morningNpcClearance(drogg!);
+		let position: { x: number; y: number } = { ...arrival };
+		expect(
+			isPositionWalkable(nav.grid, nav.obstacles, position, PLAYER_RADIUS, 'resting-position'),
+			'doorstep arrival inside a blocker'
+		).toBe(true);
+		const maxFrames = Math.ceil(nav.worldSize.width / MORNING_STEP_PX);
+		let reached = false;
+		for (let frame = 0; frame < maxFrames && !reached; frame += 1) {
+			position = resolveMovementSegment(
+				nav.grid,
+				nav.obstacles,
+				position,
+				{ x: position.x + MORNING_STEP_PX, y: position.y },
+				PLAYER_RADIUS,
+				{
+					canSlideTo: (destination, from, to) =>
+						!entersUnrelatedDoorZone(destination, from, to, nav.transitions)
+				}
+			);
+			expect(
+				isPositionWalkable(nav.grid, nav.obstacles, position, PLAYER_RADIUS),
+				`overworld eastward walk rests inside a blocker at (${position.x.toFixed(2)}, ${position.y.toFixed(2)})`
+			).toBe(true);
+			reached = Math.hypot(position.x - drogg!.x, position.y - drogg!.y) <= reach;
+		}
+		expect(
+			reached,
+			`eastward walk never reached talk range of Drogg; rested at (${position.x.toFixed(2)}, ${position.y.toFixed(2)})`
+		).toBe(true);
 	});
 
 	it('hides Drogg at the lodge until the door talk hands off to the hunt', () => {

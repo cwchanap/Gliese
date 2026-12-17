@@ -4469,15 +4469,16 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	await advanceDialogue();
 	// The longer morning opens on the gear hooks: the first objective's
 	// tracker pulse and the one-time Esc hint land once control returns.
+	// The badge pulses for only 2 s after the opening closes — assert it and
+	// the hint FIRST (tight timeouts, no polls ahead of them), then capture,
+	// and only then confirm the objective/map payloads.
+	await expect(page.getByTestId('quest-tracker-new-badge')).toBeVisible({ timeout: 1_500 });
+	await expect(page.getByTestId('control-hint-pill')).toBeVisible({ timeout: 2_000 });
+	await hpa1085Shot(page, 'morning-first-objective.png');
 	await expect
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
 		.toBe('put-on-hunting-gear');
 	await expect.poll(async () => (await readHud())?.mapId).toBe('hero-house');
-	// Assert the transient UI first: the badge pulses for 2 s, so a slow
-	// screenshot must not consume its window before the check runs.
-	await expect(page.getByTestId('quest-tracker-new-badge')).toBeVisible({ timeout: 1_500 });
-	await expect(page.getByTestId('control-hint-pill')).toBeVisible({ timeout: 2_000 });
-	await hpa1085Shot(page, 'morning-first-objective.png');
 
 	// Discovery scenes have no speaker, so the panel carries no accessible
 	// name — watch for the dialogue panel itself. Inspections run at instant
@@ -4493,9 +4494,13 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 
 	// Bed → north corridor → hall → living room: the bedroom has no direct
 	// south door, so every morning leg rounds through the divider gaps.
+	// Thresholds follow the verified navigation-grid walk in
+	// maps.test.ts (Proving morning staging contracts) — ascending holds
+	// never use an exact wall-clamp value (the resolver rests ~0.001 px
+	// short, so the crossing never fires).
 	await page.locator('canvas').click();
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 240 });
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 228 });
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 160 });
 	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
 	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 308 });
 	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 208 });
@@ -4507,20 +4512,24 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	await expect(page.getByTestId('control-hint-pill')).toHaveCount(0);
 
 	// Desk: back through the hall gap, east through the study gap, then down
-	// the desk's west side.
+	// the desk's west side (stop above 240 — the exact clamp never crosses).
 	await page.locator('canvas').click();
 	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
 	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
 	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 464 });
-	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 240 });
+	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 232 });
 	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 544 });
 	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 228 });
 	await inspect();
 	await expect.poll(async () => (await readHud())?.quests?.main?.objectiveId).toBe('eat-breakfast');
 
-	// Breakfast table: back to the north corridor, then south down the hall
-	// gap column to the table's east side.
+	// Breakfast table: a northward hold from the desk dead-stops into its
+	// painted footprint, so drop south first, retrace west past the study
+	// divider column (x≈467, east of its painted face), then climb the hall
+	// and come down the table's east column.
 	await page.locator('canvas').click();
+	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 236 });
+	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 470 });
 	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
 	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 352 });
 	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 400 });
@@ -4589,14 +4598,22 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	);
 	await advanceConversationToEnd(page, 'enter');
 
-	// The card owns the screen: the field HUD unmounts beneath it and the card
-	// fades itself out after its hold.
+	// The card owns the screen: the field HUD unmounts beneath it and the
+	// card fades itself out after its hold.
 	await expect(page.getByTestId('chapter-title-card')).toBeVisible({ timeout: 10_000 });
 	// The whole field HUD unmounts under the card: GameShell drops FieldHud, so
 	// both of its top-level fragments (the hud-top strip and the status card)
 	// are absent from the DOM while the chapter card owns the screen.
 	await expect(page.locator('.heroic-hud-top')).toHaveCount(0);
 	await expect(page.locator('.heroic-field-status')).toHaveCount(0);
+	// toBeVisible() passes mid-fade-in (600 ms); wait for the fully opaque
+	// hold phase before capturing, so the evidence shot never shows a half-
+	// faded title.
+	await expect
+		.poll(async () =>
+			page.getByTestId('chapter-title-card').evaluate((card) => getComputedStyle(card).opacity)
+		)
+		.toBe('1');
 	await hpa1085Shot(page, 'chapter-title-card.png');
 	await expect(page.getByTestId('chapter-title-card')).toBeHidden({ timeout: 10_000 });
 	await expect
@@ -4817,7 +4834,10 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	expect(afterOren?.attack).toBe(4);
 	expect(afterOren?.defense).toBe(1);
 	expect(afterOren?.maxHp).toBe(22);
-	expect(afterOren?.hp).toBe(20);
+	// Drogg's door talk stages the doorstep move home, whose arrival rests
+	// the hero to full HP — so the pre-cut 20/22 (amulet without heal) is
+	// already 22/22 by the time Oren equips the spear.
+	expect(afterOren?.hp).toBe(22);
 	// The rendered hero card shows the same first-wolves numbers, so the
 	// visible HUD — not only the probe — reflects the equips.
 	const heroStats = await page
@@ -4828,7 +4848,7 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	expect(heroStats).toContain('ATK 4');
 	expect(heroStats).toContain('DEF 1');
 	await expect(page.getByTestId('hud-party-panel').locator('.hero-meter-value').first()).toHaveText(
-		'20/22'
+		'22/22'
 	);
 
 	// The corridor trace is verified at the end of the test — after the Oren
