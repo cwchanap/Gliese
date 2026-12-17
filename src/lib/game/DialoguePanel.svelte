@@ -638,10 +638,13 @@
 			padding: 0.75rem 1rem 0.625rem;
 		}
 
-		/* Cap ≈ 4 wrapped lines at the compact type size; the worst-case bar
-		   (capped prose + meta row) stays under the 10rem panel budget. */
+		/* Cap ≈ 4 wrapped lines at the compact type size (4 × 25.2px = 100.8px;
+		   a 6.25rem cap shaved the fourth line box by 0.8px of leading and made
+		   exactly-4-line prose report scrollHeight > clientHeight). The
+		   worst-case bar (capped prose + meta row) stays under the 10rem panel
+		   budget. */
 		.jrpg-dialogue-line {
-			max-height: 6.25rem;
+			max-height: 6.3rem;
 			overflow: hidden;
 			font-size: 1.125rem;
 			line-height: 1.4;
