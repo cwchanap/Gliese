@@ -673,6 +673,33 @@ export const heroHouseMap: WorldMapDefinition = addEnglishMapText({
 			radius: 96,
 			labelKey: 'content.maps.discoveries.grik-bed.label',
 			activeDuring: { objectives: ['go-to-sleep'] }
+		},
+		{
+			id: 'home-gear-hooks',
+			x: 176,
+			y: 300,
+			radius: 64,
+			labelKey: 'content.maps.discoveries.home-gear-hooks.label',
+			sceneId: 'prologue.home-gear-hooks',
+			activeDuring: { objectives: ['put-on-hunting-gear'] }
+		},
+		{
+			id: 'home-father-desk',
+			x: 544,
+			y: 208,
+			radius: 72,
+			labelKey: 'content.maps.discoveries.home-father-desk.label',
+			sceneId: 'prologue.home-father-desk',
+			activeDuring: { objectives: ['read-father-desk'] }
+		},
+		{
+			id: 'home-breakfast-table',
+			x: 280,
+			y: 432,
+			radius: 72,
+			labelKey: 'content.maps.discoveries.home-breakfast-table.label',
+			sceneId: 'prologue.home-breakfast-table',
+			activeDuring: { objectives: ['eat-breakfast'] }
 		}
 	]
 });
@@ -727,6 +754,15 @@ export const guildHallMap: WorldMapDefinition = addEnglishMapText({
 			frameName: 'droggNpc',
 			activeDuring: {
 				quests: ['prologue-proving-morning', 'prologue-trial-tracks', 'prologue-trial-mistfen']
+			},
+			hiddenDuring: {
+				objectives: [
+					'put-on-hunting-gear',
+					'read-father-desk',
+					'eat-breakfast',
+					'talk-to-mott',
+					'talk-to-drogg-door'
+				]
 			}
 		}
 	],

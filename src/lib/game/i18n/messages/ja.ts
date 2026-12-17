@@ -396,9 +396,25 @@ export const ja = {
 				title: '試練の朝',
 				description: '今日はグリクの試練の狩り。装備を揃えて、狩人の集会所へ向かう。',
 				objectives: {
+					'put-on-hunting-gear': {
+						description: '狩りの装備を身につける。',
+						progressLabel: '装備を身につけた'
+					},
+					'read-father-desk': {
+						description: '父が机に残したメモを読む。',
+						progressLabel: '父のメモを読んだ'
+					},
+					'eat-breakfast': {
+						description: 'ティカが作った朝食を食べる。',
+						progressLabel: '朝食を食べた'
+					},
 					'talk-to-mott': {
 						description: '炉端のモット爺と話す。',
 						progressLabel: 'モット爺と話した'
+					},
+					'talk-to-drogg-door': {
+						description: '外でドログに話しかける。',
+						progressLabel: 'ドログと話した'
 					},
 					'collect-practice-spear': {
 						description: '鍛冶場でオレンから短槍を受け取る。',
@@ -588,6 +604,9 @@ export const ja = {
 				'boar-king-trail': { label: '巨大な足跡' },
 				'ridge-overlook': { label: '尾根の見晴らし' },
 				'grik-bed': { label: 'グリクのベッド' },
+				'home-gear-hooks': { label: '装備のフック' },
+				'home-father-desk': { label: '父の机' },
+				'home-breakfast-table': { label: '朝食のテーブル' },
 				'threshold-relief': {
 					label: '壁の浮き彫り',
 					description:

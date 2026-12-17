@@ -131,6 +131,13 @@ const packs: Pack[] = [
 export const prologuePlacements = {
 	npcs: [
 		storyNpc(
+			'drogg-door',
+			'sundrop-drogg-home-door',
+			'drogg',
+			'droggNpc',
+			during('talk-to-drogg-door')
+		),
+		storyNpc(
 			'lirra-forest',
 			'wildwood-lirra-forest',
 			'lirra',
