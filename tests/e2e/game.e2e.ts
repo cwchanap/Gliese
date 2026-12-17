@@ -4589,14 +4589,14 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	);
 	await advanceConversationToEnd(page, 'enter');
 
-	// The card owns the screen: the field HUD hides beneath it and the card
+	// The card owns the screen: the field HUD unmounts beneath it and the card
 	// fades itself out after its hold.
 	await expect(page.getByTestId('chapter-title-card')).toBeVisible({ timeout: 10_000 });
-	await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
-	// The whole field HUD unmounts under the card: neither the status card nor
-	// the quest tracker may stay visible while the card owns the screen.
-	await expect(page.getByTestId('hud-party-panel')).toBeHidden();
-	await expect(page.getByTestId('hud-side-panel')).toBeHidden();
+	// The whole field HUD unmounts under the card: GameShell drops FieldHud, so
+	// both of its top-level fragments (the hud-top strip and the status card)
+	// are absent from the DOM while the chapter card owns the screen.
+	await expect(page.locator('.heroic-hud-top')).toHaveCount(0);
+	await expect(page.locator('.heroic-field-status')).toHaveCount(0);
 	await hpa1085Shot(page, 'chapter-title-card.png');
 	await expect(page.getByTestId('chapter-title-card')).toBeHidden({ timeout: 10_000 });
 	await expect
