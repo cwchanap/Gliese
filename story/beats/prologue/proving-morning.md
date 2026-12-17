@@ -3,7 +3,7 @@
 Grik oversleeps on the morning of his proving hunt. Tikka drags him out of bed,
 sends him around the house for his gear, Father's desk note, and breakfast, and
 Old Mott hands down the family amulet by the hearth. Drogg comes back for his
-whetstone, loses the race out the door, and Grik sets off after him — past Oren
+whetstone, wins the race out the door, and Grik sets off after him — past Oren
 for the spear, Mira for the herb pouch, and Borak at the Hunters' Lodge.
 
 ::: story
@@ -76,7 +76,7 @@ The third hook is the low one, the odd one. It has held nothing for as long as G
 
 Today it holds a cloak. Green once. Now the colour the forest turns after rain.
 
-Nobody in this house has worn it in years. Nobody in this house talks about it either.
+It was Mother's. Nobody in this house has worn it in years, and nobody in this house talks about it either.
 
 But every spring, Tikka takes it down into the yard, beats the dust out of it, and hangs it back up. Air it or lose it, she says. Nobody asks her what she means.
 
@@ -94,7 +94,7 @@ On top, everything lies squared away. Except one note, set across the middle whe
 
 The handwriting is fast and slanted, written by a man who left before the sun.
 
-The note reads: Eyes on the ground. Ears on the trees. Nothing else. No good luck, no be careful, no come home. From Father, that is the whole speech.
+The note reads: Eyes on the ground, ears on the trees. Nothing else. No good luck, no be careful, no come home. From Father, that is the whole speech.
 
 Grik reads it twice. It sounds like Father's voice, right down to the way it doesn't waste a word.
 
@@ -184,9 +184,9 @@ branch: objective:talk-to-mott
 speaker: Old Mott
 :::
 
-Old Mott is humming at the hearth. The old song — the one every goblin in Sundrop learns here, at this hearth, before they learn their own name.
+Hm—hm—mmm. You hear it, boy? The old song — the one every goblin in Sundrop learns here, at this hearth, before they learn their own name.
 
-He lets it run out slow, like the song has nowhere else to be today. Only then does he turn.
+I let it run out slow, like the song has nowhere else to be today. There — now I can turn around.
 
 There he is. The last goblin in Sundrop to wake, on the one morning it matters.
 
@@ -198,7 +198,7 @@ It will not stop a tusk. But it will remind you whose blood you carry. Wear it, 
 
 [Grik] I will, Grandfather.
 
-The cord catches on Grik's ear, and Old Mott's hands tremble as he works it free. Spotted, scarred hands, still quick enough to joint a rabbit in three moves.
+Hold still — the cord has your ear. These old hands tremble at the worst moments, but they are still quick enough to joint a rabbit in three moves. There.
 
 Good. Oren has the spear your father ordered, and Mira has your herb pouch. Fetch them both before you go to Borak.
 
@@ -208,29 +208,29 @@ Borak carves it. He carves everyone's. A fair hand, even if he does have the poe
 
 I would carve yours myself. Would have done your father's too, if these knuckles had stayed steady. Letter by letter, on the proudest morning this family has had in years.
 
-He holds his right hand out flat, and it trembles like a leaf in it.
+Look at this — my right hand, out flat, and it trembles like a leaf in the wind.
 
-Cowards, both of them, he says, and tucks the hand away in his belt.
+Cowards, both of them. Away they go — tucked in my belt before you can stare.
 
-Grik has seen those hands skin a boar without a slip. They have never once shaken doing it.
+[Grik] I have seen those hands skin a boar without a slip. They have never once shaken doing it.
 
-He settles back onto his stool, and the humming starts again, quiet and in no hurry.
+Now then. Back on my stool. Hm—hm—mmm, hm—hm. Quiet, and in no hurry.
 
-Halfway into the old verse, it stops dead.
+Hm—hm—hm—
 
 The birds went north this year. Before winter. North is the wrong way. Every hunter I ever knew says so, and every one of them is gone now, so maybe the birds know something we have forgotten.
 
-Then he laughs — a bark like a stump splitting — and waves both hands, shooing the words out of the house like smoke.
+Ha! Hear that? A bark like a stump splitting — and both hands waving, shooing the words out of the house like smoke.
 
 An old goblin's nonsense on a bright morning. Listen to me, boy, talking birds and weather. I have been alive so long the seasons confuse me.
 
-He takes up the poker and stirs the coals, and the song comes back, and Grik knows better than to ask.
+Where was I? Ah — the poker. Coals stirred, the song comes back, and you know better than to ask.
 
-The amulet sits against Grik's chest, warmer than the metal has any right to be. Or the room is simply warm. It is a warm room.
+[Grik] The amulet sits warm against my chest — warmer than the metal has any right to be. Or the room is simply warm. It is a warm room.
 
 Off you go, boy. Spear, herbs, your father. Go and be proved.
 
-The humming follows him toward the door, and stays behind him, wrapped around the hearth where it lives.
+Go on, then — the humming will follow you to the door, then stay behind, wrapped around the hearth where it lives.
 
 ::: dialogue
 npc: drogg-door
@@ -245,7 +245,7 @@ speaker: Drogg
 
 [Drogg] Came back? Me? Don't flatter yourself. I came back for my whetstone. Left it behind. Precious tool, family heirloom, can't hunt without it.
 
-He pats his belt. The whetstone hangs exactly where whetstones live — off his belt, in plain view, where it has been the whole time.
+[Drogg] Where is it — don't tell me I lost the thing. Pat, pat. Oh. Off my belt, in plain view, where it has been the whole time.
 
 [Drogg] There it is. Safe. See? Responsible. That's the difference between us, little brother.
 
@@ -279,7 +279,7 @@ He pats his belt. The whetstone hangs exactly where whetstones live — off his 
 
 [Grik] Wait, that's not — Drogg—
 
-He is already gone, laughing down the lane, long legs going, whetstone bouncing on his belt, not yet carrying anyone's pack.
+[Drogg] Too slow! I'm already gone — laughing down the lane, long legs going, whetstone bouncing on my belt, and nobody carrying anybody's pack yet!
 
 ::: dialogue
 npc: drogg-door
