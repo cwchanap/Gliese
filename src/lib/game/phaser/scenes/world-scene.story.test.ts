@@ -215,8 +215,8 @@ describe('WorldScene', () => {
 		};
 
 		try {
-			// No show-chapter-title objective exists yet (Phase 2 adds it), so
-			// the queue is seeded directly with the card marker.
+			// The queue is seeded directly with the card marker (no objective
+			// completes into it here; the objective-driven path has its own test).
 			scene.create({
 				saveState: {
 					...createNewSaveState(),
