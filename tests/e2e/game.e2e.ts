@@ -4473,9 +4473,11 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
 		.toBe('put-on-hunting-gear');
 	await expect.poll(async () => (await readHud())?.mapId).toBe('hero-house');
-	await hpa1085Shot(page, 'morning-first-objective.png');
+	// Assert the transient UI first: the badge pulses for 2 s, so a slow
+	// screenshot must not consume its window before the check runs.
 	await expect(page.getByTestId('quest-tracker-new-badge')).toBeVisible({ timeout: 1_500 });
 	await expect(page.getByTestId('control-hint-pill')).toBeVisible({ timeout: 2_000 });
+	await hpa1085Shot(page, 'morning-first-objective.png');
 
 	// Discovery scenes have no speaker, so the panel carries no accessible
 	// name — watch for the dialogue panel itself. Inspections run at instant
@@ -4591,6 +4593,10 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	// fades itself out after its hold.
 	await expect(page.getByTestId('chapter-title-card')).toBeVisible({ timeout: 10_000 });
 	await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+	// The whole field HUD unmounts under the card: neither the status card nor
+	// the quest tracker may stay visible while the card owns the screen.
+	await expect(page.getByTestId('hud-party-panel')).toBeHidden();
+	await expect(page.getByTestId('hud-side-panel')).toBeHidden();
 	await hpa1085Shot(page, 'chapter-title-card.png');
 	await expect(page.getByTestId('chapter-title-card')).toBeHidden({ timeout: 10_000 });
 	await expect
