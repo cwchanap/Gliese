@@ -35,6 +35,8 @@
 	class="chapter-title-card"
 	class:chapter-title-out={phase === 'out'}
 	data-testid="chapter-title-card"
+	role="status"
+	aria-live="polite"
 >
 	<div class="chapter-title-scrim" aria-hidden="true"></div>
 	<div class="chapter-title-copy">

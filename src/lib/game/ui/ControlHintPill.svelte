@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { locale, preferences } from '$lib/game/i18n/store';
+	import { locale, motionReduced, preferences } from '$lib/game/i18n/store';
 	import { t } from '$lib/game/i18n/translate';
 	import PromptGlyph from '$lib/game/ui/PromptGlyph.svelte';
 	import type { ControlHintId, ControlHintSpec } from '$lib/game/ui/control-hints';
@@ -15,6 +15,11 @@
 	const AUTO_DISMISS_MS = 8000;
 	const DONE_FADE_MS = 600;
 
+	// True across the last 600 ms of the 8 s window so the timeout path fades
+	// out instead of vanishing; the objective-change path still unmounts
+	// immediately, and reduced motion keeps the old abrupt dismissal.
+	let expiring = $state(false);
+
 	// The shell mounts the pill only while field control is clear, so these
 	// timers never burn behind the opening scene; unmounting (dialogue,
 	// battle, objective change) clears the pending one.
@@ -23,12 +28,25 @@
 			const doneTimer = setTimeout(() => onDismiss(hint.id), DONE_FADE_MS);
 			return () => clearTimeout(doneTimer);
 		}
+		if ($motionReduced) {
+			const autoTimer = setTimeout(() => onDismiss(hint.id), AUTO_DISMISS_MS);
+			return () => clearTimeout(autoTimer);
+		}
+		const fadeTimer = setTimeout(() => (expiring = true), AUTO_DISMISS_MS - DONE_FADE_MS);
 		const autoTimer = setTimeout(() => onDismiss(hint.id), AUTO_DISMISS_MS);
-		return () => clearTimeout(autoTimer);
+		return () => {
+			clearTimeout(fadeTimer);
+			clearTimeout(autoTimer);
+		};
 	});
 </script>
 
-<div class="control-hint-pill" class:hint-done={completed} data-testid="control-hint-pill">
+<div
+	class="control-hint-pill"
+	class:hint-expiring={expiring}
+	class:hint-done={completed}
+	data-testid="control-hint-pill"
+>
 	<PromptGlyph mode={$preferences.promptMode} keys={hint.keys} pad={hint.pad} />
 	<span>{t($locale, hint.labelKey)}</span>
 </div>
@@ -57,6 +75,10 @@
 		white-space: nowrap;
 		pointer-events: none;
 		transition: opacity 600ms ease-out;
+	}
+
+	.hint-expiring {
+		opacity: 0;
 	}
 
 	.hint-done {

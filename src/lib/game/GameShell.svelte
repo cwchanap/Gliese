@@ -188,7 +188,7 @@
 		objectivePulseTimer = undefined;
 		seenObjectiveKey = null;
 		objectivePulse = false;
-		dismissedHintIds = new SvelteSet();
+		dismissedHintIds.clear();
 		completedHintId = null;
 		chapterTitleVisible = false;
 	}
@@ -337,7 +337,7 @@
 
 	// Control hint pill: ephemeral, never saved; reset on every run start and
 	// return to Title.
-	let dismissedHintIds = new SvelteSet<ControlHintId>();
+	const dismissedHintIds = new SvelteSet<ControlHintId>();
 	let completedHintId = $state<ControlHintId | null>(null);
 
 	const activeHint = $derived.by(() => {
@@ -1306,6 +1306,15 @@
 		}, 2000);
 	});
 
+	// The NEW badge renders only on a clear field and only for the objective
+	// it was granted to: a handoff inside the 2 s window (examining the gear
+	// hooks before the pulse expires) must not paint the desk objective's
+	// badge while its discovery scene is still pending — control clears into
+	// the effect above, which grants the new objective its own full pulse.
+	const renderedObjectivePulse = $derived(
+		objectivePulse && fieldControlClear && activeObjectiveKey === seenObjectiveKey
+	);
+
 	function dismissHint(id: ControlHintId) {
 		dismissedHintIds.add(id);
 	}
@@ -1427,7 +1436,7 @@
 				{commandOpen}
 				commandEnabled={fieldCommandEnabled}
 				onCommand={handleFieldCommand}
-				{objectivePulse}
+				objectivePulse={renderedObjectivePulse}
 			/>
 
 			{#if activeHint}
