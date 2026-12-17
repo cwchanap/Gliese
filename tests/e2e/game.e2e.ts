@@ -323,6 +323,14 @@ async function hpa839Shot(page: Page, name: string) {
 	await hpa839Capture(test.info()).shot(page, stamped);
 }
 
+const hpa1085Evidence = evidenceShots('.artifacts/verification/hpa-1085');
+
+async function hpa1085Shot(page: Page, name: string) {
+	const retry = test.info().retry;
+	const stamped = retry > 0 ? name.replace(/\.png$/, `-retry${retry}.png`) : name;
+	await hpa1085Evidence().shot(page, stamped);
+}
+
 /**
  * The boar king trial. The lodge still has Borak and its keeper, but Drogg (there only during the
  * earlier trials) has left the training-hall row that the guild hall route walks.
@@ -4319,7 +4327,9 @@ test('Blacksmith Oren equipment shop', async ({ page }) => {
 test('proving morning keyboard journey reaches Oren through the painted forge lane', async ({
 	page
 }) => {
-	test.setTimeout(testTimeout(240_000));
+	// The longer morning adds three inspections, Drogg's door talk, the
+	// doorstep restart, and the chapter card on top of the old walk.
+	test.setTimeout(testTimeout(300_000));
 	await installRuntimeProbes(page);
 	// Instant text: at normal speed a reveal-skip Enter never changes the HUD
 	// dialogue payload, so every advanceDialogue press would eat the full
@@ -4457,14 +4467,66 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 		{ timeout: 30_000 }
 	);
 	await advanceDialogue();
-	await expect.poll(async () => (await readHud())?.quests?.main?.objectiveId).toBe('talk-to-mott');
+	// The longer morning opens on the gear hooks: the first objective's
+	// tracker pulse and the one-time Esc hint land once control returns.
+	await expect
+		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
+		.toBe('put-on-hunting-gear');
 	await expect.poll(async () => (await readHud())?.mapId).toBe('hero-house');
+	await hpa1085Shot(page, 'morning-first-objective.png');
+	await expect(page.getByTestId('quest-tracker-new-badge')).toBeVisible({ timeout: 1_500 });
+	await expect(page.getByTestId('control-hint-pill')).toBeVisible({ timeout: 2_000 });
+
+	// Discovery scenes have no speaker, so the panel carries no accessible
+	// name — watch for the dialogue panel itself. Inspections run at instant
+	// text speed like every other advance in this journey.
+	const inspect = async () => {
+		await page.locator('canvas').click();
+		await expect(async () => {
+			await page.keyboard.press('e', { delay: 50 });
+			await expect(page.locator('dialog.jrpg-dialogue-panel')).toBeVisible({ timeout: 1_000 });
+		}).toPass({ timeout: expectTimeout(15_000), intervals: [800, 1_200] });
+		await advanceConversationToEnd(page, 'enter');
+	};
+
+	// Bed → north corridor → hall → living room: the bedroom has no direct
+	// south door, so every morning leg rounds through the divider gaps.
+	await page.locator('canvas').click();
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 240 });
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
+	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 308 });
+	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 208 });
+	await inspect();
+	await expect
+		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
+		.toBe('read-father-desk');
+	// The Esc hint is one-time: it retires with the first objective.
+	await expect(page.getByTestId('control-hint-pill')).toHaveCount(0);
+
+	// Desk: back through the hall gap, east through the study gap, then down
+	// the desk's west side.
+	await page.locator('canvas').click();
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 464 });
+	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 240 });
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 544 });
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 228 });
+	await inspect();
+	await expect.poll(async () => (await readHud())?.quests?.main?.objectiveId).toBe('eat-breakfast');
+
+	// Breakfast table: back to the north corridor, then south down the hall
+	// gap column to the table's east side.
+	await page.locator('canvas').click();
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
+	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 352 });
+	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 400 });
+	await inspect();
+	await expect.poll(async () => (await readHud())?.quests?.main?.objectiveId).toBe('talk-to-mott');
 
 	await page.locator('canvas').click();
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 228 });
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 160 });
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 336 });
-	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 352 });
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 368 });
 	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 160 });
 	for (let attempt = 0; attempt < 6; attempt += 1) {
 		const status = (await readHud())?.status ?? '';
@@ -4496,7 +4558,7 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	expect(afterMott?.defense).toBe(1);
 	await expect
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
-		.toBe('collect-practice-spear');
+		.toBe('talk-to-drogg-door');
 
 	await page.locator('canvas').click();
 	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
@@ -4509,6 +4571,31 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	}
 	await holdUntil('s', { kind: 'map', value: 'overworld' }, 20_000);
 	await expect.poll(async () => (await readHud())?.mapId).toBe('overworld');
+
+	// Drogg waits on the doorstep anchor: closing his door talk stages the
+	// move home, and the fade restarts the scene one step south of the door.
+	await holdUntil('d', { kind: 'status', value: 'Drogg nearby' }, 15_000);
+	await pressInteractUntilDialog(page, 'Drogg');
+	await advanceDialogue();
+
+	// The doorstep arrival plays the morning narration ahead of the chapter
+	// title card.
+	await page.waitForFunction(
+		() => (window as GlieseProbeWindow).__glieseLastHudState?.dialogue != null,
+		undefined,
+		{ timeout: 30_000 }
+	);
+	await advanceConversationToEnd(page, 'enter');
+
+	// The card owns the screen: the field HUD hides beneath it and the card
+	// fades itself out after its hold.
+	await expect(page.getByTestId('chapter-title-card')).toBeVisible({ timeout: 10_000 });
+	await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+	await hpa1085Shot(page, 'chapter-title-card.png');
+	await expect(page.getByTestId('chapter-title-card')).toBeHidden({ timeout: 10_000 });
+	await expect
+		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
+		.toBe('collect-practice-spear');
 
 	await page.getByRole('button', { name: 'Menu' }).click();
 	await commandBox(page).getByRole('button', { name: 'Map' }).click();
@@ -6291,7 +6378,7 @@ async function dismissOpeningScene(page: Page) {
 	} catch {
 		return;
 	}
-	for (let advance = 0; advance < 40 && (await dialog.count()) > 0; advance += 1) {
+	for (let advance = 0; advance < 60 && (await dialog.count()) > 0; advance += 1) {
 		const lastHudAt = await page.evaluate(
 			() => (window as GlieseProbeWindow).__glieseLastHudAt ?? 0
 		);

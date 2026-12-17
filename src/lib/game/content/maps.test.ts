@@ -15,7 +15,7 @@ import { zhHant } from '$lib/game/i18n/messages/zh-Hant';
 import { interiorPropAsset, isNpcPackFrameName } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
 import { getShop } from '$lib/game/content/shops';
-import { storyWindows } from '$lib/game/content/quests';
+import { grikDoorstep, storyWindows } from '$lib/game/content/quests';
 import {
 	buildVillageInteriorNavigationSource,
 	VILLAGE_INTERIOR_NAVIGATION_OWNED_SOURCES
@@ -30,6 +30,9 @@ import {
 	STARTER_NPC_COLLISION_RADIUS
 } from '$lib/game/core/collision';
 import { t } from '$lib/game/i18n/translate';
+import { applyStoryGates } from '$lib/game/core/story-gates';
+import { questStateAt } from '$lib/game/core/quests.fixtures';
+import { getStoryProgress } from '$lib/game/core/quests';
 import {
 	blacksmithInteriorMap,
 	guildHallMap,
@@ -2210,6 +2213,110 @@ describe('Hero House Gate 2 coordinate and navigation contracts', () => {
 		);
 
 		expect(end.y).toBeGreaterThan(500);
+	});
+});
+
+describe('Proving morning staging contracts', () => {
+	it('pins the doorstep move to the hero-house door arrival on the overworld', () => {
+		expect(grikDoorstep).toEqual({ mapId: 'overworld', ...overworldDoorArrival('hero-house') });
+	});
+
+	it('stages the three morning discoveries with wake-to-approach routes clear of Mott and Tikka', () => {
+		const bedside = { x: 160, y: 224 };
+		const hallToLiving = { x: 352, y: 304 };
+		const wakeToHall = [bedside, { x: 240, y: 224 }, { x: 240, y: 156 }, { x: 352, y: 156 }];
+		const morning = [
+			{
+				id: 'home-gear-hooks',
+				geometry: { x: 176, y: 300, radius: 64 },
+				approach: { x: 208, y: 308 },
+				route: [...wakeToHall, hallToLiving, { x: 208, y: 304 }, { x: 208, y: 308 }]
+			},
+			{
+				id: 'home-father-desk',
+				geometry: { x: 544, y: 208, radius: 72 },
+				approach: { x: 544, y: 228 },
+				route: [
+					...wakeToHall,
+					{ x: 432, y: 156 },
+					{ x: 464, y: 156 },
+					{ x: 464, y: 240 },
+					{ x: 544, y: 240 },
+					{ x: 544, y: 228 }
+				]
+			},
+			{
+				id: 'home-breakfast-table',
+				geometry: { x: 280, y: 432, radius: 72 },
+				approach: { x: 280, y: 368 },
+				route: [...wakeToHall, hallToLiving, { x: 280, y: 304 }, { x: 280, y: 368 }]
+			},
+			{
+				id: 'home-breakfast-table',
+				geometry: { x: 280, y: 432, radius: 72 },
+				approach: { x: 352, y: 432 },
+				route: [...wakeToHall, hallToLiving, { x: 352, y: 432 }]
+			},
+			{
+				id: 'home-breakfast-table',
+				geometry: { x: 280, y: 432, radius: 72 },
+				approach: { x: 280, y: 480 },
+				route: [...wakeToHall, hallToLiving, { x: 352, y: 480 }, { x: 280, y: 480 }]
+			}
+		] as const;
+
+		const morningMap = applyStoryGates(
+			heroHouseMap,
+			getStoryProgress(questStateAt('put-on-hunting-gear'))
+		);
+		const npcs = new Map((morningMap.npcs ?? []).map((npc) => [npc.id, npc] as const));
+		for (const entry of morning) {
+			const discovery = heroHouseMap.discoveries?.find((value) => value.id === entry.id);
+			expect(discovery, `${entry.id} is missing`).toBeDefined();
+			expect(discovery).toMatchObject(entry.geometry);
+
+			// Evening-only NPCs (Drogg, Borak) sleep elsewhere on their own routes,
+			// so the morning routes only owe clearance to who is awake now.
+			expectRouteClear(
+				{ ...heroHouseMap, npcs: morningMap.npcs },
+				entry.route,
+				`morning-${entry.id}`
+			);
+
+			// The approach stands inside the discovery's interact radius…
+			expect(
+				Math.hypot(entry.approach.x - entry.geometry.x, entry.approach.y - entry.geometry.y)
+			).toBeLessThanOrEqual(PLAYER_COLLISION_RADIUS + entry.geometry.radius);
+			// …and outside both home NPCs' bodies.
+			for (const npcId of ['mott-hearth', 'tikka-home']) {
+				const npc = npcs.get(npcId);
+				expect(npc, `${npcId} is missing`).toBeDefined();
+				expect(
+					Math.hypot(entry.approach.x - npc!.x, entry.approach.y - npc!.y),
+					`${entry.id} approach crosses ${npcId}`
+				).toBeGreaterThanOrEqual(getTestNpcBodyRadius(npc!));
+			}
+		}
+	});
+
+	it('hides Drogg at the lodge until the door talk hands off to the hunt', () => {
+		const lodgeNpc = (progressObjectiveId: string) =>
+			applyStoryGates(guildHallMap, getStoryProgress(questStateAt(progressObjectiveId))).npcs?.find(
+				(npc) => npc.id === 'drogg-lodge'
+			);
+
+		// Grik is still at home through the whole morning, so Drogg waits at the
+		// lodge unseen; he appears once the door talk moves Grik to the doorstep.
+		for (const objectiveId of [
+			'put-on-hunting-gear',
+			'read-father-desk',
+			'eat-breakfast',
+			'talk-to-mott',
+			'talk-to-drogg-door'
+		]) {
+			expect(lodgeNpc(objectiveId)).toBeUndefined();
+		}
+		expect(lodgeNpc('collect-practice-spear')).toBeDefined();
 	});
 });
 

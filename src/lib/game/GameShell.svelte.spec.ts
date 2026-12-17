@@ -2643,7 +2643,7 @@ describe('GameShell heroic quest journal', () => {
 
 		// Objective chain: one node per quest objective, the current one marked.
 		const chainNodes = questDialog.getByTestId('quest-chain-node').elements();
-		expect(chainNodes).toHaveLength(4);
+		expect(chainNodes).toHaveLength(8);
 		await expect.element(detail.getByText('Oren', { exact: true })).toBeVisible();
 		expect(
 			chainNodes.filter((node) => node.classList.contains('quest-chain-node-current'))

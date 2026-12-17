@@ -436,6 +436,8 @@ describe('WorldScene', () => {
 	});
 
 	it('records talk objective progress as soon as the dialogue opens', async () => {
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -449,7 +451,15 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'hero-house' });
+		const save = createNewSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'hero-house',
+				player: { ...save.player, facing: 'up' },
+				quests: questStateAt('talk-to-mott')
+			}
+		});
 		Object.assign(phaserState.playerMarker, mottApproach);
 		phaserState.interactKeys.e.justDown = true;
 		scene.update(16, 16);
@@ -458,7 +468,7 @@ describe('WorldScene', () => {
 		expect(
 			sceneState.saves.buildSaveState().quests.entries['prologue-proving-morning']
 		).toMatchObject({
-			currentObjectiveId: 'collect-practice-spear'
+			currentObjectiveId: 'talk-to-drogg-door'
 		});
 		expect(
 			sceneState.saves.buildSaveState().quests.completedObjectives['prologue-proving-morning']
@@ -477,6 +487,8 @@ describe('WorldScene', () => {
 			});
 			return actualClient.getNpcStoryDialogueWithRuntime(request, { mode: 'browser', fixture });
 		});
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -490,7 +502,15 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'hero-house' });
+		const save = createNewSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'hero-house',
+				player: { ...save.player, facing: 'up' },
+				quests: questStateAt('talk-to-mott')
+			}
+		});
 		Object.assign(phaserState.playerMarker, mottApproach);
 		phaserState.interactKeys.e.justDown = true;
 		scene.update(16, 16);
