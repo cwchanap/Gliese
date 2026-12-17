@@ -8023,7 +8023,10 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
 
 			await vi.advanceTimersByTimeAsync(5_999);
-			expect(document.querySelector('[data-testid="control-hint-pill"]')).not.toBeNull();
+			const expiringPill = document.querySelector<HTMLElement>('[data-testid="control-hint-pill"]');
+			expect(expiringPill).not.toBeNull();
+			// The timeout path fades across its last 600 ms instead of vanishing.
+			expect(expiringPill?.classList.contains('hint-expiring')).toBe(true);
 			await vi.advanceTimersByTimeAsync(1);
 			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
 		} finally {
@@ -8079,6 +8082,40 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			expect(document.querySelector('#game-command-panel')).toBeNull();
 			expect(document.querySelector('.quest-banner')).not.toBeNull();
 			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('does not bleed an unexpired pulse onto the next objective while its discovery scene is pending', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			// The hooks objective pulses on its first clear frame.
+			emitHudState(hudWithObjective('put-on-hunting-gear'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).not.toBeNull();
+
+			// Within the 2 s window the hero inspects the hooks: the objective
+			// advances while the discovery scene freezes the field. The desk
+			// objective must NOT inherit the badge during the pending interval…
+			emitHudState(hudWithObjective('read-father-desk', { storyEffectPending: true }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+
+			// …including later in the window, after the old pulse timer expired.
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+
+			// Control clears: the desk objective gets its own first-sight pulse.
+			emitHudState(hudWithObjective('read-father-desk', { storyEffectPending: false }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner-pulse')).not.toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).not.toBeNull();
+			await vi.advanceTimersByTimeAsync(2_000);
 			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
 		} finally {
 			vi.useRealTimers();
