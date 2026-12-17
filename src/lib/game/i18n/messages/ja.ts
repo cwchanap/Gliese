@@ -70,6 +70,13 @@ export const ja = {
 		prologueEndThanks: '遊んでくれてありがとう',
 		prologueEndDismiss: 'Enterキー・クリック・パッドAでタイトルへ',
 		prologueComplete: 'プロローグ クリア',
+		newBadge: 'NEW',
+		hints: {
+			menu: 'メニューと日誌'
+		},
+		chapterTitleKicker: 'プロローグ',
+		chapterTitleHeading: '最後の静かな日',
+		chapterTitlePlace: '野林の奥、サンドロップ',
 		saveScreen: 'セーブ',
 		loadScreen: 'ロード',
 		waystone: 'ウェイストーン',

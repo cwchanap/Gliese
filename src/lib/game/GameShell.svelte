@@ -5,11 +5,14 @@
 	import BagScreen from '$lib/game/ui/BagScreen.svelte';
 	import BattleHud from '$lib/game/ui/BattleHud.svelte';
 	import BattleSummary from '$lib/game/ui/BattleSummary.svelte';
+	import ChapterTitleCard from '$lib/game/ui/ChapterTitleCard.svelte';
 	import {
 		FIELD_COMMAND_FOCUS_ID_PREFIX,
 		fieldCommandFocusId,
 		type FieldCommand
 	} from '$lib/game/ui/CommandGrid.svelte';
+	import ControlHintPill from '$lib/game/ui/ControlHintPill.svelte';
+	import { getControlHintForObjective, type ControlHintId } from '$lib/game/ui/control-hints';
 	import FieldHud from '$lib/game/ui/FieldHud.svelte';
 	import PromptGlyph from '$lib/game/ui/PromptGlyph.svelte';
 	import QuestJournal from '$lib/game/ui/QuestJournal.svelte';
@@ -44,8 +47,14 @@
 		type GamepadUiAction
 	} from '$lib/game/core/gamepad';
 	import { trapTabFocus } from '$lib/game/ui/focus-trap';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { playTitleMusic } from '$lib/game/ui/title-music';
-	import { onHudState, onPrologueEnd, type HudPrologueEnd } from '$lib/game/ui-bridge/events';
+	import {
+		onChapterTitle,
+		onHudState,
+		onPrologueEnd,
+		type HudPrologueEnd
+	} from '$lib/game/ui-bridge/events';
 	import {
 		hudState,
 		requestBattleCycleTarget,
@@ -63,6 +72,7 @@
 		requestSellInventoryItem,
 		requestUnequipSlot,
 		requestUseItem,
+		notifyChapterTitleDone,
 		resetHudState
 	} from '$lib/game/ui-bridge/store';
 	import type { EquipmentSlot } from '$lib/game/content/items';
@@ -124,6 +134,7 @@
 		resetPlaytime(playtimeBaseSeconds);
 		startRequest = request;
 		mode = 'playing';
+		resetTransientFieldUi();
 	}
 
 	function startNewRun() {
@@ -170,6 +181,18 @@
 		overlayFocusRestoreTarget = null;
 	}
 
+	/** Resets the shell-owned transient field UI (pulse, hint pill, title
+	 *  card): a fresh run and a return to Title both start from silence. */
+	function resetTransientFieldUi() {
+		clearTimeout(objectivePulseTimer);
+		objectivePulseTimer = undefined;
+		seenObjectiveKey = null;
+		objectivePulse = false;
+		dismissedHintIds = new SvelteSet();
+		completedHintId = null;
+		chapterTitleVisible = false;
+	}
+
 	/** Dismisses the completion card and returns to Title: one sweep clears
 	 *  overlays, pause, shields, the stale run request/playtime, resets the
 	 *  HUD payload, and refreshes the Title's save snapshot. */
@@ -177,6 +200,7 @@
 		clearOverlays();
 		prologueEnd = null;
 		prologueEndDismissKey = null;
+		resetTransientFieldUi();
 		clearShieldedActivationKeys();
 		// Arm before resetHudState(): later old-scene `ready` emits must stay
 		// ignored while Title is up (the fresh not-ready publish included).
@@ -283,6 +307,47 @@
 	const battleLocked = $derived(battlePhase === 'active' || battlePhase === 'summary');
 	const battleSummary = $derived($hudState.battle.summary);
 
+	// Chapter title card: one-shot overlay owned by the shell while the story
+	// effect holds the screen (engine side: WorldStory.storyEffectRunning).
+	let chapterTitleVisible = $state(false);
+
+	// Field control gate: every transient that takes the screen. The quest
+	// pulse and the hint pill consume HUD state only through this, so neither
+	// burns its timer behind the opening scene or a pending story effect.
+	const fieldControlClear = $derived(
+		$hudState.ready &&
+			!battleLocked &&
+			!$hudState.dialogue &&
+			!prologueEnd &&
+			!chapterTitleVisible &&
+			!$hudState.storyEffectPending
+	);
+
+	// Quest tracker pulse: the first clear sight of a new objective pulses
+	// the banner for 2 s; a 'resume' boot seeds silently instead.
+	let seenObjectiveKey = $state<string | null>(null);
+	let objectivePulse = $state(false);
+	let objectivePulseTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const activeObjectiveKey = $derived(
+		$hudState.quests.main
+			? `${$hudState.quests.main.questId}:${$hudState.quests.main.objectiveId}`
+			: null
+	);
+
+	// Control hint pill: ephemeral, never saved; reset on every run start and
+	// return to Title.
+	let dismissedHintIds = new SvelteSet<ControlHintId>();
+	let completedHintId = $state<ControlHintId | null>(null);
+
+	const activeHint = $derived.by(() => {
+		if (!fieldControlClear) return null;
+		const objectiveId = $hudState.quests.main?.objectiveId;
+		if (!objectiveId) return null;
+		const hint = getControlHintForObjective(objectiveId);
+		return hint && !dismissedHintIds.has(hint.id) ? hint : null;
+	});
+
 	// Arrow keys drive the focus lattice on every open surface, not just the
 	// command grid (final-review: overlay coords were keyboard-unreachable).
 	// Also the ONE modal guard: when anything here is open, M/Start/Menu never
@@ -380,6 +445,9 @@
 		// Start / the Menu button must not raise the grid behind an open
 		// overlay or dialogue (final review); closing stays the toggle's job.
 		if (overlaySurfaceOpen) return;
+		// Opening the Menu completes the active hint: the pill ticks off and
+		// dismisses itself (the player found what it pointed at).
+		if (activeHint) completedHintId = activeHint.id;
 		commandOpen = true;
 		pauseForOverlay('settings');
 		if (focusFirstTile) void focusCommandTile();
@@ -742,6 +810,10 @@
 	function handleGlobalKeydown(event: KeyboardEvent) {
 		setLastInputModality('keys');
 
+		// The chapter title card holds the screen: nothing here may open menus,
+		// rove focus, or reach the field. The card auto-dismisses.
+		if (chapterTitleVisible) return;
+
 		// Card-first: while the completion card is up, nothing here may open
 		// menus, rove focus, or reach the field. Only a fresh activation key
 		// dismisses; repeats and shield-owned presses stay ignored (HPA-836).
@@ -820,6 +892,9 @@
 
 	function handlePadUiAction(action: GamepadUiAction) {
 		setLastInputModality('pad');
+
+		// The chapter title card auto-dismisses; no pad action passes through.
+		if (chapterTitleVisible) return;
 
 		// Card-first: pad input cannot open menus, move Grik, or rove focus
 		// behind the completion card. Only pad A (confirm) dismisses it.
@@ -1195,6 +1270,46 @@
 		void focusPrologueEndCard();
 	});
 
+	// The scene's one-shot chapter title signal: raise the card over the
+	// frozen field; finishChapterTitle() clears the engine flag when done.
+	$effect(() => {
+		return onChapterTitle(() => {
+			if (mode !== 'playing' || chapterTitleVisible) return;
+			// Fully modal: an overlay open when the signal lands must go —
+			// same treatment as the completion card.
+			clearOverlays();
+			chapterTitleVisible = true;
+		});
+	});
+
+	function handleChapterTitleDone() {
+		chapterTitleVisible = false;
+		notifyChapterTitleDone();
+		focusFieldStage();
+	}
+
+	// Consume objective transitions only on a clear field: storyEffectPending
+	// holds consumption across the opening scene, discovery scenes, Drogg's
+	// doorstep move, the narration, and the chapter title, so each new
+	// objective pulses on its first clear frame (or seeds silently on resume).
+	$effect(() => {
+		if (!fieldControlClear) return;
+		const key = activeObjectiveKey;
+		if (key === null || key === seenObjectiveKey) return;
+		const firstSight = seenObjectiveKey === null;
+		seenObjectiveKey = key;
+		if (firstSight && startRequest.reason === 'resume') return;
+		clearTimeout(objectivePulseTimer);
+		objectivePulse = true;
+		objectivePulseTimer = setTimeout(() => {
+			objectivePulse = false;
+		}, 2000);
+	});
+
+	function dismissHint(id: ControlHintId) {
+		dismissedHintIds.add(id);
+	}
+
 	async function focusPrologueEndCard() {
 		await tick();
 		if (prologueEnd) prologueEndCard?.focus();
@@ -1287,7 +1402,7 @@
 			class="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_72%,rgba(4,6,18,0.45))]"
 		></div>
 
-		{#if !battleLocked && !$hudState.dialogue && !prologueEnd}
+		{#if !battleLocked && !$hudState.dialogue && !prologueEnd && !chapterTitleVisible}
 			<div class="jrpg-menu-anchor pointer-events-auto">
 				<button
 					bind:this={menuButton}
@@ -1311,7 +1426,16 @@
 				{commandOpen}
 				commandEnabled={fieldCommandEnabled}
 				onCommand={handleFieldCommand}
+				{objectivePulse}
 			/>
+
+			{#if activeHint}
+				<ControlHintPill
+					hint={activeHint}
+					completed={completedHintId === activeHint.id}
+					onDismiss={dismissHint}
+				/>
+			{/if}
 		{/if}
 
 		{#if battleActive && $hudState.battle.active}
@@ -1385,6 +1509,12 @@
 					</p>
 				</div>
 			</div>
+		{/if}
+
+		{#if chapterTitleVisible}
+			<!-- Chapter title card: pointer-events none, auto-dismisses; input
+			     is blocked in handleGlobalKeydown / handlePadUiAction while up. -->
+			<ChapterTitleCard onDone={handleChapterTitleDone} />
 		{/if}
 
 		<BagScreen
