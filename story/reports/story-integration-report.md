@@ -4,12 +4,12 @@
 
 - Package: `gliese-prologue`
 - Default locale: `en`
-- Translations: zh-Hant (243 lines), ja (243 lines)
+- Translations: zh-Hant (357 lines), ja (357 lines)
 - Beats checked: 8
-- NPCs with dialogue: 22
-- Dialogue branches: 66
-- Scenes: 15
-- Lines: 243
+- NPCs with dialogue: 23
+- Dialogue branches: 68
+- Scenes: 19
+- Lines: 357
 
 ## Unsupported hooks
 
