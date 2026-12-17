@@ -80,6 +80,7 @@ export class WorldHud {
 			nearbyShop: buildNearbyShop(scene.dialogue.nearbyShopId),
 			shop: buildOpenShop(run, scene.dialogue.openShopId, scene.dialogue.nearbyShopId),
 			dialogue: buildHudDialogue(scene.dialogue.session),
+			storyEffectPending: scene.story.effectPending,
 			battle: {
 				phase: 'none',
 				summary: null,

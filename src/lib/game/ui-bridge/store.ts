@@ -40,6 +40,7 @@ function createInitialHudState(): HudState {
 		nearbyShop: null,
 		shop: null,
 		dialogue: null,
+		storyEffectPending: false,
 		battle: {
 			phase: 'none',
 			summary: null,
@@ -136,4 +137,8 @@ export function requestBattleSelectTarget(unitId: string) {
 
 export function requestBattleFlee() {
 	emitHudCommand({ type: 'battle-flee' });
+}
+
+export function notifyChapterTitleDone() {
+	emitHudCommand({ type: 'chapter-title-done' });
 }
