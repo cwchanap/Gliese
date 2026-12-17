@@ -290,6 +290,7 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
+			run: { quests: { pendingEffects: unknown[] } };
 			dialogue: { session: { id: string; mode: string; canClose: boolean } | null };
 			saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
 		};
@@ -310,6 +311,16 @@ describe('WorldScene', () => {
 			Object.assign(phaserState.playerMarker, { x: 208, y: 308 });
 			phaserState.interactKeys.e.justDown = true;
 			scene.update(16, 16);
+			// The inspection's own publish already carries the freeze: the scene
+			// sits in the queue from the moment readDiscovery unshifted it, one
+			// tick before the pop opens the dialogue.
+			expect(sceneState.run.quests.pendingEffects).toEqual([
+				{ type: 'play-scene', sceneId: 'prologue.home-gear-hooks' }
+			]);
+			const queued = emitHudStateSpy.mock.calls.at(-1)![0] as {
+				storyEffectPending?: boolean;
+			};
+			expect(queued.storyEffectPending).toBe(true);
 			// The queue pops on the tick after the inspection read it.
 			scene.update(32, 16);
 			await flushStoryDialogue();
