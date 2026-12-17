@@ -345,7 +345,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "He pats his belt. The whetstone hangs exactly where whetstones live — off his belt, in plain view, where it has been the whole time.".to_string(),
+                                    text: "Where is it — don't tell me I lost the thing. Pat, pat. Oh. Off my belt, in plain view, where it has been the whole time.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
@@ -413,7 +413,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "He is already gone, laughing down the lane, long legs going, whetstone bouncing on his belt, not yet carrying anyone's pack.".to_string(),
+                                    text: "Too slow! I'm already gone — laughing down the lane, long legs going, whetstone bouncing on my belt, and nobody carrying anybody's pack yet!".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -1105,11 +1105,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "Old Mott is humming at the hearth. The old song — the one every goblin in Sundrop learns here, at this hearth, before they learn their own name.".to_string(),
+                                    text: "Hm—hm—mmm. You hear it, boy? The old song — the one every goblin in Sundrop learns here, at this hearth, before they learn their own name.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "He lets it run out slow, like the song has nowhere else to be today. Only then does he turn.".to_string(),
+                                    text: "I let it run out slow, like the song has nowhere else to be today. There — now I can turn around.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
@@ -1133,7 +1133,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "The cord catches on Grik's ear, and Old Mott's hands tremble as he works it free. Spotted, scarred hands, still quick enough to joint a rabbit in three moves.".to_string(),
+                                    text: "Hold still — the cord has your ear. These old hands tremble at the worst moments, but they are still quick enough to joint a rabbit in three moves. There.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
@@ -1153,23 +1153,23 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "He holds his right hand out flat, and it trembles like a leaf in it.".to_string(),
+                                    text: "Look at this — my right hand, out flat, and it trembles like a leaf in the wind.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "Cowards, both of them, he says, and tucks the hand away in his belt.".to_string(),
+                                    text: "Cowards, both of them. Away they go — tucked in my belt before you can stare.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "I have seen those hands skin a boar without a slip. They have never once shaken doing it.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "Grik has seen those hands skin a boar without a slip. They have never once shaken doing it.".to_string(),
+                                    text: "Now then. Back on my stool. Hm—hm—mmm, hm—hm. Quiet, and in no hurry.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "He settles back onto his stool, and the humming starts again, quiet and in no hurry.".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "Old Mott".to_string(),
-                                    text: "Halfway into the old verse, it stops dead.".to_string(),
+                                    text: "Hm—hm—hm—".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
@@ -1177,7 +1177,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "Then he laughs — a bark like a stump splitting — and waves both hands, shooing the words out of the house like smoke.".to_string(),
+                                    text: "Ha! Hear that? A bark like a stump splitting — and both hands waving, shooing the words out of the house like smoke.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
@@ -1185,11 +1185,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "He takes up the poker and stirs the coals, and the song comes back, and Grik knows better than to ask.".to_string(),
+                                    text: "Where was I? Ah — the poker. Coals stirred, the song comes back, and you know better than to ask.".to_string(),
                                 },
                                 StoryLine {
-                                    speaker: "Old Mott".to_string(),
-                                    text: "The amulet sits against Grik's chest, warmer than the metal has any right to be. Or the room is simply warm. It is a warm room.".to_string(),
+                                    speaker: "Grik".to_string(),
+                                    text: "The amulet sits warm against my chest — warmer than the metal has any right to be. Or the room is simply warm. It is a warm room.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
@@ -1197,7 +1197,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "The humming follows him toward the door, and stays behind him, wrapped around the hearth where it lives.".to_string(),
+                                    text: "Go on, then — the humming will follow you to the door, then stay behind, wrapped around the hearth where it lives.".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -1749,7 +1749,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "Nobody in this house has worn it in years. Nobody in this house talks about it either.".to_string(),
+                            text: "It was Mother's. Nobody in this house has worn it in years, and nobody in this house talks about it either.".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -1783,7 +1783,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "The note reads: Eyes on the ground. Ears on the trees. Nothing else. No good luck, no be careful, no come home. From Father, that is the whole speech.".to_string(),
+                            text: "The note reads: Eyes on the ground, ears on the trees. Nothing else. No good luck, no be careful, no come home. From Father, that is the whole speech.".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -2625,7 +2625,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "他拍了拍腰帶。磨刀石就掛在磨刀石該在的地方——掛在他腰帶上，大剌剌露在外頭，從頭到尾都在那裡。".to_string(),
+                                    text: "放哪了——別跟我說我把那玩意弄丟了。拍、拍。哦。掛在我腰帶上，大剌剌露在外頭，從頭到尾都在那裡。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
@@ -2685,7 +2685,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "說到職缺——賽跑！從你家門口到會所，不准抄花園近路。最後到的幫對方背一整天背包。獵人的榮譽，不許反悔，願最強的弟弟獲勝——也就是我，廢話。".to_string(),
+                                    text: "說到職缺——賽跑！從你家門口到會所，不准抄花園近路。最後到的幫對方背一整天背包。獵人的榮譽，不許反悔，願最強的哥哥獲勝——也就是我，廢話。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "格里克".to_string(),
@@ -2693,7 +2693,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "他已經跑了，一路笑著衝下巷子，長腿翻飛，磨刀石在腰帶上亂跳，暫時還沒有替任何人背包。".to_string(),
+                                    text: "太慢啦！我已經跑沒影了——一路笑著衝下巷子，長腿翻飛，磨刀石在腰帶上亂跳，暫時還沒有替任何人背包！".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3385,11 +3385,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "老莫特在爐火邊哼著歌。那首老歌——晴滴每一隻哥布林都是在這座爐邊、從這首歌裡，先學會它、才學會自己的名字。".to_string(),
+                                    text: "聽見了嗎，孩子？哼——哼——嗯。就是這首老歌——晴滴每一隻哥布林都是在這座爐邊、從這首歌裡，先學會它、才學會自己的名字。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "他讓歌聲慢慢地自己走完，像這首歌今天不趕時間。唱完了，他才轉過身。".to_string(),
+                                    text: "我讓歌聲慢慢地自己走完，像這首歌今天不趕時間。好了——現在我可以轉過身來了。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -3413,7 +3413,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "繩子勾住了格里克的耳朵，老莫特一邊把它解開，手一邊抖。那雙手滿是斑點和傷疤，卻還能三下就把兔子分卸乾淨。".to_string(),
+                                    text: "別動——繩子勾住你的耳朵了。這雙老手偏偏在最要緊的時候發抖，可是三下分卸一隻兔子，照樣夠快。好了。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -3433,23 +3433,23 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "他把右手平平伸出來，手掌抖得像風裡的葉子。".to_string(),
+                                    text: "你看看——我的右手，平平伸出來，抖得就像風裡的葉子。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "兩個都是懦夫，他說完就把手收回腰帶裡。".to_string(),
+                                    text: "兩個都是懦夫。收——收進腰帶裡，免得讓你盯著看。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我見過那雙手剝一頭野豬的皮，一次都沒滑過。做那件事的時候，它們從來沒抖過。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "格里克見過那雙手剝一頭野豬的皮，手都沒滑過一次。做那件事的時候，它們從來沒抖過。".to_string(),
+                                    text: "好了。坐回板凳。哼——哼——嗯，哼——哼。輕輕的，不趕時間。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "他坐回板凳，哼唱又響起來，輕輕的，不趕時間。".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "老莫特".to_string(),
-                                    text: "唱到舊詞的中間，突然停了。".to_string(),
+                                    text: "哼——哼——哼——".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -3457,7 +3457,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "接著他笑了——像木樁裂開的那種笑——兩隻手連連揮著，把那些話像煙一樣趕出屋子。".to_string(),
+                                    text: "哈！聽見沒？像木樁裂開的那種笑——兩隻手連連揮著，把那些話像煙一樣趕出屋子。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -3465,11 +3465,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "他抄起撥火棍攪了攪炭火，歌聲又回來了，格里克知道什麼時候不該追問。".to_string(),
+                                    text: "我剛說到哪了？哦——撥火棍。炭火攪一攪，歌聲又回來了，而你知道什麼時候不該追問。".to_string(),
                                 },
                                 StoryLine {
-                                    speaker: "老莫特".to_string(),
-                                    text: "護符貼著格里克的胸口，比一塊金屬該有的溫度還暖。也許只是屋子暖。這屋子是挺暖的。".to_string(),
+                                    speaker: "格里克".to_string(),
+                                    text: "護符貼著我的胸口，暖暖的——比一塊金屬該有的溫度還暖。也許只是屋子暖。這屋子是挺暖的。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -3477,7 +3477,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "哼唱聲送他到門邊，然後留在他身後，裹著那座爐子，守在它原來的地方。".to_string(),
+                                    text: "去吧——哼唱聲會送你到門口，然後留在這裡，裹著那座爐子，守在它的老地方。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -4029,7 +4029,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "這屋子裡已經好多年沒人穿過它。也沒人提起它。".to_string(),
+                            text: "那是母親的。這屋子裡已經好多年沒人穿過它，也沒人提起它。".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -4063,7 +4063,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "字條上寫著：眼睛看地面。耳朵聽樹林。別的字一個也沒有。沒有祝你好運，沒有小心一點，也沒有早點回家。從父親嘴裡，這已經是整篇演講了。".to_string(),
+                            text: "字條上寫著：眼睛看地面，耳朵聽樹林。別的字一個也沒有。沒有祝你好運，沒有小心一點，也沒有早點回家。從父親嘴裡，這已經是整篇演講了。".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -4893,7 +4893,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "お、来たな！ サンドロップいちごの寝坊助猟師が、昼前には縦になっとる。誰かこれを壁に刻んどいてくれ。".to_string(),
+                                    text: "お、来たな！ サンドロップ一の寝坊助猟師が、昼前には縦になっとる。誰かこれを壁に刻んどいてくれ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
@@ -4905,7 +4905,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "彼はベルトをぽんと叩いた。砥石は、砥石の住むまさにその場所にぶら下がっていた——ベルトの端、誰の目にも見えるところに、最初からずっと。".to_string(),
+                                    text: "どこやった——まさか失くしたんじゃないだろうな。ぽん、ぽん。あ。ベルトの端にぶら下がってる。誰の目にも見えるところに、最初からずっとだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
@@ -4965,7 +4965,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "職の話が出たついでだ——駆けっこ！ お前の戸口から集会所まで、庭のショートカットは禁止。最後のひとつは、一日中、相手の背負い袋を担ぐ。猟人の名誉、撤回なしだ。勝ったほうが勝つ、つまりわしがな。当たり前だ。".to_string(),
+                                    text: "職の話が出たついでだ——駆けっこ！ お前の戸口から集会所まで、庭のショートカットは禁止。ビリのほうは、一日中、相手の背負い袋を担ぐ。猟人の名誉、撤回なしだ。勝ったほうが勝つ、つまりわしがな。当たり前だ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
@@ -4973,7 +4973,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "彼はもう走っていた。笑い声を轡の小道に撒き散らし、長い脚を回し、ベルトの上で砥石を跳ねさせ、まだ誰の背負い袋も担いでいない。".to_string(),
+                                    text: "遅い！ もう行ってるんだ——笑い声を路地に撒き散らし、長い脚を回し、ベルトの上で砥石を跳ねさせながらな。まだ誰の背負い袋も担いでいないぞ！".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -5665,11 +5665,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "モット爺が炉のそばで鼻歌を哼っている。あの古い歌だ——サンドロップのゴブリンはみんな、自分の名前を覚えるより先に、この炉でこの歌から覚えるのじゃ。".to_string(),
+                                    text: "ふ——ん——ふーん。聞こえるか、坊主。あの古い歌じゃ——サンドロップのゴブリンはみんな、自分の名前を覚えるより先に、この炉でこの歌から覚えるのじゃ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "わしは歌をゆっくり、勝手に終わりまで歩かせてやる。この歌も今日は急いでおらんからな。ようやく歌い終えて、それから振り向く。".to_string(),
+                                    text: "わしは歌をゆっくり、勝手に終わりまで歩かせてやる。この歌も今日は急いでおらんからな。よし、これで振り向ける。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -5693,7 +5693,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "紐がグリクの耳に引っかかって、モット爺はそれをほどきながら手を震わせた。しみと傷だらけの手だが、ウサギなら三手でさばける手じゃ。".to_string(),
+                                    text: "じっとしとれ——紐が耳に引っかかっておる。この老いぼれの手は、いちばんいけないときに震えるんじゃが、ウサギなら三手でさばける。よし。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -5713,31 +5713,31 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "彼は右手をまっすぐ差し出した。手のひらが、風の中の葉みたいに震えている。".to_string(),
+                                    text: "見てみろ——わしの右手をまっすぐ差し出しただけで、風の中の葉みたいに震えとる。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "臆病者どもが二人だ、と彼は言って、手をベルトのところへしまい込む。".to_string(),
+                                    text: "臆病者どもが二人だ。ほら、しまっちまった——お前にじろじろ見られる前に、ベルトのところへな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "あの手がイノシシの皮を滑りもなく剥くの、俺は見てきたんだ。その仕事のあいだ、一度だって震えなかった。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "グリクはあの手がイノシシの皮を滑りもなく剥くのを見てきた。あの仕事のあいだ、一度だって震えたことはない。".to_string(),
+                                    text: "よし。腰掛けに戻ったぞ。ふ——ん——ふーん、ふ——ん。静かに、急ぐことなく。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "彼は腰掛けに体を戻し、鼻歌がまた始まる。静かに、急ぐことなく。".to_string(),
+                                    text: "ふ——ん——ふ——".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "古い詞の半ばで、ぴたりと止まった。".to_string(),
+                                    text: "鳥が今年は北へ飛んだのじゃ。冬になる前に、北へ。北は逆じゃ。わしの知っとる狩人はみんなそう言うた。で、そのみんなが今はもうおらん。鳥のほうが、忘れてしもうた何かを知っとるのかもしれんのう。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "鳥が今年は北へ飛んだのじゃ。冬のうちに、北へ。北は逆じゃ。わしの知っとる狩人はみんなそう言うた。で、そのみんなが今はもうおらん。鳥のほうが、忘れてしもうた何かを知っとるのかもしれんのう。".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "モット爺".to_string(),
-                                    text: "それから彼は笑った——丸太が裂けるような笑い声——そして両手を振って、煙のようにその言葉を家の外へ追い出す。".to_string(),
+                                    text: "はっ！ 聞いたか？ 丸太が裂けるような笑い声だ——それでいて両手を振って、煙みたいにあの言葉を家の外へ追い出すんだからな。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -5745,11 +5745,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "彼は火かき棒を手に取り、炭をならした。歌がまた流れてくる。グリクには、訊いてはいけないときの見分けがつく。".to_string(),
+                                    text: "わしはどこまで話しとったか？ ああ——火かき棒じゃ。炭をならせば、歌がまた流れてくる。そしてお前は、訊いてはいけないときの見分けがつくのう。".to_string(),
                                 },
                                 StoryLine {
-                                    speaker: "モット爺".to_string(),
-                                    text: "護符がグリクの胸に当たっている。金属のものとしては、あったまりすぎているくらいだ。あるいは、ただ部屋が暖かいだけかもな。この部屋は、確かに暖かいのだ。".to_string(),
+                                    speaker: "グリク".to_string(),
+                                    text: "護符が胸に当たって、あたたかい——金属のものとしては、ありすぎるくらいだ。あるいは、ただ部屋が暖かいだけか。この部屋は、確かに暖かいのだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -5757,7 +5757,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "鼻歌は彼を戸口まで送り、それからうしろに残る。炉とともに、歌の住む場所に、そのまま留まって。".to_string(),
+                                    text: "ほれ、行け——鼻歌はお前を戸口まで送って、それからここに残る。炉とともに、歌の住む場所に、そのままな。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -6309,7 +6309,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "この家の誰も、もう何年も着ていない。誰も口にも出さない。".to_string(),
+                            text: "母さんの外套だ。この家の誰も、もう何年も着ていない。誰も口にも出さない。".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -6343,7 +6343,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "メモにはこうある：目は地面に。耳は木々に。それ以外は何もない。無事を祈るも、気をつけるも、早く帰れもない。父さんにおいては、これで演説全部だ。".to_string(),
+                            text: "メモにはこうある：目は地面に、耳は木々に。それ以外は何もない。無事を祈るも、気をつけるも、早く帰れもない。父さんにおいては、これで演説全部だ。".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -6449,7 +6449,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
-                            text: "ドロッグはウサギに賭けた。太ったやつ、だって。血統がいい、だって。あんたに、想像の中のウサギの耳を触らせたのよ、グリク。".to_string(),
+                            text: "ドロッグはウサギに賭けた。太ったやつ、だって。血統がいい、だって。あたしに、想像の中のウサギの耳を触らせたのよ、グリク。".to_string(),
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
@@ -6469,7 +6469,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
-                            text: "あたしが勝ったら、食べてしまうんじゃなくて、そのまま僕にくれればいいのに。".to_string(),
+                            text: "俺が勝ったら、食べてしまうんじゃなくて、そのまま俺にくれればいいのに。".to_string(),
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
