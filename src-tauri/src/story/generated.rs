@@ -1741,7 +1741,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "The third hook is the low one, the odd one. It has held nothing for as long as Grik can remember.".to_string(),
+                            text: "The third hook is the low one, the odd one. It has held nothing else for as long as Grik can remember.".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -4021,7 +4021,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "第三只鉤子最低，也最奇怪。從格里克記事起，它就什麼都沒掛過。".to_string(),
+                            text: "第三只鉤子最低，也最奇怪。從格里克記事起，它就沒掛過別的東西。".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -4965,7 +4965,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "職の話が出たついでだ——駆けっこ！ お前の戸口から集会所まで、庭のショートカットは禁止。ビリのほうは、一日中、相手の背負い袋を担ぐ。猟人の名誉、撤回なしだ。勝ったほうが勝つ、つまりわしがな。当たり前だ。".to_string(),
+                                    text: "職の話なら——駆けっこじゃ！ 戸口から集会所まで、庭の近道は禁止。ビリは一日中、相手の背負い袋を担ぐ。猟人の名誉、撤回なしだ。勝つのは最強の兄——わしだ、当たり前だ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
@@ -5733,7 +5733,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "鳥が今年は北へ飛んだのじゃ。冬になる前に、北へ。北は逆じゃ。わしの知っとる狩人はみんなそう言うた。で、そのみんなが今はもうおらん。鳥のほうが、忘れてしもうた何かを知っとるのかもしれんのう。".to_string(),
+                                    text: "鳥が今年は北へ飛んだのじゃ。冬の前に、北へ。北は逆じゃ。知っとる狩人はみんなそう言うたが、もう誰もおらん。鳥のほうが、忘れた何かを知っとるのかもしれんのう。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -5741,7 +5741,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "明るい朝に、老いぼれゴブリンのたわごとじゃ。聞いてくれや、わしが鳥の天気の話をしとる。長く生きすぎて、季節と季節の区別もつかんわい。".to_string(),
+                                    text: "明るい朝に、老いぼれゴブリンのたわごとじゃ。聞いてくれや、わしが鳥と天気の話をしとる。長く生きすぎて、季節と季節の区別もつかんわい。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -5749,7 +5749,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
-                                    text: "護符が胸に当たって、あたたかい——金属のものとしては、ありすぎるくらいだ。あるいは、ただ部屋が暖かいだけか。この部屋は、確かに暖かいのだ。".to_string(),
+                                    text: "護符が胸に当たって、あたたかい——金属にしては、あたたかすぎる。あるいは、ただ部屋が暖かいだけか。この部屋は、確かに暖かいのだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -6301,7 +6301,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "三つ目の掛けはいちばん低い、へんな掛けだ。グリクの物心ついたときから、何も掛かっていない。".to_string(),
+                            text: "三つ目の掛けはいちばん低い、へんな掛けだ。グリクの物心ついたときから、ほかのものが掛かっていたことはない。".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -6351,7 +6351,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "メモの下に、半分隠れるように折り畳まれた紙が一枚ある。触れないでおくべきものだ。彼は触れておかなかった。".to_string(),
+                            text: "メモの下に、半分隠れるように折り畳まれた紙が一枚ある。触ってはいけない。彼は触れた。".to_string(),
                         },
                         StoryLine {
                             speaker: "".to_string(),
@@ -6461,7 +6461,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
-                            text: "ドロッグに勝った賭けをするのか？ あいつは生まれてこの方、賭けに負けたことがないぞ。".to_string(),
+                            text: "ドロッグの負けに賭けたのか？ あいつは生まれてこの方、賭けに負けたことがないぞ。".to_string(),
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),

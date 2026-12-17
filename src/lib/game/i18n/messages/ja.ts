@@ -413,8 +413,8 @@ export const ja = {
 						progressLabel: 'モット爺と話した'
 					},
 					'talk-to-drogg-door': {
-						description: '外でドログに話しかける。',
-						progressLabel: 'ドログと話した'
+						description: '外でドロッグに話しかける。',
+						progressLabel: 'ドロッグと話した'
 					},
 					'collect-practice-spear': {
 						description: '鍛冶場でオレンから短槍を受け取る。',

@@ -72,7 +72,7 @@ Father left before dawn with spear, quiver, and snare knife, and everything a hu
 
 Whatever he left behind, he left on the desk, where a hunter keeps the things he does not want to carry.
 
-The third hook is the low one, the odd one. It has held nothing for as long as Grik can remember.
+The third hook is the low one, the odd one. It has held nothing else for as long as Grik can remember.
 
 Today it holds a cloak. Green once. Now the colour the forest turns after rain.
 
