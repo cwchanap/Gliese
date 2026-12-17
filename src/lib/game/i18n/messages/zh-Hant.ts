@@ -70,6 +70,13 @@ export const zhHant = {
 		prologueEndThanks: '感謝你參與這段旅程',
 		prologueEndDismiss: '按 Enter、點擊或手把 A 鍵返回標題',
 		prologueComplete: '序章完成',
+		newBadge: '新增',
+		hints: {
+			menu: '選單與日誌'
+		},
+		chapterTitleKicker: '序章',
+		chapterTitleHeading: '最後的寧靜之日',
+		chapterTitlePlace: '晴滴村，野林深處',
 		saveScreen: '儲存',
 		loadScreen: '讀取',
 		waystone: '路石',

@@ -67,6 +67,13 @@ export const en = {
 		prologueEndThanks: 'Thank you for playing.',
 		prologueEndDismiss: 'Press Enter, click, or pad A to return to the title',
 		prologueComplete: 'Prologue complete',
+		newBadge: 'NEW',
+		hints: {
+			menu: 'Menu and journal'
+		},
+		chapterTitleKicker: 'Prologue',
+		chapterTitleHeading: 'The Last Quiet Day',
+		chapterTitlePlace: 'Sundrop, deep in the Wildwood',
 		saveScreen: 'Save',
 		loadScreen: 'Load',
 		waystone: 'Waystone',
