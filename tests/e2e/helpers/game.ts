@@ -112,7 +112,7 @@ export async function startNewRunThroughOpening(page: Page) {
 	await startNewRunFromTitle(page);
 	const opening = page.getByRole('dialog');
 	await opening.waitFor({ state: 'visible', timeout: 30_000 });
-	for (let advance = 0; advance < 40 && (await opening.count()) > 0; advance += 1) {
+	for (let advance = 0; advance < 60 && (await opening.count()) > 0; advance += 1) {
 		const before = (await opening.allTextContents()).join('');
 		await page.keyboard.press('Enter');
 		// Condition-based advance: the next line changes the dialog's text, the

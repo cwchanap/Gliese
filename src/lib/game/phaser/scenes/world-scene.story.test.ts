@@ -282,6 +282,123 @@ describe('WorldScene', () => {
 		}
 	});
 
+	it('reads the gear hooks: the inspection queues its scene, freezes the field, and hands the objective to the desk', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			dialogue: { session: { id: string; mode: string; canClose: boolean } | null };
+			saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+		};
+
+		try {
+			const save = createNewSaveState();
+			scene.create({
+				saveState: {
+					...save,
+					mapId: 'hero-house',
+					player: { ...save.player, facing: 'up' },
+					quests: questStateAt('put-on-hunting-gear')
+				}
+			});
+
+			// The hooks discovery stands west of the hall's south wall; its
+			// approach is clear of Mott and Tikka (asserted in maps.test.ts).
+			Object.assign(phaserState.playerMarker, { x: 208, y: 308 });
+			phaserState.interactKeys.e.justDown = true;
+			scene.update(16, 16);
+			// The queue pops on the tick after the inspection read it.
+			scene.update(32, 16);
+			await flushStoryDialogue();
+
+			// The scene is on screen and cannot be closed early: the field is
+			// frozen behind it while it plays.
+			expect(sceneState.dialogue.session).toMatchObject({
+				id: 'scene:prologue.home-gear-hooks',
+				mode: 'system',
+				canClose: false
+			});
+			const shown = emitHudStateSpy.mock.calls.at(-1)![0] as {
+				storyEffectPending?: boolean;
+			};
+			expect(shown.storyEffectPending).toBe(true);
+
+			// The inspection itself already counted: the next objective waits.
+			expect(
+				sceneState.saves.buildSaveState().quests.entries['prologue-proving-morning']
+			).toMatchObject({ currentObjectiveId: 'read-father-desk' });
+			expect(
+				sceneState.saves.buildSaveState().quests.completedObjectives['prologue-proving-morning']
+			).toContain('put-on-hunting-gear');
+		} finally {
+			emitHudStateSpy.mockRestore();
+		}
+	});
+
+	it('closes the door talk into a doorstep fade: the restart lands at grikDoorstep with narration and the title card queued', async () => {
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { grikDoorstep } = await import('$lib/game/content/quests');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			dialogue: { session: unknown };
+			saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+			handleHudCommand: (command: HudCommand) => void;
+		};
+
+		const save = createNewSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'overworld',
+				quests: questStateAt('talk-to-drogg-door')
+			}
+		});
+
+		// Drogg waits on his door anchor outside Grik's house.
+		Object.assign(phaserState.playerMarker, anchorPoint('sundrop-drogg-home-door'));
+		phaserState.interactKeys.e.justDown = true;
+		scene.update(16, 16);
+		await flushStoryDialogue();
+		expect(sceneState.dialogue.session).toBeTruthy();
+
+		// The talk counted as soon as the dialogue opened; the staged move
+		// waits behind it until the conversation closes.
+		expect(
+			sceneState.saves.buildSaveState().quests.entries['prologue-proving-morning']
+		).toMatchObject({ currentObjectiveId: 'collect-practice-spear' });
+
+		closeStoryDialogue(sceneState);
+		scene.update(16, 16);
+
+		expect(scene.scene.restart).toHaveBeenCalledTimes(1);
+		const payload = vi.mocked(scene.scene.restart).mock.calls.at(-1)?.[0] as
+			| Parameters<InstanceType<typeof WorldScene>['create']>[0]
+			| undefined;
+		if (!payload?.saveState || !('reason' in payload)) {
+			throw new Error('Expected story-move restart payload');
+		}
+		expect(payload.reason).toBe('story-move');
+		expect(payload.saveState).toMatchObject({
+			mapId: grikDoorstep.mapId,
+			player: expect.objectContaining({
+				x: grikDoorstep.x,
+				y: grikDoorstep.y,
+				facing: grikDoorstep.facing
+			})
+		});
+		// The move itself is consumed: the arrival scene opens on the narration
+		// and the chapter title card with Drogg already gone.
+		expect(payload.saveState.quests.pendingEffects).toEqual([
+			{ type: 'play-scene', sceneId: 'prologue.morning-narration' },
+			{ type: 'show-chapter-title' }
+		]);
+	});
+
 	it('consumes the prologue-end marker only after the last chapter-one dialogue closes, then persists the finished slot', async () => {
 		const slots = await import('$lib/game/save/slots');
 		const events = await import('$lib/game/ui-bridge/events');

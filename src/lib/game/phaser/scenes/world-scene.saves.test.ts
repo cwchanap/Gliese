@@ -667,6 +667,8 @@ describe('WorldScene', () => {
 
 	it('writes Slot 0 when talking completes an objective, but not during pure navigation', async () => {
 		const slots = await import('$lib/game/save/slots');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -676,8 +678,16 @@ describe('WorldScene', () => {
 
 		const storage = await import('$lib/game/save/storage');
 		storage.setSaveStorage(memoryStorage);
+		const save = createNewSaveState();
 		try {
-			scene.create({ mapId: 'hero-house' });
+			scene.create({
+				saveState: {
+					...save,
+					mapId: 'hero-house',
+					player: { ...save.player, facing: 'up' },
+					quests: questStateAt('talk-to-mott')
+				}
+			});
 			memoryStorage.setItem.mockClear();
 
 			// Opening Mott's lines is what counts the talk objective: write once.

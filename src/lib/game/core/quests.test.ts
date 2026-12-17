@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { homeBedside } from '$lib/game/content/player';
-import { mainQuestIds, quests } from '$lib/game/content/quests';
+import { grikDoorstep, mainQuestIds, quests } from '$lib/game/content/quests';
 import {
 	applyQuestEvent,
 	buildHudQuestState,
@@ -40,12 +40,12 @@ function drainEffects(state: QuestState): QuestState {
 }
 
 describe('quest core', () => {
-	it('starts the prologue at Old Mott with the opening scene queued', () => {
+	it('starts the prologue at the gear hooks with the opening scene queued', () => {
 		const state = createInitialQuestState();
 
 		expect(getStoryProgress(state)).toEqual({
 			questId: 'prologue-proving-morning',
-			objectiveId: 'talk-to-mott'
+			objectiveId: 'put-on-hunting-gear'
 		});
 		expect(state.pendingEffects).toEqual([{ type: 'play-scene', sceneId: 'prologue.opening' }]);
 	});
@@ -61,10 +61,10 @@ describe('quest core', () => {
 	});
 
 	it('advances objective by objective and grants objective rewards', () => {
-		const state = drainEffects(createInitialQuestState());
+		const state = questStateAt('talk-to-mott');
 		const [result] = apply(state, [{ type: 'talk-to-npc', npcId: 'mott-hearth' }]);
 
-		expect(getStoryProgress(result!.state).objectiveId).toBe('collect-practice-spear');
+		expect(getStoryProgress(result!.state).objectiveId).toBe('talk-to-drogg-door');
 		expect(result!.rewards).toEqual([
 			{
 				questId: 'prologue-proving-morning',
@@ -72,7 +72,23 @@ describe('quest core', () => {
 				reward: { items: [{ itemId: 'ancestral-amulet', quantity: 1 }] }
 			}
 		]);
-		expect(result!.state.completedObjectives['prologue-proving-morning']).toEqual(['talk-to-mott']);
+		expect(result!.state.completedObjectives['prologue-proving-morning']).toEqual([
+			'put-on-hunting-gear',
+			'read-father-desk',
+			'eat-breakfast',
+			'talk-to-mott'
+		]);
+
+		// Closing the door talk stages the doorstep move ahead of the narration
+		// and the chapter title card, so Drogg is gone before they play.
+		const [doorResult] = apply(result!.state, [{ type: 'talk-to-npc', npcId: 'drogg-door' }]);
+
+		expect(getStoryProgress(doorResult!.state).objectiveId).toBe('collect-practice-spear');
+		expect(doorResult!.state.pendingEffects).toEqual([
+			{ type: 'move-player', ...grikDoorstep },
+			{ type: 'play-scene', sceneId: 'prologue.morning-narration' },
+			{ type: 'show-chapter-title' }
+		]);
 	});
 
 	it('ignores events for anything but the current objective', () => {
@@ -238,8 +254,8 @@ describe('quest core', () => {
 
 		expect(hud.main).toMatchObject({
 			title: '試練の朝',
-			objective: '炉端のモット爺と話す。',
-			progress: { label: 'モット爺と話した' }
+			objective: '狩りの装備を身につける。',
+			progress: { label: '装備を身につけた' }
 		});
 	});
 
