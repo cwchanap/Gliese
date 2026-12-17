@@ -1321,6 +1321,7 @@
 		window.addEventListener('keyup', handleWindowActivationKeyup);
 		window.addEventListener('blur', clearShieldedActivationKeys);
 		return () => {
+			clearTimeout(objectivePulseTimer);
 			window.removeEventListener('keydown', handleWindowActivationKeydownCapture, true);
 			window.removeEventListener('keydown', handleGlobalKeydown);
 			window.removeEventListener('keyup', handleWindowActivationKeyup);

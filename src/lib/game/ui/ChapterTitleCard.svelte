@@ -40,7 +40,7 @@
 	<div class="chapter-title-copy">
 		<p class="chapter-title-kicker font-display">{t($locale, 'ui.chapterTitleKicker')}</p>
 		<div class="chapter-title-rule" aria-hidden="true"></div>
-		<h2 class="chapter-title-heading font-display">{t($locale, 'ui.chapterTitleHeading')}</h2>
+		<h3 class="chapter-title-heading font-display">{t($locale, 'ui.chapterTitleHeading')}</h3>
 		<p class="chapter-title-place">{t($locale, 'ui.chapterTitlePlace')}</p>
 	</div>
 </div>
@@ -126,7 +126,7 @@
 	.chapter-title-heading {
 		margin: 0;
 		font-weight: 700;
-		font-size: clamp(2rem, 6vw, 58px);
+		font-size: 58px;
 		letter-spacing: 0.06em;
 		color: var(--color-gold-bright);
 		text-shadow: 0 2px 22px rgba(0, 0, 0, 0.7);
