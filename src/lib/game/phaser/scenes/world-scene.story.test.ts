@@ -132,6 +132,140 @@ describe('WorldScene', () => {
 		expect(sceneState.dialogue.session).toBeNull();
 	}
 
+	it('publishes storyEffectPending on the initial ready frame and flips it false once the opening dialogue closes', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			dialogue: { session: unknown };
+			story: { storyEffectRunning: boolean };
+			handleHudCommand: (command: HudCommand) => void;
+		};
+
+		try {
+			// A fresh run boots with the opening narration still queued, so the
+			// first ready frame must already carry the freeze flag.
+			scene.create({
+				saveState: {
+					...createNewSaveState(),
+					mapId: 'overworld',
+					quests: {
+						...questStateAt('talk-to-mott'),
+						pendingEffects: [{ type: 'play-scene', sceneId: 'prologue.opening' }]
+					}
+				}
+			});
+
+			const readyStates = emitHudStateSpy.mock.calls
+				.map(([state]) => state as { ready?: boolean; storyEffectPending?: boolean })
+				.filter((state) => state.ready);
+			expect(readyStates.length).toBeGreaterThan(0);
+			expect(readyStates.every((state) => state.storyEffectPending === true)).toBe(true);
+
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			expect(sceneState.dialogue.session).toBeTruthy();
+
+			// The prose arrival publish still carried the in-flight hold: the
+			// flag stayed raised through the effect running.
+			const shown = emitHudStateSpy.mock.calls.at(-1)![0] as {
+				storyEffectPending?: boolean;
+			};
+			expect(shown.storyEffectPending).toBe(true);
+
+			// Closing the dialogue releases the hold: the next publish reads false.
+			closeStoryDialogue(sceneState);
+			scene.update(16, 16);
+			await flushStoryDialogue();
+			expect(sceneState.story.storyEffectRunning).toBe(false);
+			const last = emitHudStateSpy.mock.calls.at(-1)![0] as {
+				storyEffectPending?: boolean;
+			};
+			expect(last.storyEffectPending).toBe(false);
+		} finally {
+			emitHudStateSpy.mockRestore();
+		}
+	});
+
+	it('runs the chapter title card: title-card sfx, an emptied queue persisted to slot 0, a held freeze, and a clear republish on chapter-title-done', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const emitChapterTitleSpy = vi.spyOn(events, 'emitChapterTitle');
+		const slots = await import('$lib/game/save/slots');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const play = vi.fn();
+		Object.assign(scene, {
+			sound: { play, add: vi.fn(() => ({ play: vi.fn(), destroy: vi.fn() })) },
+			cache: { audio: { exists: (key: string) => key === 'title-card' } }
+		});
+		const sceneState = scene as unknown as {
+			run: { quests: { pendingEffects: unknown[] } };
+			story: { storyEffectRunning: boolean };
+			handleHudCommand: (command: HudCommand) => void;
+		};
+
+		try {
+			// No show-chapter-title objective exists yet (Phase 2 adds it), so
+			// the queue is seeded directly with the card marker.
+			scene.create({
+				saveState: {
+					...createNewSaveState(),
+					mapId: 'overworld',
+					quests: { ...questStateAt(null), pendingEffects: [{ type: 'show-chapter-title' }] }
+				}
+			});
+
+			scene.update(0, 16);
+			await flushStoryDialogue();
+
+			expect(emitChapterTitleSpy).toHaveBeenCalledTimes(1);
+			expect(play).toHaveBeenCalledWith('title-card', expect.anything());
+			expect(sceneState.run.quests.pendingEffects).toEqual([]);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
+
+			// Consumption persists: the autosave holds an emptied queue so a
+			// reload never replays the card.
+			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalled());
+			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
+			expect(autosave?.kind).toBe('autosave');
+			expect(autosave?.state.quests.pendingEffects).toEqual([]);
+
+			// The card owns the screen: further ticks keep the freeze up and the
+			// HUD flag raised.
+			scene.update(16, 16);
+			scene.update(32, 16);
+			expect(sceneState.story.storyEffectRunning).toBe(true);
+			const held = emitHudStateSpy.mock.calls.at(-1)![0] as {
+				storyEffectPending?: boolean;
+			};
+			expect(held.storyEffectPending).toBe(true);
+
+			// The shell's dismissal releases the freeze and republishes at once.
+			emitHudStateSpy.mockClear();
+			sceneState.handleHudCommand({ type: 'chapter-title-done' });
+			expect(sceneState.story.storyEffectRunning).toBe(false);
+			expect(emitHudStateSpy).toHaveBeenCalledTimes(1);
+			const released = emitHudStateSpy.mock.calls[0]![0] as {
+				storyEffectPending?: boolean;
+			};
+			expect(released.storyEffectPending).toBe(false);
+		} finally {
+			emitHudStateSpy.mockRestore();
+			emitChapterTitleSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
 	it('consumes the prologue-end marker only after the last chapter-one dialogue closes, then persists the finished slot', async () => {
 		const slots = await import('$lib/game/save/slots');
 		const events = await import('$lib/game/ui-bridge/events');
