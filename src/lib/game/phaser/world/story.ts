@@ -16,7 +16,7 @@ import { getActiveLocale } from '$lib/game/i18n/store';
 import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { getStoryScene } from '$lib/game/story/client';
-import { emitPrologueEnd } from '$lib/game/ui-bridge/events';
+import { emitChapterTitle, emitPrologueEnd } from '$lib/game/ui-bridge/events';
 import { effectiveStats } from './run-state';
 import { statusMessage, type WorldSceneStatus } from './status';
 
@@ -44,6 +44,9 @@ export class WorldStory {
 	 * request, so a response fenced by a shutdown/re-create is recognized as
 	 * stale instead of settling the live queue. */
 	storySceneInFlight: { effect: QuestEffect; seq: number } | null = null;
+	/** The chapter title card is up: only `finishChapterTitle` (via the shell's
+	 * `chapter-title-done`) may clear the effect freeze. */
+	private chapterTitleRunning = false;
 	/** The story moved on; re-render once the current dialogue and effects finish. */
 	private storyRefreshPending = false;
 	private storyGateKey: string;
@@ -63,6 +66,15 @@ export class WorldStory {
 			this.storyEffectRunning ||
 			this.storySceneInFlight !== null
 		);
+	}
+
+	/** The shell dismissed the chapter title card: release the freeze and
+	 * republish so `storyEffectPending: false` reaches the shell at once. */
+	finishChapterTitle() {
+		if (!this.chapterTitleRunning) return;
+		this.chapterTitleRunning = false;
+		this.storyEffectRunning = false;
+		this.scene.hud.publish(this.scene.hud.lastPublishedStatus);
 	}
 
 	/** Applies one quest event; true when the event actually advanced the quest. */
@@ -265,6 +277,17 @@ export class WorldStory {
 			// lands here without replaying the scene that starts it.
 			setMusic(scene, 'bgm-title');
 			void this.completePrologueEnd();
+			return;
+		}
+
+		// The card names the chapter: it owns the screen until the shell sends
+		// `chapter-title-done`, so nothing releases the freeze here.
+		if (effect.type === 'show-chapter-title') {
+			this.chapterTitleRunning = true;
+			playSfx(scene, 'title-card');
+			// Persist the card's consumption so a reload does not replay it.
+			void scene.saves.writeAutosave(scene.saves.buildSaveState());
+			emitChapterTitle();
 			return;
 		}
 

@@ -56,7 +56,8 @@ export type QuestReward = {
 export type QuestEffect =
 	| { type: 'play-scene'; sceneId: string }
 	| { type: 'move-player'; mapId: string; x: number; y: number; facing: Direction }
-	| { type: 'show-prologue-end' };
+	| { type: 'show-prologue-end' }
+	| { type: 'show-chapter-title' };
 
 type ObjectiveBase = {
 	id: string;
