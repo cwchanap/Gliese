@@ -7979,6 +7979,15 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 		vi.useFakeTimers();
 		try {
 			render(GameShell);
+			// The freeze can hold before any prose reaches the screen: a ready
+			// frame with no dialogue must already keep the tracker silent.
+			emitHudState(hudWithObjective('put-on-hunting-gear', { storyEffectPending: true }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+
 			// The opening narration is up: the ready frame carries the freeze.
 			emitHudState(
 				hudWithObjective('put-on-hunting-gear', {
@@ -8022,7 +8031,7 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 		}
 	});
 
-	it('pulses on the talk-to-mott → collect-practice-spear handoff and does not re-pulse when a dialogue over the same objective closes', async () => {
+	it('pulses on the talk-to-mott → collect-practice-spear handoff and does not re-pulse when a dialogue or an overlay over the same objective closes', async () => {
 		vi.useFakeTimers();
 		try {
 			render(GameShell);
@@ -8052,6 +8061,22 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 
 			emitHudState(hudWithObjective('collect-practice-spear'));
 			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+
+			// An overlay over the SAME objective closes: the command panel opens
+			// and closes while the banner stays mounted — no re-pulse either way.
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('#game-command-panel')).not.toBeNull();
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('#game-command-panel')).toBeNull();
 			expect(document.querySelector('.quest-banner')).not.toBeNull();
 			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
 			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
@@ -8164,17 +8189,39 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			expect(document.querySelector('.quest-banner')).toBeNull();
 			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
 
-			// Input blocked: nothing opens, no command leaves the shell.
+			// Input blocked, checked key by key: nothing opens, no command
+			// leaves the shell.
 			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }));
-			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i' }));
 			await vi.advanceTimersByTimeAsync(0);
 			expect(document.querySelector('#game-command-panel')).toBeNull();
+
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }));
+			await vi.advanceTimersByTimeAsync(0);
 			expect(document.querySelector('[data-testid="area-map-svg"]')).toBeNull();
+
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i' }));
+			await vi.advanceTimersByTimeAsync(0);
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'I' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[role="dialog"][aria-label="Inventory"]')).toBeNull();
 			expect(commands).toEqual([]);
 
-			// Auto-fades after 600 ms in + 3000 ms hold + 600 ms out.
-			await vi.advanceTimersByTimeAsync(4_199);
+			// Fade schedule: 600 ms in + 3000 ms hold, the out-phase starts at
+			// exactly 3600 ms, and the card unmounts at 4200 ms.
+			await vi.advanceTimersByTimeAsync(3_599);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).not.toBeNull();
+			expect(
+				document
+					.querySelector<HTMLElement>('[data-testid="chapter-title-card"]')
+					?.classList.contains('chapter-title-out')
+			).toBe(false);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(
+				document
+					.querySelector<HTMLElement>('[data-testid="chapter-title-card"]')
+					?.classList.contains('chapter-title-out')
+			).toBe(true);
+			await vi.advanceTimersByTimeAsync(599);
 			expect(document.querySelector('[data-testid="chapter-title-card"]')).not.toBeNull();
 			await vi.advanceTimersByTimeAsync(1);
 			expect(document.querySelector('[data-testid="chapter-title-card"]')).toBeNull();

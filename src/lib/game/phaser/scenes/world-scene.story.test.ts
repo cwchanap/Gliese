@@ -190,7 +190,7 @@ describe('WorldScene', () => {
 		}
 	});
 
-	it('runs the chapter title card: title-card sfx, an emptied queue persisted to slot 0, a held freeze, and a clear republish on chapter-title-done', async () => {
+	it('runs the chapter title card: title-card sfx, an emptied queue persisted to slot 0, a freeze that stops Grik, and a clear republish on chapter-title-done', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const emitChapterTitleSpy = vi.spyOn(events, 'emitChapterTitle');
@@ -250,6 +250,15 @@ describe('WorldScene', () => {
 			};
 			expect(held.storyEffectPending).toBe(true);
 
+			// The freeze is real: a held movement key cannot move Grik behind
+			// the card.
+			Object.assign(phaserState.playerMarker, openGround);
+			phaserState.wasdKeys.down.isDown = true;
+			scene.update(48, 1000);
+			phaserState.wasdKeys.down.isDown = false;
+			expect(phaserState.playerMarker.x).toBe(openGround.x);
+			expect(phaserState.playerMarker.y).toBe(openGround.y);
+
 			// The shell's dismissal releases the freeze and republishes at once.
 			emitHudStateSpy.mockClear();
 			sceneState.handleHudCommand({ type: 'chapter-title-done' });
@@ -259,6 +268,13 @@ describe('WorldScene', () => {
 				storyEffectPending?: boolean;
 			};
 			expect(released.storyEffectPending).toBe(false);
+
+			// Control returns for real: the same held key moves Grik again.
+			Object.assign(phaserState.playerMarker, openGround);
+			phaserState.wasdKeys.down.isDown = true;
+			scene.update(64, 1000);
+			phaserState.wasdKeys.down.isDown = false;
+			expect(phaserState.playerMarker.y).toBeGreaterThan(openGround.y);
 		} finally {
 			emitHudStateSpy.mockRestore();
 			emitChapterTitleSpy.mockRestore();
