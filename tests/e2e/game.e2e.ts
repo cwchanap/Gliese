@@ -4585,7 +4585,13 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 
 	// Drogg waits on the doorstep anchor: closing his door talk stages the
 	// move home, and the fade restarts the scene one step south of the door.
-	await holdUntil('d', { kind: 'status', value: 'Drogg nearby' }, 15_000);
+	// Axis stops release in-page on the first crossing (≤ one frame of overshoot);
+	// a status stop releases through Playwright and overshot this ~113 px band on
+	// CI (run 50191476531), leaving Grik out of Drogg's talk range.
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 4480 });
+	await expect
+		.poll(async () => (await readHud())?.status, { timeout: expectTimeout(10_000) })
+		.toBe('Drogg nearby');
 	await pressInteractUntilDialog(page, 'Drogg');
 	await advanceDialogue();
 
