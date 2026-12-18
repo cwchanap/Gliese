@@ -181,19 +181,22 @@ jobs:
   # separate build step. The design's ~10-minute target is for the whole job
   # (checkout, install, Chromium install, build and tests) and is not yet met:
   # the last measured run took ~15 minutes, ~5.5 of them installing Chromium.
-  # The 20-minute timeout is a hard cap, not the target. Playwright's
+  # The 25-minute timeout is a hard cap, not the target. Playwright's
   # globalTimeout only covers the test run, so the test step passes it the
   # job budget left after setup (minus a reserve for build + report upload);
   # a slow setup then cannot cancel the run before the upload runs — under
   # four minutes left, the step fails outright instead of handing Playwright
-  # a budget the job cannot honor.
+  # a budget the job cannot honor. Raised from 20 minutes after run
+  # 50191476531: ~33 minutes of test work over two workers (a 536 s
+  # HPA-840 sweep test holding one worker, plus the longer HPA-1085 morning
+  # journey) blew the 980 s suite budget with two tests still queued.
   # Keep E2E_JOB_CAP_MINUTES in sync with timeout-minutes.
   e2e:
     name: Playwright E2E
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
-      E2E_JOB_CAP_MINUTES: '20'
+      E2E_JOB_CAP_MINUTES: '25'
     steps:
       - name: Record job start
         run: echo "E2E_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
