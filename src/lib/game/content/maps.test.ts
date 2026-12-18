@@ -2452,17 +2452,24 @@ describe('Proving morning staging contracts', () => {
 		expect(drogg, 'drogg-door is awake at the door talk').toBeDefined();
 		const arrival = { x: grikDoorstep.x, y: grikDoorstep.y };
 
-		// The E2E holds east until the 'Drogg nearby' status (talk reach):
-		// player radius + interaction radius + Drogg's body radius.
+		// Talk reach: player radius + interaction radius + Drogg's body radius.
 		const reach = morningNpcClearance(drogg!);
 		let position: { x: number; y: number } = { ...arrival };
 		expect(
 			isPositionWalkable(nav.grid, nav.obstacles, position, PLAYER_RADIUS, 'resting-position'),
 			'doorstep arrival inside a blocker'
 		).toBe(true);
+
+		// The E2E stops the eastward hold with an axis stop at x >= 4480: the
+		// in-page release consumes the arm on the first crossing frame, then
+		// one stalled frame can still run before the key-up takes effect. A
+		// status stop releases through Playwright instead and overshot the
+		// whole talk band on a contended runner (CI run 50191476531).
+		const DROGG_AXIS_STOP_X = 4480;
+		const RELEASE_STALLS_MS = [0, 16, 100, 200, 300, 400];
 		const maxFrames = Math.ceil(nav.worldSize.width / MORNING_STEP_PX);
-		let reached = false;
-		for (let frame = 0; frame < maxFrames && !reached; frame += 1) {
+		let released = false;
+		for (let frame = 0; frame < maxFrames && !released; frame += 1) {
 			position = resolveMovementSegment(
 				nav.grid,
 				nav.obstacles,
@@ -2478,12 +2485,49 @@ describe('Proving morning staging contracts', () => {
 				isPositionWalkable(nav.grid, nav.obstacles, position, PLAYER_RADIUS),
 				`overworld eastward walk rests inside a blocker at (${position.x.toFixed(2)}, ${position.y.toFixed(2)})`
 			).toBe(true);
-			reached = Math.hypot(position.x - drogg!.x, position.y - drogg!.y) <= reach;
+			released = position.x >= DROGG_AXIS_STOP_X;
 		}
 		expect(
-			reached,
-			`eastward walk never reached talk range of Drogg; rested at (${position.x.toFixed(2)}, ${position.y.toFixed(2)})`
+			released,
+			`eastward hold never crossed the axis stop x >= ${DROGG_AXIS_STOP_X}; rested at (${position.x.toFixed(2)}, ${position.y.toFixed(2)})`
 		).toBe(true);
+
+		// One extra stalled frame before the key-up takes effect, per lag the
+		// runner can produce; every landing must rest walkable and inside
+		// talk range. The lane itself runs 32 px south of Drogg, so the band
+		// edge already sits ~9 px inside reach — the assertions keep the
+		// widest margin (reach - 4) those verified stalls support.
+		for (const stallMs of RELEASE_STALLS_MS) {
+			const landing = resolveMovementSegment(
+				nav.grid,
+				nav.obstacles,
+				position,
+				{ x: position.x + (startingPlayer.moveSpeed * stallMs) / 1000, y: position.y },
+				PLAYER_RADIUS,
+				{
+					canSlideTo: (destination, from, to) =>
+						!entersUnrelatedDoorZone(destination, from, to, nav.transitions)
+				}
+			);
+			const distance = Math.hypot(landing.x - drogg!.x, landing.y - drogg!.y);
+			expect(
+				isPositionWalkable(nav.grid, nav.obstacles, landing, PLAYER_RADIUS),
+				`stall ${stallMs}ms landing rests inside a blocker at (${landing.x.toFixed(2)}, ${landing.y.toFixed(2)})`
+			).toBe(true);
+			expect(
+				distance,
+				`stall ${stallMs}ms landing out of Drogg talk range: (${landing.x.toFixed(2)}, ${landing.y.toFixed(2)}) is ${distance.toFixed(2)}px away (reach ${reach})`
+			).toBeLessThanOrEqual(reach - 4);
+		}
+
+		// The hazard this guards: the 'Drogg nearby' status band along the
+		// lane is only ~113 px (0.47 s at 240 px/s), so a status stop whose
+		// release goes through Playwright walks straight past it under lag.
+		const bandHalfWidth = Math.sqrt(reach * reach - (grikDoorstep.y - drogg!.y) ** 2);
+		expect(
+			2 * bandHalfWidth,
+			'Drogg status band along the doorstep lane unexpectedly wide'
+		).toBeLessThan(120);
 	});
 
 	it('hides Drogg at the lodge until the door talk hands off to the hunt', () => {
