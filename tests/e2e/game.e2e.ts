@@ -366,6 +366,8 @@ async function hpa839Shot(page: Page, name: string) {
 	await hpa839Capture(test.info()).shot(page, stamped);
 }
 
+// Shots land under the test's `test-results/…/hpa-1085-evidence/` so the
+// workflow's artifact upload includes them.
 const hpa1085Evidence = evidenceShots('.artifacts/verification/hpa-1085');
 
 async function hpa1085Shot(
@@ -375,7 +377,7 @@ async function hpa1085Shot(
 ) {
 	const retry = test.info().retry;
 	const stamped = retry > 0 ? name.replace(/\.png$/, `-retry${retry}.png`) : name;
-	await hpa1085Evidence().shot(page, stamped, options);
+	await hpa1085Evidence(test.info().outputPath('hpa-1085-evidence')).shot(page, stamped, options);
 }
 
 /**
