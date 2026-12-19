@@ -237,8 +237,22 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 	const next = panel.getByRole('button', { name: 'Next' });
 	const seenLines: string[] = [];
 	// Hold this session's panel by identity ONCE: every check below observes
-	// the ORIGINAL node — a remount is a NEW element no press can reach.
-	const sessionPanel = await panel.elementHandle();
+	// the ORIGINAL node — a remount is a NEW element. The HUD precheck keeps an
+	// already-closed session from waiting at all. The bounded in-page poll only
+	// covers the publish-to-mount gap on a session the HUD still reports open,
+	// without depending on selector-action prechecks.
+	const sessionPanelHandle = !(await readHudState(page))?.dialogue
+		? null
+		: await page
+				.waitForFunction(() => document.querySelector('dialog.jrpg-dialogue-panel'), undefined, {
+					timeout: 1_000,
+					polling: 50
+				})
+				.catch(() => null);
+	const sessionPanel = sessionPanelHandle?.asElement() ?? null;
+	if (sessionPanelHandle && sessionPanel === null) {
+		await sessionPanelHandle.dispose().catch(() => {});
+	}
 	// Null = the panel closed before the capture: the session is over.
 	if (sessionPanel === null) return seenLines;
 	try {
@@ -266,41 +280,39 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 			} else {
 				await next.click();
 			}
-			// Element identity, not a locator wait: a remount is a NEW element, and
-			// a locator wait can miss the close fade gap (CI run 50411657913).
-			const closed = page
-				.waitForFunction((el) => !el.isConnected, sessionPanel, {
-					timeout: 5_000,
-					polling: 50
+			// One waiter on the ORIGINAL node observes close and advance together:
+			// a remount is a NEW element, and a locator wait can miss the close
+			// fade gap (CI run 50411657913). The HUD payload is authoritative for
+			// line advances and does not change during a typewriter reveal.
+			const outcome = await page
+				.waitForFunction(
+					({ panel: originalPanel, previousDialogue }) => {
+						if (!originalPanel.isConnected) return 'closed';
+						const state = (window as GlieseProbeWindow).__glieseLastHudState;
+						if (!state?.dialogue) return 'closed';
+						return JSON.stringify(state.dialogue) !== previousDialogue ? 'advanced' : null;
+					},
+					{ panel: sessionPanel, previousDialogue: prevDialogue },
+					{ timeout: 5_000, polling: 50 }
+				)
+				.then(async (handle) => {
+					try {
+						return await handle.jsonValue();
+					} finally {
+						await handle.dispose().catch(() => {});
+					}
 				})
-				.then(() => 'closed' as const)
 				.catch(() => 'timeout' as const);
-			// Relies on `textSpeed: 'instant'` (all five callers seed it): at slower speeds `visibleText` keeps changing during a typewriter reveal.
-			const advanced =
-				renderedLine !== null
-					? expect(panel.locator('.jrpg-dialogue-line'))
-							.not.toHaveText(renderedLine, { timeout: 5_000 })
-							.then(() => 'advanced' as const)
-							.catch(() => 'timeout' as const)
-					: page
-							.waitForFunction(
-								(prev) => {
-									const state = (window as GlieseProbeWindow).__glieseLastHudState;
-									return !state?.dialogue || JSON.stringify(state.dialogue) !== prev;
-								},
-								prevDialogue,
-								{ timeout: 5_000 }
-							)
-							.then(() => 'advanced' as const)
-							.catch(() => 'timeout' as const);
-			const outcome = await Promise.race([closed, advanced]);
 			// Terminal press: return before any auto-following dialogue opens.
 			if (outcome === 'closed') return seenLines;
-			// `advanced` winning is not proof the session survived: if the ORIGINAL
-			// node detached, a follow-up dialogue already remounted — stop rather
-			// than press into it.
-			const stillConnected = await sessionPanel.evaluate((el) => el.isConnected).catch(() => false);
-			if (!stillConnected) return seenLines;
+			// A timeout gives no fresh proof either way; only then spend the
+			// identity round-trip before risking another press.
+			if (outcome === 'timeout') {
+				const stillConnected = await sessionPanel
+					.evaluate((el) => el.isConnected)
+					.catch(() => false);
+				if (!stillConnected) return seenLines;
+			}
 		}
 		throw new Error('dialogue did not close after 40 advances');
 	} finally {
@@ -4670,12 +4682,17 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 		undefined,
 		{ timeout: 30_000, polling: 50 }
 	);
+	const titleCardCdp = await page.context().newCDPSession(page);
 	await advanceConversationToEnd(page, 'enter');
 
 	// The card owns the screen: the field HUD unmounts beneath it and the
-	// card fades itself out after its hold.
-	const titleCardCdp = await page.context().newCDPSession(page);
-	await expect(page.getByTestId('chapter-title-card')).toBeVisible({ timeout: 10_000 });
+	// card fades itself out after its hold. Interval polling: a locator wait's
+	// action prechecks can burn the card's short life before the hold probe starts.
+	await page.waitForFunction(
+		() => document.querySelector('[data-testid="chapter-title-card"]') !== null,
+		undefined,
+		{ timeout: 10_000, polling: 50 }
+	);
 	// HUD hidden while the card is up — one round trip, checked before the grab so
 	// nothing but the grab sits between the hold check and the frame.
 	const underCard = await page.evaluate(() => ({

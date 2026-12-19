@@ -445,9 +445,9 @@
 		// Start / the Menu button must not raise the grid behind an open
 		// overlay or dialogue (final review); closing stays the toggle's job.
 		if (overlaySurfaceOpen) return;
-		// Opening the Menu completes the active hint: the pill ticks off and
+		// Opening the Menu completes the Menu hint: the pill ticks off and
 		// dismisses itself (the player found what it pointed at).
-		if (activeHint) completedHintId = activeHint.id;
+		if (activeHint?.id === 'menu') completedHintId = 'menu';
 		commandOpen = true;
 		pauseForOverlay('settings');
 		if (focusFirstTile) void focusCommandTile();

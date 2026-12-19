@@ -8201,6 +8201,35 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 		}
 	});
 
+	it('clears the pending fade when reduced motion takes over the Menu hint', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(hudWithObjective('put-on-hunting-gear'));
+			await vi.advanceTimersByTimeAsync(0);
+			const pill = document.querySelector<HTMLElement>('[data-testid="control-hint-pill"]');
+			expect(pill).not.toBeNull();
+
+			// The normal-motion fade starts 600 ms before the 8 s timeout.
+			await vi.advanceTimersByTimeAsync(7_400);
+			expect(pill?.classList.contains('hint-expiring')).toBe(true);
+
+			// Switching to reduced motion replaces the fade with a fresh static
+			// auto-dismiss window; the stale transparent state cannot carry over.
+			updatePreferences({ motion: 'reduced' });
+			await vi.advanceTimersByTimeAsync(0);
+			expect(pill?.classList.contains('hint-expiring')).toBe(false);
+			await vi.advanceTimersByTimeAsync(7_999);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).not.toBeNull();
+			expect(pill?.classList.contains('hint-expiring')).toBe(false);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+			updatePreferences({ motion: 'on' });
+		}
+	});
+
 	it('shows the chapter title card over a cleared field, blocks Escape/M/I, and emits chapter-title-done after the hold', async () => {
 		vi.useFakeTimers();
 		const commands: unknown[] = [];
@@ -8267,6 +8296,30 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 		} finally {
 			window.removeEventListener(HUD_COMMAND_EVENT, handleCommand);
 			vi.useRealTimers();
+		}
+	});
+
+	it('holds the chapter title card statically for three seconds under reduced motion', async () => {
+		vi.useFakeTimers();
+		try {
+			updatePreferences({ motion: 'reduced' });
+			render(GameShell);
+			emitHudState(baseHudState());
+			await vi.advanceTimersByTimeAsync(0);
+
+			window.dispatchEvent(new CustomEvent(HUD_CHAPTER_TITLE_EVENT));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).not.toBeNull();
+
+			await vi.advanceTimersByTimeAsync(2_999);
+			const card = document.querySelector<HTMLElement>('[data-testid="chapter-title-card"]');
+			expect(card).not.toBeNull();
+			expect(card?.classList.contains('chapter-title-out')).toBe(false);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+			updatePreferences({ motion: 'on' });
 		}
 	});
 
