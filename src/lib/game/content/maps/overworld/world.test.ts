@@ -85,6 +85,11 @@ describe('overworld', () => {
 		expect(blocked).toEqual([]);
 	});
 
+	it('keeps the doorstep dirt path continuous through Drogg’s anchor', () => {
+		const drogg = overworldAnchors['sundrop-drogg-home-door']!;
+		expect(overworld.grid.terrain[drogg.row]!.slice(drogg.col - 1, drogg.col + 2)).toBe(',,,');
+	});
+
 	it('reaches every anchor from spawn by day, including the end of each gate corridor', () => {
 		expect(unreachableFromSpawn([])).toEqual([]);
 	});
