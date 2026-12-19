@@ -235,22 +235,25 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 	const panel = page.locator('dialog.jrpg-dialogue-panel');
 	const next = panel.getByRole('button', { name: 'Next' });
 	const seenLines: string[] = [];
-	for (let press = 0; press < 40; press += 1) {
-		const hud = await readHudState(page);
-		if (!hud?.dialogue) return seenLines;
-		const renderedLine = await panel
-			.locator('.jrpg-dialogue-line')
-			.textContent()
-			.catch(() => null);
-		if (renderedLine !== null && seenLines.at(-1) !== renderedLine) {
-			seenLines.push(renderedLine);
-		}
-		// Hold this session's panel by identity before pressing: everything below
-		// must observe the ORIGINAL node — a remount is a NEW element.
-		const sessionPanel = await panel.elementHandle();
-		// Null handle = the panel vanished between the reads: the session closed.
-		if (sessionPanel === null) return seenLines;
-		try {
+	// Hold this session's panel by identity ONCE: every check below observes
+	// the ORIGINAL node — a remount is a NEW element no press can reach.
+	const sessionPanel = await panel.elementHandle();
+	// Null = the panel closed before the capture: the session is over.
+	if (sessionPanel === null) return seenLines;
+	try {
+		for (let press = 0; press < 40; press += 1) {
+			const hud = await readHudState(page);
+			if (!hud?.dialogue) return seenLines;
+			// The session ended between iterations: stop rather than press on.
+			const connected = await sessionPanel.evaluate((el) => el.isConnected).catch(() => false);
+			if (!connected) return seenLines;
+			const renderedLine = await panel
+				.locator('.jrpg-dialogue-line')
+				.textContent()
+				.catch(() => null);
+			if (renderedLine !== null && seenLines.at(-1) !== renderedLine) {
+				seenLines.push(renderedLine);
+			}
 			const prevDialogue = JSON.stringify(hud.dialogue);
 			if (driver === 'enter') {
 				// Keep the press inside the panel — autofocus holds it, and a stray
@@ -293,13 +296,13 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 			// `advanced` winning is not proof the session survived: if the ORIGINAL
 			// node detached, a follow-up dialogue already remounted — stop rather
 			// than press into it.
-			const connected = await sessionPanel.evaluate((el) => el.isConnected).catch(() => false);
-			if (!connected) return seenLines;
-		} finally {
-			await sessionPanel.dispose().catch(() => {});
+			const stillConnected = await sessionPanel.evaluate((el) => el.isConnected).catch(() => false);
+			if (!stillConnected) return seenLines;
 		}
+		throw new Error('dialogue did not close after 40 advances');
+	} finally {
+		await sessionPanel.dispose().catch(() => {});
 	}
-	throw new Error('dialogue did not close after 40 advances');
 }
 
 /**
