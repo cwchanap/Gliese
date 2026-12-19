@@ -218,7 +218,7 @@ Now then. Back on my stool. Hm—hm—mmm, hm—hm. Quiet, and in no hurry.
 
 Hm—hm—hm—
 
-The birds went north this year. Before winter. North is the wrong way. Every hunter I ever knew says so, and every one of them is gone now, so maybe the birds know something we have forgotten.
+The birds went north this year. Before winter. North is the wrong way. Every hunter I knew said so, and every one is gone. Maybe the birds know what we have forgotten.
 
 Ha! Hear that? A bark like a stump splitting — and both hands waving, shooing the words out of the house like smoke.
 
@@ -275,7 +275,7 @@ speaker: Drogg
 
 [Drogg] Advice? From me? Borak gives advice. Mott gives advice. I'm the fun one — every family needs one, and Father already filled every other job.
 
-[Drogg] Speaking of jobs — RACE! Your door to the lodge, no cutting through gardens. Last one there carries the other's pack all day. Hunter's honour, no take-backs, may the best brother win, which is me, obviously.
+[Drogg] Speaking of jobs — RACE! Your door to the lodge, no garden shortcuts. Loser carries the winner's pack all day. Hunter's honour, no take-backs, best brother wins — me, obviously.
 
 [Grik] Wait, that's not — Drogg—
 

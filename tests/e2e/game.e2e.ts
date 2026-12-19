@@ -4688,20 +4688,18 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	// Evidence frame over raw CDP as soon as the fade-in is done: page.screenshot()'s
 	// font/animation pre-steps plus round trips outlasted the card's 4.2 s life on CI
 	// (run 50449648855 — the shot showed the field after the card).
-	await page
-		.waitForFunction(
-			() => {
-				const card = document.querySelector('[data-testid="chapter-title-card"]');
-				return (
-					card !== null &&
-					!card.classList.contains('chapter-title-out') &&
-					getComputedStyle(card).opacity === '1'
-				);
-			},
-			undefined,
-			{ timeout: 2_500, polling: 50 }
-		)
-		.catch(() => {});
+	await page.waitForFunction(
+		() => {
+			const card = document.querySelector('[data-testid="chapter-title-card"]');
+			return (
+				card !== null &&
+				!card.classList.contains('chapter-title-out') &&
+				getComputedStyle(card).opacity === '1'
+			);
+		},
+		undefined,
+		{ timeout: 2_500, polling: 50 }
+	);
 	const titleCardFrame = await titleCardCdp.send('Page.captureScreenshot', { format: 'png' });
 	await titleCardCdp.detach();
 	await hpa1085Write('chapter-title-card.png', Buffer.from(titleCardFrame.data, 'base64'));
