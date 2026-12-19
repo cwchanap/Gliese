@@ -110,12 +110,12 @@ export class WorldSaves {
 	 * Persists the autosave slot after this scene's next rendered frame, so the
 	 * thumbnail captures the completed canvas. Resolves only once the attempt
 	 * settled: true when the write was confirmed on storage, including the
-	 * adapter's asynchronous flush. A `?startMap=` dev run is throwaway — it
-	 * writes nothing and resolves immediately. Ordinary callers may ignore the
+	 * adapter's asynchronous flush. A non-saving tooling run writes nothing and
+	 * resolves immediately. Ordinary callers may ignore the
 	 * result; the prologue-end card awaits it.
 	 */
 	writeAutosave(state: SaveState): Promise<boolean> {
-		if (this.isDevMapRun) return Promise.resolve(true);
+		if (this.isNonSavingRun) return Promise.resolve(true);
 		return new Promise<boolean>((resolve) => {
 			this.afterNextRenderedFrame((canvasOwned) => {
 				void this.persistAutosaveSlot(state, canvasOwned).then(resolve);
@@ -125,7 +125,7 @@ export class WorldSaves {
 
 	writeManualSlot(slot: 1 | 2) {
 		const { scene } = this;
-		if (this.isDevMapRun) {
+		if (this.isNonSavingRun) {
 			scene.hud.publish(statusMessage('status.saveFailed'));
 			return;
 		}
@@ -150,11 +150,14 @@ export class WorldSaves {
 	}
 
 	/**
-	 * A `?startMap=` dev run is throwaway: it never overwrites the player's save slots.
-	 * Uses the same lookup as BootScene, so an unknown id leaves a normal, saving run.
+	 * Dev and protected fallback tooling runs are throwaway: they never overwrite
+	 * the player's save slots. The start-map lookup matches BootScene, so an
+	 * unknown id leaves a normal, saving run.
 	 */
-	private get isDevMapRun(): boolean {
-		return findMap(this.scene.renderOptions.startMapId) !== undefined;
+	private get isNonSavingRun(): boolean {
+		return (
+			this.scene.saveWritesDisabled || findMap(this.scene.renderOptions.startMapId) !== undefined
+		);
 	}
 
 	private async persistAutosaveSlot(state: SaveState, canvasOwned: boolean): Promise<boolean> {

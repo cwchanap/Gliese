@@ -4819,6 +4819,62 @@ describe('GameShell title mode', () => {
 		await expect.element(page.getByRole('button', { name: /menu/i })).toBeVisible();
 		expect(page.getByRole('heading', { name: 'GLIESE' }).elements()).toHaveLength(0);
 	});
+
+	it('leaves a diagnostics direct boot saving on an empty profile', async () => {
+		window.history.replaceState(null, '', '/?movementDiagnostics=on');
+		const callsBefore = vi.mocked(createGame).mock.calls.length;
+
+		try {
+			render(GameShell);
+
+			await vi.waitFor(() => {
+				expect(vi.mocked(createGame).mock.calls.length).toBeGreaterThan(callsBefore);
+			});
+			expect(vi.mocked(createGame).mock.calls.at(-1)?.[1]).toEqual({
+				reason: 'new',
+				saveState: null
+			});
+		} finally {
+			window.history.replaceState(null, '', '/');
+		}
+	});
+
+	it('marks a diagnostics direct boot non-saving when only an incompatible autosave occupies slot 0', async () => {
+		localStorage.setItem(
+			SAVE_SLOTS_STORAGE_KEY,
+			JSON.stringify({
+				version: 1,
+				slots: [
+					{
+						kind: 'autosave',
+						savedAt: '2026-09-04T12:00:00.000Z',
+						playtimeSeconds: 42,
+						state: { ...createNewSaveState(), version: 11 }
+					},
+					null,
+					null
+				]
+			})
+		);
+		window.history.replaceState(null, '', '/?movementDiagnostics=on');
+		const callsBefore = vi.mocked(createGame).mock.calls.length;
+
+		try {
+			render(GameShell);
+
+			await vi.waitFor(() => {
+				expect(vi.mocked(createGame).mock.calls.length).toBeGreaterThan(callsBefore);
+			});
+			expect(vi.mocked(createGame).mock.calls.at(-1)?.[1]).toEqual({
+				reason: 'new',
+				saveState: null,
+				saveWritesDisabled: true
+			});
+			expect(page.getByRole('heading', { name: 'GLIESE' }).elements()).toHaveLength(0);
+		} finally {
+			window.history.replaceState(null, '', '/');
+		}
+	});
 });
 
 describe('GameShell pad layer', () => {

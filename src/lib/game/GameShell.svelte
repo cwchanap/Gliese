@@ -29,6 +29,7 @@
 		discardUnreadableSaveSlots,
 		getNewestSaveSlot,
 		loadSaveSlots,
+		saveSlotOccupied,
 		saveSlotsUnreadable,
 		type SaveSlotIndex
 	} from '$lib/game/save/slots';
@@ -93,12 +94,18 @@
 	const directBoot =
 		typeof window !== 'undefined' && hasRenderOptionOverrides(window.location.search);
 	const directBootSlot = directBoot ? getNewestSaveSlot() : null;
+	// A tooling link may still boot the field when validation rejects the
+	// autosave, but that fallback run is throwaway: unlike an empty profile it
+	// must never replace the occupied slot without the player choosing New Run.
+	const directBootSaveWritesDisabled = directBoot && directBootSlot === null && saveSlotOccupied(0);
 
 	let mode = $state<GameShellMode>(directBoot ? 'playing' : 'title');
 	let startRequest = $state<GameStartRequest>(
 		directBootSlot
 			? { reason: 'resume', saveState: directBootSlot.record.state }
-			: { reason: 'new', saveState: null }
+			: directBootSaveWritesDisabled
+				? { reason: 'new', saveState: null, saveWritesDisabled: true }
+				: { reason: 'new', saveState: null }
 	);
 	if (directBoot) {
 		resetPlaytime(directBootSlot?.record.playtimeSeconds ?? 0);

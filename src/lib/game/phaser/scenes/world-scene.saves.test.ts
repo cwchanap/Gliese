@@ -208,6 +208,34 @@ describe('WorldScene', () => {
 		}
 	});
 
+	it('never writes save slots when boot data disables writes for a diagnostics fallback run', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const memoryStorage = createSlotCaptureStorage();
+
+		const storage = await import('$lib/game/save/storage');
+		storage.setSaveStorage(memoryStorage);
+		try {
+			const { createNewSaveState } = await import('$lib/game/save/save-state');
+			scene.create({ reason: 'new', saveState: null, saveWritesDisabled: true });
+			scene.events.emit('render');
+			// World restarts omit the boot-only marker; the scene-level guard must
+			// outlive them or the first transition would replace the protected slot.
+			scene.create({ reason: 'transition', saveState: createNewSaveState() });
+			scene.events.emit('render');
+			(scene as unknown as { handleHudCommand: (command: HudCommand) => void }).handleHudCommand({
+				type: 'save-slot',
+				slot: 1
+			});
+
+			expect(memoryStorage.setItem).not.toHaveBeenCalled();
+			expect(slots.loadSaveSlots(memoryStorage).slots).toEqual([null, null, null]);
+		} finally {
+			storage.setSaveStorage(undefined);
+		}
+	});
+
 	it('keeps saving when ?startMap= names no registered map', async () => {
 		const slots = await import('$lib/game/save/slots');
 		const restoreLocation = installLocationSearch('?startMap=nowhere');
