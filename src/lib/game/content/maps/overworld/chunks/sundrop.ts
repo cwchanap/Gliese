@@ -13,6 +13,7 @@ export const sundropChunk: GridChunkSource = {
 		l: 'sundrop-lodge-door',
 		m: 'sundrop-herb-hut-door',
 		g: 'sundrop-grik-home-door',
+		z: 'sundrop-drogg-home-door',
 		f: 'sundrop-forge-door',
 		a: 'sundrop-neighbor-hut-1-door',
 		b: 'sundrop-neighbor-hut-2-door',
@@ -90,7 +91,7 @@ TTTTP...GGGGGGG..,,,,.........,,,......22222XFFFFFFF..~~...PTTTT
 TTTTP...GGGGGGG..,,,,,,,,,,,,,,,,,.Y...22222....f..Y..~~WW.PTTTT
 TTTTP.Y.GGGGGGG..,..,,,.,..,,,,,,,......b.......,...Y~~.WW.PTTTT
 TTTTPYR.GGGGGGG..,....,,,,,,,.,,,,....,,........,...Y~~....PTTTT
-TTTTPP.....g,,,,,,..Y..........,,,,,,,,,,,,,,,,,,.Y..~~...PPTTTT
+TTTTPP.....g,z,,,,..Y..........,,,,,,,,,,,,,,,,,,.Y..~~...PPTTTT
 TTTTTP..........n..........NNN.,,,,,.................~~Y..PTTTTT
 TTTTTP..............333333.NNN.,,,,...NNN.Y......Y..~~....PTTTTT
 TTTTTPP.....NNN.....333333.NNN.,,,,...NNN.R......Y.~~.Y..PPTTTTT

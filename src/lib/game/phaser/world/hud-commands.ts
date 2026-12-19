@@ -31,7 +31,8 @@ const NON_MUTATING_HUD_COMMANDS: ReadonlySet<HudCommand['type']> = new Set([
 	'save-slot',
 	'open-shop',
 	'close-shop',
-	'dialogue-close'
+	'dialogue-close',
+	'chapter-title-done'
 ]);
 
 export function handleHudCommand(scene: WorldScene, command: HudCommand) {
@@ -124,6 +125,9 @@ function applyHudCommand(scene: WorldScene, command: HudCommand) {
 			return;
 		case 'dialogue-choose':
 			dialogue.choose(command.choiceId);
+			return;
+		case 'chapter-title-done':
+			scene.story.finishChapterTitle();
 			return;
 	}
 }

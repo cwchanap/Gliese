@@ -597,6 +597,8 @@ describe('WorldScene', () => {
 	it('equips Mott’s gifted amulet and names it only after the reward dialogue closes', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -606,7 +608,15 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'hero-house' });
+		const save = createNewSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'hero-house',
+				player: { ...save.player, facing: 'up' },
+				quests: questStateAt('talk-to-mott')
+			}
+		});
 		Object.assign(phaserState.playerMarker, mottApproach);
 		phaserState.interactKeys.e.justDown = true;
 		scene.update(16, 16);
@@ -629,7 +639,7 @@ describe('WorldScene', () => {
 
 		// The protected talk ends only through terminal advance: the named
 		// status lands once, with the field visible again.
-		for (let advance = 0; advance < 10 && sceneState.dialogue.session; advance += 1) {
+		for (let advance = 0; advance < 64 && sceneState.dialogue.session; advance += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
 
@@ -850,6 +860,8 @@ describe('WorldScene', () => {
 	it('carries the flushed equip status through a story-gate restart', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -863,12 +875,20 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'hero-house' });
+		const save = createNewSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'hero-house',
+				player: { ...save.player, facing: 'up' },
+				quests: questStateAt('talk-to-mott')
+			}
+		});
 		Object.assign(phaserState.playerMarker, mottApproach);
 		phaserState.interactKeys.e.justDown = true;
 		scene.update(16, 16);
 		await flushStoryDialogue();
-		for (let advance = 0; advance < 10 && sceneState.dialogue.session; advance += 1) {
+		for (let advance = 0; advance < 64 && sceneState.dialogue.session; advance += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
@@ -1358,8 +1378,8 @@ describe('WorldScene', () => {
 				quests: expect.objectContaining({
 					main: expect.objectContaining({
 						title: 'The Proving Morning',
-						objective: 'Talk to Old Mott by the hearth.',
-						progress: expect.objectContaining({ label: 'Spoke with Old Mott' })
+						objective: 'Put on your hunting gear.',
+						progress: expect.objectContaining({ label: 'Hunting gear on' })
 					})
 				})
 			})
@@ -1490,6 +1510,7 @@ describe('WorldScene', () => {
 	it('publishes localized/fallback quest and Guild dialogue text for Japanese', async () => {
 		localeState.activeLocale = 'ja';
 		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const localizedContent = await import('$lib/game/i18n/content');
 		const events = await import('$lib/game/ui-bridge/events');
 		const storyClient = await import('$lib/game/story/client');
@@ -1502,7 +1523,8 @@ describe('WorldScene', () => {
 			saveState: {
 				...save,
 				mapId: 'guild-hall',
-				player: { ...save.player, ...borakApproach }
+				player: { ...save.player, ...borakApproach },
+				quests: questStateAt('talk-to-mott')
 			}
 		});
 		Object.assign(phaserState.playerMarker, borakApproach);

@@ -7,6 +7,7 @@ import DialoguePanel from '$lib/game/DialoguePanel.svelte';
 import GameShell from '$lib/game/GameShell.svelte';
 import { en } from '$lib/game/i18n/messages/en';
 import { getActiveLocale, setActiveLocale, updatePreferences } from '$lib/game/i18n/store';
+import morningCatalog from '$lib/game/story/browser-catalog.generated.json';
 import { createBattleActive } from '$lib/game/ui-bridge/battle-hud.fixtures';
 import { emitHudState, type HudDialogueState, type HudState } from '$lib/game/ui-bridge/events';
 
@@ -589,6 +590,103 @@ describe('DialoguePanel.svelte', () => {
 			expect(onchoose).toHaveBeenCalledWith('shop');
 		} finally {
 			page.viewport(414, 730);
+		}
+	});
+
+	it('fits the longest proving-morning line of every locale inside the compact 640×360 prose box', async () => {
+		// The compact panel (max-height ≤ 500px) caps the prose at ~4 wrapped
+		// lines with overflow: hidden, so a proving-morning line that wraps past
+		// the cap is silently unreadable at the 640×360 gate viewport. Render
+		// the real longest line per locale, straight from the generated story
+		// catalog, and require every glyph to sit inside the prose box.
+		interface CatalogLine {
+			text: string;
+		}
+		interface CatalogBranch {
+			condition?: { type?: string; id?: string } | null;
+			lines: CatalogLine[];
+		}
+		interface CatalogNpcDialogue {
+			npcId: string;
+			branches: CatalogBranch[];
+		}
+		interface CatalogScene {
+			id: string;
+			lines: CatalogLine[];
+		}
+		interface CatalogEntry {
+			locale: string;
+			scenes: CatalogScene[];
+			npcDialogues: CatalogNpcDialogue[];
+		}
+		const morningSceneIds = new Set([
+			'prologue.opening',
+			'prologue.home-gear-hooks',
+			'prologue.home-father-desk',
+			'prologue.home-breakfast-table',
+			'prologue.morning-narration'
+		]);
+		const morningNpcIds = new Set(['mott-hearth', 'drogg-door']);
+		const morningBranchObjectives = new Set(['talk-to-mott', 'talk-to-drogg-door']);
+		const catalogs = morningCatalog as CatalogEntry[];
+		const longestMorningLines = catalogs.map((catalog) => {
+			const isMorningBranch = (branch: CatalogBranch) =>
+				branch.condition?.type === 'objective' &&
+				morningBranchObjectives.has(branch.condition.id ?? '');
+			const lines = [
+				...catalog.scenes
+					.filter((scene) => morningSceneIds.has(scene.id))
+					.flatMap((scene) => scene.lines.map((line) => line.text)),
+				...catalog.npcDialogues
+					.filter(
+						(npcDialogue) =>
+							morningNpcIds.has(npcDialogue.npcId) && npcDialogue.branches.some(isMorningBranch)
+					)
+					.flatMap((npcDialogue) =>
+						npcDialogue.branches
+							.filter(isMorningBranch)
+							.flatMap((branch) => branch.lines.map((line) => line.text))
+					)
+			];
+			expect(lines.length, `${catalog.locale} morning lines`).toBeGreaterThan(0);
+			return {
+				locale: catalog.locale,
+				line: lines.reduce((longest, text) => (text.length > longest.length ? text : longest))
+			};
+		});
+		expect(longestMorningLines.map((entry) => entry.locale)).toEqual(['en', 'zh-Hant', 'ja']);
+
+		// Production font metrics only: load the faces covering every glyph the
+		// three lines use (the setup sample covers far fewer characters).
+		const glyphUnion = [...new Set(longestMorningLines.flatMap(({ line }) => [...line]))].join('');
+		await document.fonts.load('500 16px "Zen Maru Gothic"', glyphUnion);
+
+		await page.viewport(640, 360);
+		await updatePreferences({ textSpeed: 'instant' });
+		try {
+			window.scrollTo(0, 0);
+			for (const { locale, line } of longestMorningLines) {
+				const { unmount } = render(DialoguePanel, {
+					props: {
+						dialogue: { ...dialogue, line },
+						onadvance: () => {},
+						onclose: () => {},
+						onchoose: () => {}
+					}
+				});
+				const proseBox = document.querySelector<HTMLElement>('.jrpg-dialogue-line');
+				await vi.waitFor(() => expect(proseBox?.textContent).toBe(line));
+				// overflow: hidden must not swallow a wrapped line: the rendered
+				// prose may fill the compact cap but never exceed it.
+				expect(
+					proseBox!.scrollHeight,
+					`${locale}: longest morning line must not clip at 640×360`
+				).toBeLessThanOrEqual(proseBox!.clientHeight);
+				unmount();
+			}
+		} finally {
+			await updatePreferences({ textSpeed: 'normal' });
+			await page.viewport(414, 730);
 		}
 	});
 

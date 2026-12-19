@@ -324,6 +324,116 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 NpcStoryDialogue {
+                    npc_id: "drogg-door".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-drogg-door".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "There he is! Sundrop's sleepiest hunter, vertical before noon. Somebody carve that on the wall instead.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "You came back.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Came back? Me? Don't flatter yourself. I came back for my whetstone. Left it behind. Precious tool, family heirloom, can't hunt without it.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Where is it — don't tell me I lost the thing. Pat, pat. Oh. Off my belt, in plain view, where it has been the whole time.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "There it is. Safe. See? Responsible. That's the difference between us, little brother.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "That's the difference between us.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Now — while you were drooling into your pillow, the grown-ups were betting on you. Would you like to hear what your family thinks of your chances?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "No.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "I bet on a rabbit. A fat one. Good bloodline. Respectable animal, the rabbit. Fast, low to the ground, hard to argue with.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "And Tikka put her honey cakes against me, which is disrespect of the highest order, and also the freest cakes I will ever win.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "You're betting against me with cakes.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Six of them, Grik. Six. I'd bet against you for less. I'd bet against you for one cake and pocket the difference.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "And another thing — they say you sleep like the dead. Lies. The dead sleep politely. You snore like a landslide arguing with a rockslide. The goats filed a complaint.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Did you want something, or did you walk all the way back here to insult me?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Insulting you is a full-time job, but no. Listen. When I did my proving — and this is history, so listen — I carved my own spear the night before, during a storm, uphill.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "The storm was also going uphill. It respected me. Father cried at my name-carving, you know. Nobody can prove it, and nobody can disprove it either.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "That's all jokes, Drogg. Where's the advice?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Advice? From me? Borak gives advice. Mott gives advice. I'm the fun one — every family needs one, and Father already filled every other job.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Speaking of jobs — RACE! Your door to the lodge, no cutting through gardens. Last one there carries the other's pack all day. Hunter's honour, no take-backs, may the best brother win, which is me, obviously.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Wait, that's not — Drogg—".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Too slow! I'm already gone — laughing down the lane, long legs going, whetstone bouncing on my belt, and nobody carrying anybody's pack yet!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "The race is still on, little brother. You're losing. You've been losing since I said go.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
                     npc_id: "drogg-falls".to_string(),
                     map_id: "overworld".to_string(),
                     branches: vec![
@@ -433,7 +543,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Little brother! We were starting to think you'd run off to live with the rabbits.".to_string(),
+                                    text: "Little brother! You lost the race at your own door — I want you to know I have been winning all morning.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
@@ -995,6 +1105,14 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
+                                    text: "Hm—hm—mmm. You hear it, boy? The old song — the one every goblin in Sundrop learns here, at this hearth, before they learn their own name.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "I let it run out slow, like the song has nowhere else to be today. There — now I can turn around.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
                                     text: "There he is. The last goblin in Sundrop to wake, on the one morning it matters.".to_string(),
                                 },
                                 StoryLine {
@@ -1015,7 +1133,71 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
+                                    text: "Hold still — the cord has your ear. These old hands tremble at the worst moments, but they are still quick enough to joint a rabbit in three moves. There.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
                                     text: "Good. Oren has the spear your father ordered, and Mira has your herb pouch. Fetch them both before you go to Borak.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Grandfather. When my name goes on the lodge wall — who carves it?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Borak carves it. He carves everyone's. A fair hand, even if he does have the poetry of a fence post.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "I would carve yours myself. Would have done your father's too, if these knuckles had stayed steady. Letter by letter, on the proudest morning this family has had in years.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Look at this — my right hand, out flat, and it trembles like a leaf in the wind.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Cowards, both of them. Away they go — tucked in my belt before you can stare.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "I have seen those hands skin a boar without a slip. They have never once shaken doing it.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Now then. Back on my stool. Hm—hm—mmm, hm—hm. Quiet, and in no hurry.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Hm—hm—hm—".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "The birds went north this year. Before winter. North is the wrong way. Every hunter I ever knew says so, and every one of them is gone now, so maybe the birds know something we have forgotten.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Ha! Hear that? A bark like a stump splitting — and both hands waving, shooing the words out of the house like smoke.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "An old goblin's nonsense on a bright morning. Listen to me, boy, talking birds and weather. I have been alive so long the seasons confuse me.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Where was I? Ah — the poker. Coals stirred, the song comes back, and you know better than to ask.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "The amulet sits warm against my chest — warmer than the metal has any right to be. Or the room is simply warm. It is a warm room.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Off you go, boy. Spear, herbs, your father. Go and be proved.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Old Mott".to_string(),
+                                    text: "Go on, then — the humming will follow you to the door, then stay behind, wrapped around the hearth where it lives.".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -1279,7 +1461,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "Tikka".to_string(),
-                                    text: "Why are you still here? Spear from Oren, herbs from Mira, then the lodge. Even I know that, and I'm not the one being proved.".to_string(),
+                                    text: "Why are you still standing there? Even I know what today is, and I'm not the one being proved. Go stand somewhere it matters.".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -1465,7 +1647,327 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Tikka".to_string(),
-                            text: "If you make Father wait, he'll pretend he isn't angry. That's worse. Grandfather wants you by the hearth first. Go!".to_string(),
+                            text: "If you make Father wait, he'll pretend he isn't angry. That's worse. Nobody on this continent pretends harder than Father.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "He sits up. The dream is still stuck to him: green shade under the trees, Father and Drogg ahead of him, and the whole Wildwood running from the three of them.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "You were smiling in your sleep. What did you dream?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Hunting. The three of us under the trees, and everything in the forest afraid of us.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Then why were you squealing like the one being hunted?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Dreams get complicated. You wouldn't understand. It's a hunter thing.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "A hunter thing. Sure. Squealing is a very advanced hunting technique, is it?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The second half of the dream — the part with the eyes under the roots — stays exactly where he left it, buried.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Uh-huh. Hunter thing. Well, hunter: today you pass, and Borak carves your name on the lodge wall, right beside Father's and Grandfather's. Our whole family, one line of names.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Three things before you face Grandfather: gear on your back, whatever Father left on his desk, and breakfast before it goes cold. Move!".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-gear-hooks".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The gear hooks stand by the door, black with the smoke of a hundred mornings.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik's own hook holds his pack, exactly where he shoved it last night.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "He works the buckles open. They fight him. Buckles that have not been asked to work in a year would.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Inside, his whole hunting life: a coil of snare cord, a flint, a whetstone that has never met an edge.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Half a honey cake, wrapped in a leaf from some forgotten day. He eats it. Equipment is equipment.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "He snaps the buckles shut and swings the pack onto his shoulders.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "It settles the way Father's hand settles on his head. Heavy, and fitting exactly.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Beside his hook hangs Father's.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Empty.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Just the hook, and a hook-shaped patch of clean wood where his spear used to hang.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Father left before dawn with spear, quiver, and snare knife, and everything a hunter wears came off this hook when he went.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Whatever he left behind, he left on the desk, where a hunter keeps the things he does not want to carry.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The third hook is the low one, the odd one. It has held nothing else for as long as Grik can remember.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Today it holds a cloak. Green once. Now the colour the forest turns after rain.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "It was Mother's. Nobody in this house has worn it in years, and nobody in this house talks about it either.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "But every spring, Tikka takes it down into the yard, beats the dust out of it, and hangs it back up. Air it or lose it, she says. Nobody asks her what she means.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik breathes on each buckle and rubs it bright with his sleeve. Ready is ready.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "About time! Desk next, slowpoke. Father's note won't read itself!".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-father-desk".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Father's desk sits in the corner, and Father's desk is law: nobody sits in his chair, nobody moves his papers.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "On top, everything lies squared away. Except one note, set across the middle where nobody could miss it.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The handwriting is fast and slanted, written by a man who left before the sun.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The note reads: Eyes on the ground, ears on the trees. Nothing else. No good luck, no be careful, no come home. From Father, that is the whole speech.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik reads it twice. It sounds like Father's voice, right down to the way it doesn't waste a word.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Under the note, half hidden, lies a folded sheet. He should leave it. He does not leave it.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "It is a map, hand-drawn, every line exact. Sundrop: the gates, the well, the lodge, every roof drawn with the patience of a man who cannot sleep some nights.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "He drew the Wildwood in too — the river, the hunting trails, the cave up on the ridge. East, all of it, in fine careful strokes.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "South, the hills stop the map like a wall. Past them, the paper is blank.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Not unfinished. Blank, the way a man draws only what he has walked.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik stares at that blank patch longer than he stares at the rest of the map put together.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "That's Father's desk! Eyes off!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "She bangs in from the kitchen waving a spoon.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "You can read the note, the note is for you! The rest of it stays exactly where he left it — he counts his papers, you know!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik folds the map along its old creases, exactly the way he found it. The creases knew his fingers. They have been folded a hundred times before.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "I put it back. Exactly.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Good. Kitchen. Now. You can starve after you're a hunter, but breakfast is now.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Behind her, the smell of the morning's cooking has filled the whole house.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-breakfast-table".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The table is set for two: Grik's bowl, and Tikka's.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "She was up before dawn. So was the fire, so was the bread, so was she — a girl exactly one proving hunt away from being the shortest hunter in Sundrop's history, cooking like one already.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Sit. Eat. You have exactly as long as it takes me to say what I have to say, and I have a lot to say.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The stew pot already sits on the stove, empty, waiting for tonight.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Whatever you bring home goes in there. That's the rule on a proving day. It's been the rule since Father was your age.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "And if I bring home nothing?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Then it's herb stew again, and you'll smile while you eat it, because I'll have cooked it.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Understood. Completely understood.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Now. The betting. You want to hear what this family thinks of your chances?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "No.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Drogg bet on a rabbit. A fat one, he says. Good bloodline, he says. He made me feel the ears of an imaginary rabbit, Grik.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Charming.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "I bet my honey cakes the other way. All six of them. A month of baking, on you bringing home something with legs that work.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "You bet against Drogg? He has never lost a bet in his life.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "He has never bet against family before. There's a first time for everything, and I plan to win the cakes.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "You could just give me the cakes if I win. Instead of eating them.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "I could also eat all six tonight out of spite. Eat your breakfast.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik eats. It is too hot and too good, the way everything she cooks at dawn is.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Be home before dark.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Whatever you bring back goes in tonight's stew, and we eat together, and you tell the story with your mouth full like a proper hunter. That's the deal. That's the whole deal.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Home before dark. Stew after. I remember the deal.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Good.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "She takes his empty bowl, and for one breath her hand rests on his head, exactly the way Father's does. She would deny it under torture.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Tikka".to_string(),
+                            text: "Grandfather's hearth next. Then the lodge. Go get proved, and don't embarrass the recipes.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The stew pot waits by the stove, lid on, for whatever the day brings home.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.morning-narration".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Drogg's laughter fades up the lane toward the lodge. Somewhere behind Grik, the rooster finally loses its argument.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Sundrop wakes around him: smoke from the forge, shutters banging open, the well creaking, Old Mott's song leaking out of the house door behind him.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "It is a loud morning, a whole village loud. But underneath it, for a few breaths more, the day is still quiet.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Grik turns toward the lodge and runs.".to_string(),
                         },
                     ],
                 },
@@ -2102,6 +2604,116 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 NpcStoryDialogue {
+                    npc_id: "drogg-door".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-drogg-door".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "這不是來了嘛！全晴滴最會睡的獵人，日上三竿站起來了。快叫人把這句話刻上牆去。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你回來了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "回來？我？別往自己臉上貼金。我回來拿我的磨刀石。落在這裡了。寶貝工具，傳家寶，沒有它沒法打獵。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "放哪了——別跟我說我把那玩意弄丟了。拍、拍。哦。掛在我腰帶上，大剌剌露在外頭，從頭到尾都在那裡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "你看，在這裡。好好收著。看到沒？可靠。這就是你跟我之間的差距，小老弟。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "這就是你跟我之間的差距。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "話說回來——你抱著枕頭流口水的時候，大人們正在賭你呢。想不想聽聽你家人覺得你勝算多少？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "不想。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "我賭兔子。肥的。血統好。兔子是很體面的動物。跑得快，貼著地面，不容易反駁。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "然後蒂卡拿她的蜂蜜蛋糕跟我對賭，這是最高規格的不敬，同時也是我這輩子贏得最輕鬆的一批蛋糕。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你拿蛋糕賭我輸。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "六塊耶，格里克。六塊。賭注再少我都照賭。一塊蛋糕我也賭你輸，剩下的差價進我口袋。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "還有——他們說你睡得跟死人一樣。胡說。死人睡相可端莊了。你的鼾聲像山崩在跟落石吵架。山羊都集體告狀了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你到底有事嗎，還是專程走回來罵我？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "罵你是全職工作，不過今天不是。聽好。我試煉那年——這是歷史，所以聽好——我的矛是我前一晚自己削的，下著暴雨，還在上坡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "暴雨也在爬坡。它敬我。我刻名那天，父親可是哭了，你知道嗎。沒人能證明，也沒人能反駁。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "全是笑話，德洛格。建議呢？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "建議？從我這裡？波拉克管建議，莫特爺管建議。我是管開心的那個——家裡總得有一個，而且其他職缺父親早就填滿了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "說到職缺——賽跑！從你家門口到會所，不准抄花園近路。最後到的幫對方背一整天背包。獵人的榮譽，不許反悔，願最強的哥哥獲勝——也就是我，廢話。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "等等，這不對——德洛格——".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "太慢啦！我已經跑沒影了——一路笑著衝下巷子，長腿翻飛，磨刀石在腰帶上亂跳，暫時還沒有替任何人背包！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "賽跑還沒結束呢，小老弟。你輸了。從我喊跑開始，你就一直在輸。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
                     npc_id: "drogg-falls".to_string(),
                     map_id: "overworld".to_string(),
                     branches: vec![
@@ -2211,7 +2823,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "小老弟！我們都快以為你跑去跟兔子一起住了。".to_string(),
+                                    text: "小老弟！你在自家門口就輸掉了那場賽跑——我申報一下，這個早晨我一路都在贏。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
@@ -2773,6 +3385,14 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
+                                    text: "聽見了嗎，孩子？哼——哼——嗯。就是這首老歌——晴滴每一隻哥布林都是在這座爐邊、從這首歌裡，先學會它、才學會自己的名字。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "我讓歌聲慢慢地自己走完，像這首歌今天不趕時間。好了——現在我可以轉過身來了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
                                     text: "來了啊。全晴滴最晚起床的哥布林，偏偏挑在最要緊的這個早晨。".to_string(),
                                 },
                                 StoryLine {
@@ -2793,7 +3413,71 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
+                                    text: "別動——繩子勾住你的耳朵了。這雙老手偏偏在最要緊的時候發抖，可是三下分卸一隻兔子，照樣夠快。好了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
                                     text: "很好。歐倫那裡有你父親訂的短矛，米拉那裡有你的藥草袋。去見波拉克之前，兩樣都先去拿。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "爺爺。等我的名字刻上會所的石牆——由誰來刻？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "波拉克來刻。每個人的都是他刻。手很正，就算他寫的字跟籬笆樁一樣沒有詩意。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "我本來想自己刻你的。你父親那時候也想自己刻，要是這對指關節當年撐得住的話。一個字母一個字母地刻，在我們家這幾年最風光的一個早晨。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "你看看——我的右手，平平伸出來，抖得就像風裡的葉子。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "兩個都是懦夫。收——收進腰帶裡，免得讓你盯著看。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我見過那雙手剝一頭野豬的皮，一次都沒滑過。做那件事的時候，它們從來沒抖過。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "好了。坐回板凳。哼——哼——嗯，哼——哼。輕輕的，不趕時間。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "哼——哼——哼——".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "今年鳥往北飛。冬天還沒來就往北飛。往北是錯的方向。我認得的每個獵人都這麼說，而他們現在都不在了，說不定鳥比我們記得的東西多。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "哈！聽見沒？像木樁裂開的那種笑——兩隻手連連揮著，把那些話像煙一樣趕出屋子。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "大清早的，老哥布林胡說八道。聽我這老頭講鳥講天氣的。我活得太久，連季節都記不清楚了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "我剛說到哪了？哦——撥火棍。炭火攪一攪，歌聲又回來了，而你知道什麼時候不該追問。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "護符貼著我的胸口，暖暖的——比一塊金屬該有的溫度還暖。也許只是屋子暖。這屋子是挺暖的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "去吧，孩子。短矛、藥草袋、你父親。去接受你的試煉。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "老莫特".to_string(),
+                                    text: "去吧——哼唱聲會送你到門口，然後留在這裡，裹著那座爐子，守在它的老地方。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3057,7 +3741,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "蒂卡".to_string(),
-                                    text: "你怎麼還在這裡？先去歐倫那拿短矛，再去米拉那拿藥草，然後去會所。連我都知道，接受試煉的又不是我。".to_string(),
+                                    text: "你怎麼還站在那裡？連我都知道今天是什麼日子，接受試煉的又不是我。去站到要緊的地方去吧。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3243,7 +3927,327 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "蒂卡".to_string(),
-                            text: "你要是讓父親等，他會假裝不生氣，那才更可怕。爺爺要你先去爐火邊一趟。快去！".to_string(),
+                            text: "你要是讓父親等，他會假裝不生氣，那才更可怕。整片大陸上，沒有人比父親更會假裝。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他坐起身。夢還黏在他身上：樹下的綠蔭，父親和德洛格走在他前頭，整座野林都在他們三個身後逃竄。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "你睡覺的時候在笑。夢到什麼了？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "打獵。我們三個在樹林底下，林子裡的東西都怕我們。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "那你為什麼叫得像被獵的那一個？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "夢是很複雜的。你不會懂。這是獵人的事。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "獵人的事。是喔。難道尖叫是很高階的狩獵技術？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "夢的後半段——樹根底下那雙眼睛的那段——原封不動地埋在他擱下的地方。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "嗯哼，獵人的事。好啊，獵人：今天你通過試煉，波拉克就會把你的名字刻上會所的石牆，就在父親和爺爺的名字旁邊。我們全家，排成同一行名字。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "在你去見爺爺之前，有三件事：裝備上肩，看看父親留在書桌上的東西，還有早餐趁熱吃完。快去！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-gear-hooks".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "掛裝備的木鉤立在門邊，被一百個早晨的炊煙燻得發黑。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克自己的鉤子上掛著他的背包，就跟他昨晚塞回去時一模一樣。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他掰開扣環。扣環跟他作對。一年沒被要求幹活的扣環，都會這樣。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "裡面裝著他整個獵人生涯：一捲套索繩、一塊打火石、一塊從沒碰過刀鋒的磨刀石。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "半塊蜂蜜蛋糕，用某個被遺忘的日子留下的葉子包著。他把它吃了。裝備就是裝備。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他扣上扣環，把背包甩上肩膀。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "背包落定的樣子，就像父親的手落在他頭上那樣。沉，而且剛剛好。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "在他鉤子旁邊，掛著父親的鉤子。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "空的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "只留下一只鉤子，還有一塊被矛身磨得乾乾淨淨的木痕，標出長矛原本掛的地方。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "父親天沒亮就帶著短矛、箭袋和套索刀出門了，獵人身上穿戴的每一樣，走的那刻都從這只鉤子上取走了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他留下來的東西，留在了書桌上——獵人把不想帶走的東西留在那裡。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "第三只鉤子最低，也最奇怪。從格里克記事起，它就沒掛過別的東西。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "今天，它掛著一件斗篷。曾經是綠色的。現在是森林淋過雨之後的顏色。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "那是母親的。這屋子裡已經好多年沒人穿過它，也沒人提起它。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "但每年春天，蒂卡都會把它拿下來，抱到院子裡拍掉灰塵，再掛回去。她說，不透氣的東西會壞掉。沒有人問她指的是什麼。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克對著每一個扣環呵氣，用袖子擦亮。準備好了，就是準備好了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "終於！接下來去書桌，慢吞吞的。父親的字條不會自己念給你聽！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-father-desk".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "父親的書桌坐在角落，而父親的書桌就是規矩：誰都不能坐他的椅子，誰都不能動他的紙。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "桌上每一樣東西都擺得整整齊齊。除了一張字條，橫放在正中央，誰都躲不開視線的地方。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "字跡又快又斜，出自一個趕在天亮前出門的男人之手。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "字條上寫著：眼睛看地面，耳朵聽樹林。別的字一個也沒有。沒有祝你好運，沒有小心一點，也沒有早點回家。從父親嘴裡，這已經是整篇演講了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克讀了兩遍。那語氣跟父親的聲音一模一樣，連不浪費一個字在他身上的習慣都一樣。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "字條底下，半遮半掩地壓著一張對摺的紙。他應該放著不動。他沒有放著不動。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "那是一張地圖，手繪的，每一筆都精確。晴滴：兩座門、水井、會所，每一戶屋頂都畫得那麼有耐心，像個有些夜晚睡不著的男人。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他把野林也畫了進去——河、狩獵小徑、山脊上的洞穴。全在東邊，全是細細的、一絲不苟的筆畫。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "往南，山丘像一道牆一樣截住了地圖。再過去，紙是空白的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "不是沒畫完。是空白——像一個只畫自己走過的地方的人。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克盯著那片空白，盯得比地圖其餘部分加起來還久。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "那是父親的書桌！眼睛拿開！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "她揮著湯匙從廚房裡撞進來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "字條可以看，字條是寫給你的！其他的東西要留在原地——他會數紙張的，你知道嗎！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克沿著舊摺痕把地圖摺回去，跟他找到時一模一樣。那些摺痕認得他的手指。它們之前已經被摺過上百次了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "我放回去了。一模一樣。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "這才對。廚房。現在。等你當上獵人再餓肚子都行，早餐就是現在。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "她身後，早晨做飯的香味已經灌滿了整間屋子。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-breakfast-table".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "桌上擺了兩副碗：格里克的，和蒂卡的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "她天沒亮就起來了。火是，麵包是，她也是——一個離「晴滴史上最矮的獵人」只差一場試煉的女孩，做起事來卻已經像個獵人。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "坐下。吃。你能吃的時間，正好等於我把話說完的時間，而我要說的話很多。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "燉鍋已經坐在爐子上，空著，等著今晚。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "你帶什麼回來，就放什麼進去。試煉日的規矩。父親像你這麼大的時候就是這條規矩了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "要是我什麼都沒帶回來呢？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "那就再喝一次香草湯，你還得邊喝邊笑，因為是我煮的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "明白。完全明白。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "好。賭注的事。你想聽聽這家人覺得你勝算多少嗎？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "不想。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "德洛格賭你獵到兔子。肥的，他說。血統好，他說。他還逼我去摸一隻想像出來的兔子的耳朵，格里克。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "真有他的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "我把我的蜂蜜蛋糕押在你這邊。六塊全押。一個月的烘焙，賭你帶回來的東西腿是好的。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "你賭德洛格輸？他這輩子沒輸過一場賭局。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "他也從來沒賭過家人。凡事都有第一次，而且我打算贏回那些蛋糕。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "要是我贏了，你可以直接把蛋糕給我啊。不用吃掉。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "我也可以今晚賭氣把六塊全吃掉。吃你的早餐。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克吃著。燙得要命，也好吃得要命，她天亮前煮的東西都是這樣。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "天黑前回來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "你帶回來的東西要進今晚的燉鍋，我們一起吃飯，你嘴裡塞得滿滿的，像個正經獵人一樣把故事講完。就這樣。規矩就這一條。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "天黑前回家。然後燉鍋。我記住規矩了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "這才對。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "她端走他的空碗，有一瞬間，她的手擱在他頭上——跟父親的手一模一樣的位置。她寧可被拷問也不會承認。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "蒂卡".to_string(),
+                            text: "接下來去爺爺的爐火邊。然後會所。去接受試煉吧，別丟食譜的臉。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "燉鍋守在爐邊，蓋子蓋著，等這一天帶回來的東西。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.morning-narration".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "德洛格的笑聲沿著巷子往會所的方向淡去。格里克身後的某處，公雞終於輸掉了那場架。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "晴滴在他四周醒來：鐵匠鋪的煙、木窗板砰砰推開、轆轤吱呀作響，老莫特的歌聲從身後的屋門裡漏出來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "這是個吵鬧的早晨，一整個村莊那麼吵。但在這片吵鬧底下，再撐幾個呼吸，這一天仍舊安靜。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "格里克轉身朝會所跑去。".to_string(),
                         },
                     ],
                 },
@@ -3880,6 +4884,116 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 NpcStoryDialogue {
+                    npc_id: "drogg-door".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Objective("talk-to-drogg-door".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "お、来たな！ サンドロップ一の寝坊助猟師が、昼前には縦になっとる。誰かこれを壁に刻んどいてくれ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "戻ってきたんだな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "戻ってきた？ わしが？ 好きに言え。砥石を取りに来たんだよ。忘れてたんだ。大事な道具、家の宝、これなしじゃ狩りにならん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "どこやった——まさか失くしたんじゃないだろうな。ぽん、ぽん。あ。ベルトの端にぶら下がってる。誰の目にも見えるところに、最初からずっとだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "ほら、あった。無事だ。見たか？ きちんとしてる。これがお前とわしの違いだ、チビ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "それが俺たちの違いだな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "さて——お前が枕に涎を垂らしてたあいだ、大人たちはお前に賭けてたぞ。家族がお前の勝ち目をどう見てるか、聞いてみるか？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "聞きたくない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "わしはウサギに賭けた。太ったやつだ。血統がいい。ウサギってのは立派な動物だぞ。足が速い、地面すれすれ、反論が難しい。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "で、ティカがあの蜂蜜ケーキで対抗してきた。これぞ最高級の侮辱であり、同時に、わしが生涯でいちばん楽に勝てるケーキでもあるわけだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "ケーキで俺の負けに賭けてるのか。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "六個だぞ、グリク。六個。もっと少なくても賭けてやる。一個でも賭けて、残りの差額はわしの懐だ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "それからもうひとつ——お前は死人みたいに寝るって言われてるがな。嘘だ。死人はもっと行儀よく寝る。お前のいびきは、山崩れが岩崩れと口喧嘩してる音だ。ヤギたちが苦情を申し立てたぞ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "何か用があるのか、それともわざわざ戻ってきて俺を罵倒するだけか？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "お前を罵るのは専業だが、今日は違う。聞け。わしが試練を受けた年——これは歴史だから聞け——わしは前の晩に自分で槍を削ったんだ。嵐の最中に、上り坂でな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "嵐も上り坂だった。嵐のほうがわしを敬っていた。名前を刻まれた日、父さんは泣いたんだぞ。誰も証明できんし、誰も否定もできんがな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "それ全部冗談だろ、ドロッグ。忠告はないのか？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "忠告？ わしがか？ 忠告はボラクの担当だ。モット爺の担当でもある。わしは面白い担当だ——家族にひとりは要るだろう。しかもほかの職は全部、父さんがもう埋めちまった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "職の話なら——駆けっこじゃ！ 戸口から集会所まで、庭の近道は禁止。ビリは一日中、相手の背負い袋を担ぐ。猟人の名誉、撤回なしだ。勝つのは最強の兄——わしだ、当たり前だ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "待て、それは——ドロッグ——".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "遅い！ もう行ってるんだ——笑い声を路地に撒き散らし、長い脚を回し、ベルトの上で砥石を跳ねさせながらな。まだ誰の背負い袋も担いでいないぞ！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.proving-morning".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "駆けっこはまだ続いてるぞ、チビ。お前は負けてる。「行け」って言ってからずっと、ずっと負けてる。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
                     npc_id: "drogg-falls".to_string(),
                     map_id: "overworld".to_string(),
                     branches: vec![
@@ -3989,7 +5103,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "チビ！ウサギと暮らしに出ていったのかと思い始めてたところだぞ。".to_string(),
+                                    text: "チビ！ お前、自分の家の戸口からの駆けっこに負けたんだぞ——はっきり言っておくが、この朝は最初から最後まで、わしが勝ちっぱなしだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
@@ -4551,6 +5665,14 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
+                                    text: "ふ——ん——ふーん。聞こえるか、坊主。あの古い歌じゃ——サンドロップのゴブリンはみんな、自分の名前を覚えるより先に、この炉でこの歌から覚えるのじゃ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "わしは歌をゆっくり、勝手に終わりまで歩かせてやる。この歌も今日は急いでおらんからな。よし、これで振り向ける。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
                                     text: "おお、来たか。サンドロップで一番遅く起きるゴブリンが、よりによって、この大事な朝にのう。".to_string(),
                                 },
                                 StoryLine {
@@ -4571,7 +5693,71 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
+                                    text: "じっとしとれ——紐が耳に引っかかっておる。この老いぼれの手は、いちばんいけないときに震えるんじゃが、ウサギなら三手でさばける。よし。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
                                     text: "うむ。オレンのところに、お前の父が頼んでおいた短槍がある。ミラのところには薬草袋じゃ。ボラクのもとへ行く前に、両方とも受け取ってこい。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "じいちゃん。俺の名前が集会所の壁に刻まれるとき——それを刻むのは誰だ？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "ボラクが刻む。皆のぶん、あいつが刻んできた。字は正確じゃが、詩の心は掘っ立て小屋の杭と同じじゃからな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "わしが自分で刻りたかったのう。お前の父さんのときもそうじゃった。この指の関節が、あの頃はまだ震えんかったらなのう。一文字ずつ、この家族がここ何年もでいちばん晴れがましい朝にの。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "見てみろ——わしの右手をまっすぐ差し出しただけで、風の中の葉みたいに震えとる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "臆病者どもが二人だ。ほら、しまっちまった——お前にじろじろ見られる前に、ベルトのところへな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "あの手がイノシシの皮を滑りもなく剥くの、俺は見てきたんだ。その仕事のあいだ、一度だって震えなかった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "よし。腰掛けに戻ったぞ。ふ——ん——ふーん、ふ——ん。静かに、急ぐことなく。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "ふ——ん——ふ——".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "鳥が今年は北へ飛んだのじゃ。冬の前に、北へ。北は逆じゃ。知っとる狩人はみんなそう言うたが、もう誰もおらん。鳥のほうが、忘れた何かを知っとるのかもしれんのう。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "はっ！ 聞いたか？ 丸太が裂けるような笑い声だ——それでいて両手を振って、煙みたいにあの言葉を家の外へ追い出すんだからな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "明るい朝に、老いぼれゴブリンのたわごとじゃ。聞いてくれや、わしが鳥と天気の話をしとる。長く生きすぎて、季節と季節の区別もつかんわい。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "わしはどこまで話しとったか？ ああ——火かき棒じゃ。炭をならせば、歌がまた流れてくる。そしてお前は、訊いてはいけないときの見分けがつくのう。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "護符が胸に当たって、あたたかい——金属にしては、あたたかすぎる。あるいは、ただ部屋が暖かいだけか。この部屋は、確かに暖かいのだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "行け、坊主。短槍と薬草袋と、お前の父さんのところじゃ。試練を受けてまいれ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "モット爺".to_string(),
+                                    text: "ほれ、行け——鼻歌はお前を戸口まで送って、それからここに残る。炉とともに、歌の住む場所に、そのままな。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -4759,7 +5945,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "オレン".to_string(),
-                                    text: "ボラクの倅か！お前の親父さんが一週間前に代金を払っていってな、お前には黙ってろと俺に誓わせたんだ。".to_string(),
+                                    text: "ボラクの倅か！ お前の親父さんが一週間前に代金を払っていってな、お前には黙ってろと俺に誓わせたんだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "オレン".to_string(),
@@ -4771,7 +5957,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "オレン".to_string(),
-                                    text: "はは！そのうち手に馴染むさ。出かけるときは、すぐ構えられるようにしとけ。袋に入れたままの槍で、獲物を仕留めた奴なんざいないからな。".to_string(),
+                                    text: "はは！ そのうち手に馴染むさ。出かけるときは、すぐ構えられるようにしとけ。袋に入れたままの槍で、獲物を仕留めた奴なんざいないからな。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "オレン".to_string(),
@@ -4835,7 +6021,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ティカ".to_string(),
-                                    text: "まだここにいたの？オレンのところで短槍、ミラのところで薬草、それから集会所！そのくらいあたしでも知ってるよ。試されるのは、あたしじゃないのに。".to_string(),
+                                    text: "まだそこに立ってんの？ 今日が何の日くらい、あたしでも知ってるよ。試されるのは、あたしじゃないのに。大事な場所へ、立って行けばいいでしょ。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -4913,7 +6099,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "イオ".to_string(),
-                                    text: "本物の狩人になったらさ、オオカミの牙を持ってきてくれる？おっきいやつ！ね、お願い！".to_string(),
+                                    text: "本物の狩人になったらさ、オオカミの牙を持ってきてくれる？ おっきいやつ！ ね、お願い！".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -4943,7 +6129,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "リン".to_string(),
-                                    text: "今日が試練の狩りだったわよね？がんばってね、グリク。骨より肉のほうが多い獲物をお願いね。".to_string(),
+                                    text: "今日が試練の狩りだったわよね？ がんばってね、グリク。骨より肉のほうが多い獲物をお願いね。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -5021,7 +6207,327 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
-                            text: "父さんを待たせたら、怒ってないふりをするんだよ。そっちのほうがずっと怖いの。おじいちゃんが先に、炉のそばで待ってるって。早く行って！".to_string(),
+                            text: "父さんを待たせたら、怒ってないふりをするんだよ。そっちのほうがずっと怖いの。この大陸でいちばん怒ってないふりが上手なのは、父さんなんだから。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "彼は起き上がる。夢がまだ体にへばりついていた。木々の緑の日陰、前を歩く父さんとドロッグ、そして三人のあとから逃げていく野林じゅうの生き物。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "寝てるとき、笑ってたよ。何の夢を見てたの？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "狩りだ。三人で木の下を歩いてたら、森のものみんなが俺たちのことを怖がってた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "じゃあなんで、獲物のほうみたいに叫んでたのよ？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "夢ってのは複雑なんだ。おまえにわかるわけない。狩人の秘密だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "狩人の秘密、ねえ。へえ。泣き叫ぶのは、ずいぶん高度な狩りの技術なのね？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "夢の後半のこと——根の下にあったあの目の部分は——自分で埋めたその場所に、そっくり残しておいた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "はいはい、狩人の秘密ね。いいだろう、狩人さん：今日合格したら、ボラクがお前の名前を集会所の壁に刻んでくれる。父さんとおじいちゃんの名前の真横に。うちの家族ぜんぶで、ひとつの名前の列になるの。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "おじいちゃんのところへ行く前に、用事は三つ：装備を背負う、父さんが机に残したものを見る、朝ごはんが冷めないうちに食べる。さあ行って！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-gear-hooks".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "装備掛けは戸口のそばに立っていて、百朝分の煙で黒ずんでいる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリク自身の掛けには、昨晩押し込んだままの自分の背負い袋が掛かっている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "留め金を開けようとすると、金具が逆らう。一年も仕事を請われなかった留め金なら、そうなる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "中身は、彼の狩人としての暮らしのすべて：罠の綱のひと巻き、火打石、一度も刃に当たったことのない砥石。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "半分の蜂蜜ケーキ、いつの日のものかわからない葉っぱに包まれたやつ。彼は食べた。装備は装備だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "留め金を留めて、背負い袋を肩に乗せる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "袋は、父さんの手が彼の頭に乗るときと同じように、ぴたりと収まった。重く、そしてぴったりと。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "彼の掛けのそばには、父さんの掛けが掛かっている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "空のまま。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "槍が掛かっていた跡の、木のきれいな部分だけが残っている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "父さんは夜明け前に槍と矢筒と罠包丁を持って出ていった。狩人が身につけるものはぜんぶ、出ていくときにこの掛けから下ろされていった。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "後に残したものは、机の上に残した。狩人が持ち歩きたくないものを置いておく場所だからだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "三つ目の掛けはいちばん低い、へんな掛けだ。グリクの物心ついたときから、ほかのものが掛かっていたことはない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "今日は、外套が掛かっている。かつては緑色だった。今は、雨上がりの森の色をしている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "母さんの外套だ。この家の誰も、もう何年も着ていない。誰も口にも出さない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "でも毎年春、ティカはそれを外して庭に運び、埃を叩いてから、また掛けに戻す。空気に触れさせないと駄目になるから、と彼女は言う。何のことか、訊く人はいない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクは留め金の一つひとつに息を吹きかけて、袖で磨き上げる。用意ができているということは、できているということだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "やっと！次は机よ、のろま。父さんのメモは、自分で読み上げたりしないんだから！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-father-desk".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "父さんの机は部屋の隅にあって、父さんの机には法がある。誰も椅子に座らない。誰も紙を動かさない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "机の上では、何もかもがきちんと整えられている。ひとつだけ例外——ひと枚のメモが、誰の目も逃がさない真ん中に置かれている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "字は速くて傾いていて、日の昇る前に家を出ていった男の字だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "メモにはこうある：目は地面に、耳は木々に。それ以外は何もない。無事を祈るも、気をつけるも、早く帰れもない。父さんにおいては、これで演説全部だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクは二度読んだ。父さんの声のように聞こえる。彼にひと単語も無駄にしないところまで、そっくりそのままに。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "メモの下に、半分隠れるように折り畳まれた紙が一枚ある。触ってはいけない。彼は触れた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "地図だ。手描きの、一線一線が正確な地図。サンドロップ：門、井戸、集会所、屋根のひとつひとつが、夜眠れない男の根気で描かれている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "野林も描き込まれていた——川、狩りの小道、尾根の上の洞窟。ぜんぶ東側、ぜんぶ細く丁寧な筆致で。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "南では、丘が壁のように地図を断ち切っている。その先の紙は、白いまま。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "描きかけではない。白いのだ。自分の歩いたところしか描かない男の、白いのだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクはその白い部分を、地図の残り全部合わせたよりも長く見つめていた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "そこは父さんの机！目を離しなさい！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "彼女はスプーンを振り回して、台所から飛び込んできた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "メモは読んでいい、メモはあんた宛てなんだから！そのほかは置いた場所にぴたりと戻すこと——父さん、紙の枚数、数えてるからね！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクは古い折り目に沿って地図を折り畳み、見つけたときとそっくりに戻した。その折り目は、彼の指の覚えがある。これまでに百回は折り畳まれてきた折り目だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "もとどおりだ。そっくりそのまま。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "よし。台所。今すぐ。猟師になってから腹を減らせばいい、朝ごはんは今なの。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "彼女のうしろでは、朝の料理の匂いが、もう家じゅうに満ちている。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.home-breakfast-table".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "テーブルには二人分の食器が並んでいる。グリクの茶碗と、ティカの茶碗。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "彼女は夜明け前に起きていた。火も、パンも、彼女も——「サンドロップ史上いちばん背の低い猟師」まであと試練ひとつの女の子が、もうすでに猟師のように働いていた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "座って。食べて。あたしが言うことを言い終わるのとちょうど同じ時間だけ食べられるから。言うことは、いっぱいある。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "シチュー鍋がもう炉の上に座っていて、空のまま、今夜を待っている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "あんたが持ち帰ったものは、ぜんぶあそこに入れる。試練の日の掟よ。父さんがあんたと同じ年だったころから、ずっとそうだった。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "何も持ち帰れなかったら？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "そのときはまた薬草シチューね。で、あたしが作ったんだから、笑いながら食べること。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "承知した。完全に承知した。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "さて。賭けの話。この家族があんたの勝ち目をどう見てるか、聞いてみたい？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "聞きたくない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "ドロッグはウサギに賭けた。太ったやつ、だって。血統がいい、だって。あたしに、想像の中のウサギの耳を触らせたのよ、グリク。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "そりゃご立派だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "あたしは蜂蜜ケーキ六個ぜんぶ、その逆に賭けた。ひと月分の焼き菓子を、脚のきちんとした獲物を持ち帰ることに賭けたの。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "ドロッグの負けに賭けたのか？ あいつは生まれてこの方、賭けに負けたことがないぞ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "家族に賭けたこともないはずよ。何にでも最初の一回はあるもの。で、ケーキはあたしが勝ち取るつもり。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "俺が勝ったら、食べてしまうんじゃなくて、そのまま俺にくれればいいのに。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "腹いせに今夜ぜんぶ食べてやるっていう手もあるけどね。朝ごはんを食べなさい。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクは食べる。熱すぎて、うますぎて、彼女が夜明けに作るものはいつもそうだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "日が暮れる前に帰ってくること。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "持ち帰ったものは今夜のシチューに入れて、みんなで一緒に食べて、あんたは口に物を詰め込んだまま、ちゃんとした猟師らしい語り口で話をすること。それが取り決め。取り決めはそれだけ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "日暮れ前に帰る。シチューはそのあとだ。取り決めは覚えてる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "よし。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "彼女は空になった茶碗を下げると、ひと呼吸ぶんだけ、父さんと同じように彼の頭に手を置いた。拷問にかけられても認めやしないだろうが。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ティカ".to_string(),
+                            text: "次はおじいちゃんの炉のところ。それから集会所。試練を受けてらっしゃい、料理の恥になるような真似はしないでね。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "シチュー鍋は炉のそばで、蓋をしたまま、この日が持ち帰るものを待っている。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.morning-narration".to_string(),
+                    beat_id: "prologue.proving-morning".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "ドロッグの笑い声が小道のむこう、集会所のほうへ消えていく。グリクのうしろのどこかで、ニワトリがついに口喧嘩に負けた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "サンドロップが彼の周りで目を覚ます。鍛冶場の煙、窓板の打ちつかる音、井戸のきしむ音、そして家の戸のすき間から漏れてくる、モット爺の歌。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "騒がしい朝だ。村じゅうが騒がしい。でもその下では、もういくつかの呼吸のあいだだけ、この日はまだ静かのままだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "グリクは集会所のほうへ向き直って、走り出す。".to_string(),
                         },
                     ],
                 },

@@ -167,6 +167,9 @@ export type HudState = {
 	nearbyShop: HudNearbyShop | null;
 	shop: HudOpenShop | null;
 	dialogue: HudDialogueState | null;
+	/** A queued story effect would claim the screen; the shell withholds field
+	 * control while it is up. Omitted by battle publishes — defaulted false. */
+	storyEffectPending?: boolean;
 	battle: HudBattleState;
 	quests: HudQuestState;
 	inventory: {
@@ -206,24 +209,31 @@ export type HudCommand =
 	| { type: 'battle-cycle-target'; direction: -1 | 1 }
 	| { type: 'battle-select-target'; unitId: string }
 	| { type: 'battle-flee' }
-	| { type: 'dismiss-battle-summary' };
+	| { type: 'dismiss-battle-summary' }
+	| { type: 'chapter-title-done' };
 
 export const HUD_STATE_EVENT = 'gliese:hud-state';
 export const HUD_COMMAND_EVENT = 'gliese:hud-command';
 export const HUD_PROLOGUE_END_EVENT = 'gliese:prologue-end';
+
+/** One-shot chapter title signal: fired when a quest effect shows the chapter
+ * title card, so the shell can raise the card over the frozen field. */
+export const HUD_CHAPTER_TITLE_EVENT = 'gliese:chapter-title';
 
 declare global {
 	interface WindowEventMap {
 		[HUD_STATE_EVENT]: CustomEvent<HudState>;
 		[HUD_COMMAND_EVENT]: CustomEvent<HudCommand>;
 		[HUD_PROLOGUE_END_EVENT]: CustomEvent<HudPrologueEnd>;
+		[HUD_CHAPTER_TITLE_EVENT]: CustomEvent<void>;
 	}
 }
 
 export function emitHudState(state: HudStatePayload) {
 	const detail: HudState = {
 		...state,
-		dialogue: state.dialogue ?? null
+		dialogue: state.dialogue ?? null,
+		storyEffectPending: state.storyEffectPending ?? false
 	};
 	getEventTarget()?.dispatchEvent(new CustomEvent(HUD_STATE_EVENT, { detail }));
 }
@@ -256,6 +266,17 @@ export function onPrologueEnd(listener: (end: HudPrologueEnd) => void) {
 	const target = getEventTarget();
 	target?.addEventListener(HUD_PROLOGUE_END_EVENT, handleEvent);
 	return () => target?.removeEventListener(HUD_PROLOGUE_END_EVENT, handleEvent);
+}
+
+export function emitChapterTitle() {
+	getEventTarget()?.dispatchEvent(new CustomEvent(HUD_CHAPTER_TITLE_EVENT));
+}
+
+export function onChapterTitle(listener: () => void) {
+	const handleEvent = () => listener();
+	const target = getEventTarget();
+	target?.addEventListener(HUD_CHAPTER_TITLE_EVENT, handleEvent);
+	return () => target?.removeEventListener(HUD_CHAPTER_TITLE_EVENT, handleEvent);
 }
 
 function getEventTarget() {

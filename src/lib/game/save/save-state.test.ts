@@ -28,6 +28,7 @@ import { isPositionWalkable as isNavigationPositionWalkable } from '$lib/game/co
 import {
 	collectStrictCollisionRects,
 	createNewSaveState,
+	SAVE_STATE_VERSION,
 	isInsideAnyCollisionRect,
 	parseSaveState,
 	serializeSaveState,
@@ -56,7 +57,7 @@ function buildingCentre(type: string) {
 describe('save state', () => {
 	it('creates a level 1 starting save', () => {
 		expect(createNewSaveState()).toEqual({
-			version: 11,
+			version: 12,
 			mapId: homeBedside.mapId,
 			player: {
 				level: 1,
@@ -508,9 +509,11 @@ describe('save state', () => {
 		expect(parseSaveState('[]')).toBeNull();
 	});
 
-	it('rejects older schema versions and accepts version 11', () => {
-		expect(parseSaveState(JSON.stringify({ ...overworldSaveState(), version: 10 }))).toBeNull();
-		expect(parseSaveState(JSON.stringify(overworldSaveState()))?.version).toBe(11);
+	it('rejects older schema versions and accepts the current version', () => {
+		expect(
+			parseSaveState(JSON.stringify({ ...overworldSaveState(), version: SAVE_STATE_VERSION - 1 }))
+		).toBeNull();
+		expect(parseSaveState(JSON.stringify(overworldSaveState()))?.version).toBe(SAVE_STATE_VERSION);
 	});
 
 	it('rejects a payload with wrong player field types', () => {
@@ -710,6 +713,13 @@ describe('save state', () => {
 	it('round-trips a save whose pending queue holds the prologue-end marker', () => {
 		const save = overworldSaveState();
 		save.quests = { ...save.quests, pendingEffects: [{ type: 'show-prologue-end' }] };
+
+		expect(parseSaveState(serializeSaveState(save))).toEqual(save);
+	});
+
+	it('round-trips a save whose pending queue holds the chapter-title marker', () => {
+		const save = overworldSaveState();
+		save.quests = { ...save.quests, pendingEffects: [{ type: 'show-chapter-title' }] };
 
 		expect(parseSaveState(serializeSaveState(save))).toEqual(save);
 	});

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { heroHouseMap } from '$lib/game/content/maps';
 import { homeBedside } from '$lib/game/content/player';
-import { mainQuestIds, quests } from '$lib/game/content/quests';
+import { grikDoorstep, mainQuestIds, quests } from '$lib/game/content/quests';
 import {
 	applyQuestEvent,
 	buildHudQuestState,
@@ -40,12 +41,12 @@ function drainEffects(state: QuestState): QuestState {
 }
 
 describe('quest core', () => {
-	it('starts the prologue at Old Mott with the opening scene queued', () => {
+	it('starts the prologue at the gear hooks with the opening scene queued', () => {
 		const state = createInitialQuestState();
 
 		expect(getStoryProgress(state)).toEqual({
 			questId: 'prologue-proving-morning',
-			objectiveId: 'talk-to-mott'
+			objectiveId: 'put-on-hunting-gear'
 		});
 		expect(state.pendingEffects).toEqual([{ type: 'play-scene', sceneId: 'prologue.opening' }]);
 	});
@@ -61,18 +62,83 @@ describe('quest core', () => {
 	});
 
 	it('advances objective by objective and grants objective rewards', () => {
-		const state = drainEffects(createInitialQuestState());
-		const [result] = apply(state, [{ type: 'talk-to-npc', npcId: 'mott-hearth' }]);
+		const inspectionScenes = [
+			{ objectiveId: 'put-on-hunting-gear', sceneId: 'prologue.home-gear-hooks' },
+			{ objectiveId: 'read-father-desk', sceneId: 'prologue.home-father-desk' },
+			{ objectiveId: 'eat-breakfast', sceneId: 'prologue.home-breakfast-table' }
+		];
+		let state = drainEffects(createInitialQuestState());
 
-		expect(getStoryProgress(result!.state).objectiveId).toBe('collect-practice-spear');
-		expect(result!.rewards).toEqual([
+		// Each morning inspection: readDiscovery unshifts the discovery's own
+		// scene ahead of whatever the completion queues — mirror the world so
+		// the step's queue is asserted exactly as the runtime drains it. A
+		// missing sceneId wiring or a spurious completion effect fails here.
+		for (const { objectiveId, sceneId } of inspectionScenes) {
+			expect(getStoryProgress(state).objectiveId).toBe(objectiveId);
+			const objective = getCurrentObjective(state);
+			const discovery = heroHouseMap.discoveries?.find(
+				(candidate) => objective?.kind === 'inspect' && candidate.id === objective.discoveryIds[0]
+			);
+			expect(discovery?.sceneId).toBe(sceneId);
+			state.pendingEffects.unshift({ type: 'play-scene', sceneId });
+
+			const [result] = completeCurrentObjective(state);
+
+			state = result!.state;
+			expect(result!.rewards).toEqual([]);
+			expect(state.pendingEffects).toEqual([{ type: 'play-scene', sceneId }]);
+			state = drainEffects(state);
+		}
+
+		// Mott queues no effect; his reward is the amulet.
+		const [mottResult] = completeCurrentObjective(state);
+
+		expect(getStoryProgress(mottResult!.state).objectiveId).toBe('talk-to-drogg-door');
+		expect(mottResult!.rewards).toEqual([
 			{
 				questId: 'prologue-proving-morning',
 				title: quests['prologue-proving-morning'].title,
 				reward: { items: [{ itemId: 'ancestral-amulet', quantity: 1 }] }
 			}
 		]);
-		expect(result!.state.completedObjectives['prologue-proving-morning']).toEqual(['talk-to-mott']);
+		expect(mottResult!.state.pendingEffects).toEqual([]);
+		expect(mottResult!.state.completedObjectives['prologue-proving-morning']).toEqual([
+			'put-on-hunting-gear',
+			'read-father-desk',
+			'eat-breakfast',
+			'talk-to-mott'
+		]);
+
+		// Closing the door talk stages the doorstep move ahead of the narration
+		// and the chapter title card, so Drogg is gone before they play.
+		const [doorResult] = completeCurrentObjective(mottResult!.state);
+
+		expect(getStoryProgress(doorResult!.state).objectiveId).toBe('collect-practice-spear');
+		expect(doorResult!.state.pendingEffects).toEqual([
+			{ type: 'move-player', ...grikDoorstep },
+			{ type: 'play-scene', sceneId: 'prologue.morning-narration' },
+			{ type: 'show-chapter-title' }
+		]);
+		state = drainEffects(doorResult!.state);
+
+		// The proving-day errands complete in order to quest completion, none
+		// of them queueing presentation of its own.
+		const [spearResult] = completeCurrentObjective(state);
+		expect(getStoryProgress(spearResult!.state).objectiveId).toBe('collect-herb-pouch');
+		expect(spearResult!.state.pendingEffects).toEqual([]);
+
+		const [herbResult] = completeCurrentObjective(spearResult!.state);
+		expect(getStoryProgress(herbResult!.state).objectiveId).toBe('report-to-borak');
+		expect(herbResult!.state.pendingEffects).toEqual([]);
+
+		const [borakResult] = completeCurrentObjective(herbResult!.state);
+		expect(borakResult!.completedQuestIds).toEqual(['prologue-proving-morning']);
+		expect(borakResult!.rewards.at(-1)?.reward).toEqual({ coins: 10 });
+		expect(getStoryProgress(borakResult!.state)).toEqual({
+			questId: 'prologue-trial-tracks',
+			objectiveId: 'meet-lirra-forest'
+		});
+		expect(borakResult!.state.pendingEffects).toEqual([]);
 	});
 
 	it('ignores events for anything but the current objective', () => {
@@ -238,8 +304,8 @@ describe('quest core', () => {
 
 		expect(hud.main).toMatchObject({
 			title: '試練の朝',
-			objective: '炉端のモット爺と話す。',
-			progress: { label: 'モット爺と話した' }
+			objective: '狩りの装備を身につける。',
+			progress: { label: '装備を身につけた' }
 		});
 	});
 

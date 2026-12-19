@@ -7,6 +7,7 @@ import GameShell from './GameShell.svelte';
 import {
 	HUD_COMMAND_EVENT,
 	HUD_STATE_EVENT,
+	HUD_CHAPTER_TITLE_EVENT,
 	emitPrologueEnd,
 	type HudBattleActive,
 	type HudBattleEnemyPlate,
@@ -2642,7 +2643,7 @@ describe('GameShell heroic quest journal', () => {
 
 		// Objective chain: one node per quest objective, the current one marked.
 		const chainNodes = questDialog.getByTestId('quest-chain-node').elements();
-		expect(chainNodes).toHaveLength(4);
+		expect(chainNodes).toHaveLength(8);
 		await expect.element(detail.getByText('Oren', { exact: true })).toBeVisible();
 		expect(
 			chainNodes.filter((node) => node.classList.contains('quest-chain-node-current'))
@@ -4440,13 +4441,20 @@ describe('GameShell error handling', () => {
 	it('shows error banner when game fails to load', async () => {
 		const { createGame } = await import('$lib/game/phaser/createGame');
 		vi.mocked(createGame).mockReset().mockRejectedValueOnce(new Error('test error'));
+		// GameShell logs the boot failure through console.error; keep the run
+		// output pristine — the banner assertion below is the real check.
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-		render(GameShell);
+		try {
+			render(GameShell);
 
-		// Phaser mounts only after committing to a run from the Title screen.
-		await page.getByRole('button', { name: /new run/i }).click();
+			// Phaser mounts only after committing to a run from the Title screen.
+			await page.getByRole('button', { name: /new run/i }).click();
 
-		await expect.element(page.getByText(/unable to start the game shell/i)).toBeVisible();
+			await expect.element(page.getByText(/unable to start the game shell/i)).toBeVisible();
+		} finally {
+			consoleError.mockRestore();
+		}
 	});
 });
 
@@ -7957,4 +7965,336 @@ describe('HPA-840 overlay containment on small viewports', () => {
 			expectChrome(screen, overlayChromeFor(screen, 'Quest'), 832, 560);
 		}
 	);
+});
+
+describe('GameShell quest pulse, control hints, and chapter title card', () => {
+	function hudWithObjective(objectiveId: string, overrides: Partial<HudState> = {}): HudState {
+		return baseHudState({
+			quests: { main: mockMainQuest({ objectiveId }), completed: [], total: 7 },
+			...overrides
+		});
+	}
+
+	it('holds the NEW badge and Menu hint behind storyEffectPending, then gives each its full window once control returns', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			// The freeze can hold before any prose reaches the screen: a ready
+			// frame with no dialogue must already keep the tracker silent.
+			emitHudState(hudWithObjective('put-on-hunting-gear', { storyEffectPending: true }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+
+			// The opening narration is up: the ready frame carries the freeze.
+			emitHudState(
+				hudWithObjective('put-on-hunting-gear', {
+					storyEffectPending: true,
+					dialogue: conversationDialogue('opening')
+				})
+			);
+			await vi.advanceTimersByTimeAsync(2_100);
+
+			// The dialogue closed but the story freeze persists: the tracker is
+			// back on screen, yet silent — nothing may burn its timer yet.
+			emitHudState(hudWithObjective('put-on-hunting-gear', { storyEffectPending: true }));
+			await vi.advanceTimersByTimeAsync(500);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+
+			// Control returns: the first clear sight pulses for the full 2 s and
+			// raises the hint pill for the full 8 s.
+			emitHudState(hudWithObjective('put-on-hunting-gear', { storyEffectPending: false }));
+			await vi.advanceTimersByTimeAsync(0);
+			const banner = document.querySelector<HTMLElement>('.quest-banner');
+			expect(banner?.classList.contains('quest-banner-pulse')).toBe(true);
+			const badge = document.querySelector<HTMLElement>('[data-testid="quest-tracker-new-badge"]');
+			expect(badge?.textContent).toBe('NEW');
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).not.toBeNull();
+
+			await vi.advanceTimersByTimeAsync(1_999);
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).not.toBeNull();
+			await vi.advanceTimersByTimeAsync(1);
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+
+			await vi.advanceTimersByTimeAsync(5_999);
+			const expiringPill = document.querySelector<HTMLElement>('[data-testid="control-hint-pill"]');
+			expect(expiringPill).not.toBeNull();
+			// The timeout path fades across its last 600 ms instead of vanishing.
+			expect(expiringPill?.classList.contains('hint-expiring')).toBe(true);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('pulses on the talk-to-mott → collect-practice-spear handoff and does not re-pulse when a dialogue or an overlay over the same objective closes', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(hudWithObjective('talk-to-mott'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner-pulse')).not.toBeNull();
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+
+			// The handoff pulses the new objective once.
+			emitHudState(hudWithObjective('collect-practice-spear'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner-pulse')).not.toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).not.toBeNull();
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+
+			// A dialogue over the SAME objective closes: the banner remounts
+			// without pulsing again.
+			emitHudState(
+				hudWithObjective('collect-practice-spear', {
+					dialogue: conversationDialogue('oren')
+				})
+			);
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).toBeNull();
+
+			emitHudState(hudWithObjective('collect-practice-spear'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+
+			// An overlay over the SAME objective closes: the command panel opens
+			// and closes while the banner stays mounted — no re-pulse either way.
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('#game-command-panel')).not.toBeNull();
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('#game-command-panel')).toBeNull();
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('does not bleed an unexpired pulse onto the next objective while its discovery scene is pending', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			// The hooks objective pulses on its first clear frame.
+			emitHudState(hudWithObjective('put-on-hunting-gear'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).not.toBeNull();
+
+			// Within the 2 s window the hero inspects the hooks: the objective
+			// advances while the discovery scene freezes the field. The desk
+			// objective must NOT inherit the badge during the pending interval…
+			emitHudState(hudWithObjective('read-father-desk', { storyEffectPending: true }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+
+			// …including later in the window, after the old pulse timer expired.
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+
+			// Control clears: the desk objective gets its own first-sight pulse.
+			emitHudState(hudWithObjective('read-father-desk', { storyEffectPending: false }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner-pulse')).not.toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).not.toBeNull();
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('seeds the first objective silently on a resume boot', async () => {
+		writeSaveSlot(0, { ...createSlotRecord(), kind: 'autosave' });
+		render(GameShell);
+		await expect.element(page.getByRole('heading', { name: 'GLIESE' })).toBeVisible();
+
+		await page.getByRole('button', { name: /continue/i }).click();
+		const loadDialog = page.getByRole('dialog', { name: /load/i });
+		await expect.element(loadDialog).toBeVisible();
+		await loadDialog.getByTestId('save-slot-0').click();
+		await expect.element(page.getByRole('button', { name: /menu/i })).toBeVisible();
+
+		// The resumed run's first clear frame consumes the objective silently:
+		// no pulse, no badge — not even across the pulse window.
+		vi.useFakeTimers();
+		try {
+			emitHudState(hudWithObjective('talk-to-mott'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.quest-banner')).not.toBeNull();
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+			await vi.advanceTimersByTimeAsync(2_500);
+			expect(document.querySelector('.quest-banner-pulse')).toBeNull();
+			expect(document.querySelector('[data-testid="quest-tracker-new-badge"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('shows the Menu hint pill only during put-on-hunting-gear and follows promptMode glyphs', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(hudWithObjective('talk-to-mott'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+
+			emitHudState(hudWithObjective('put-on-hunting-gear'));
+			await vi.advanceTimersByTimeAsync(0);
+			const pill = document.querySelector<HTMLElement>('[data-testid="control-hint-pill"]');
+			expect(pill).not.toBeNull();
+			expect(pill?.textContent).toContain('Menu and journal');
+			expect(pill?.querySelector('kbd')?.textContent).toBe('Esc');
+
+			// Pad prompt mode flips the glyph to the pad control.
+			updatePreferences({ promptMode: 'pad' });
+			await vi.advanceTimersByTimeAsync(0);
+			expect(pill?.querySelector('kbd')?.textContent).toBe('Start');
+
+			// Any other objective takes the pill away again.
+			emitHudState(hudWithObjective('collect-practice-spear'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+			updatePreferences({ promptMode: 'auto' });
+		}
+	});
+
+	it('ticks the Menu hint off and dismisses it when the Menu opens', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(hudWithObjective('put-on-hunting-gear'));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).not.toBeNull();
+
+			// Escape opens the Menu: the pill ticks off (dimmed + ✓), then
+			// dismisses itself ~600 ms later.
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await vi.advanceTimersByTimeAsync(0);
+			const pill = document.querySelector<HTMLElement>('[data-testid="control-hint-pill"]');
+			expect(pill?.classList.contains('hint-done')).toBe(true);
+			await vi.advanceTimersByTimeAsync(600);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('shows the chapter title card over a cleared field, blocks Escape/M/I, and emits chapter-title-done after the hold', async () => {
+		vi.useFakeTimers();
+		const commands: unknown[] = [];
+		const handleCommand = (event: Event) => commands.push((event as CustomEvent).detail);
+		window.addEventListener(HUD_COMMAND_EVENT, handleCommand);
+		try {
+			render(GameShell);
+			emitHudState(baseHudState());
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('.jrpg-menu-anchor')).not.toBeNull();
+
+			window.dispatchEvent(new CustomEvent(HUD_CHAPTER_TITLE_EVENT));
+			await vi.advanceTimersByTimeAsync(0);
+
+			const card = document.querySelector<HTMLElement>('[data-testid="chapter-title-card"]');
+			expect(card).not.toBeNull();
+			expect(card?.textContent).toContain('Prologue');
+			expect(card?.textContent).toContain('The Last Quiet Day');
+			expect(card?.textContent).toContain('Sundrop, deep in the Wildwood');
+
+			// The field HUD and Menu chip hide behind the card.
+			expect(document.querySelector('.jrpg-menu-anchor')).toBeNull();
+			expect(document.querySelector('.quest-banner')).toBeNull();
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+
+			// Input blocked, checked key by key: nothing opens, no command
+			// leaves the shell.
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('#game-command-panel')).toBeNull();
+
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="area-map-svg"]')).toBeNull();
+
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i' }));
+			await vi.advanceTimersByTimeAsync(0);
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'I' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[role="dialog"][aria-label="Inventory"]')).toBeNull();
+			expect(commands).toEqual([]);
+
+			// Fade schedule: 600 ms in + 3000 ms hold, the out-phase starts at
+			// exactly 3600 ms, and the card unmounts at 4200 ms.
+			await vi.advanceTimersByTimeAsync(3_599);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).not.toBeNull();
+			expect(
+				document
+					.querySelector<HTMLElement>('[data-testid="chapter-title-card"]')
+					?.classList.contains('chapter-title-out')
+			).toBe(false);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(
+				document
+					.querySelector<HTMLElement>('[data-testid="chapter-title-card"]')
+					?.classList.contains('chapter-title-out')
+			).toBe(true);
+			await vi.advanceTimersByTimeAsync(599);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).not.toBeNull();
+			await vi.advanceTimersByTimeAsync(1);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).toBeNull();
+			expect(commands).toContainEqual({ type: 'chapter-title-done' });
+			expect(document.querySelector('.jrpg-menu-anchor')).not.toBeNull();
+		} finally {
+			window.removeEventListener(HUD_COMMAND_EVENT, handleCommand);
+			vi.useRealTimers();
+		}
+	});
+
+	it('renders the title card copy in the active locale and lets a later card rise again', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(baseHudState());
+			await vi.advanceTimersByTimeAsync(0);
+			updatePreferences({ locale: 'zh-Hant' });
+
+			window.dispatchEvent(new CustomEvent(HUD_CHAPTER_TITLE_EVENT));
+			await vi.advanceTimersByTimeAsync(0);
+			const card = document.querySelector<HTMLElement>('[data-testid="chapter-title-card"]');
+			expect(card?.textContent).toContain('序章');
+			expect(card?.textContent).toContain('最後的寧靜之日');
+			expect(card?.textContent).toContain('晴滴村，野林深處');
+
+			await vi.advanceTimersByTimeAsync(4_200);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).toBeNull();
+
+			// A later signal (the next chapter card) rises again cleanly.
+			window.dispatchEvent(new CustomEvent(HUD_CHAPTER_TITLE_EVENT));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="chapter-title-card"]')).not.toBeNull();
+		} finally {
+			vi.useRealTimers();
+			updatePreferences({ locale: 'en' });
+		}
+	});
 });

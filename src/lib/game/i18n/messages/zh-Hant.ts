@@ -70,6 +70,13 @@ export const zhHant = {
 		prologueEndThanks: '感謝你參與這段旅程',
 		prologueEndDismiss: '按 Enter、點擊或手把 A 鍵返回標題',
 		prologueComplete: '序章完成',
+		newBadge: '新增',
+		hints: {
+			menu: '選單與日誌'
+		},
+		chapterTitleKicker: '序章',
+		chapterTitleHeading: '最後的寧靜之日',
+		chapterTitlePlace: '晴滴村，野林深處',
 		saveScreen: '儲存',
 		loadScreen: '讀取',
 		waystone: '路石',
@@ -388,9 +395,25 @@ export const zhHant = {
 				title: '試煉之晨',
 				description: '今天是格里克的試煉狩獵。領齊裝備，到狩獵會所報到。',
 				objectives: {
+					'put-on-hunting-gear': {
+						description: '換上你的狩獵裝備。',
+						progressLabel: '已換上狩獵裝備'
+					},
+					'read-father-desk': {
+						description: '看看父親留在書桌上的字條。',
+						progressLabel: '已讀過父親的字條'
+					},
+					'eat-breakfast': {
+						description: '吃掉蒂卡做的早餐。',
+						progressLabel: '已吃完早餐'
+					},
 					'talk-to-mott': {
 						description: '和爐火邊的老莫特說話。',
 						progressLabel: '已和老莫特說話'
+					},
+					'talk-to-drogg-door': {
+						description: '到外面和德洛格說話。',
+						progressLabel: '已和德洛格說話'
 					},
 					'collect-practice-spear': {
 						description: '到鐵匠鋪向歐倫領短矛。',
@@ -580,6 +603,9 @@ export const zhHant = {
 				'boar-king-trail': { label: '巨大的足跡' },
 				'ridge-overlook': { label: '山脊' },
 				'grik-bed': { label: '格里克的床' },
+				'home-gear-hooks': { label: '裝備掛鉤' },
+				'home-father-desk': { label: '父親的書桌' },
+				'home-breakfast-table': { label: '早餐餐桌' },
 				'threshold-relief': {
 					label: '牆上的浮雕',
 					description: '哥布林、獸人、精靈與魔族同坐一張長桌，刻下它們的手認得每一個族群。'

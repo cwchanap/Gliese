@@ -56,7 +56,8 @@ export type QuestReward = {
 export type QuestEffect =
 	| { type: 'play-scene'; sceneId: string }
 	| { type: 'move-player'; mapId: string; x: number; y: number; facing: Direction }
-	| { type: 'show-prologue-end' };
+	| { type: 'show-prologue-end' }
+	| { type: 'show-chapter-title' };
 
 type ObjectiveBase = {
 	id: string;
@@ -134,16 +135,44 @@ const scene = (sceneId: string): QuestEffect => ({ type: 'play-scene', sceneId }
 /** The far end of the old tunnel, where Grik comes to after it collapses behind him. */
 const tunnelEnd = { mapId: 'ruins-core', x: 5_376, y: 3_200, facing: 'left' } as const;
 
+/** Just south of Grik's door on the overworld; matches `overworldDoorArrival('hero-house')`. */
+export const grikDoorstep = { mapId: 'overworld', x: 4_464, y: 7_312, facing: 'down' } as const;
+
 const questDefinitions: Record<QuestId, QuestDefinitionSource> = {
 	'prologue-proving-morning': {
 		id: 'prologue-proving-morning',
 		onStart: [scene('prologue.opening')],
 		objectives: [
 			{
+				id: 'put-on-hunting-gear',
+				kind: 'inspect',
+				discoveryIds: ['home-gear-hooks']
+			},
+			{
+				id: 'read-father-desk',
+				kind: 'inspect',
+				discoveryIds: ['home-father-desk']
+			},
+			{
+				id: 'eat-breakfast',
+				kind: 'inspect',
+				discoveryIds: ['home-breakfast-table']
+			},
+			{
 				id: 'talk-to-mott',
 				kind: 'talk-to-npc',
 				npcIds: ['mott-hearth'],
 				reward: { items: [{ itemId: 'ancestral-amulet', quantity: 1 }] }
+			},
+			{
+				id: 'talk-to-drogg-door',
+				kind: 'talk-to-npc',
+				npcIds: ['drogg-door'],
+				onComplete: [
+					{ type: 'move-player', ...grikDoorstep },
+					scene('prologue.morning-narration'),
+					{ type: 'show-chapter-title' }
+				]
 			},
 			{
 				id: 'collect-practice-spear',

@@ -9,6 +9,7 @@ const DIALOGUE_BUSTS: Record<string, string> = {
 	'borak-home': bust('borak'),
 	'borak-gate': bust('borak'),
 	'drogg-home': bust('drogg'),
+	'drogg-door': bust('drogg'),
 	'drogg-lodge': bust('drogg'),
 	'drogg-north-gate': bust('drogg'),
 	'drogg-falls': bust('drogg'),

@@ -14,9 +14,17 @@
 		commandOpen?: boolean;
 		commandEnabled?: Record<FieldCommand, boolean>;
 		onCommand?: (command: FieldCommand) => void;
+		/** Shell-owned 2 s gold pulse on a freshly revealed objective. */
+		objectivePulse?: boolean;
 	}
 
-	let { hudState, commandOpen = false, commandEnabled, onCommand }: Props = $props();
+	let {
+		hudState,
+		commandOpen = false,
+		commandEnabled,
+		onCommand,
+		objectivePulse = false
+	}: Props = $props();
 
 	const hpPercent = $derived((hudState.hp / Math.max(hudState.maxHp, 1)) * 100);
 	// Cumulative XP needed to reach the next level (level 1 → 5, 2 → 10, …).
@@ -244,7 +252,15 @@
 				</section>
 
 				{#if hudState.quests.main}
-					<aside class="heroic-field-card quest-banner" aria-label={t($locale, 'ui.questTracker')}>
+					<aside
+						class={`heroic-field-card quest-banner${objectivePulse ? ' quest-banner-pulse' : ''}`}
+						aria-label={t($locale, 'ui.questTracker')}
+					>
+						{#if objectivePulse}
+							<span class="quest-new-badge font-display" data-testid="quest-tracker-new-badge"
+								>{t($locale, 'ui.newBadge')}</span
+							>
+						{/if}
 						<p class="heroic-eyebrow quest-banner-eyebrow">✦ {t($locale, 'ui.mainQuest')}</p>
 						<h2>{hudState.quests.main.title}</h2>
 						<p class="quest-banner-objective">
@@ -654,6 +670,56 @@
 		font-size: 0.72rem;
 		font-weight: 800;
 		line-height: 1.3;
+	}
+
+	/* Fresh-objective pulse (mockup .pulse + .new): a static gold border and
+	   halo whose keyframes throb; reduced motion strips the animation and
+	   leaves the static border and NEW badge for the 2 s window. */
+	.quest-banner-pulse {
+		position: relative;
+		border-radius: 14px;
+		animation: quest-banner-pulse 600ms ease-in-out infinite alternate;
+		box-shadow:
+			0 0 0 2px rgba(255, 224, 138, 0.9),
+			0 0 26px 6px rgba(255, 224, 138, 0.45),
+			0 22px 52px rgba(0, 0, 0, 0.6),
+			inset 0 0 0 4px rgba(255, 214, 120, 0.14),
+			inset 0 0 34px rgba(90, 150, 255, 0.2),
+			inset 0 2px 0 rgba(255, 255, 255, 0.3);
+	}
+
+	@keyframes quest-banner-pulse {
+		from {
+			box-shadow:
+				0 0 0 2px rgba(255, 224, 138, 0.9),
+				0 0 26px 6px rgba(255, 224, 138, 0.45),
+				0 22px 52px rgba(0, 0, 0, 0.6),
+				inset 0 0 0 4px rgba(255, 214, 120, 0.14),
+				inset 0 0 34px rgba(90, 150, 255, 0.2),
+				inset 0 2px 0 rgba(255, 255, 255, 0.3);
+		}
+		to {
+			box-shadow:
+				0 0 0 3px rgba(255, 224, 138, 0.95),
+				0 0 34px 10px rgba(255, 224, 138, 0.6),
+				0 22px 52px rgba(0, 0, 0, 0.6),
+				inset 0 0 0 4px rgba(255, 214, 120, 0.14),
+				inset 0 0 34px rgba(90, 150, 255, 0.2),
+				inset 0 2px 0 rgba(255, 255, 255, 0.3);
+		}
+	}
+
+	.quest-new-badge {
+		position: absolute;
+		top: -0.55rem;
+		right: 0.9rem;
+		font-weight: 700;
+		font-size: 10.5px;
+		letter-spacing: 0.14em;
+		color: #1a1030;
+		background: var(--color-gold);
+		padding: 2px 7px;
+		border-radius: 5px;
 	}
 
 	.quest-dot {

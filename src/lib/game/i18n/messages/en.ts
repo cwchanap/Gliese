@@ -67,6 +67,13 @@ export const en = {
 		prologueEndThanks: 'Thank you for playing.',
 		prologueEndDismiss: 'Press Enter, click, or pad A to return to the title',
 		prologueComplete: 'Prologue complete',
+		newBadge: 'NEW',
+		hints: {
+			menu: 'Menu and journal'
+		},
+		chapterTitleKicker: 'Prologue',
+		chapterTitleHeading: 'The Last Quiet Day',
+		chapterTitlePlace: 'Sundrop, deep in the Wildwood',
 		saveScreen: 'Save',
 		loadScreen: 'Load',
 		waystone: 'Waystone',
@@ -387,9 +394,25 @@ export const en = {
 				description:
 					"Today is Grik's proving hunt. Gather his gear and report to the Hunters' Lodge.",
 				objectives: {
+					'put-on-hunting-gear': {
+						description: 'Put on your hunting gear.',
+						progressLabel: 'Hunting gear on'
+					},
+					'read-father-desk': {
+						description: 'Read what Father left on his desk.',
+						progressLabel: "Read Father's note"
+					},
+					'eat-breakfast': {
+						description: 'Eat the breakfast Tikka made.',
+						progressLabel: 'Breakfast eaten'
+					},
 					'talk-to-mott': {
 						description: 'Talk to Old Mott by the hearth.',
 						progressLabel: 'Spoke with Old Mott'
+					},
+					'talk-to-drogg-door': {
+						description: 'Talk to Drogg outside.',
+						progressLabel: 'Spoke with Drogg'
 					},
 					'collect-practice-spear': {
 						description: 'Collect the practice spear from Oren at the forge.',
@@ -580,6 +603,9 @@ export const en = {
 				'boar-king-trail': { label: 'Great Tracks' },
 				'ridge-overlook': { label: 'Ridge Overlook' },
 				'grik-bed': { label: "Grik's Bed" },
+				'home-gear-hooks': { label: 'Gear Hooks' },
+				'home-father-desk': { label: "Father's Desk" },
+				'home-breakfast-table': { label: 'Breakfast Table' },
 				'threshold-relief': {
 					label: 'Carved Relief',
 					description:
