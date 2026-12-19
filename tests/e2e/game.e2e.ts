@@ -244,9 +244,11 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 		for (let press = 0; press < 40; press += 1) {
 			const hud = await readHudState(page);
 			if (!hud?.dialogue) return seenLines;
-			// The session ended between iterations: stop rather than press on.
-			const connected = await sessionPanel.evaluate((el) => el.isConnected).catch(() => false);
-			if (!connected) return seenLines;
+			// No per-iteration connectedness probe: the post-race identity check
+			// after the previous press already proved the session survived it, and
+			// nothing can close the dialogue between iterations (no press happens),
+			// so the probe was pure round-trip cost (~124 lines × ~0.2 s on a slow
+			// CI runner, run 50444199234).
 			const renderedLine = await panel
 				.locator('.jrpg-dialogue-line')
 				.textContent()
@@ -4373,8 +4375,10 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	page
 }) => {
 	// The longer morning adds three inspections, Drogg's door talk, the
-	// doorstep restart, and the chapter card on top of the old walk.
-	test.setTimeout(testTimeout(300_000));
+	// doorstep restart, and the chapter card on top of the old walk. On a slow
+	// CI runner the morning alone takes ~3 min (≈1.5–1.8 s per line), and the
+	// pre-existing Oren/shop/Map tail needs the rest (run 50444199234).
+	test.setTimeout(testTimeout(480_000));
 	await installRuntimeProbes(page);
 	// Instant text: at normal speed a reveal-skip Enter never changes the HUD
 	// dialogue payload, so every advanceDialogue press would eat the full
