@@ -7,6 +7,7 @@ import {
 	type Page,
 	type TestInfo
 } from '@playwright/test';
+import { Buffer } from 'node:buffer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -338,6 +339,14 @@ function evidenceShots(defaultRoot: string) {
 				const path = resolve(root, name);
 				if (override !== undefined) writeFileSync(path, '', { flag: 'wx' });
 				await page.screenshot({ path, ...options });
+			},
+			write(name: string, bytes: Buffer) {
+				if (!initialized) {
+					mkdirSync(root, { recursive: true });
+					initialized = true;
+				}
+				const path = resolve(root, name);
+				writeFileSync(path, bytes, { flag: override !== undefined ? 'wx' : undefined });
 			}
 		};
 	};
@@ -378,6 +387,12 @@ async function hpa1085Shot(
 	const retry = test.info().retry;
 	const stamped = retry > 0 ? name.replace(/\.png$/, `-retry${retry}.png`) : name;
 	await hpa1085Evidence(test.info().outputPath('hpa-1085-evidence')).shot(page, stamped, options);
+}
+
+async function hpa1085Write(name: string, bytes: Buffer) {
+	const retry = test.info().retry;
+	const stamped = retry > 0 ? name.replace(/\.png$/, `-retry${retry}.png`) : name;
+	await hpa1085Evidence(test.info().outputPath('hpa-1085-evidence')).write(stamped, bytes);
 }
 
 /**
@@ -4659,27 +4674,37 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 
 	// The card owns the screen: the field HUD unmounts beneath it and the
 	// card fades itself out after its hold.
+	const titleCardCdp = await page.context().newCDPSession(page);
 	await expect(page.getByTestId('chapter-title-card')).toBeVisible({ timeout: 10_000 });
-	// The whole field HUD unmounts under the card: GameShell drops FieldHud, so
-	// both of its top-level fragments (the hud-top strip and the status card)
-	// are absent from the DOM while the chapter card owns the screen.
-	await expect(page.locator('.heroic-hud-top')).toHaveCount(0);
-	await expect(page.locator('.heroic-field-status')).toHaveCount(0);
-	// toBeVisible() passes mid-fade-in (600 ms). The hold phase is "mounted and
-	// not yet fading out" (no out-phase class). Read it with interval polling:
-	// Playwright's rAF-driven locator polling stalled for the card's whole life
-	// on CI (run 50417072633; see the holdUntil note on occlusion). The capture
-	// fast-forwards the finite fade-in with `animations: 'disabled'`, so the
-	// evidence shot is the fully opaque card regardless of frame cadence.
-	await page.waitForFunction(
-		() => {
-			const card = document.querySelector('[data-testid="chapter-title-card"]');
-			return card !== null && !card.classList.contains('chapter-title-out');
-		},
-		undefined,
-		{ timeout: 10_000, polling: 50 }
-	);
-	await hpa1085Shot(page, 'chapter-title-card.png', { animations: 'disabled' });
+	// HUD hidden while the card is up — one round trip, checked before the grab so
+	// nothing but the grab sits between the hold check and the frame.
+	const underCard = await page.evaluate(() => ({
+		card: document.querySelector('[data-testid="chapter-title-card"]') !== null,
+		hudTop: document.querySelectorAll('.heroic-hud-top').length,
+		fieldStatus: document.querySelectorAll('.heroic-field-status').length,
+		hint: document.querySelectorAll('[data-testid="control-hint-pill"]').length
+	}));
+	expect(underCard).toEqual({ card: true, hudTop: 0, fieldStatus: 0, hint: 0 });
+	// Evidence frame over raw CDP as soon as the fade-in is done: page.screenshot()'s
+	// font/animation pre-steps plus round trips outlasted the card's 4.2 s life on CI
+	// (run 50449648855 — the shot showed the field after the card).
+	await page
+		.waitForFunction(
+			() => {
+				const card = document.querySelector('[data-testid="chapter-title-card"]');
+				return (
+					card !== null &&
+					!card.classList.contains('chapter-title-out') &&
+					getComputedStyle(card).opacity === '1'
+				);
+			},
+			undefined,
+			{ timeout: 2_500, polling: 50 }
+		)
+		.catch(() => {});
+	const titleCardFrame = await titleCardCdp.send('Page.captureScreenshot', { format: 'png' });
+	await titleCardCdp.detach();
+	await hpa1085Write('chapter-title-card.png', Buffer.from(titleCardFrame.data, 'base64'));
 	await page.waitForFunction(
 		() => document.querySelector('[data-testid="chapter-title-card"]') === null,
 		undefined,
