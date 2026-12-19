@@ -245,49 +245,59 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 		if (renderedLine !== null && seenLines.at(-1) !== renderedLine) {
 			seenLines.push(renderedLine);
 		}
-		const prevDialogue = JSON.stringify(hud.dialogue);
-		if (driver === 'enter') {
-			// Keep the press inside the panel — autofocus holds it, and a stray
-			// focus drop would leak the Enter to Phaser's interact handler.
-			await panel.evaluate((el) => el.focus({ preventScroll: true }));
-			await page.keyboard.press('Enter');
-		} else {
-			await next.click();
+		// Hold this session's panel by identity before pressing: everything below
+		// must observe the ORIGINAL node — a remount is a NEW element.
+		const sessionPanel = await panel.elementHandle();
+		// Null handle = the panel vanished between the reads: the session closed.
+		if (sessionPanel === null) return seenLines;
+		try {
+			const prevDialogue = JSON.stringify(hud.dialogue);
+			if (driver === 'enter') {
+				// Keep the press inside the panel — autofocus holds it, and a stray
+				// focus drop would leak the Enter to Phaser's interact handler.
+				await panel.evaluate((el) => el.focus({ preventScroll: true }));
+				await page.keyboard.press('Enter');
+			} else {
+				await next.click();
+			}
+			// Element identity, not a locator wait: a remount is a NEW element, and
+			// a locator wait can miss the close fade gap (CI run 50411657913).
+			const closed = page
+				.waitForFunction((el) => !el.isConnected, sessionPanel, {
+					timeout: 5_000,
+					polling: 50
+				})
+				.then(() => 'closed' as const)
+				.catch(() => 'timeout' as const);
+			// Relies on `textSpeed: 'instant'` (all five callers seed it): at slower speeds `visibleText` keeps changing during a typewriter reveal.
+			const advanced =
+				renderedLine !== null
+					? expect(panel.locator('.jrpg-dialogue-line'))
+							.not.toHaveText(renderedLine, { timeout: 5_000 })
+							.then(() => 'advanced' as const)
+							.catch(() => 'timeout' as const)
+					: page
+							.waitForFunction(
+								(prev) => {
+									const state = (window as GlieseProbeWindow).__glieseLastHudState;
+									return !state?.dialogue || JSON.stringify(state.dialogue) !== prev;
+								},
+								prevDialogue,
+								{ timeout: 5_000 }
+							)
+							.then(() => 'advanced' as const)
+							.catch(() => 'timeout' as const);
+			const outcome = await Promise.race([closed, advanced]);
+			// Terminal press: return before any auto-following dialogue opens.
+			if (outcome === 'closed') return seenLines;
+			// `advanced` winning is not proof the session survived: if the ORIGINAL
+			// node detached, a follow-up dialogue already remounted — stop rather
+			// than press into it.
+			const connected = await sessionPanel.evaluate((el) => el.isConnected).catch(() => false);
+			if (!connected) return seenLines;
+		} finally {
+			await sessionPanel.dispose().catch(() => {});
 		}
-		// A press either advances the line or closes the panel — and when a
-		// story effect auto-opens the next dialogue right after the close (the
-		// doorstep morning narration; CI run 50411657913), the rAF-polled probe
-		// can miss the ~0.8 s null-dialogue gap (rAF starves under headless
-		// occlusion, the same way the holdUntil note describes), then resolve on
-		// the "dialogue changed" clause and press straight through the
-		// narration. Distinguish the two outcomes with DOM signals instead: the
-		// DialoguePanel is {#if}-mounted per session, so `detached` on this
-		// element is reliable during the fade gap and a remounted panel is a
-		// NEW element this locator never saw.
-		const closed = panel
-			.waitFor({ state: 'detached', timeout: 5_000 })
-			.then(() => 'closed' as const)
-			.catch(() => 'timeout' as const);
-		const advanced =
-			renderedLine !== null
-				? expect(panel.locator('.jrpg-dialogue-line'))
-						.not.toHaveText(renderedLine, { timeout: 5_000 })
-						.then(() => 'advanced' as const)
-						.catch(() => 'timeout' as const)
-				: page
-						.waitForFunction(
-							(prev) => {
-								const state = (window as GlieseProbeWindow).__glieseLastHudState;
-								return !state?.dialogue || JSON.stringify(state.dialogue) !== prev;
-							},
-							prevDialogue,
-							{ timeout: 5_000 }
-						)
-						.then(() => 'advanced' as const)
-						.catch(() => 'timeout' as const);
-		const outcome = await Promise.race([closed, advanced]);
-		// Terminal press: return before any auto-following dialogue opens.
-		if (outcome === 'closed') return seenLines;
 	}
 	throw new Error('dialogue did not close after 40 advances');
 }
