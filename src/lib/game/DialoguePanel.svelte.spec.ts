@@ -593,12 +593,12 @@ describe('DialoguePanel.svelte', () => {
 		}
 	});
 
-	it('fits the longest proving-morning line of every locale inside the compact 640×360 prose box', async () => {
+	it('fits every proving-morning line of every locale inside the compact 640×360 prose box', async () => {
 		// The compact panel (max-height ≤ 500px) caps the prose at ~4 wrapped
 		// lines with overflow: hidden, so a proving-morning line that wraps past
 		// the cap is silently unreadable at the 640×360 gate viewport. Render
-		// the real longest line per locale, straight from the generated story
-		// catalog, and require every glyph to sit inside the prose box.
+		// the real lines straight from the generated story catalog in both layouts:
+		// portrait-free scenes and the busted Mott/Drogg conversations.
 		interface CatalogLine {
 			text: string;
 		}
@@ -629,60 +629,87 @@ describe('DialoguePanel.svelte', () => {
 		const morningNpcIds = new Set(['mott-hearth', 'drogg-door']);
 		const morningBranchObjectives = new Set(['talk-to-mott', 'talk-to-drogg-door']);
 		const catalogs = morningCatalog as CatalogEntry[];
-		const longestMorningLines = catalogs.map((catalog) => {
+		const morningLines = catalogs.flatMap((catalog) => {
 			const isMorningBranch = (branch: CatalogBranch) =>
 				branch.condition?.type === 'objective' &&
 				morningBranchObjectives.has(branch.condition.id ?? '');
-			const lines = [
+			return [
 				...catalog.scenes
 					.filter((scene) => morningSceneIds.has(scene.id))
-					.flatMap((scene) => scene.lines.map((line) => line.text)),
+					.flatMap((scene) =>
+						scene.lines.map((line) => ({
+							locale: catalog.locale,
+							npcId: null as string | null,
+							source: scene.id,
+							text: line.text
+						}))
+					),
 				...catalog.npcDialogues
 					.filter(
 						(npcDialogue) =>
 							morningNpcIds.has(npcDialogue.npcId) && npcDialogue.branches.some(isMorningBranch)
 					)
 					.flatMap((npcDialogue) =>
-						npcDialogue.branches
-							.filter(isMorningBranch)
-							.flatMap((branch) => branch.lines.map((line) => line.text))
+						npcDialogue.branches.filter(isMorningBranch).flatMap((branch) =>
+							branch.lines.map((line) => ({
+								locale: catalog.locale,
+								npcId: npcDialogue.npcId,
+								source: npcDialogue.npcId,
+								text: line.text
+							}))
+						)
 					)
 			];
-			expect(lines.length, `${catalog.locale} morning lines`).toBeGreaterThan(0);
-			return {
-				locale: catalog.locale,
-				line: lines.reduce((longest, text) => (text.length > longest.length ? text : longest))
-			};
 		});
-		expect(longestMorningLines.map((entry) => entry.locale)).toEqual(['en', 'zh-Hant', 'ja']);
+		const locales = [...new Set(morningLines.map((entry) => entry.locale))];
+		expect(locales).toEqual(['en', 'zh-Hant', 'ja']);
 
 		// Production font metrics only: load the faces covering every glyph the
-		// three lines use (the setup sample covers far fewer characters).
-		const glyphUnion = [...new Set(longestMorningLines.flatMap(({ line }) => [...line]))].join('');
+		// three locales use (the setup sample covers far fewer characters).
+		const glyphUnion = [...new Set(morningLines.flatMap(({ text }) => [...text]))].join('');
 		await document.fonts.load('500 16px "Zen Maru Gothic"', glyphUnion);
 
 		await page.viewport(640, 360);
 		await updatePreferences({ textSpeed: 'instant' });
 		try {
 			window.scrollTo(0, 0);
-			for (const { locale, line } of longestMorningLines) {
-				const { unmount } = render(DialoguePanel, {
-					props: {
-						dialogue: { ...dialogue, line },
-						onadvance: () => {},
-						onclose: () => {},
-						onchoose: () => {}
+			for (const locale of locales) {
+				for (const npcId of [null, 'mott-hearth', 'drogg-door'] as Array<string | null>) {
+					const lines = morningLines.filter(
+						(line) => line.locale === locale && line.npcId === npcId
+					);
+					expect(lines.length, `${locale} ${npcId ?? 'scene'} morning lines`).toBeGreaterThan(0);
+					const { unmount, rerender } = render(DialoguePanel, {
+						props: {
+							dialogue: {
+								...dialogue,
+								npcId,
+								line: lines[0]!.text,
+								mode: 'conversation',
+								choices: []
+							},
+							onadvance: () => {},
+							onclose: () => {},
+							onchoose: () => {}
+						}
+					});
+					const proseBox = document.querySelector<HTMLElement>('.jrpg-dialogue-line');
+					await vi.waitFor(() => expect(proseBox?.textContent).toBe(lines[0]!.text));
+					// One mount per layout: rerendering still exercises the real prop path
+					// without paying for hundreds of component mounts.
+					for (const line of lines) {
+						await rerender({
+							dialogue: { ...dialogue, npcId, line: line.text, mode: 'conversation', choices: [] }
+						});
+						// overflow: hidden must not swallow a wrapped line: the rendered
+						// prose may fill the compact cap but never exceed it.
+						expect(
+							proseBox!.scrollHeight,
+							`${locale}: ${line.source} (${npcId ?? 'scene'}) must not clip at 640×360: ${line.text}`
+						).toBeLessThanOrEqual(proseBox!.clientHeight);
 					}
-				});
-				const proseBox = document.querySelector<HTMLElement>('.jrpg-dialogue-line');
-				await vi.waitFor(() => expect(proseBox?.textContent).toBe(line));
-				// overflow: hidden must not swallow a wrapped line: the rendered
-				// prose may fill the compact cap but never exceed it.
-				expect(
-					proseBox!.scrollHeight,
-					`${locale}: longest morning line must not clip at 640×360`
-				).toBeLessThanOrEqual(proseBox!.clientHeight);
-				unmount();
+					unmount();
+				}
 			}
 		} finally {
 			await updatePreferences({ textSpeed: 'normal' });

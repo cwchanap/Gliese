@@ -405,7 +405,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Speaking of jobs — RACE! Your door to the lodge, no cutting through gardens. Last one there carries the other's pack all day. Hunter's honour, no take-backs, may the best brother win, which is me, obviously.".to_string(),
+                                    text: "Speaking of jobs — RACE! Your door to the lodge, no garden shortcuts. Loser carries the winner's pack all day. Hunter's honour, no take-backs, best brother wins — me, obviously.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Grik".to_string(),
@@ -1173,7 +1173,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "The birds went north this year. Before winter. North is the wrong way. Every hunter I ever knew says so, and every one of them is gone now, so maybe the birds know something we have forgotten.".to_string(),
+                                    text: "The birds went north this year. Before winter. North is the wrong way. Every hunter I knew said so, and every one is gone. Maybe the birds know what we have forgotten.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
@@ -2685,7 +2685,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "說到職缺——賽跑！從你家門口到會所，不准抄花園近路。最後到的幫對方背一整天背包。獵人的榮譽，不許反悔，願最強的哥哥獲勝——也就是我，廢話。".to_string(),
+                                    text: "說到職缺——賽跑！從你家門口到會所，不准抄花園近路。輸的人替贏家背一整天背包。獵人的榮譽，不許反悔，最強的哥哥獲勝——也就是我，廢話。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "格里克".to_string(),
@@ -3429,7 +3429,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "我本來想自己刻你的。你父親那時候也想自己刻，要是這對指關節當年撐得住的話。一個字母一個字母地刻，在我們家這幾年最風光的一個早晨。".to_string(),
+                                    text: "我本來想自己刻你的。要是這對指關節當年撐得住，你父親的名字我也會親手刻上去。一個字母一個字母地刻，在我們家這幾年最風光的一個早晨。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -4185,7 +4185,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "蒂卡".to_string(),
-                            text: "他也從來沒賭過家人。凡事都有第一次，而且我打算贏回那些蛋糕。".to_string(),
+                            text: "他也從來沒押過自家人輸。凡事都有第一次，而且我打算贏回那些蛋糕。".to_string(),
                         },
                         StoryLine {
                             speaker: "格里克".to_string(),
@@ -4941,7 +4941,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "それからもうひとつ——お前は死人みたいに寝るって言われてるがな。嘘だ。死人はもっと行儀よく寝る。お前のいびきは、山崩れが岩崩れと口喧嘩してる音だ。ヤギたちが苦情を申し立てたぞ。".to_string(),
+                                    text: "それから——お前は死人みたいに寝るそうだな。嘘だ。死人はもっと行儀よく寝る。お前のいびきは山崩れと岩崩れの口喧嘩だ。ヤギが苦情を申し立てたぞ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
@@ -4965,7 +4965,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "職の話なら——駆けっこじゃ！ 戸口から集会所まで、庭の近道は禁止。ビリは一日中、相手の背負い袋を担ぐ。猟人の名誉、撤回なしだ。勝つのは最強の兄——わしだ、当たり前だ。".to_string(),
+                                    text: "職の話なら——駆けっこじゃ！ 戸口から集会所まで、庭の近道は禁止。負けたほうが勝者の背負い袋を一日担ぐ。猟人の名誉、撤回なし。勝つのは最強の兄——わしだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
@@ -5709,7 +5709,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "わしが自分で刻りたかったのう。お前の父さんのときもそうじゃった。この指の関節が、あの頃はまだ震えんかったらなのう。一文字ずつ、この家族がここ何年もでいちばん晴れがましい朝にの。".to_string(),
+                                    text: "わしが自分で刻みたかったのう。お前の父さんのときもそうじゃった。この指関節が震えんかったらのう。一文字ずつ、ここ何年かでいちばんの晴れがましい朝にの。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
@@ -6465,7 +6465,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
-                            text: "家族に賭けたこともないはずよ。何にでも最初の一回はあるもの。で、ケーキはあたしが勝ち取るつもり。".to_string(),
+                            text: "身内の負けに賭けたこともないはずよ。何にでも最初の一回はあるもの。で、ケーキはあたしが勝ち取るつもり。".to_string(),
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
