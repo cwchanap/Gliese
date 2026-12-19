@@ -360,6 +360,26 @@ function backupUnrecognizedPayload(
 	}
 }
 
+/**
+ * Whether stored bytes occupy a slot position, independent of whether this
+ * build can load them. A malformed or unreadable envelope counts as occupied:
+ * overwrite-sensitive callers must not mistake unknown save data for empty.
+ */
+export function saveSlotOccupied(index: SaveSlotIndex, storage?: SaveStorage): boolean {
+	const resolved = storage ?? getSaveStorage();
+	if (!resolved) return false;
+	let encoded: string | null;
+	try {
+		encoded = resolved.getItem(SAVE_SLOTS_STORAGE_KEY);
+	} catch {
+		return true;
+	}
+	if (encoded === null) return false;
+	const rawSlots = parseRawSlots(encoded);
+	if (!rawSlots) return true;
+	return rawSlots[index] != null;
+}
+
 export function getNewestSaveSlot(
 	storage?: SaveStorage
 ): { index: SaveSlotIndex; record: SaveSlotRecord } | null {
@@ -523,15 +543,16 @@ function readRawSlots(storage: SaveStorage): unknown[] | null {
 	}
 	if (!encoded) return null;
 
+	return parseRawSlots(encoded);
+}
+
+function parseRawSlots(encoded: string): unknown[] | null {
 	try {
-		const parsed = JSON.parse(encoded) as { version?: unknown; slots?: unknown } | null;
-		if (parsed?.version === 1 && Array.isArray(parsed.slots) && parsed.slots.length === 3) {
-			return parsed.slots;
-		}
+		const parsed: unknown = JSON.parse(encoded);
+		return isSlotEnvelopeShape(parsed) ? parsed.slots : null;
 	} catch {
-		// fall through
+		return null;
 	}
-	return null;
 }
 
 function stripRawThumbnail(slot: unknown): unknown {

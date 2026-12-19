@@ -87,6 +87,8 @@ export interface WorldSceneData {
 	status?: WorldSceneStatus | null;
 	/** Preserves an active story-scene hold across a story-gate scene restart. */
 	storySceneHold?: boolean;
+	/** Boot-time marker for a throwaway tooling run that must not write save slots. */
+	saveWritesDisabled?: true;
 }
 
 type DirectionKey = {
@@ -119,6 +121,8 @@ export class WorldScene extends Phaser.Scene {
 	/** Slot writes. The instance and its render epoch outlive a restart; `create()` resets only
 	 *  its thumbnail cache. */
 	readonly saves = new WorldSaves(this);
+	/** Once armed at boot, stays armed across world restarts for the life of this game. */
+	saveWritesDisabled = false;
 	/** Drives the field's loops: fire, river water, waterfalls and the discovery glint. */
 	private fieldClock = new FieldAnimationClock();
 	private removeHudCommandListener = () => {};
@@ -168,6 +172,7 @@ export class WorldScene extends Phaser.Scene {
 	create(data: WorldSceneData = {}) {
 		this.sceneShutDown = false;
 		this.renderOptions = resolveWorldRenderOptions();
+		if (data.saveWritesDisabled) this.saveWritesDisabled = true;
 		const battleApplication =
 			data.battleResult && data.saveState
 				? applyBattleResultToSaveState(data.saveState, data.battleResult)

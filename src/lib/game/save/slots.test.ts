@@ -9,6 +9,7 @@ import {
 	getNewestSaveSlot,
 	loadSaveSlots,
 	saveSlotBackupStorageKey,
+	saveSlotOccupied,
 	saveSlotsUnreadable,
 	type SaveSlotRecord,
 	writeSaveSlot
@@ -141,6 +142,39 @@ describe('save slots', () => {
 		setSaveStorage(storage);
 
 		expect(loadSaveSlots(storage).slots[0]).toBeNull();
+	});
+
+	it('reports an occupied slot even when its record fails validation', () => {
+		const incompatible = { ...createNewSaveState(), version: 11 };
+		const storage = memoryStorage({
+			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify({
+				version: 1,
+				slots: [
+					{
+						kind: 'autosave',
+						savedAt: '2026-09-01T10:00:00.000Z',
+						playtimeSeconds: 3,
+						state: incompatible
+					},
+					null,
+					null
+				]
+			})
+		});
+
+		expect(loadSaveSlots(storage).slots[0]).toBeNull();
+		expect(saveSlotOccupied(0, storage)).toBe(true);
+		expect(saveSlotOccupied(1, storage)).toBe(false);
+	});
+
+	it('reports empty and malformed envelopes conservatively for overwrite decisions', () => {
+		const empty = memoryStorage({
+			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify({ version: 1, slots: [null, null, null] })
+		});
+		const malformed = memoryStorage({ [SAVE_SLOTS_STORAGE_KEY]: '{"not":"an envelope"}' });
+
+		expect(saveSlotOccupied(0, empty)).toBe(false);
+		expect(saveSlotOccupied(0, malformed)).toBe(true);
 	});
 
 	it('migrates a pre-slots bare SaveState stored under the slots key into slot 0', () => {
