@@ -2371,9 +2371,9 @@ describe('Proving morning staging contracts', () => {
 
 		// The three morning discoveries stay pinned to their geometry.
 		const morning = [
-			{ id: 'home-gear-hooks', geometry: { x: 176, y: 300, radius: 64 }, approachIndex: 4 },
-			{ id: 'home-father-desk', geometry: { x: 544, y: 208, radius: 72 }, approachIndex: 5 },
-			{ id: 'home-breakfast-table', geometry: { x: 280, y: 432, radius: 72 }, approachIndex: 3 }
+			{ id: 'home-gear-hooks', geometry: { x: 176, y: 300, radius: 64 } },
+			{ id: 'home-father-desk', geometry: { x: 544, y: 208, radius: 72 } },
+			{ id: 'home-breakfast-table', geometry: { x: 280, y: 432, radius: 72 } }
 		] as const;
 		for (const entry of morning) {
 			const discovery = heroHouseMap.discoveries?.find((value) => value.id === entry.id);
@@ -2382,17 +2382,17 @@ describe('Proving morning staging contracts', () => {
 		}
 
 		const hooksLandings = walkHeldRoute(nav, BEDSIDE, BED_TO_HOOKS, 'bed-to-hooks');
-		const deskLandings = walkHeldRoute(nav, hooksLandings[4]!, HOOKS_TO_DESK, 'hooks-to-desk');
-		const tableLandings = walkHeldRoute(nav, deskLandings[5]!, DESK_TO_TABLE, 'desk-to-table');
-		const mottLandings = walkHeldRoute(nav, tableLandings[4]!, TABLE_TO_MOTT, 'table-to-mott');
-		const doorLandings = walkHeldRoute(nav, mottLandings[1]!, MOTT_TO_DOOR, 'mott-to-door');
+		const deskLandings = walkHeldRoute(nav, hooksLandings.at(-1)!, HOOKS_TO_DESK, 'hooks-to-desk');
+		const tableLandings = walkHeldRoute(nav, deskLandings.at(-1)!, DESK_TO_TABLE, 'desk-to-table');
+		const mottLandings = walkHeldRoute(nav, tableLandings.at(-1)!, TABLE_TO_MOTT, 'table-to-mott');
+		const doorLandings = walkHeldRoute(nav, mottLandings.at(-1)!, MOTT_TO_DOOR, 'mott-to-door');
 
 		// Every inspection approach stands inside its discovery's interact
 		// radius, so the interact reaches the discovery...
 		const approaches = [
-			{ id: 'home-gear-hooks', point: hooksLandings[4]! },
-			{ id: 'home-father-desk', point: deskLandings[5]! },
-			{ id: 'home-breakfast-table', point: tableLandings[4]! }
+			{ id: 'home-gear-hooks', point: hooksLandings.at(-1)! },
+			{ id: 'home-father-desk', point: deskLandings.at(-1)! },
+			{ id: 'home-breakfast-table', point: tableLandings.at(-1)! }
 		];
 		for (const entry of approaches) {
 			const geometry = morning.find((value) => value.id === entry.id)!.geometry;

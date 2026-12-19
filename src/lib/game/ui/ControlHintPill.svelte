@@ -24,16 +24,18 @@
 	// timers never burn behind the opening scene; unmounting (dialogue,
 	// battle, objective change) clears the pending one.
 	$effect(() => {
+		expiring = false;
+		const hintId = hint.id;
 		if (completed) {
-			const doneTimer = setTimeout(() => onDismiss(hint.id), DONE_FADE_MS);
+			const doneTimer = setTimeout(() => onDismiss(hintId), DONE_FADE_MS);
 			return () => clearTimeout(doneTimer);
 		}
 		if ($motionReduced) {
-			const autoTimer = setTimeout(() => onDismiss(hint.id), AUTO_DISMISS_MS);
+			const autoTimer = setTimeout(() => onDismiss(hintId), AUTO_DISMISS_MS);
 			return () => clearTimeout(autoTimer);
 		}
 		const fadeTimer = setTimeout(() => (expiring = true), AUTO_DISMISS_MS - DONE_FADE_MS);
-		const autoTimer = setTimeout(() => onDismiss(hint.id), AUTO_DISMISS_MS);
+		const autoTimer = setTimeout(() => onDismiss(hintId), AUTO_DISMISS_MS);
 		return () => {
 			clearTimeout(fadeTimer);
 			clearTimeout(autoTimer);

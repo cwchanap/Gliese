@@ -4965,7 +4965,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "職の話なら——駆けっこじゃ！ 戸口から集会所まで、庭の近道は禁止。負けたほうが勝者の背負い袋を一日担ぐ。猟人の名誉、撤回なし。勝つのは最強の兄——わしだ。".to_string(),
+                                    text: "職の話なら——駆けっこだ！ 戸口から集会所まで、庭の近道は禁止。負けたほうが勝者の背負い袋を一日担ぐ。猟人の名誉、撤回なし。勝つのは最強の兄——わしだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
@@ -6239,7 +6239,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
-                            text: "はいはい、狩人の秘密ね。いいだろう、狩人さん：今日合格したら、ボラクがお前の名前を集会所の壁に刻んでくれる。父さんとおじいちゃんの名前の真横に。うちの家族ぜんぶで、ひとつの名前の列になるの。".to_string(),
+                            text: "はいはい、狩人の秘密ね。いいよ、狩人さん：今日合格したら、ボラクがあんたの名前を集会所の壁に刻んでくれる。父さんとおじいちゃんの名前の真横に。うちの家族ぜんぶで、ひとつの名前の列になるの。".to_string(),
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
