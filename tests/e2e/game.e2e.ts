@@ -254,16 +254,40 @@ async function advanceConversationToEnd(page: Page, driver: 'pointer' | 'enter' 
 		} else {
 			await next.click();
 		}
-		await page
-			.waitForFunction(
-				(prev) => {
-					const state = (window as GlieseProbeWindow).__glieseLastHudState;
-					return !state?.dialogue || JSON.stringify(state.dialogue) !== prev;
-				},
-				prevDialogue,
-				{ timeout: 5_000 }
-			)
-			.catch(() => {});
+		// A press either advances the line or closes the panel — and when a
+		// story effect auto-opens the next dialogue right after the close (the
+		// doorstep morning narration; CI run 50411657913), the rAF-polled probe
+		// can miss the ~0.8 s null-dialogue gap (rAF starves under headless
+		// occlusion, the same way the holdUntil note describes), then resolve on
+		// the "dialogue changed" clause and press straight through the
+		// narration. Distinguish the two outcomes with DOM signals instead: the
+		// DialoguePanel is {#if}-mounted per session, so `detached` on this
+		// element is reliable during the fade gap and a remounted panel is a
+		// NEW element this locator never saw.
+		const closed = panel
+			.waitFor({ state: 'detached', timeout: 5_000 })
+			.then(() => 'closed' as const)
+			.catch(() => 'timeout' as const);
+		const advanced =
+			renderedLine !== null
+				? expect(panel.locator('.jrpg-dialogue-line'))
+						.not.toHaveText(renderedLine, { timeout: 5_000 })
+						.then(() => 'advanced' as const)
+						.catch(() => 'timeout' as const)
+				: page
+						.waitForFunction(
+							(prev) => {
+								const state = (window as GlieseProbeWindow).__glieseLastHudState;
+								return !state?.dialogue || JSON.stringify(state.dialogue) !== prev;
+							},
+							prevDialogue,
+							{ timeout: 5_000 }
+						)
+						.then(() => 'advanced' as const)
+						.catch(() => 'timeout' as const);
+		const outcome = await Promise.race([closed, advanced]);
+		// Terminal press: return before any auto-following dialogue opens.
+		if (outcome === 'closed') return seenLines;
 	}
 	throw new Error('dialogue did not close after 40 advances');
 }
@@ -4596,11 +4620,13 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	await advanceDialogue();
 
 	// The doorstep arrival plays the morning narration ahead of the chapter
-	// title card.
+	// title card. Interval polling: rAF starves under headless occlusion (see
+	// holdUntil), and this narration opens during the restart fade right
+	// after Drogg's door talk closes (CI run 50411657913).
 	await page.waitForFunction(
 		() => (window as GlieseProbeWindow).__glieseLastHudState?.dialogue != null,
 		undefined,
-		{ timeout: 30_000 }
+		{ timeout: 30_000, polling: 50 }
 	);
 	await advanceConversationToEnd(page, 'enter');
 
