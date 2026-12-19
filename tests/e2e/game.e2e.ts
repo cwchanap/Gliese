@@ -320,7 +320,11 @@ function evidenceShots(defaultRoot: string) {
 		let initialized = false;
 		return {
 			root,
-			async shot(page: Pick<Page, 'screenshot'>, name: string) {
+			async shot(
+				page: Pick<Page, 'screenshot'>,
+				name: string,
+				options?: { animations?: 'allow' | 'disabled' }
+			) {
 				if (!initialized) {
 					// recursive: a restarted Playwright worker gets a fresh helper
 					// over the same isolated root; the root may already exist.
@@ -331,7 +335,7 @@ function evidenceShots(defaultRoot: string) {
 				}
 				const path = resolve(root, name);
 				if (override !== undefined) writeFileSync(path, '', { flag: 'wx' });
-				await page.screenshot({ path });
+				await page.screenshot({ path, ...options });
 			}
 		};
 	};
@@ -362,10 +366,14 @@ async function hpa839Shot(page: Page, name: string) {
 
 const hpa1085Evidence = evidenceShots('.artifacts/verification/hpa-1085');
 
-async function hpa1085Shot(page: Page, name: string) {
+async function hpa1085Shot(
+	page: Page,
+	name: string,
+	options?: { animations?: 'allow' | 'disabled' }
+) {
 	const retry = test.info().retry;
 	const stamped = retry > 0 ? name.replace(/\.png$/, `-retry${retry}.png`) : name;
-	await hpa1085Evidence().shot(page, stamped);
+	await hpa1085Evidence().shot(page, stamped, options);
 }
 
 /**
@@ -4651,16 +4659,26 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	// are absent from the DOM while the chapter card owns the screen.
 	await expect(page.locator('.heroic-hud-top')).toHaveCount(0);
 	await expect(page.locator('.heroic-field-status')).toHaveCount(0);
-	// toBeVisible() passes mid-fade-in (600 ms); wait for the fully opaque
-	// hold phase before capturing, so the evidence shot never shows a half-
-	// faded title.
-	await expect
-		.poll(async () =>
-			page.getByTestId('chapter-title-card').evaluate((card) => getComputedStyle(card).opacity)
-		)
-		.toBe('1');
-	await hpa1085Shot(page, 'chapter-title-card.png');
-	await expect(page.getByTestId('chapter-title-card')).toBeHidden({ timeout: 10_000 });
+	// toBeVisible() passes mid-fade-in (600 ms). The hold phase is "mounted and
+	// not yet fading out" (no out-phase class). Read it with interval polling:
+	// Playwright's rAF-driven locator polling stalled for the card's whole life
+	// on CI (run 50417072633; see the holdUntil note on occlusion). The capture
+	// fast-forwards the finite fade-in with `animations: 'disabled'`, so the
+	// evidence shot is the fully opaque card regardless of frame cadence.
+	await page.waitForFunction(
+		() => {
+			const card = document.querySelector('[data-testid="chapter-title-card"]');
+			return card !== null && !card.classList.contains('chapter-title-out');
+		},
+		undefined,
+		{ timeout: 10_000, polling: 50 }
+	);
+	await hpa1085Shot(page, 'chapter-title-card.png', { animations: 'disabled' });
+	await page.waitForFunction(
+		() => document.querySelector('[data-testid="chapter-title-card"]') === null,
+		undefined,
+		{ timeout: 10_000, polling: 50 }
+	);
 	await expect
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
 		.toBe('collect-practice-spear');
