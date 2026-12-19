@@ -597,13 +597,13 @@ describe('DialoguePanel.svelte', () => {
 		// The compact panel (max-height ≤ 500px) caps the prose at ~4 wrapped
 		// lines with overflow: hidden, so a proving-morning line that wraps past
 		// the cap is silently unreadable at the 640×360 gate viewport. Render
-		// the real lines straight from the generated story catalog in both layouts:
-		// portrait-free scenes and the busted Mott/Drogg conversations.
+		// the real lines straight from the generated story catalog in every layout
+		// the beat uses: portrait-free scenes and each busted NPC conversation.
 		interface CatalogLine {
 			text: string;
 		}
 		interface CatalogBranch {
-			condition?: { type?: string; id?: string } | null;
+			beatId: string;
 			lines: CatalogLine[];
 		}
 		interface CatalogNpcDialogue {
@@ -612,6 +612,7 @@ describe('DialoguePanel.svelte', () => {
 		}
 		interface CatalogScene {
 			id: string;
+			beatId: string;
 			lines: CatalogLine[];
 		}
 		interface CatalogEntry {
@@ -619,50 +620,38 @@ describe('DialoguePanel.svelte', () => {
 			scenes: CatalogScene[];
 			npcDialogues: CatalogNpcDialogue[];
 		}
-		const morningSceneIds = new Set([
-			'prologue.opening',
-			'prologue.home-gear-hooks',
-			'prologue.home-father-desk',
-			'prologue.home-breakfast-table',
-			'prologue.morning-narration'
-		]);
-		const morningNpcIds = new Set(['mott-hearth', 'drogg-door']);
-		const morningBranchObjectives = new Set(['talk-to-mott', 'talk-to-drogg-door']);
+		const provingMorningBeatId = 'prologue.proving-morning';
 		const catalogs = morningCatalog as CatalogEntry[];
-		const morningLines = catalogs.flatMap((catalog) => {
-			const isMorningBranch = (branch: CatalogBranch) =>
-				branch.condition?.type === 'objective' &&
-				morningBranchObjectives.has(branch.condition.id ?? '');
-			return [
-				...catalog.scenes
-					.filter((scene) => morningSceneIds.has(scene.id))
-					.flatMap((scene) =>
-						scene.lines.map((line) => ({
+		const morningLines = catalogs.flatMap((catalog) => [
+			...catalog.scenes
+				.filter((scene) => scene.beatId === provingMorningBeatId)
+				.flatMap((scene) =>
+					scene.lines.map((line) => ({
+						locale: catalog.locale,
+						npcId: null as string | null,
+						source: scene.id,
+						text: line.text
+					}))
+				),
+			...catalog.npcDialogues.flatMap((npcDialogue) =>
+				npcDialogue.branches
+					.filter((branch) => branch.beatId === provingMorningBeatId)
+					.flatMap((branch) =>
+						branch.lines.map((line) => ({
 							locale: catalog.locale,
-							npcId: null as string | null,
-							source: scene.id,
+							npcId: npcDialogue.npcId,
+							source: npcDialogue.npcId,
 							text: line.text
 						}))
-					),
-				...catalog.npcDialogues
-					.filter(
-						(npcDialogue) =>
-							morningNpcIds.has(npcDialogue.npcId) && npcDialogue.branches.some(isMorningBranch)
 					)
-					.flatMap((npcDialogue) =>
-						npcDialogue.branches.filter(isMorningBranch).flatMap((branch) =>
-							branch.lines.map((line) => ({
-								locale: catalog.locale,
-								npcId: npcDialogue.npcId,
-								source: npcDialogue.npcId,
-								text: line.text
-							}))
-						)
-					)
-			];
-		});
+			)
+		]);
 		const locales = [...new Set(morningLines.map((entry) => entry.locale))];
 		expect(locales).toEqual(['en', 'zh-Hant', 'ja']);
+		const morningNpcIds = [
+			...new Set(morningLines.flatMap((line) => (line.npcId === null ? [] : [line.npcId])))
+		];
+		expect(morningNpcIds).toEqual(expect.arrayContaining(['mott-hearth', 'drogg-door']));
 
 		// Production font metrics only: load the faces covering every glyph the
 		// three locales use (the setup sample covers far fewer characters).
@@ -674,7 +663,7 @@ describe('DialoguePanel.svelte', () => {
 		try {
 			window.scrollTo(0, 0);
 			for (const locale of locales) {
-				for (const npcId of [null, 'mott-hearth', 'drogg-door'] as Array<string | null>) {
+				for (const npcId of [null, ...morningNpcIds] as Array<string | null>) {
 					const lines = morningLines.filter(
 						(line) => line.locale === locale && line.npcId === npcId
 					);
