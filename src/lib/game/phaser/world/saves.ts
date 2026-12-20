@@ -109,16 +109,18 @@ export class WorldSaves {
 	/**
 	 * Persists the autosave slot after this scene's next rendered frame, so the
 	 * thumbnail captures the completed canvas. Resolves only once the attempt
-	 * settled: true when the write was confirmed on storage, including the
-	 * adapter's asynchronous flush. A non-saving tooling run writes nothing and
-	 * resolves immediately. Ordinary callers may ignore the
-	 * result; the prologue-end card awaits it.
+	 * settled: `confirmed` when the write was confirmed on storage, including the
+	 * adapter's asynchronous flush; `skipped` when a non-saving tooling run
+	 * deliberately writes nothing. Ordinary callers may ignore the result; the
+	 * prologue-end card awaits it.
 	 */
-	writeAutosave(state: SaveState): Promise<boolean> {
-		if (this.isNonSavingRun) return Promise.resolve(true);
-		return new Promise<boolean>((resolve) => {
+	writeAutosave(state: SaveState): Promise<'confirmed' | 'failed' | 'skipped'> {
+		if (this.isNonSavingRun) return Promise.resolve('skipped');
+		return new Promise((resolve) => {
 			this.afterNextRenderedFrame((canvasOwned) => {
-				void this.persistAutosaveSlot(state, canvasOwned).then(resolve);
+				void this.persistAutosaveSlot(state, canvasOwned).then((saved) => {
+					resolve(saved ? 'confirmed' : 'failed');
+				});
 			});
 		});
 	}

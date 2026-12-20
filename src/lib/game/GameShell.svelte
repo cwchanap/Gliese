@@ -93,16 +93,23 @@
 	// the field (review/e2e tooling). A bare '/' shows the Title screen.
 	const directBoot =
 		typeof window !== 'undefined' && hasRenderOptionOverrides(window.location.search);
+	const directBootSlots = directBoot ? loadSaveSlots() : null;
 	const directBootSlot = directBoot ? getNewestSaveSlot() : null;
 	// A tooling link may still boot the field when validation rejects the
-	// autosave, but that fallback run is throwaway: unlike an empty profile it
-	// must never replace the occupied slot without the player choosing New Run.
-	const directBootSaveWritesDisabled = directBoot && directBootSlot === null && saveSlotOccupied(0);
+	// autosave, whether it falls back to a new run or resumes a compatible
+	// manual slot. Either run is throwaway: unlike an empty profile it must
+	// never replace the hidden autosave without the player choosing New Run.
+	const directBootSaveWritesDisabled =
+		directBootSlots !== null && directBootSlots.slots[0] === null && saveSlotOccupied(0);
 
 	let mode = $state<GameShellMode>(directBoot ? 'playing' : 'title');
 	let startRequest = $state<GameStartRequest>(
 		directBootSlot
-			? { reason: 'resume', saveState: directBootSlot.record.state }
+			? {
+					reason: 'resume',
+					saveState: directBootSlot.record.state,
+					...(directBootSaveWritesDisabled ? { saveWritesDisabled: true as const } : {})
+				}
 			: directBootSaveWritesDisabled
 				? { reason: 'new', saveState: null, saveWritesDisabled: true }
 				: { reason: 'new', saveState: null }
@@ -347,14 +354,6 @@
 	const dismissedHintIds = new SvelteSet<ControlHintId>();
 	let completedHintId = $state<ControlHintId | null>(null);
 
-	const activeHint = $derived.by(() => {
-		if (!fieldControlClear) return null;
-		const objectiveId = $hudState.quests.main?.objectiveId;
-		if (!objectiveId) return null;
-		const hint = getControlHintForObjective(objectiveId);
-		return hint && !dismissedHintIds.has(hint.id) ? hint : null;
-	});
-
 	// Arrow keys drive the focus lattice on every open surface, not just the
 	// command grid (final-review: overlay coords were keyboard-unreachable).
 	// Also the ONE modal guard: when anything here is open, M/Start/Menu never
@@ -370,6 +369,19 @@
 			areaMapOpen ||
 			$hudState.dialogue !== null
 	);
+
+	const activeHint = $derived.by(() => {
+		if (!fieldControlClear) return null;
+		const objectiveId = $hudState.quests.main?.objectiveId;
+		if (!objectiveId) return null;
+		const hint = getControlHintForObjective(objectiveId);
+		if (!hint || dismissedHintIds.has(hint.id)) return null;
+		// An overlay hides an unconsumed hint: unmount it so its timer cannot
+		// expire unseen, then restart it when control returns. A completed hint
+		// stays mounted only for its short tick-off fade.
+		if (overlaySurfaceOpen && completedHintId !== hint.id) return null;
+		return hint;
+	});
 
 	// Availability mirrors the field commands' old menu-button guards.
 	const fieldCommandEnabled = $derived<Record<FieldCommand, boolean>>({
@@ -1518,7 +1530,7 @@
 					<p class="prologue-end-thanks font-display">{t($locale, 'ui.prologueEndThanks')}</p>
 					{#if !prologueEnd.success}
 						<p id="prologue-end-warning" class="prologue-end-warning">
-							{t($locale, 'status.saveFailed')}
+							{t($locale, prologueEnd.saveSkipped ? 'ui.prologueEndUnsaved' : 'status.saveFailed')}
 						</p>
 					{/if}
 					<p id="prologue-end-hint" class="prologue-end-hint">

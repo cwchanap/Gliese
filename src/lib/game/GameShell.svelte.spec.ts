@@ -4875,6 +4875,48 @@ describe('GameShell title mode', () => {
 			window.history.replaceState(null, '', '/');
 		}
 	});
+
+	it('marks a diagnostics manual resume non-saving when an incompatible autosave occupies slot 0', async () => {
+		const manualState = createNewSaveState();
+		localStorage.setItem(
+			SAVE_SLOTS_STORAGE_KEY,
+			JSON.stringify({
+				version: 1,
+				slots: [
+					{
+						kind: 'autosave',
+						savedAt: '2026-09-04T12:00:00.000Z',
+						playtimeSeconds: 42,
+						state: { ...createNewSaveState(), version: 11 }
+					},
+					{
+						kind: 'manual',
+						savedAt: '2026-09-04T13:00:00.000Z',
+						playtimeSeconds: 99,
+						state: manualState
+					},
+					null
+				]
+			})
+		);
+		window.history.replaceState(null, '', '/?movementDiagnostics=on');
+		const callsBefore = vi.mocked(createGame).mock.calls.length;
+
+		try {
+			render(GameShell);
+
+			await vi.waitFor(() => {
+				expect(vi.mocked(createGame).mock.calls.length).toBeGreaterThan(callsBefore);
+			});
+			expect(vi.mocked(createGame).mock.calls.at(-1)?.[1]).toEqual({
+				reason: 'resume',
+				saveState: manualState,
+				saveWritesDisabled: true
+			});
+		} finally {
+			window.history.replaceState(null, '', '/');
+		}
+	});
 });
 
 describe('GameShell pad layer', () => {
@@ -6663,6 +6705,25 @@ describe('GameShell prologue end card and return to title', () => {
 		expect(endCard().elements()).toHaveLength(0);
 	});
 
+	it('reports a deliberately unsaved tooling run as throwaway on the completion card', async () => {
+		await bootPlaying();
+		emitPrologueEnd({ success: false, saveSkipped: true });
+
+		const card = endCard();
+		await expect.element(card).toBeVisible();
+		await expect
+			.element(
+				page.getByText('This run was not saved. Returning to the title discards its progress.')
+			)
+			.toBeVisible();
+		expect(page.getByText('Could not save').elements()).toHaveLength(0);
+		const surface = card.elements()[0] as HTMLElement;
+		expect(surface.getAttribute('aria-describedby')?.split(' ')).toEqual([
+			'prologue-end-warning',
+			'prologue-end-hint'
+		]);
+	});
+
 	it('describes the card for screen readers: heading named, dismiss hint described', async () => {
 		await bootPlaying();
 
@@ -8251,6 +8312,37 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			const pill = document.querySelector<HTMLElement>('[data-testid="control-hint-pill"]');
 			expect(pill?.classList.contains('hint-done')).toBe(true);
 			await vi.advanceTimersByTimeAsync(600);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('restarts the Menu hint timer after an unrelated overlay covers the field', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(hudWithObjective('put-on-hunting-gear'));
+			await vi.advanceTimersByTimeAsync(7_000);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).not.toBeNull();
+
+			// Inventory does not consume the hint, so covering the field unmounts
+			// the pill before its last second can expire unseen.
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'I' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="inventory-slot-grid"]')).not.toBeNull();
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+			await vi.advanceTimersByTimeAsync(2_000);
+
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(document.querySelector('[data-testid="inventory-slot-grid"]')).toBeNull();
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).not.toBeNull();
+
+			// The visible hint gets a fresh full auto-dismiss window.
+			await vi.advanceTimersByTimeAsync(7_999);
+			expect(document.querySelector('[data-testid="control-hint-pill"]')).not.toBeNull();
+			await vi.advanceTimersByTimeAsync(1);
 			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
 		} finally {
 			vi.useRealTimers();

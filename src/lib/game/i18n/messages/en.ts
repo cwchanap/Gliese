@@ -65,6 +65,7 @@ export const en = {
 		titleNewRunConfirm: 'Start a new run? The autosave will be overwritten.',
 		prologueEndHeading: 'End of the Prologue',
 		prologueEndThanks: 'Thank you for playing.',
+		prologueEndUnsaved: 'This run was not saved. Returning to the title discards its progress.',
 		prologueEndDismiss: 'Press Enter, click, or pad A to return to the title',
 		prologueComplete: 'Prologue complete',
 		newBadge: 'NEW',

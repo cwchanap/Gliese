@@ -2,7 +2,7 @@ import type { SaveState } from '$lib/game/save/save-state';
 
 export type GameStartRequest =
 	| { reason: 'new'; saveState: null; saveWritesDisabled?: true }
-	| { reason: 'resume'; saveState: SaveState };
+	| { reason: 'resume'; saveState: SaveState; saveWritesDisabled?: true };
 
 type PhaserModule = typeof import('phaser');
 
