@@ -594,7 +594,7 @@ describe('DialoguePanel.svelte', () => {
 		}
 	});
 
-	it('fits every proving-morning line of every locale inside the compact 640×360 prose box', async () => {
+	it('fits every proving-morning line and keeps Next inside the panel at supported narrow sizes', async () => {
 		// The compact panel (max-height ≤ 500px) caps the prose at ~4 wrapped
 		// lines with overflow: hidden, so a proving-morning line that wraps past
 		// the cap is silently unreadable at the 640×360 gate viewport. Render
@@ -663,69 +663,75 @@ describe('DialoguePanel.svelte', () => {
 		const glyphUnion = [...new Set(morningLines.flatMap(({ text }) => [...text]))].join('');
 		await document.fonts.load('500 16px "Zen Maru Gothic"', glyphUnion);
 
-		await page.viewport(640, 360);
 		await updatePreferences({ textSpeed: 'instant' });
 		try {
-			window.scrollTo(0, 0);
-			for (const locale of locales) {
-				setActiveLocale(locale);
-				for (const npcId of [null, ...morningNpcIds] as Array<string | null>) {
-					const lines = morningLines.filter(
-						(line) => line.locale === locale && line.npcId === npcId
-					);
-					expect(lines.length, `${locale} ${npcId ?? 'scene'} morning lines`).toBeGreaterThan(0);
-					const { unmount, rerender } = render(DialoguePanel, {
-						props: {
-							dialogue: {
-								...dialogue,
-								npcId,
-								line: lines[0]!.text,
-								lineIndex: lines[0]!.lineIndex,
-								lineCount: lines[0]!.lineCount,
-								mode: 'conversation',
-								choices: [],
-								canClose: false
-							},
-							onadvance: () => {},
-							onclose: () => {},
-							onchoose: () => {}
-						}
-					});
-					const dialogPanel = document.querySelector<HTMLDialogElement>('.jrpg-dialogue-panel');
-					const proseBox = document.querySelector<HTMLElement>('.jrpg-dialogue-line');
-					await vi.waitFor(() => expect(proseBox?.textContent).toBe(lines[0]!.text));
-					// One mount per layout: rerendering still exercises the real prop path
-					// without paying for hundreds of component mounts.
-					for (const line of lines) {
-						await rerender({
-							dialogue: {
-								...dialogue,
-								npcId,
-								line: line.text,
-								lineIndex: line.lineIndex,
-								lineCount: line.lineCount,
-								mode: 'conversation',
-								choices: [],
-								canClose: false
+			for (const viewport of [
+				{ width: 640, height: 360 },
+				{ width: 640, height: 600 },
+				{ width: 800, height: 600 }
+			]) {
+				await page.viewport(viewport.width, viewport.height);
+				window.scrollTo(0, 0);
+				for (const locale of locales) {
+					setActiveLocale(locale);
+					for (const npcId of [null, ...morningNpcIds] as Array<string | null>) {
+						const lines = morningLines.filter(
+							(line) => line.locale === locale && line.npcId === npcId
+						);
+						expect(lines.length, `${locale} ${npcId ?? 'scene'} morning lines`).toBeGreaterThan(0);
+						const { unmount, rerender } = render(DialoguePanel, {
+							props: {
+								dialogue: {
+									...dialogue,
+									npcId,
+									line: lines[0]!.text,
+									lineIndex: lines[0]!.lineIndex,
+									lineCount: lines[0]!.lineCount,
+									mode: 'conversation',
+									choices: [],
+									canClose: false
+								},
+								onadvance: () => {},
+								onclose: () => {},
+								onchoose: () => {}
 							}
 						});
-						// overflow: hidden must not swallow a wrapped line: the rendered
-						// prose may fill the compact cap but never exceed it.
-						expect(
-							proseBox!.scrollHeight,
-							`${locale}: ${line.source} (${npcId ?? 'scene'}) must not clip at 640×360: ${line.text}`
-						).toBeLessThanOrEqual(proseBox!.clientHeight);
-						const nextButton = dialogPanel!.querySelector<HTMLElement>(
-							'[data-focus-id="dialogue-next"]'
-						)!;
-						const panelRect = dialogPanel!.getBoundingClientRect();
-						const nextRect = nextButton.getBoundingClientRect();
-						expect(
-							nextRect.right,
-							`${locale}: ${line.source} (${npcId ?? 'scene'}) line ${line.lineIndex + 1}/${line.lineCount} must keep Next inside the panel at 640×360`
-						).toBeLessThanOrEqual(panelRect.right);
+						const dialogPanel = document.querySelector<HTMLDialogElement>('.jrpg-dialogue-panel');
+						const proseBox = document.querySelector<HTMLElement>('.jrpg-dialogue-line');
+						await vi.waitFor(() => expect(proseBox?.textContent).toBe(lines[0]!.text));
+						// One mount per layout: rerendering still exercises the real prop path
+						// without paying for hundreds of component mounts.
+						for (const line of lines) {
+							await rerender({
+								dialogue: {
+									...dialogue,
+									npcId,
+									line: line.text,
+									lineIndex: line.lineIndex,
+									lineCount: line.lineCount,
+									mode: 'conversation',
+									choices: [],
+									canClose: false
+								}
+							});
+							// overflow: hidden must not swallow a wrapped line: the rendered
+							// prose may fill the compact cap but never exceed it.
+							expect(
+								proseBox!.scrollHeight,
+								`${locale}: ${line.source} (${npcId ?? 'scene'}) must not clip at ${viewport.width}×${viewport.height}: ${line.text}`
+							).toBeLessThanOrEqual(proseBox!.clientHeight);
+							const nextButton = dialogPanel!.querySelector<HTMLElement>(
+								'[data-focus-id="dialogue-next"]'
+							)!;
+							const panelRect = dialogPanel!.getBoundingClientRect();
+							const nextRect = nextButton.getBoundingClientRect();
+							expect(
+								nextRect.right,
+								`${locale}: ${line.source} (${npcId ?? 'scene'}) line ${line.lineIndex + 1}/${line.lineCount} must keep Next inside the panel at ${viewport.width}×${viewport.height}`
+							).toBeLessThanOrEqual(panelRect.right);
+						}
+						unmount();
 					}
-					unmount();
 				}
 			}
 		} finally {
