@@ -6514,21 +6514,7 @@ async function dismissOpeningScene(page: Page) {
 		return;
 	}
 	for (let advance = 0; advance < 60 && (await dialog.count()) > 0; advance += 1) {
-		const lastHudAt = await page.evaluate(
-			() => (window as GlieseProbeWindow).__glieseLastHudAt ?? 0
-		);
 		await page.keyboard.press('Enter');
-		// Wait for the next hud-state publish (each advance emits one) or the
-		// dialog closing, instead of a fixed sleep.
-		await page
-			.waitForFunction(
-				(at) =>
-					((window as GlieseProbeWindow).__glieseLastHudAt ?? 0) > at ||
-					document.querySelectorAll('dialog').length === 0,
-				lastHudAt,
-				{ timeout: 5_000 }
-			)
-			.catch(() => {});
 	}
 	await expect(dialog).toHaveCount(0);
 }
@@ -6543,6 +6529,12 @@ for (const interior of [
 	}) => {
 		test.setTimeout(testTimeout(120_000));
 		await installRuntimeProbes(page);
+		await page.addInitScript(() => {
+			localStorage.setItem(
+				'gliese.preferences.v1',
+				JSON.stringify({ locale: 'en', textSpeed: 'instant', motion: 'on', promptMode: 'auto' })
+			);
+		});
 		await page.setViewportSize({ width: 1280, height: 720 });
 		await page.goto(`/?movementDiagnostics=on&startMap=${interior.mapId}`);
 		await expect(page.locator('canvas')).toBeVisible();
