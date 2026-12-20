@@ -68,6 +68,7 @@ export const zhHant = {
 		titleNewRunConfirm: '開始新的旅程？自動儲存將被覆寫。',
 		prologueEndHeading: '序章結束',
 		prologueEndThanks: '感謝你參與這段旅程',
+		prologueEndUnsaved: '本次遊玩不會儲存；返回標題後將失去進度。',
 		prologueEndDismiss: '按 Enter、點擊或手把 A 鍵返回標題',
 		prologueComplete: '序章完成',
 		newBadge: '新增',

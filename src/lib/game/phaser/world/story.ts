@@ -333,9 +333,12 @@ export class WorldStory {
 		// teardown, so its result must only reach the shell while this run —
 		// not a re-created scene or a dead one — still owns the card.
 		const requestIncarnation = scene.storySceneIncarnation;
-		const saved = await scene.saves.writeAutosave(scene.saves.buildSaveState());
+		const checkpoint = await scene.saves.writeAutosave(scene.saves.buildSaveState());
 		if (scene.sceneShutDown || scene.storySceneIncarnation !== requestIncarnation) return;
-		emitPrologueEnd({ success: saved });
+		emitPrologueEnd({
+			success: checkpoint === 'confirmed',
+			...(checkpoint === 'skipped' ? { saveSkipped: true as const } : {})
+		});
 	}
 
 	/** Shows a story scene as a system dialogue once its prose arrives. */

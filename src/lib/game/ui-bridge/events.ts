@@ -189,6 +189,8 @@ export type HudStatePayload = Omit<HudState, 'dialogue'> & {
 export type HudPrologueEnd = {
 	/** True only when the terminal autosave write was confirmed on storage. */
 	success: boolean;
+	/** True when the write was deliberately skipped for a non-saving tooling run. */
+	saveSkipped?: true;
 };
 
 export type HudCommand =

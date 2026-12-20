@@ -68,6 +68,7 @@ export const ja = {
 		titleNewRunConfirm: '新しい冒険をはじめますか？オートセーブは上書きされます。',
 		prologueEndHeading: 'プロローグの終わり',
 		prologueEndThanks: '遊んでくれてありがとう',
+		prologueEndUnsaved: 'このプレイは保存されません。タイトルに戻ると進行は失われます。',
 		prologueEndDismiss: 'Enterキー・クリック・パッドAでタイトルへ',
 		prologueComplete: 'プロローグ クリア',
 		newBadge: 'NEW',

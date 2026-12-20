@@ -620,8 +620,11 @@ describe('WorldScene', () => {
 			closeStoryDialogue(sceneState);
 			scene.update(16, 16);
 
-			// The throwaway run still plays the card path, saving nothing.
-			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
+			// The throwaway run still plays the card path, saving nothing and
+			// reporting the skipped checkpoint instead of a confirmed one.
+			await vi.waitFor(() =>
+				expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: false, saveSkipped: true })
+			);
 			expect(sceneState.dialogue.session).toBeNull();
 			expect(memoryStorage.setItem).not.toHaveBeenCalled();
 		} finally {
