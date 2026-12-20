@@ -638,6 +638,15 @@
 			padding: 0.75rem 1rem 0.625rem;
 		}
 
+		.jrpg-dialogue-dots {
+			gap: 0.1875rem;
+		}
+
+		.jrpg-dialogue-dot {
+			width: 0.375rem;
+			height: 0.375rem;
+		}
+
 		/* Cap ≈ 4 wrapped lines at the compact type size (4 × 25.2px = 100.8px;
 		   a 6.25rem cap shaved the fourth line box by 0.8px of leading and made
 		   exactly-4-line prose report scrollHeight > clientHeight). The

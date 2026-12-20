@@ -6,6 +6,7 @@ import '../../app.css';
 import DialoguePanel from '$lib/game/DialoguePanel.svelte';
 import GameShell from '$lib/game/GameShell.svelte';
 import { en } from '$lib/game/i18n/messages/en';
+import type { Locale } from '$lib/game/i18n/locales';
 import { getActiveLocale, setActiveLocale, updatePreferences } from '$lib/game/i18n/store';
 import morningCatalog from '$lib/game/story/browser-catalog.generated.json';
 import { createBattleActive } from '$lib/game/ui-bridge/battle-hud.fixtures';
@@ -616,7 +617,7 @@ describe('DialoguePanel.svelte', () => {
 			lines: CatalogLine[];
 		}
 		interface CatalogEntry {
-			locale: string;
+			locale: Locale;
 			scenes: CatalogScene[];
 			npcDialogues: CatalogNpcDialogue[];
 		}
@@ -626,22 +627,26 @@ describe('DialoguePanel.svelte', () => {
 			...catalog.scenes
 				.filter((scene) => scene.beatId === provingMorningBeatId)
 				.flatMap((scene) =>
-					scene.lines.map((line) => ({
+					scene.lines.map((line, lineIndex) => ({
 						locale: catalog.locale,
 						npcId: null as string | null,
 						source: scene.id,
-						text: line.text
+						text: line.text,
+						lineIndex,
+						lineCount: scene.lines.length
 					}))
 				),
 			...catalog.npcDialogues.flatMap((npcDialogue) =>
 				npcDialogue.branches
 					.filter((branch) => branch.beatId === provingMorningBeatId)
 					.flatMap((branch) =>
-						branch.lines.map((line) => ({
+						branch.lines.map((line, lineIndex) => ({
 							locale: catalog.locale,
 							npcId: npcDialogue.npcId,
 							source: npcDialogue.npcId,
-							text: line.text
+							text: line.text,
+							lineIndex,
+							lineCount: branch.lines.length
 						}))
 					)
 			)
@@ -663,6 +668,7 @@ describe('DialoguePanel.svelte', () => {
 		try {
 			window.scrollTo(0, 0);
 			for (const locale of locales) {
+				setActiveLocale(locale);
 				for (const npcId of [null, ...morningNpcIds] as Array<string | null>) {
 					const lines = morningLines.filter(
 						(line) => line.locale === locale && line.npcId === npcId
@@ -674,21 +680,34 @@ describe('DialoguePanel.svelte', () => {
 								...dialogue,
 								npcId,
 								line: lines[0]!.text,
+								lineIndex: lines[0]!.lineIndex,
+								lineCount: lines[0]!.lineCount,
 								mode: 'conversation',
-								choices: []
+								choices: [],
+								canClose: false
 							},
 							onadvance: () => {},
 							onclose: () => {},
 							onchoose: () => {}
 						}
 					});
+					const dialogPanel = document.querySelector<HTMLDialogElement>('.jrpg-dialogue-panel');
 					const proseBox = document.querySelector<HTMLElement>('.jrpg-dialogue-line');
 					await vi.waitFor(() => expect(proseBox?.textContent).toBe(lines[0]!.text));
 					// One mount per layout: rerendering still exercises the real prop path
 					// without paying for hundreds of component mounts.
 					for (const line of lines) {
 						await rerender({
-							dialogue: { ...dialogue, npcId, line: line.text, mode: 'conversation', choices: [] }
+							dialogue: {
+								...dialogue,
+								npcId,
+								line: line.text,
+								lineIndex: line.lineIndex,
+								lineCount: line.lineCount,
+								mode: 'conversation',
+								choices: [],
+								canClose: false
+							}
 						});
 						// overflow: hidden must not swallow a wrapped line: the rendered
 						// prose may fill the compact cap but never exceed it.
@@ -696,6 +715,15 @@ describe('DialoguePanel.svelte', () => {
 							proseBox!.scrollHeight,
 							`${locale}: ${line.source} (${npcId ?? 'scene'}) must not clip at 640×360: ${line.text}`
 						).toBeLessThanOrEqual(proseBox!.clientHeight);
+						const nextButton = dialogPanel!.querySelector<HTMLElement>(
+							'[data-focus-id="dialogue-next"]'
+						)!;
+						const panelRect = dialogPanel!.getBoundingClientRect();
+						const nextRect = nextButton.getBoundingClientRect();
+						expect(
+							nextRect.right,
+							`${locale}: ${line.source} (${npcId ?? 'scene'}) line ${line.lineIndex + 1}/${line.lineCount} must keep Next inside the panel at 640×360`
+						).toBeLessThanOrEqual(panelRect.right);
 					}
 					unmount();
 				}
