@@ -445,6 +445,7 @@
 	.jrpg-dialogue-bar {
 		position: relative;
 		flex: 1;
+		container-type: inline-size;
 		min-height: 10rem;
 		display: grid;
 		align-content: space-between;
@@ -538,6 +539,8 @@
 
 	.jrpg-dialogue-dots {
 		display: inline-flex;
+		flex-wrap: wrap;
+		min-width: 0;
 		gap: 0.4375rem;
 	}
 
@@ -555,8 +558,20 @@
 
 	.jrpg-dialogue-prompts {
 		display: inline-flex;
+		flex: none;
 		align-items: center;
 		gap: 1.25rem;
+	}
+
+	@container (max-width: 30rem) {
+		.jrpg-dialogue-dots {
+			gap: 0.1875rem;
+		}
+
+		.jrpg-dialogue-dot {
+			width: 0.375rem;
+			height: 0.375rem;
+		}
 	}
 
 	/* Mockup ▼: gilded isoceles arrow floating at the bar's bottom-right. */
