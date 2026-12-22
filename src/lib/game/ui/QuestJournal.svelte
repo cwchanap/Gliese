@@ -1133,6 +1133,14 @@
 		.quest-detail-main {
 			overflow: visible;
 		}
+
+		/* The stacked journal is taller than a phone and opens with focus on
+		   Close. First in the column, focusing it does not scroll the title away. */
+		.quest-rail-close {
+			order: -1;
+			align-self: end;
+			margin-top: 0;
+		}
 	}
 	/* Short landscape (640×360, 832×560): compact parallel columns. Declared
 	   after the ≤900px stack so it undoes the single-column opt-outs — rail and
@@ -1153,6 +1161,12 @@
 
 		.quest-rail-entries {
 			overflow-y: auto;
+		}
+
+		.quest-rail-close {
+			order: 0;
+			align-self: start;
+			margin-top: 0.9rem;
 		}
 
 		.quest-detail {
