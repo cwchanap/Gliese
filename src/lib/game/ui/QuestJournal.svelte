@@ -48,6 +48,14 @@
 		return null;
 	}
 
+	function encounterEnemyId(encounterId: string): string | null {
+		for (const map of Object.values(maps)) {
+			const encounter = (map.encounters ?? []).find((candidate) => candidate.id === encounterId);
+			if (encounter) return encounter.enemyId;
+		}
+		return null;
+	}
+
 	/** Objective-chain node labels: localized content names — never raw ids. */
 	function objectiveChainLabel(locale: Locale, objective: QuestObjective): string {
 		switch (objective.kind) {
@@ -56,6 +64,10 @@
 			case 'defeat-enemy':
 			case 'lose-battle':
 				return getEnemyText(locale, objective.enemyId)?.name ?? objective.description;
+			case 'face-enemy': {
+				const enemyId = encounterEnemyId(objective.encounterId);
+				return (enemyId ? getEnemyText(locale, enemyId)?.name : null) ?? objective.description;
+			}
 			case 'inspect':
 				return discoveryLabel(locale, objective.discoveryIds[0] ?? '') ?? objective.description;
 			case 'collect-item': {
@@ -142,10 +154,10 @@
 	});
 
 	/**
-	 * Chapter-progress panel: the whole seven-quest main chain at quest level,
-	 * titled from the localized quest content. Completion is the HUD's
-	 * completed/total quest counts, so the panel stays visible at 7/7 even
-	 * though quests.main has cleared.
+	 * Chapter-progress panel: the whole main chain at quest level, titled from the
+	 * localized quest content. Completion is the HUD's completed/total quest
+	 * counts, so the panel stays visible when every quest is done even though
+	 * quests.main has cleared.
 	 */
 	const chapterProgress = $derived.by(() => {
 		const main = quests.main;
@@ -333,7 +345,7 @@
 												<circle cx="8" cy="5.2" r="2.6" />
 												<path d="M2.8 13.8c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2" />
 											</svg>
-										{:else if node.kind === 'defeat-enemy'}
+										{:else if node.kind === 'defeat-enemy' || node.kind === 'face-enemy'}
 											<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
 												<path d="M8 1.8 13.4 3.8v4.4c0 3-2.3 5.1-5.4 6-3.1-.9-5.4-3-5.4-6V3.8 Z" />
 											</svg>

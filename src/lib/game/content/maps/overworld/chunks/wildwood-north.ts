@@ -1,4 +1,7 @@
 import type { GridChunkSource } from '$lib/game/content/maps/grid/compile';
+import { storyWindows } from '$lib/game/content/quests';
+
+import { overlayRows } from './overlay';
 
 /**
  * The north Wildwood (野林北端): the corridor from Sundrop's north gate to the Silverpine gate,
@@ -8,15 +11,6 @@ import type { GridChunkSource } from '$lib/game/content/maps/grid/compile';
  */
 const WIDTH = 128;
 const HEIGHT = 48;
-
-/** An overlay as big as the chunk that sets one rectangle to `glyph` and keeps the rest. */
-function patch(col: number, row: number, width: number, height: number, glyph: string): string {
-	return Array.from({ length: HEIGHT }, (_, y) =>
-		Array.from({ length: WIDTH }, (_, x) =>
-			x >= col && x < col + width && y >= row && y < row + height ? glyph : '-'
-		).join('')
-	).join('\n');
-}
 
 export const wildwoodNorthChunk: GridChunkSource = {
 	id: 'wildwood-north',
@@ -31,7 +25,9 @@ export const wildwoodNorthChunk: GridChunkSource = {
 		x: 'wildwood-wolves-crossing',
 		r: 'wildwood-ridge-overlook',
 		j: 'wildwood-woodcutter',
-		y: 'wildwood-stream-cache'
+		y: 'wildwood-stream-cache',
+		f: 'dream-footprints',
+		e: 'dream-ending'
 	},
 	terrain: `
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^PP,,,PP^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^VV^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -71,7 +67,7 @@ TTTTTTTTTTTTTTTTTTTTTTT.....TT,,,,,,,,,,,,,,...............~~~~TTTTTTT.....TT...
 TTTTTTTTTTTTTTTTTTTTTTT....TT.,,,,,,,,,,,,,,,..............~~~TTTTTTTTT...TTTT...TTTTTTTTTTTTTTT,,,,T..T.TTTTTTTTTTTT.....TTTT^^
 TTTTTTTTTTTTTTTTTTTTTT.....TTT,,,,,,,,,,,,...T.......T....~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,,.....TTTTTTTTTTTTT...TTTTT^^
 TTTTTTTTTTTTTTTTTTTTTTT...TT..,,,TT.T.TTTT.TT............~~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,,,T..T.TTTTTTTTTTTTTTTTTTTTT^^
-TTTTTTTTTTTTTTTTTTTTTTTTTTTT..,,,.TTTTTTTTTTTTT.TTT.....~~~~TTTTTTTTTTTTTTTTTTTTTTTTT...TTTTTTT,,,,,.TTTTTTTTTTTTTTTTTTTTTTTTT^^
+TTTTTTTTTTTTTTTTTTTTTTTTTTTT..,,,.TTTTTTTTTTTTT.TTT.....~~~~TTTTTTTTTTTTTTTTTTTTTTTTT...TTTTTTT,,e,,.TTTTTTTTTTTTTTTTTTTTTTTTT^^
 TTTTTTTTTTTTTTTTTTTTTTTTTT....,,,TTTTTTTTT...TTTTTTT....~~~...TTTTTTTTTTTTTTTTTTTTTT.....TTT...,,,,,TTTTTTT...TTTTTTTTTTTTTTTT^^
 TTTTTTTTTTTTTTTTTTTTTTTTTT....,,,TTTTTTTT.....TTTTT....~~~.....TTTTTTTT...TTTTTTTTT.....TTTT...,,,,,TTTTTT.....TTTTTTTTTTTTTTT^^
 TTTTTTTTT...TTTTTTTTTTTTTTTTTT,,,TTTTTTTTT...TTTTT....~~~.....TTTTTTTT.....TTTTTTT.....TTTTTTTT,,,,TTTTTTTT...TTTTTTTTTTTTTT..^^
@@ -79,7 +75,7 @@ TTTTTTTT.....TTTT...TTTTTTTTTT,,,TTTTTTTTTTTTTTTT....~~~~...TTTTTTTTTTT...TTTTTT
 TT..TTTTT...TTTT.....TT...TTTT,,,TTTTTTTTTTTTTT......~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,,,.TTTTTTTTTTTTTTTTTTTTTTTT..^^
 TT...TTTTTTTTTTTT...TT.....TTT,,,.TTTTTTTTTTTT......~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.T,,,,,TTTTTTTTTTTTTTTTTTTTTTTTTTT^^
 TT..TTTTTTTTTTTTTTTTTTT...TTT.,,,TTT...TTTTTTT..y...~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,,,TTTTTTTTTTTTTTTTTTT...TTTTTT^^
-TTTTTTTTTTTTTTTTTTTTTTTTTTTTT.,,,TT.....TTTTTT......~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.T,,,,,TTTTTTTTTTTTTTTTTT.....TTTTT^^
+TTTTTTTTTTTTTTTTTTTTTTTTTTTTT.,,,TT.....TTTTTT......~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.T,,f,,TTTTTTTTTTTTTTTTTT.....TTTTT^^
 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,TTT...TTTTTTTT...TT~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.T.,,,,,,.TTTTTTTTTTTTTTTTTT...TTTTTT^^
 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,TTTTTTTTTTTTTTTTTTT~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT...,,,,,,.TTTTTTTTTTTTTTTTTTTTTTTTT..^^
 `,
@@ -88,7 +84,16 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,TTTTTTTTTTTTTTTTTTT~~TTTTTTTTTTTTTTTTTTTTTTTTTT
 			// The tunnel mouth opens on the escape: path under the cave swaps in its open art.
 			id: 'whispering-cave-open',
 			activeDuring: { quests: ['prologue-escape'] },
-			rows: patch(112, 2, 3, 2, ',')
+			rows: overlayRows(WIDTH, HEIGHT, [[112, 2, 3, 2, ',']])
+		},
+		{
+			// The dream trail ends here, a few tiles past where the hunt breaks.
+			id: 'dream',
+			activeDuring: storyWindows.dream,
+			rows: overlayRows(WIDTH, HEIGHT, [
+				[94, 27, 4, 3, 'T'],
+				[98, 28, 4, 3, 'T']
+			])
 		}
 	]
 };

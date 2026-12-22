@@ -51,7 +51,9 @@ export const audioAssetPath = (key: SfxKey | AmbienceKey | MusicKey) => `/game/a
 
 /** Story scenes that open with a sound cue. */
 export const sceneSfx: Partial<Record<string, SfxKey>> = {
-	'prologue.raid-wakes': 'war-horn'
+	'prologue.raid-wakes': 'war-horn',
+	'prologue.dream-horn': 'war-horn',
+	'prologue.dream-charge': 'dream-charge'
 };
 
 /** Story scenes that change the music; it plays on until the next map or fight. */
@@ -65,12 +67,19 @@ const escape: StoryGated = {
 	hiddenDuring: { objectives: ['wake-in-the-shrine'] }
 };
 
+/** The dream hunt while its birds still sing: up to where Father and Drogg walk into the fog. */
+const dreamBirds: StoryGated = {
+	activeDuring: storyWindows.dream,
+	hiddenDuring: { objectives: ['find-father-and-drogg', 'follow-the-fog'] }
+};
+
 /**
- * The field track for a map at this point of the story. The music follows the
- * story, indoors and out: the hunter's day, the hearth in the evening, the raid,
- * and the tunnel for the ruins and the escape that ends with the vow.
+ * The field track for a map at this point of the story, or null for none. The music follows
+ * the story, indoors and out: none in the dream, the hunter's day, the hearth in the evening,
+ * the raid, and the tunnel for the ruins and the escape that ends with the vow.
  */
-export function musicFor(mapId: string, progress: StoryProgress): MusicKey {
+export function musicFor(mapId: string, progress: StoryProgress): MusicKey | null {
+	if (isActiveInStory({ activeDuring: storyWindows.dream }, progress)) return null;
 	if (mapId.startsWith('ruins-') || isActiveInStory(escape, progress)) return 'bgm-tunnel';
 	if (isActiveInStory({ activeDuring: storyWindows.afterRaid }, progress)) return 'bgm-raid';
 	if (isActiveInStory({ activeDuring: storyWindows.evening }, progress)) return 'bgm-hearth';
@@ -86,12 +95,15 @@ export const battleMusicFor = (enemyId: string): MusicKey =>
 	enemyId === 'boar-king' ? 'bgm-boss' : 'bgm-battle';
 
 /**
- * The loop for a map at this point of the story: the tunnel underground, the
- * burning village everywhere else once the raid starts (Grik wakes to it
+ * The loop for a map at this point of the story: the dream's birds until they
+ * stop, the tunnel underground, the burning village everywhere else once the raid starts (Grik wakes to it
  * indoors), and a calm day outdoors; quiet indoors before the raid and on the
  * evening of the proving day.
  */
 export function ambienceFor(mapId: string, progress: StoryProgress): AmbienceKey | null {
+	if (isActiveInStory({ activeDuring: storyWindows.dream }, progress)) {
+		return isActiveInStory(dreamBirds, progress) ? 'amb-dream' : null;
+	}
 	if (mapId.startsWith('ruins-')) return 'amb-tunnel';
 	if (isActiveInStory({ activeDuring: storyWindows.afterRaid }, progress)) return 'amb-raid';
 	const daytime = { activeDuring: storyWindows.dayOne, hiddenDuring: storyWindows.evening };

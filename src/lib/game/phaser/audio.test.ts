@@ -119,6 +119,19 @@ describe('phaser audio', () => {
 		expect(sounds[1].volume).toBe(musicVolume);
 	});
 
+	it('fades the track out when the story asks for silence', () => {
+		const { scene, sounds, step } = createScene();
+		setMusic(scene, 'bgm-day');
+		step(musicFadeMs);
+
+		setMusic(scene, null);
+		step(musicFadeMs / 2);
+		expect(sounds[0].volume).toBeCloseTo(musicVolume / 2);
+		step(musicFadeMs / 2);
+		expect(sounds[0].destroy).toHaveBeenCalledOnce();
+		expect(sounds).toHaveLength(1);
+	});
+
 	it('stops every loop and the fade clock on reset', () => {
 		const { scene, sounds, stepListeners } = createScene();
 		setAmbience(scene, 'amb-tunnel');

@@ -5,6 +5,7 @@ import { t, type MessageKey } from '$lib/game/i18n/translate';
 
 /** The prologue main quests, in play order. Completing one starts the next. */
 export const mainQuestIds = [
+	'prologue-dream-hunt',
 	'prologue-proving-morning',
 	'prologue-trial-tracks',
 	'prologue-trial-mistfen',
@@ -18,6 +19,8 @@ export type QuestId = (typeof mainQuestIds)[number];
 
 /** Story windows that map placements gate on (see `StoryGated` in maps/types.ts). */
 export const storyWindows = {
+	/** The dream hunt a new run opens in. */
+	dream: { quests: ['prologue-dream-hunt'] },
 	/** The proving day, from waking up to going to sleep. */
 	dayOne: {
 		quests: [
@@ -49,13 +52,20 @@ export type QuestReward = {
  * Presentation that runs once an objective completes (or a quest starts). The
  * world plays effects in order between interactions: a scene is a system
  * dialogue whose prose lives in `story/`, and a move fades the hero to a map
- * position and rests them to full HP (sleeping, entering the tunnel). The
- * terminal marker ends the prologue: the world shows the completion card
- * after the final scene.
+ * position and rests them to full HP (sleeping, entering the tunnel); the fade
+ * is black, or white for the dream. The terminal marker ends the prologue: the
+ * world shows the completion card after the final scene.
  */
 export type QuestEffect =
 	| { type: 'play-scene'; sceneId: string }
-	| { type: 'move-player'; mapId: string; x: number; y: number; facing: Direction }
+	| {
+			type: 'move-player';
+			mapId: string;
+			x: number;
+			y: number;
+			facing: Direction;
+			fade?: 'white';
+	  }
 	| { type: 'show-prologue-end' }
 	| { type: 'show-chapter-title' };
 
@@ -93,12 +103,16 @@ export type InspectObjective = ObjectiveBase & { kind: 'inspect'; discoveryIds: 
 /** A scripted battle that completes when the hero falls to this enemy. */
 export type LoseBattleObjective = ObjectiveBase & { kind: 'lose-battle'; enemyId: string };
 
+/** The fight against this encounter, which completes however it ends: win, fall or flee. */
+export type FaceEnemyObjective = ObjectiveBase & { kind: 'face-enemy'; encounterId: string };
+
 export type QuestObjective =
 	| TalkToNpcObjective
 	| DefeatEnemyObjective
 	| CollectItemObjective
 	| InspectObjective
-	| LoseBattleObjective;
+	| LoseBattleObjective
+	| FaceEnemyObjective;
 
 export type QuestDefinition = {
 	id: QuestId;
@@ -109,9 +123,11 @@ export type QuestDefinition = {
 	objectives: QuestObjective[];
 	reward: QuestReward;
 	onStart?: QuestEffect[];
+	/** Completing it plays no quest-complete sound and shows no toast. */
+	silentCompletion?: true;
 };
 
-// Talk and inspect targets derive from their id lists; lose-battle is always 1.
+// Talk and inspect targets derive from their id lists; lose-battle and face-enemy are always 1.
 type ObjectiveSource<T extends QuestObjective> = T extends { kind: 'defeat-enemy' | 'collect-item' }
 	? Omit<T, 'description' | 'progressLabel' | 'descriptionKey' | 'progressLabelKey'>
 	: Omit<T, 'description' | 'progressLabel' | 'descriptionKey' | 'progressLabelKey' | 'target'>;
@@ -121,7 +137,8 @@ type QuestObjectiveSource =
 	| ObjectiveSource<DefeatEnemyObjective>
 	| ObjectiveSource<CollectItemObjective>
 	| ObjectiveSource<InspectObjective>
-	| ObjectiveSource<LoseBattleObjective>;
+	| ObjectiveSource<LoseBattleObjective>
+	| ObjectiveSource<FaceEnemyObjective>;
 
 type QuestDefinitionSource = Omit<
 	QuestDefinition,
@@ -132,6 +149,9 @@ type QuestDefinitionSource = Omit<
 
 const scene = (sceneId: string): QuestEffect => ({ type: 'play-scene', sceneId });
 
+/** Beside where Drogg lay on the dream's first rise; matches the `dream-rise-wake` anchor. */
+export const dreamRiseWake = { mapId: 'overworld', x: 6_960, y: 6_000, facing: 'up' } as const;
+
 /** The far end of the old tunnel, where Grik comes to after it collapses behind him. */
 const tunnelEnd = { mapId: 'ruins-core', x: 5_376, y: 3_200, facing: 'left' } as const;
 
@@ -139,6 +159,55 @@ const tunnelEnd = { mapId: 'ruins-core', x: 5_376, y: 3_200, facing: 'left' } as
 export const grikDoorstep = { mapId: 'overworld', x: 4_464, y: 7_312, facing: 'down' } as const;
 
 const questDefinitions: Record<QuestId, QuestDefinitionSource> = {
+	'prologue-dream-hunt': {
+		id: 'prologue-dream-hunt',
+		silentCompletion: true,
+		objectives: [
+			{ id: 'catch-up-with-father', kind: 'talk-to-npc', npcIds: ['dream-borak-trail'] },
+			{
+				id: 'read-the-land',
+				kind: 'inspect',
+				discoveryIds: [
+					'dream-sign-wind',
+					'dream-sign-web',
+					'dream-sign-bedding',
+					'dream-sign-silence'
+				]
+			},
+			// The lesson is its own step, so the wolf only appears once Drogg has given it.
+			{ id: 'learn-the-snare', kind: 'talk-to-npc', npcIds: ['dream-drogg-clearing'] },
+			{
+				id: 'face-the-wolf',
+				kind: 'face-enemy',
+				encounterId: 'dream-wolf',
+				onComplete: [scene('prologue.dream-after-wolf')]
+			},
+			{ id: 'rest-on-the-rise', kind: 'talk-to-npc', npcIds: ['dream-borak-rise'] },
+			{
+				id: 'wake-drogg',
+				kind: 'talk-to-npc',
+				npcIds: ['dream-drogg-rise'],
+				// The pair walk into the fog: the white-out re-renders the rise without them.
+				onComplete: [
+					scene('prologue.dream-into-the-fog'),
+					{ type: 'move-player', ...dreamRiseWake, fade: 'white' }
+				]
+			},
+			{ id: 'find-father-and-drogg', kind: 'inspect', discoveryIds: ['dream-footprints'] },
+			{
+				id: 'follow-the-fog',
+				kind: 'inspect',
+				discoveryIds: ['dream-ending'],
+				onComplete: [
+					scene('prologue.dream-silence'),
+					scene('prologue.dream-horn'),
+					scene('prologue.dream-charge'),
+					{ type: 'move-player', ...homeBedside, fade: 'white' }
+				]
+			}
+		],
+		reward: {}
+	},
 	'prologue-proving-morning': {
 		id: 'prologue-proving-morning',
 		onStart: [scene('prologue.opening')],
@@ -368,6 +437,7 @@ function objectiveTarget(objective: QuestObjectiveSource): number {
 		case 'inspect':
 			return objective.discoveryIds.length;
 		case 'lose-battle':
+		case 'face-enemy':
 			return 1;
 		default:
 			return objective.target;

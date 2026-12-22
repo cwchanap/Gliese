@@ -10,16 +10,26 @@ import {
 import { isWalkable } from '$lib/game/core/navigation';
 import { walk } from '$lib/game/core/navigation-test-utils';
 import { MAP_TRANSITION_TRIGGER_RADIUS } from '$lib/game/core/collision';
+import { dreamStart } from '$lib/game/content/player';
 
 import { sundropChunk } from './chunks/sundrop';
 import { overworldMap } from './map';
 import { overworld, overworldAnchors } from './world';
 
 /**
- * The raid's fire seals the terrace east of the chest: the lodge and the north gate road. The
- * shrine side stays open, because a lost fight wakes Grik in the shrine.
+ * The raid's fire seals the terrace east of the chest: the lodge, the north gate road, and the
+ * river crossing where the dream began. The shrine side stays open, because a lost fight wakes
+ * Grik in the shrine.
  */
-const EAST_TERRACE_ANCHORS = ['sundrop-lodge-door', 'sundrop-drogg-north-gate'] as const;
+const EAST_TERRACE_ANCHORS = [
+	'dream-start',
+	'sundrop-lodge-door',
+	'sundrop-drogg-north-gate'
+] as const;
+
+/** The overlays of the waking story: the dream's limits are gone by then. */
+const wakingOverlays = overworld.overlays.filter((overlay) => !overlay.id.endsWith('-dream'));
+const dreamOverlays = overworld.overlays.filter((overlay) => overlay.id.endsWith('-dream'));
 
 const sundrop = overworld.chunks.find((chunk) => chunk.id === 'sundrop')!;
 const inSundrop = (tile: { col: number; row: number }) =>
@@ -95,7 +105,7 @@ describe('overworld', () => {
 	});
 
 	it('keeps the raid route open while fire seals the village exits and the east terrace', () => {
-		const sealed = unreachableFromSpawn(overworld.overlays);
+		const sealed = unreachableFromSpawn(wakingOverlays);
 		const outside = Object.values(overworldAnchors)
 			.filter((anchor) => !inSundrop(anchor))
 			.map((anchor) => anchor.name);
@@ -104,7 +114,7 @@ describe('overworld', () => {
 
 	it('walks from the Whispering Cave to the ridge during the escape', () => {
 		const cave = overworldAnchors['wildwood-cave-arrival']!;
-		const unreachable = unreachableFrom(cave, overworld.overlays);
+		const unreachable = unreachableFrom(cave, wakingOverlays);
 		expect(unreachable).not.toContain('wildwood-whispering-cave');
 		expect(unreachable).not.toContain('wildwood-ridge-overlook');
 	});
@@ -158,13 +168,15 @@ describe('overworld', () => {
 		expect(reachable.length).toBeGreaterThan(50);
 	});
 
-	it('staggers every tree line the player can walk up to, so none runs straight for 6 tiles', () => {
+	it.each([
+		['awake', overworld.grid.terrain, overworldMap.spawn],
+		['in the dream', applyTileOverlays(overworld.grid.terrain, dreamOverlays), dreamStart]
+	])('staggers every tree line the player can walk up to %s', (_, terrain, start) => {
 		const { width, height } = overworld;
-		const terrain = overworld.grid.terrain;
 		// A tile counts as reached when the player can stand in any of its navigation cells,
 		// so a one-tile notch the clearance keeps the player out of is not reachable ground.
 		const navigation = buildGridNavigationGrid(overworld.id, terrain, overworld.grid.buildings);
-		const cells = floodReachableCells(navigation, overworldMap.spawn);
+		const cells = floodReachableCells(navigation, start);
 		const perTile = 32 / navigation.cellSizePx;
 		const reached = new Uint8Array(width * height);
 		cells.forEach((cell, index) => {
@@ -233,7 +245,7 @@ const FORGE_TRACK_YS = [forgeDoor.y + 40, forgeDoor.y + 72, forgeDoor.y + 104] a
 
 const FORGE_TERRAIN_VARIANTS = [
 	['base', overworld.grid.terrain],
-	['raid', applyTileOverlays(overworld.grid.terrain, overworld.overlays)]
+	['raid', applyTileOverlays(overworld.grid.terrain, wakingOverlays)]
 ] as const;
 
 describe('Sundrop forge connector', () => {

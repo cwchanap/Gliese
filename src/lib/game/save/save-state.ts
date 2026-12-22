@@ -1,7 +1,7 @@
 import { equipmentSlots, getItem } from '$lib/game/content/items';
 import { maps } from '$lib/game/content/maps';
 import type { WorldMapDefinition } from '$lib/game/content/maps/types';
-import { homeBedside, startingPlayer } from '$lib/game/content/player';
+import { dreamStart, homeBedside, startingPlayer } from '$lib/game/content/player';
 import { getShop } from '$lib/game/content/shops';
 import { createEmptyEquipment, type EquipmentState } from '$lib/game/core/equipment';
 import { PLAYER_COLLISION_RADIUS } from '$lib/game/core/collision';
@@ -28,6 +28,7 @@ import {
 import { getXpForLevel } from '$lib/game/core/progression';
 import {
 	createInitialQuestState,
+	createMorningQuestState,
 	getStoryProgress,
 	type QuestEntryState,
 	type QuestState
@@ -46,7 +47,7 @@ import {
 	type QuestEffect
 } from '$lib/game/content/quests';
 
-export const SAVE_STATE_VERSION = 12 as const;
+export const SAVE_STATE_VERSION = 13 as const;
 
 export type SaveState = {
 	version: typeof SAVE_STATE_VERSION;
@@ -82,19 +83,19 @@ const DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right'];
 // containment, so a tile center outside the raw rect but inside the padded
 // rect still traps the player. Normalization tests the same padded bounds.
 
-/** A new run wakes Grik in his own house on the morning of his proving hunt. */
+/** A new run opens in the dream hunt, on the trail east of Sundrop's bridge. */
 export function createNewSaveState(): SaveState {
 	return {
 		version: SAVE_STATE_VERSION,
-		mapId: homeBedside.mapId,
+		mapId: dreamStart.mapId,
 		player: {
 			level: 1,
 			xp: getXpForLevel(1),
 			hp: startingPlayer.baseHp,
 			attack: startingPlayer.baseAttack,
-			x: homeBedside.x,
-			y: homeBedside.y,
-			facing: homeBedside.facing
+			x: dreamStart.x,
+			y: dreamStart.y,
+			facing: dreamStart.facing
 		},
 		flags: {
 			clearedEncounters: [],
@@ -111,6 +112,22 @@ export function createNewSaveState(): SaveState {
 		quests: createInitialQuestState(),
 		mapExploration: createEmptyMapExploration(),
 		seenDiscoveries: []
+	};
+}
+
+/** A run that starts at the proving morning, past the dream: the dev links and tests. */
+export function createMorningSaveState(): SaveState {
+	const saveState = createNewSaveState();
+	return {
+		...saveState,
+		mapId: homeBedside.mapId,
+		player: {
+			...saveState.player,
+			x: homeBedside.x,
+			y: homeBedside.y,
+			facing: homeBedside.facing
+		},
+		quests: createMorningQuestState()
 	};
 }
 
@@ -299,7 +316,8 @@ function isQuestEffect(value: unknown): value is QuestEffect {
 		maps[value.mapId] !== undefined &&
 		isNumber(value.x) &&
 		isNumber(value.y) &&
-		isFacingDirection(value.facing)
+		isFacingDirection(value.facing) &&
+		(value.fade === undefined || value.fade === 'white')
 	);
 }
 

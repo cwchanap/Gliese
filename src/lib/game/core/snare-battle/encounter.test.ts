@@ -22,11 +22,11 @@ import {
 	stepSnareFrame
 } from '$lib/game/core/snare-battle/encounter';
 import { snareTuning } from '$lib/game/core/snare-battle/tuning';
-import { createNewSaveState } from '$lib/game/save/save-state';
+import { createMorningSaveState } from '$lib/game/save/save-state';
 
 function payloadFor(overrides: Partial<BattleStartPayload> = {}): BattleStartPayload {
 	return {
-		saveState: createNewSaveState(),
+		saveState: createMorningSaveState(),
 		sourceMapId: 'overworld',
 		sourceEncounterId: 'wildwood-wolves-mouth',
 		sourceEnemyId: 'forest-wolf',

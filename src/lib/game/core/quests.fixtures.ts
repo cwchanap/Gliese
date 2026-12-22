@@ -9,6 +9,9 @@ import {
 	type QuestState
 } from '$lib/game/core/quests';
 
+// Captured before any test spies on it, so the chain below always starts at the dream hunt.
+const createFullRunState = createInitialQuestState;
+
 /** Every event that finishes `objective`, as the world would emit them. */
 export function eventsFor(objective: QuestObjective): QuestEvent[] {
 	switch (objective.kind) {
@@ -18,6 +21,8 @@ export function eventsFor(objective: QuestObjective): QuestEvent[] {
 			return objective.discoveryIds.map((discoveryId) => ({ type: 'inspect', discoveryId }));
 		case 'lose-battle':
 			return [{ type: 'lose-battle', enemyId: objective.enemyId }];
+		case 'face-enemy':
+			return [{ type: 'face-enemy', encounterId: objective.encounterId }];
 		case 'collect-item':
 			return objective.sources.map((source) => ({
 				type: 'collect-item',
@@ -51,7 +56,7 @@ export function completeCurrentObjective(state: QuestState): QuestState {
  * and no effects queued, as if every earlier objective was played.
  */
 export function questStateAt(objectiveId: string | null): QuestState {
-	let state = createInitialQuestState();
+	let state = createFullRunState();
 	while (getStoryProgress(state).objectiveId !== objectiveId) {
 		state = completeCurrentObjective(state);
 	}

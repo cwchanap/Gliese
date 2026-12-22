@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createNewSaveState, parseSaveState } from './save-state';
+import { createMorningSaveState, parseSaveState } from './save-state';
 import {
 	SAVE_SLOTS_BACKUP_STORAGE_KEY,
 	SAVE_SLOTS_STORAGE_KEY,
@@ -30,7 +30,7 @@ function record(savedAt: string): SaveSlotRecord {
 		kind: 'manual',
 		savedAt,
 		playtimeSeconds: 10,
-		state: createNewSaveState()
+		state: createMorningSaveState()
 	};
 }
 
@@ -82,8 +82,8 @@ describe('save slots', () => {
 
 	it('loads the normalized save state, not the raw payload (position fixes apply)', () => {
 		const raw = {
-			...createNewSaveState(),
-			player: { ...createNewSaveState().player, x: -500, y: -500 }
+			...createMorningSaveState(),
+			player: { ...createMorningSaveState().player, x: -500, y: -500 }
 		};
 		const storage = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify({
@@ -112,7 +112,7 @@ describe('save slots', () => {
 
 	it('drops a slot holding a save from an older schema version', () => {
 		const v8Save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			version: 8,
 			shops: {
 				stock: {
@@ -145,7 +145,7 @@ describe('save slots', () => {
 	});
 
 	it('reports an occupied slot even when its record fails validation', () => {
-		const incompatible = { ...createNewSaveState(), version: 11 };
+		const incompatible = { ...createMorningSaveState(), version: 11 };
 		const storage = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify({
 				version: 1,
@@ -180,7 +180,7 @@ describe('save slots', () => {
 	it('migrates a pre-slots bare SaveState stored under the slots key into slot 0', () => {
 		// Pre-slots desktop builds wrote a bare serialized SaveState to the same
 		// gliese-save.json file the envelope now uses.
-		const legacy = { ...createNewSaveState(), mapId: 'guild-hall' };
+		const legacy = { ...createMorningSaveState(), mapId: 'guild-hall' };
 		const storage = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify(legacy)
 		});
@@ -199,7 +199,7 @@ describe('save slots', () => {
 	});
 
 	it('migrates the legacy gliese.save.v9 key into slot 0 and removes it', () => {
-		const legacy = { ...createNewSaveState(), wallet: { coins: 123 } };
+		const legacy = { ...createMorningSaveState(), wallet: { coins: 123 } };
 		const storage = memoryStorage({ 'gliese.save.v9': JSON.stringify(legacy) });
 		setSaveStorage(storage);
 
@@ -211,7 +211,7 @@ describe('save slots', () => {
 	});
 
 	it('falls back to the gliese.save.v8 key when v9 is absent', () => {
-		const legacy = { ...createNewSaveState(), wallet: { coins: 77 } };
+		const legacy = { ...createMorningSaveState(), wallet: { coins: 77 } };
 		const storage = memoryStorage({ 'gliese.save.v8': JSON.stringify(legacy) });
 		setSaveStorage(storage);
 
@@ -228,7 +228,7 @@ describe('save slots', () => {
 	});
 
 	it('keeps a per-source backup for every unrecognized payload', () => {
-		const legacy = { ...createNewSaveState(), wallet: { coins: 77 } };
+		const legacy = { ...createMorningSaveState(), wallet: { coins: 77 } };
 		const storage = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: '{"envelope":"corrupt"}',
 			'gliese.save.v9': '{"v9":"corrupt"}',
@@ -264,7 +264,7 @@ describe('save slots', () => {
 	it('does not overwrite an unrecognized envelope when its backup fails', () => {
 		const base = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: '{"envelope":"corrupt"}',
-			'gliese.save.v9': JSON.stringify(createNewSaveState())
+			'gliese.save.v9': JSON.stringify(createMorningSaveState())
 		});
 		const storage: SaveStorage = {
 			getItem: (key) => base.getItem(key),
@@ -284,7 +284,7 @@ describe('save slots', () => {
 	it('does not resurrect legacy keys over a valid empty envelope', () => {
 		const storage = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify({ version: 1, slots: [null, null, null] }),
-			'gliese.save.v9': JSON.stringify(createNewSaveState())
+			'gliese.save.v9': JSON.stringify(createMorningSaveState())
 		});
 		setSaveStorage(storage);
 
@@ -385,7 +385,7 @@ describe('save slots', () => {
 	});
 
 	it('flags a bare SaveState it could not migrate and keeps the payload intact', () => {
-		const bare = createNewSaveState();
+		const bare = createMorningSaveState();
 		const base = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify(bare)
 		});

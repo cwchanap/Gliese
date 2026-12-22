@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { quests } from '$lib/game/content/quests';
-import { buildHudQuestState, createInitialQuestState } from '$lib/game/core/quests';
+import { buildHudQuestState, createMorningQuestState } from '$lib/game/core/quests';
 import {
 	formatRewardSummary,
 	getEnemyText,
@@ -61,7 +61,7 @@ describe('localized content helpers', () => {
 	});
 
 	it('keeps the HUD reward summary aligned with the i18n formatter', () => {
-		const hud = buildHudQuestState({ state: createInitialQuestState(), locale: 'en' });
+		const hud = buildHudQuestState({ state: createMorningQuestState(), locale: 'en' });
 
 		expect(hud.main?.rewardSummary).toBe(
 			formatRewardSummary('en', quests['prologue-proving-morning'].reward)

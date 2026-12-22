@@ -8,6 +8,11 @@ import { isActiveInStory } from '$lib/game/core/story-gates';
  */
 export type LightGrade = readonly number[];
 
+/** The dream hunt: cold, washed out and dim, with the fog's blue lifted into the shadows. */
+export const dreamLight: LightGrade = [
+	0.41, 0.25, 0.05, 0, 6, 0.14, 0.59, 0.05, 0, 12, 0.17, 0.33, 0.44, 0, 28, 0, 0, 0, 1, 0
+];
+
 /** Dusk to night: darker, cooler, and less saturated, with the blues kept. */
 export const eveningLight: LightGrade = [
 	0.5, 0.08, 0.04, 0, 0, 0.04, 0.58, 0.1, 0, 0, 0.06, 0.14, 0.82, 0, 14, 0, 0, 0, 1, 0
@@ -24,6 +29,7 @@ export const raidLight: LightGrade = [
  */
 export function lightingFor(mapId: string, progress: StoryProgress): LightGrade | null {
 	if (mapId !== 'overworld') return null;
+	if (isActiveInStory({ activeDuring: storyWindows.dream }, progress)) return dreamLight;
 	if (isActiveInStory({ activeDuring: storyWindows.afterRaid }, progress)) return raidLight;
 	if (isActiveInStory({ activeDuring: storyWindows.evening }, progress)) return eveningLight;
 	return null;

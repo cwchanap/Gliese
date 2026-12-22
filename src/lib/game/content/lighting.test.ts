@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { eveningLight, lightingFor, raidLight } from './lighting';
+import { dreamLight, eveningLight, lightingFor, raidLight } from './lighting';
 
 describe('lightingFor', () => {
 	it('keeps the proving day in plain daylight', () => {
@@ -16,6 +16,13 @@ describe('lightingFor', () => {
 		expect(lightingFor('overworld', { questId: 'prologue-raid', objectiveId: null })).toBe(
 			raidLight
 		);
+	});
+
+	it('washes the dream hunt out, overworld only', () => {
+		const dream = { questId: 'prologue-dream-hunt', objectiveId: 'face-the-wolf' } as const;
+
+		expect(lightingFor('overworld', dream)).toBe(dreamLight);
+		expect(lightingFor('hero-house', dream)).toBeNull();
 	});
 
 	it('leaves interiors as painted', () => {

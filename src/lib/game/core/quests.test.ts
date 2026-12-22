@@ -8,6 +8,8 @@ import {
 	buildHudQuestState,
 	cloneQuestState,
 	createInitialQuestState,
+	createMorningQuestState,
+	followsSilentQuest,
 	getCurrentObjective,
 	getStoryProgress,
 	questEventAdvanced,
@@ -40,9 +42,112 @@ function drainEffects(state: QuestState): QuestState {
 	return next.state;
 }
 
-describe('quest core', () => {
-	it('starts the prologue at the gear hooks with the opening scene queued', () => {
+describe('the dream hunt', () => {
+	it('opens a new run on the trail with nothing queued', () => {
 		const state = createInitialQuestState();
+
+		expect(getStoryProgress(state)).toEqual({
+			questId: 'prologue-dream-hunt',
+			objectiveId: 'catch-up-with-father'
+		});
+		expect(state.pendingEffects).toEqual([]);
+	});
+
+	it('walks the objectives in order, queueing the wolf, fog and ending presentation', () => {
+		let state = createInitialQuestState();
+		const steps: { objectiveId: string | null; queued: string[] }[] = [];
+
+		while (getStoryProgress(state).questId === 'prologue-dream-hunt') {
+			const { objectiveId } = getStoryProgress(state);
+			state = completeCurrentObjective(state).at(-1)!.state;
+			steps.push({
+				objectiveId,
+				queued: state.pendingEffects.map((effect) =>
+					effect.type === 'play-scene' ? effect.sceneId : effect.type
+				)
+			});
+			state = drainEffects(state);
+		}
+
+		expect(steps).toEqual([
+			{ objectiveId: 'catch-up-with-father', queued: [] },
+			{ objectiveId: 'read-the-land', queued: [] },
+			{ objectiveId: 'learn-the-snare', queued: [] },
+			{ objectiveId: 'face-the-wolf', queued: ['prologue.dream-after-wolf'] },
+			{ objectiveId: 'rest-on-the-rise', queued: [] },
+			{ objectiveId: 'wake-drogg', queued: ['prologue.dream-into-the-fog', 'move-player'] },
+			{ objectiveId: 'find-father-and-drogg', queued: [] },
+			{
+				objectiveId: 'follow-the-fog',
+				queued: [
+					'prologue.dream-silence',
+					'prologue.dream-horn',
+					'prologue.dream-charge',
+					'move-player',
+					'prologue.opening'
+				]
+			}
+		]);
+	});
+
+	it('wakes Grik beside his bed through a white fade', () => {
+		let state = createInitialQuestState();
+		while (getStoryProgress(state).objectiveId !== 'follow-the-fog') {
+			state = drainEffects(completeCurrentObjective(state).at(-1)!.state);
+		}
+
+		const [result] = completeCurrentObjective(state);
+
+		expect(result!.completedQuestIds).toEqual(['prologue-dream-hunt']);
+		expect(result!.state.pendingEffects).toContainEqual({
+			type: 'move-player',
+			...homeBedside,
+			fade: 'white'
+		});
+	});
+
+	it('completes the wolf objective on any end of that fight, and no other', () => {
+		const state = questStateAt('face-the-wolf');
+
+		const other = applyQuestEvent({
+			state,
+			event: { type: 'face-enemy', encounterId: 'wildwood-wolves' }
+		});
+		const faced = applyQuestEvent({
+			state,
+			event: { type: 'face-enemy', encounterId: 'dream-wolf' }
+		});
+
+		expect(other.state).toBe(state);
+		expect(getStoryProgress(faced.state).objectiveId).toBe('rest-on-the-rise');
+	});
+
+	it('records the dream as done for a run that starts at the morning', () => {
+		const state = createMorningQuestState();
+
+		expect(getStoryProgress(state)).toEqual({
+			questId: 'prologue-proving-morning',
+			objectiveId: 'put-on-hunting-gear'
+		});
+		expect(state.completedObjectives['prologue-dream-hunt']).toEqual(
+			quests['prologue-dream-hunt'].objectives.map((objective) => objective.id)
+		);
+		expect(state.pendingEffects).toEqual([{ type: 'play-scene', sceneId: 'prologue.opening' }]);
+	});
+
+	it('knows when the queued effects still tell the end of the silent quest', () => {
+		const morning = createMorningQuestState();
+
+		expect(followsSilentQuest(createInitialQuestState())).toBe(false);
+		expect(followsSilentQuest(morning)).toBe(true);
+		expect(followsSilentQuest(questStateAt('read-father-desk'))).toBe(false);
+		expect(followsSilentQuest(questStateAt('meet-lirra-forest'))).toBe(false);
+	});
+});
+
+describe('quest core', () => {
+	it('starts the morning at the gear hooks with the opening scene queued', () => {
+		const state = createMorningQuestState();
 
 		expect(getStoryProgress(state)).toEqual({
 			questId: 'prologue-proving-morning',
@@ -52,7 +157,7 @@ describe('quest core', () => {
 	});
 
 	it('takes queued effects in order without mutating the source state', () => {
-		const state = createInitialQuestState();
+		const state = createMorningQuestState();
 		const next = takeNextQuestEffect(state);
 
 		expect(next.effect).toEqual({ type: 'play-scene', sceneId: 'prologue.opening' });
@@ -67,7 +172,7 @@ describe('quest core', () => {
 			{ objectiveId: 'read-father-desk', sceneId: 'prologue.home-father-desk' },
 			{ objectiveId: 'eat-breakfast', sceneId: 'prologue.home-breakfast-table' }
 		];
-		let state = drainEffects(createInitialQuestState());
+		let state = drainEffects(createMorningQuestState());
 
 		// Each morning inspection: readDiscovery unshifts the discovery's own
 		// scene ahead of whatever the completion queues — mirror the world so
@@ -260,7 +365,7 @@ describe('quest core', () => {
 	});
 
 	it('deep-clones state so later events never touch an earlier snapshot', () => {
-		const state = createInitialQuestState();
+		const state = createMorningQuestState();
 		const clone = cloneQuestState(state);
 		clone.pendingEffects.pop();
 		clone.entries['prologue-proving-morning']!.countedSourceIds.push('npc:x');
@@ -270,7 +375,7 @@ describe('quest core', () => {
 	});
 
 	it('builds HUD state with the active quest and completed quests', () => {
-		let state = createInitialQuestState();
+		let state = createMorningQuestState();
 		while (getStoryProgress(state).questId !== 'prologue-trial-tracks') {
 			state = completeCurrentObjective(state).at(-1)!.state;
 		}
@@ -283,8 +388,11 @@ describe('quest core', () => {
 			objectiveId: 'meet-lirra-forest',
 			progress: { current: 0, target: 1 }
 		});
-		expect(hud.completed.map((entry) => entry.questId)).toEqual(['prologue-proving-morning']);
-		expect(hud.completed[0]?.progress.current).toBe(hud.completed[0]?.progress.target);
+		expect(hud.completed.map((entry) => entry.questId)).toEqual([
+			'prologue-dream-hunt',
+			'prologue-proving-morning'
+		]);
+		expect(hud.completed[1]?.progress.current).toBe(hud.completed[1]?.progress.target);
 	});
 
 	it('reports the main-quest total so the HUD derives completion from one field', () => {
@@ -300,7 +408,7 @@ describe('quest core', () => {
 	});
 
 	it('localizes quest HUD text for Japanese', () => {
-		const hud = buildHudQuestState({ state: createInitialQuestState(), locale: 'ja' });
+		const hud = buildHudQuestState({ state: createMorningQuestState(), locale: 'ja' });
 
 		expect(hud.main).toMatchObject({
 			title: '試練の朝',

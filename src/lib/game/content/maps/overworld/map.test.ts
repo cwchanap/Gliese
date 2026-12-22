@@ -6,7 +6,8 @@ import {
 	buildMapNavigationObstacles,
 	resolveMapNavigationGrid
 } from '$lib/game/content/maps/navigation';
-import { mainQuestIds, quests } from '$lib/game/content/quests';
+import { dreamStart } from '$lib/game/content/player';
+import { dreamRiseWake, mainQuestIds, quests } from '$lib/game/content/quests';
 import {
 	NPC_INTERACTION_RADIUS,
 	NPC_PACK_COLLISION_RADIUS,
@@ -21,6 +22,7 @@ import { applyStoryGates, storyGateSignature } from '$lib/game/core/story-gates'
 import { overworldMap } from './map';
 import { caveArrival, overworldDoorArrival, overworldPlaces } from './places';
 import { prologuePlacements } from './prologue';
+import { anchorPoint } from './world';
 
 type Point = { x: number; y: number };
 
@@ -35,23 +37,31 @@ const reachedByGates = new Map<string, Uint8Array>();
 
 /**
  * Every spot the player can stand on at this point of the story, flood-filled through the
- * runtime collision from `from`, or else from where the player is: Grik's door, or the tunnel
- * mouth once he has escaped through it. Cached per set of live story gates and start.
+ * runtime collision from `from`, or else from where the player is: the dream's trail, Grik's
+ * door, or the tunnel mouth once he has escaped through it. A `wall` circle counts as blocked.
+ * Cached per set of live story gates, start, and wall.
  */
-function reachableAt(objectiveId: string, from?: Point) {
+function reachableAt(objectiveId: string, from?: Point, wall?: Point & { radius: number }) {
 	const progress = getStoryProgress(questStateAt(objectiveId));
 	const map = applyStoryGates(overworldMap, progress);
 	const grid = resolveMapNavigationGrid(map);
 	const cols = Math.floor(grid.widthPx / STEP_PX);
 	const rows = Math.floor(grid.heightPx / STEP_PX);
 	const centre = (cell: number) => cell * STEP_PX + STEP_PX / 2;
-	const start = from ?? (progress.questId === 'prologue-escape' ? caveArrival : map.spawn);
+	const home =
+		progress.questId === 'prologue-escape'
+			? caveArrival
+			: progress.questId === 'prologue-dream-hunt'
+				? dreamStart
+				: map.spawn;
+	const start = from ?? home;
 
-	const gateKey = `${storyGateSignature(overworldMap, progress)}@${start.x},${start.y}`;
+	const gateKey = `${storyGateSignature(overworldMap, progress)}@${start.x},${start.y}:${wall?.x},${wall?.y}`;
 	let reached = reachedByGates.get(gateKey);
 	if (!reached) {
 		const obstacles = buildMapNavigationObstacles(map, { includeInteractableNpcs: true });
 		const standable = (col: number, row: number) =>
+			(!wall || Math.hypot(centre(col) - wall.x, centre(row) - wall.y) > wall.radius) &&
 			isPositionWalkable(
 				grid,
 				obstacles,
@@ -84,6 +94,21 @@ function reachableAt(objectiveId: string, from?: Point) {
 
 	return {
 		map,
+		/** The tile box around every standing spot reached. */
+		extent() {
+			const tiles = [...flood.keys()]
+				.filter((index) => flood[index])
+				.map((index) => ({
+					col: Math.floor(centre(index % cols) / 32),
+					row: Math.floor(centre(Math.floor(index / cols)) / 32)
+				}));
+			return {
+				left: Math.min(...tiles.map((tile) => tile.col)),
+				right: Math.max(...tiles.map((tile) => tile.col)),
+				top: Math.min(...tiles.map((tile) => tile.row)),
+				bottom: Math.max(...tiles.map((tile) => tile.row))
+			};
+		},
 		/** Whether a reachable standing spot lies within `limit` of the point. */
 		withinReach(point: Point, limit: number): boolean {
 			const span = Math.ceil(limit / STEP_PX);
@@ -163,7 +188,7 @@ describe('overworld placements', () => {
 	});
 
 	it('reaches every cache from Grik’s door on the proving day, side trails included', () => {
-		const provingDay = quests[mainQuestIds[0]].objectives[0]!.id;
+		const provingDay = quests['prologue-proving-morning'].objectives[0]!.id;
 		const { withinReach } = reachableAt(provingDay);
 		const unreachable = overworldPlaces.pickups
 			.filter((cache) => !withinReach(cache, PLAYER_COLLISION_RADIUS + PICKUP_RADIUS))
@@ -252,4 +277,74 @@ describe('prologue placements', () => {
 		},
 		30_000
 	);
+});
+
+describe('the dream hunt', () => {
+	const objectiveIds = quests['prologue-dream-hunt'].objectives.map((objective) => objective.id);
+	/** Every overworld entry a quest or a walk could turn up, by kind. */
+	const liveIds = (objectiveId: string) => {
+		const map = applyStoryGates(overworldMap, getStoryProgress(questStateAt(objectiveId)));
+		return {
+			npcs: (map.npcs ?? []).map((entry) => entry.id),
+			ambientNpcs: (map.ambientNpcs ?? []).map((entry) => entry.id),
+			encounters: (map.encounters ?? []).map((entry) => entry.id),
+			pickups: (map.pickups ?? []).map((entry) => entry.id),
+			discoveries: (map.discoveries ?? []).map((entry) => entry.id)
+		};
+	};
+
+	it('starts Grik, and wakes him beside Drogg, on their anchors', () => {
+		expect(dreamStart).toMatchObject(anchorPoint('dream-start'));
+		expect(dreamRiseWake).toMatchObject(anchorPoint('dream-rise-wake'));
+	});
+
+	it.each(objectiveIds)(
+		'keeps Grik on the hunting trail at %s',
+		(objectiveId) => {
+			const { left, right, top, bottom } = reachableAt(objectiveId).extent();
+
+			// East of the river bridge, short of the far side of the rise and the south fork.
+			expect(left).toBeGreaterThanOrEqual(183);
+			expect(right).toBeLessThanOrEqual(229);
+			expect(top).toBeGreaterThanOrEqual(164);
+			expect(bottom).toBeLessThanOrEqual(222);
+		},
+		30_000
+	);
+
+	it.each(objectiveIds)('has nothing but the dream on the map at %s', (objectiveId) => {
+		const others = Object.values(liveIds(objectiveId))
+			.flat()
+			.filter((id) => !id.startsWith('dream-'));
+
+		expect(others).toEqual([]);
+	});
+
+	it('brings the neighbours, caches and packs back for the first trial', () => {
+		const live = liveIds('meet-lirra-forest');
+
+		expect(live.ambientNpcs.length).toBeGreaterThan(0);
+		expect(live.pickups).toEqual(
+			expect.arrayContaining(overworldPlaces.pickups.map((pickup) => pickup.id))
+		);
+		expect(live.encounters).toContain('wildwood-wolves-mouth');
+		expect(
+			Object.values(live)
+				.flat()
+				.filter((id) => id.startsWith('dream-'))
+		).toEqual([]);
+	});
+
+	it('cannot walk around the end of the dream', () => {
+		const ending = overworldMap.discoveries!.find((entry) => entry.id === 'dream-ending')!;
+		const open = reachableAt('follow-the-fog').extent();
+		const walled = reachableAt('follow-the-fog', undefined, {
+			...ending,
+			radius: ending.radius! + PLAYER_COLLISION_RADIUS
+		}).extent();
+
+		// The trail goes on a little past it, only through it.
+		expect(open.top).toBeLessThan(Math.floor(ending.y / 32) - 4);
+		expect(walled.top).toBeGreaterThan(Math.floor(ending.y / 32));
+	}, 30_000);
 });

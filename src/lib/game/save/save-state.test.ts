@@ -13,10 +13,14 @@ import {
 } from '$lib/game/content/maps';
 import { overworldDoorArrival } from '$lib/game/content/maps/overworld/places';
 import { overworld } from '$lib/game/content/maps/overworld/world';
-import { homeBedside, startingPlayer } from '$lib/game/content/player';
+import { dreamStart, homeBedside, startingPlayer } from '$lib/game/content/player';
 import { PLAYER_COLLISION_RADIUS } from '$lib/game/core/collision';
 import { getXpForLevel } from '$lib/game/core/progression';
-import { createInitialQuestState, getStoryProgress } from '$lib/game/core/quests';
+import {
+	createInitialQuestState,
+	createMorningQuestState,
+	getStoryProgress
+} from '$lib/game/core/quests';
 import { questStateAt } from '$lib/game/core/quests.fixtures';
 import { applyStoryGates } from '$lib/game/core/story-gates';
 import { VILLAGE_INTERIOR_LAYOUTS } from '$lib/game/content/maps/layouts/village-interiors-v2';
@@ -27,6 +31,7 @@ import {
 import { isPositionWalkable as isNavigationPositionWalkable } from '$lib/game/core/navigation';
 import {
 	collectStrictCollisionRects,
+	createMorningSaveState,
 	createNewSaveState,
 	SAVE_STATE_VERSION,
 	isInsideAnyCollisionRect,
@@ -35,9 +40,9 @@ import {
 	type SaveState
 } from '$lib/game/save/save-state';
 
-/** A new run moved onto the overworld, for position and normalization checks. */
+/** A morning run moved onto the overworld, for position and normalization checks. */
 function overworldSaveState(): SaveState {
-	const save = createNewSaveState();
+	const save = createMorningSaveState();
 	return {
 		...save,
 		mapId: overworldMap.id,
@@ -57,16 +62,16 @@ function buildingCentre(type: string) {
 describe('save state', () => {
 	it('creates a level 1 starting save', () => {
 		expect(createNewSaveState()).toEqual({
-			version: 12,
-			mapId: homeBedside.mapId,
+			version: 13,
+			mapId: dreamStart.mapId,
 			player: {
 				level: 1,
 				xp: getXpForLevel(1),
 				hp: startingPlayer.baseHp,
 				attack: startingPlayer.baseAttack,
-				x: homeBedside.x,
-				y: homeBedside.y,
-				facing: homeBedside.facing
+				x: dreamStart.x,
+				y: dreamStart.y,
+				facing: dreamStart.facing
 			},
 			flags: {
 				clearedEncounters: [],
@@ -102,6 +107,17 @@ describe('save state', () => {
 			mapExploration: {},
 			seenDiscoveries: []
 		});
+	});
+
+	it('starts a morning run at the bedside with the dream hunt done', () => {
+		const morning = createMorningSaveState();
+
+		expect(morning).toMatchObject({
+			mapId: homeBedside.mapId,
+			player: { x: homeBedside.x, y: homeBedside.y, facing: homeBedside.facing },
+			quests: createMorningQuestState()
+		});
+		expect(parseSaveState(serializeSaveState(morning))).toEqual(morning);
 	});
 
 	it('round-trips a valid save payload', () => {
@@ -237,7 +253,7 @@ describe('save state', () => {
 	const raidFire = { col: 132, row: 211, x: 132 * 32 + 16, y: 211 * 32 + 16 };
 
 	it('keeps a saved position on terrain that only blocks in a later story window', () => {
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		const onRaidFire = {
 			...save,
 			mapId: overworldMap.id,
@@ -255,7 +271,7 @@ describe('save state', () => {
 	});
 
 	it('nudges a saved position off terrain that blocks in the saved story window', () => {
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		const duringRaid = {
 			...save,
 			mapId: overworldMap.id,
@@ -722,6 +738,20 @@ describe('save state', () => {
 		save.quests = { ...save.quests, pendingEffects: [{ type: 'show-chapter-title' }] };
 
 		expect(parseSaveState(serializeSaveState(save))).toEqual(save);
+	});
+
+	it('accepts only a white fade on a queued move', () => {
+		const save = overworldSaveState();
+		const withFade = (fade: string) => ({
+			...save,
+			quests: {
+				...save.quests,
+				pendingEffects: [{ type: 'move-player', ...homeBedside, fade }]
+			}
+		});
+
+		expect(parseSaveState(JSON.stringify(withFade('white')))).toEqual(withFade('white'));
+		expect(parseSaveState(JSON.stringify(withFade('black')))).toBeNull();
 	});
 
 	it('rejects invalid quest state entries', () => {

@@ -73,6 +73,9 @@ export const zhHant = {
 		prologueComplete: '序章完成',
 		newBadge: '新增',
 		hints: {
+			move: '移動',
+			talk: '交談',
+			examine: '查看痕跡',
 			menu: '選單與日誌'
 		},
 		chapterTitleKicker: '序章',
@@ -256,7 +259,6 @@ export const zhHant = {
 		storySceneFailed: '劇情無法載入',
 		saveResumed: '已讀取存檔',
 		enteredArea: '已進入區域',
-		newRun: '新旅程',
 		shopOutOfReach: '商店距離過遠',
 		bossEnraged: '首領暴怒',
 		heroDown: '角色倒下',
@@ -392,6 +394,44 @@ export const zhHant = {
 			}
 		},
 		quests: {
+			'prologue-dream-hunt': {
+				title: '狩獵',
+				description: '父親和德洛格帶格里克去打獵。跟緊他們，好好學。',
+				objectives: {
+					'catch-up-with-father': {
+						description: '追上父親。',
+						progressLabel: '已追上父親'
+					},
+					'read-the-land': {
+						description: '讀出林子裡的痕跡。',
+						progressLabel: '已讀痕跡'
+					},
+					'learn-the-snare': {
+						description: '聽德洛格教你用套索。',
+						progressLabel: '已學會套索'
+					},
+					'face-the-wolf': {
+						description: '面對那頭狼。',
+						progressLabel: '已面對那頭狼'
+					},
+					'rest-on-the-rise': {
+						description: '和父親在山坡上歇一會。',
+						progressLabel: '已歇息'
+					},
+					'wake-drogg': {
+						description: '叫醒德洛格。',
+						progressLabel: '已叫醒德洛格'
+					},
+					'find-father-and-drogg': {
+						description: '找到父親和德洛格。',
+						progressLabel: '已找到腳印'
+					},
+					'follow-the-fog': {
+						description: '沿著路走進霧裡。',
+						progressLabel: '已走進霧裡'
+					}
+				}
+			},
 			'prologue-proving-morning': {
 				title: '試煉之晨',
 				description: '今天是格里克的試煉狩獵。領齊裝備，到狩獵會所報到。',
@@ -597,6 +637,12 @@ export const zhHant = {
 					label: '洞穴警告',
 					description: '樹皮上有爪痕。棲息於低語洞穴中的某物並未沉眠。'
 				},
+				'dream-sign-wind': { label: '風向' },
+				'dream-sign-web': { label: '蜘蛛網' },
+				'dream-sign-bedding': { label: '壓扁的草窩' },
+				'dream-sign-silence': { label: '沒有鳥叫的樹' },
+				'dream-footprints': { label: '腳印' },
+				'dream-ending': { label: '霧裡' },
 				'boar-sign-hoofprints': { label: '蹄印' },
 				'boar-sign-sapling': { label: '斷掉的樹苗' },
 				'boar-sign-tusk-scrape': { label: '獠牙刮痕' },

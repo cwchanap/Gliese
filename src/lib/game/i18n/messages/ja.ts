@@ -73,6 +73,9 @@ export const ja = {
 		prologueComplete: 'プロローグ クリア',
 		newBadge: 'NEW',
 		hints: {
+			move: '移動',
+			talk: '話す',
+			examine: '痕跡を調べる',
 			menu: 'メニューと日誌'
 		},
 		chapterTitleKicker: 'プロローグ',
@@ -257,7 +260,6 @@ export const ja = {
 		storySceneFailed: 'ストーリーを読み込めませんでした',
 		saveResumed: 'セーブを再開した',
 		enteredArea: 'エリアに入った',
-		newRun: '新しい冒険',
 		shopOutOfReach: '店に届きません',
 		bossEnraged: 'ボスが激怒',
 		heroDown: '主人公が倒れた',
@@ -393,6 +395,44 @@ export const ja = {
 			}
 		},
 		quests: {
+			'prologue-dream-hunt': {
+				title: '狩り',
+				description: '父さんとドロッグが狩りに連れていってくれる。遅れずに、二人から学ぼう。',
+				objectives: {
+					'catch-up-with-father': {
+						description: '父さんに追いつく。',
+						progressLabel: '父さんに追いついた'
+					},
+					'read-the-land': {
+						description: '林の痕跡を読み解く。',
+						progressLabel: '読んだ痕跡'
+					},
+					'learn-the-snare': {
+						description: 'ドロッグに縄の使い方を教わる。',
+						progressLabel: '縄の使い方を教わった'
+					},
+					'face-the-wolf': {
+						description: '狼と向き合う。',
+						progressLabel: '狼と向き合った'
+					},
+					'rest-on-the-rise': {
+						description: '丘で父さんと一休みする。',
+						progressLabel: '一休みした'
+					},
+					'wake-drogg': {
+						description: 'ドロッグを起こす。',
+						progressLabel: 'ドロッグを起こした'
+					},
+					'find-father-and-drogg': {
+						description: '父さんとドロッグを探す。',
+						progressLabel: '足跡を見つけた'
+					},
+					'follow-the-fog': {
+						description: '道を辿って霧の中へ進む。',
+						progressLabel: '霧の中へ進んだ'
+					}
+				}
+			},
 			'prologue-proving-morning': {
 				title: '試練の朝',
 				description: '今日はグリクの試練の狩り。装備を揃えて、狩人の集会所へ向かう。',
@@ -598,6 +638,12 @@ export const ja = {
 					label: '洞窟への警告',
 					description: '爪で引き裂かれた樹皮。ささやきの洞窟に棲む何かは眠っていない。'
 				},
+				'dream-sign-wind': { label: '風向き' },
+				'dream-sign-web': { label: '蜘蛛の巣' },
+				'dream-sign-bedding': { label: 'つぶれた草むら' },
+				'dream-sign-silence': { label: '鳥の鳴かない木' },
+				'dream-footprints': { label: '足跡' },
+				'dream-ending': { label: '霧の中' },
 				'boar-sign-hoofprints': { label: '蹄の跡' },
 				'boar-sign-sapling': { label: '折れた若木' },
 				'boar-sign-tusk-scrape': { label: '牙の傷跡' },
