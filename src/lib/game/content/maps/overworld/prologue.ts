@@ -13,10 +13,11 @@ import type { MessageKey } from '$lib/game/i18n/translate';
 import { anchorPoint } from './world';
 
 /**
- * Prologue story placements on the overworld: the companions met on the trails, the day-one
- * packs, the trail signs, the moonmoss, the raid's soldiers, and the escape ridge. Every entry
- * is story-gated (`core/story-gates.ts`), so the same map plays the proving day, the raid, and
- * the escape; the raid's fire is a terrain overlay on the Sundrop chunk.
+ * Prologue story placements on the overworld: the dream hunt, the companions met on the
+ * trails, the day-one packs, the trail signs, the moonmoss, the raid's soldiers, and the
+ * escape ridge. Every entry is story-gated (`core/story-gates.ts`), so the same map plays the
+ * dream, the proving day, the raid, and the escape; the dream's fog-bound edges and the raid's
+ * fire are terrain overlays on the chunks.
  *
  * A story fight is gated to exactly the objective that counts it: a target defeated earlier
  * would stay cleared and leave its objective unfinishable.
@@ -72,7 +73,26 @@ function sign(id: string, anchor: string, gate: StoryGated): MapDiscovery {
 const dayOne: StoryGated = { activeDuring: storyWindows.dayOne };
 const during = (...objectives: string[]): StoryGated => ({ activeDuring: { objectives } });
 
+// Where Father and Drogg stand through the dream: ahead on the trail, in the clearing, and on
+// the rise. They do not walk with Grik.
+const dreamTrail = during('catch-up-with-father');
+const dreamClearing = during('read-the-land', 'learn-the-snare', 'face-the-wolf');
+const dreamRise = during('rest-on-the-rise', 'wake-drogg');
+
+// Walking on into the fog ends the dream: no glint and no key, and wide enough that the trail
+// cannot be walked around it.
+const dreamEnding: MapDiscovery = {
+	id: 'dream-ending',
+	...anchorPoint('dream-ending'),
+	radius: 128,
+	labelKey: 'content.maps.discoveries.dream-ending.label',
+	trigger: 'enter',
+	...during('follow-the-fog')
+};
+
 const packs: Pack[] = [
+	// The dream: one wolf on the trail above the clearing.
+	pack('dream-wolf', 'dream-wolf', 'forest-wolf', 1, during('face-the-wolf')),
 	// Trial one: the Wildwood climb from the mouth to the cave pocket.
 	pack('wildwood-wolves-mouth', 'wildwood-wolves-mouth', 'forest-wolf', 2, dayOne),
 	pack('wildwood-wolves-climb', 'wildwood-wolves-climb', 'forest-wolf', 2, dayOne),
@@ -130,6 +150,12 @@ const packs: Pack[] = [
 
 export const prologuePlacements = {
 	npcs: [
+		storyNpc('dream-borak-trail', 'dream-borak-trail', 'borak', 'borakNpc', dreamTrail),
+		storyNpc('dream-drogg-trail', 'dream-drogg-trail', 'drogg', 'droggNpc', dreamTrail),
+		storyNpc('dream-borak-clearing', 'dream-borak-clearing', 'borak', 'borakNpc', dreamClearing),
+		storyNpc('dream-drogg-clearing', 'dream-drogg-clearing', 'drogg', 'droggNpc', dreamClearing),
+		storyNpc('dream-borak-rise', 'dream-borak-rise', 'borak', 'borakNpc', dreamRise),
+		storyNpc('dream-drogg-rise', 'dream-drogg-rise', 'drogg', 'droggNpc', dreamRise),
 		storyNpc(
 			'drogg-door',
 			'sundrop-drogg-home-door',
@@ -193,6 +219,12 @@ export const prologuePlacements = {
 	encounters: packs.map(({ encounter }) => encounter),
 	combatBounds: packs.map(({ bounds }) => bounds),
 	discoveries: [
+		sign('dream-sign-wind', 'dream-sign-wind', during('read-the-land')),
+		sign('dream-sign-web', 'dream-sign-web', during('read-the-land')),
+		sign('dream-sign-bedding', 'dream-sign-bedding', during('read-the-land')),
+		sign('dream-sign-silence', 'dream-sign-silence', during('read-the-land')),
+		sign('dream-footprints', 'dream-footprints', during('find-father-and-drogg')),
+		dreamEnding,
 		sign('boar-sign-hoofprints', 'wildwood-boar-sign-hoofprints', during('read-boar-signs')),
 		sign('boar-sign-sapling', 'wildwood-boar-sign-sapling', during('read-boar-signs')),
 		sign('boar-sign-tusk-scrape', 'wildwood-boar-sign-tusk-scrape', during('read-boar-signs')),

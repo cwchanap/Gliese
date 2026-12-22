@@ -1,6 +1,8 @@
 import { storyWindows } from '$lib/game/content/quests';
 import type { GridChunkSource } from '$lib/game/content/maps/grid/compile';
 
+import { overlayRows } from './overlay';
+
 /**
  * Sundrop village (晴滴村), the Wildwood's goblin hold: an ellipse of clearing inside a palisade
  * ring, a cliff terrace to the north, and four gates (north, west, east, south). Doors and story
@@ -32,7 +34,8 @@ export const sundropChunk: GridChunkSource = {
 		n: 'sundrop-woodcutter',
 		o: 'sundrop-pilgrim',
 		u: 'sundrop-crier',
-		w: 'sundrop-market-cache'
+		w: 'sundrop-market-cache',
+		y: 'dream-start'
 	},
 	buildings: {
 		S: 'shrine',
@@ -78,7 +81,7 @@ TTTTP..,,,m,,,,.,..,,,,,,,,,,,,OO,,,,.....Y.Y.....Y.~~.....PTTTT
 ,,,,,,,,,,,,,,,,,,,,,,,,,i,,,,,,,q,,,,,,,,,..........~~..Y.PTTTT
 ,,,,,,,,,,,.,,,,,,,,,......,,,,,,,,,,,,,,,,,,,,......~~....PTTTT
 TTTTP....,,................,,*,,,,,,,.,,,,,,,,,,,,,,,,==,,,,,,,,
-TTTTP%%%.,,.................,,,,,,,,....,,,,,j,,,,,,,,==,,,,,,,,
+TTTTP%%%.,,.................,,,,,,,,....,,,,,j,,,,,,,,==,y,,,,,,
 TTTTP%%%.,,.Y...111111....Y...,,,,...........,,,,,,,,,==,,,,,,,,
 TTTTP%%%,,,.....111111........,,,..Y..................~~...PTTTT
 TTTTP%%%.,,.....111111....Y...,,,....R................~~...PTTTT
@@ -167,6 +170,19 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,.TTTTTTTTTT~~TTTTTTTTTTTTTTTT
 ----------------------------------------------------------------
 ----------------------------------------------------------------
 `
+		},
+		{
+			// The dream keeps Grik on the hunting trail: the bridge home is shut, and so is the
+			// grass strip between the river and the palisade.
+			id: 'dream',
+			activeDuring: storyWindows.dream,
+			rows: overlayRows(64, 56, [
+				[54, 29, 2, 3, '!'],
+				[56, 25, 3, 2, 'T'],
+				[57, 27, 2, 1, 'T'],
+				[57, 32, 2, 1, 'T'],
+				[56, 33, 3, 2, 'T']
+			])
 		}
 	]
 };

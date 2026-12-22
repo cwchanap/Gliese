@@ -4,15 +4,18 @@ import type {
 	MapAmbientNpc,
 	MapDiscovery,
 	MapPickup,
-	MapTransition
+	MapTransition,
+	StoryGated
 } from '$lib/game/content/maps/types';
+import { storyWindows } from '$lib/game/content/quests';
 import type { MessageKey } from '$lib/game/i18n/translate';
 
 import { anchorPoint } from './world';
 
 /**
- * Everything on the overworld that is not story-gated: Sundrop's doors, the tunnel mouth,
- * caches, the everyday crowd, and the warning signs. Each one stands on a named anchor.
+ * Everything on the overworld that does not belong to a story beat: Sundrop's doors, the tunnel
+ * mouth, caches, the everyday crowd, and the warning signs. Each one stands on a named anchor.
+ * The dream hunt has none of the caches, crowd, or signs.
  */
 
 /**
@@ -70,6 +73,8 @@ const transitions: MapTransition[] = [
 	}
 ];
 
+const awake: StoryGated = { hiddenDuring: storyWindows.dream };
+
 const cache = (
 	anchor: string,
 	itemId: string,
@@ -79,13 +84,15 @@ const cache = (
 	...anchorPoint(anchor),
 	itemId,
 	quantity: 1,
-	marker
+	marker,
+	...awake
 });
 
 const local = (anchor: string, frameName: NpcFrameName): MapAmbientNpc => ({
 	id: anchor,
 	...anchorPoint(anchor),
-	frameName
+	frameName,
+	...awake
 });
 
 const notice = (id: string, anchor: string, revealMarker: boolean): MapDiscovery => ({
@@ -93,7 +100,8 @@ const notice = (id: string, anchor: string, revealMarker: boolean): MapDiscovery
 	...anchorPoint(anchor),
 	revealMarker,
 	labelKey: `content.maps.discoveries.${id}.label` as MessageKey,
-	descriptionKey: `content.maps.discoveries.${id}.description` as MessageKey
+	descriptionKey: `content.maps.discoveries.${id}.description` as MessageKey,
+	...awake
 });
 
 export const overworldPlaces = {

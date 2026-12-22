@@ -4,11 +4,13 @@ import { shrineOfAuroraInteriorMap } from '$lib/game/content/maps';
 import { anchorPoint } from '$lib/game/content/maps/overworld/world';
 import type { QuestReward } from '$lib/game/content/quests';
 import { applyExperienceGain } from '$lib/game/core/progression';
+import { startingPlayer } from '$lib/game/content/player';
 import { createEmptyEquipment } from '$lib/game/core/equipment';
 import { deriveEffectiveStats, getHeroBaseStats } from '$lib/game/core/stats';
 import { getStoryProgress } from '$lib/game/core/quests';
 import { questStateAt } from '$lib/game/core/quests.fixtures';
 import {
+	createMorningSaveState,
 	createNewSaveState,
 	normalizePlayerPosition,
 	type SaveState
@@ -18,6 +20,7 @@ import {
 	buildBattleUnitId,
 	buildBattleUnitSourceId,
 	groupBattleDrops,
+	isFacedFight,
 	normalizeBattleEnemyCount,
 	rollBattleEnemyCount,
 	type BattleResult
@@ -105,7 +108,7 @@ describe('battle contracts', () => {
 	}
 
 	function raidSaveState(): SaveState {
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		return {
 			...save,
 			mapId: 'overworld',
@@ -233,7 +236,7 @@ describe('battle contracts', () => {
 	});
 
 	it('completes a scripted loss and queues its scene when the hero falls to the captain', () => {
-		const saveState = { ...createNewSaveState(), quests: questStateAt('charge-the-captain') };
+		const saveState = { ...createMorningSaveState(), quests: questStateAt('charge-the-captain') };
 
 		const application = applyBattleResultToSaveState(saveState, {
 			outcome: 'defeat',
@@ -281,7 +284,7 @@ describe('battle contracts', () => {
 
 	it('wakes the hero at the tunnel end after a loss on the escape, clear of the burning village', () => {
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'ruins-threshold',
 			quests: questStateAt('climb-to-the-ridge')
 		};
@@ -306,7 +309,7 @@ describe('battle contracts', () => {
 	});
 
 	it('applies a fled result by restoring the hero at the return position with no rewards', () => {
-		const baseState = createNewSaveState();
+		const baseState = createMorningSaveState();
 		const saveState = {
 			...baseState,
 			mapId: 'ruins-threshold',
@@ -367,7 +370,7 @@ describe('battle contracts', () => {
 			sourceEncounterId: encounterId,
 			sourceEnemyId: 'mist-toad',
 			finalHeroHp: 8,
-			inventory: createNewSaveState().inventory,
+			inventory: createMorningSaveState().inventory,
 			defeatedUnits: []
 		};
 	}
@@ -377,9 +380,9 @@ describe('battle contracts', () => {
 	it('keeps a walkable Mistfen return position identical when applying a fled result', () => {
 		const reeds = anchorPoint('mistfen-toads-reeds');
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld',
-			player: { ...createNewSaveState().player, ...reeds, facing: 'right' as const },
+			player: { ...createMorningSaveState().player, ...reeds, facing: 'right' as const },
 			quests: questStateAt('gather-moonmoss')
 		};
 		expect(normalizePlayerPosition('overworld', saveState.player, saveState.quests)).toEqual(
@@ -399,7 +402,7 @@ describe('battle contracts', () => {
 	});
 
 	it('returns to the position captured in the battle-start save', () => {
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		const reeds = anchorPoint('mistfen-toads-reeds');
 		const saveState = {
 			...save,
@@ -425,9 +428,9 @@ describe('battle contracts', () => {
 		const pool = anchorPoint('mistfen-toads-pool');
 		const stranded = { x: pool.x, y: pool.y + 64 };
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld',
-			player: { ...createNewSaveState().player, ...stranded, facing: 'up' as const },
+			player: { ...createMorningSaveState().player, ...stranded, facing: 'up' as const },
 			quests: questStateAt('gather-moonmoss')
 		};
 		// The old enemy-home offset: two tiles south of the pool pack, inside the
@@ -454,10 +457,10 @@ describe('battle contracts', () => {
 
 	it('applies a defeat result by sending the hero to the Shrine at full effective HP without rewards', () => {
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'ruins-threshold',
 			player: {
-				...createNewSaveState().player,
+				...createMorningSaveState().player,
 				x: 512,
 				y: 3_200,
 				facing: 'right' as const,
@@ -498,10 +501,10 @@ describe('battle contracts', () => {
 
 	it('restores the full level-and-equipment-adjusted max HP on defeat', () => {
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'ruins-threshold',
 			player: {
-				...createNewSaveState().player,
+				...createMorningSaveState().player,
 				level: 5,
 				hp: 1
 			},
@@ -528,7 +531,7 @@ describe('battle contracts', () => {
 		scriptedLoseBattleReward.current = { items: [{ itemId: 'stone-mail', quantity: 1 }] };
 		try {
 			const saveState = {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				quests: questStateAt('charge-the-captain')
 			};
 
@@ -561,7 +564,7 @@ describe('battle contracts', () => {
 
 	it('surfaces completedQuestIds directly on BattleApplication for a scripted loss without summary', () => {
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld',
 			quests: questStateAt('charge-the-captain')
 		};
@@ -578,5 +581,72 @@ describe('battle contracts', () => {
 
 		expect(application.summary).toBeNull();
 		expect(application.completedQuestIds).toEqual(['prologue-raid']);
+	});
+});
+
+describe('the dream fight', () => {
+	function dreamFight(outcome: BattleResult['outcome'], finalHeroHp: number) {
+		const save = createNewSaveState();
+		const saveState: SaveState = {
+			...save,
+			quests: questStateAt('face-the-wolf'),
+			player: { ...save.player, hp: 3 },
+			inventory: { stacks: [{ itemId: 'field-potion', quantity: 2 }], equipment: [] }
+		};
+		return {
+			saveState,
+			application: applyBattleResultToSaveState(saveState, {
+				outcome,
+				sourceMapId: 'overworld',
+				sourceEncounterId: 'dream-wolf',
+				sourceEnemyId: 'forest-wolf',
+				finalHeroHp,
+				// A potion drunk in the fight.
+				inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }], equipment: [] },
+				defeatedUnits:
+					outcome === 'victory'
+						? [
+								{
+									unitId: 'dream-wolf:unit:0',
+									unitIndex: 0,
+									enemyId: 'forest-wolf',
+									xpReward: 5,
+									coinReward: 6,
+									drops: []
+								}
+							]
+						: []
+			})
+		};
+	}
+
+	it.each([
+		['victory', 8],
+		['defeat', 0],
+		['fled', 5]
+	] as const)('moves the story on after a %s and costs and pays nothing', (outcome, hp) => {
+		const { saveState, application } = dreamFight(outcome, hp);
+		const after = application.saveState;
+
+		expect(getStoryProgress(after.quests).objectiveId).toBe('rest-on-the-rise');
+		expect(after.quests.pendingEffects).toEqual([
+			{ type: 'play-scene', sceneId: 'prologue.dream-after-wolf' }
+		]);
+		expect(application.summary).toBeNull();
+		expect(after.mapId).toBe(saveState.mapId);
+		expect(after.player).toEqual({ ...saveState.player, hp: startingPlayer.baseHp });
+		expect(after.inventory).toEqual(saveState.inventory);
+		expect(after.wallet).toEqual(saveState.wallet);
+		expect(after.flags).toEqual(saveState.flags);
+	});
+
+	it('leaves every other fight to the usual rules', () => {
+		const saveState = createMorningSaveState();
+
+		expect(isFacedFight(saveState, 'dream-wolf')).toBe(false);
+		expect(isFacedFight({ quests: questStateAt('face-the-wolf') }, 'dream-wolf')).toBe(true);
+		expect(isFacedFight({ quests: questStateAt('face-the-wolf') }, 'wildwood-wolves-mouth')).toBe(
+			false
+		);
 	});
 });

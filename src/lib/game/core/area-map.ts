@@ -182,6 +182,8 @@ function getObjectiveTargets(
 					encounter.enemyId === objective.enemyId &&
 					![...counted].some((sourceId) => sourceId.startsWith(`encounter:${encounter.id}:`))
 			);
+		case 'face-enemy':
+			return (map.encounters ?? []).filter((encounter) => encounter.id === objective.encounterId);
 	}
 }
 

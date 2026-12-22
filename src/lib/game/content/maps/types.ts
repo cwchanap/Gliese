@@ -162,6 +162,8 @@ export interface MapDiscovery extends StoryGated {
 	 * `DISCOVERY_INTERACT_RADIUS` (`phaser/world/interactions.ts`).
 	 */
 	radius?: number;
+	/** Reads itself when the player walks into its radius: no glint, no prompt, no interact key. */
+	trigger?: 'enter';
 	labelKey: MessageKey;
 	/** Short examine text. Story discoveries play `sceneId` from `story/` instead. */
 	descriptionKey?: MessageKey;

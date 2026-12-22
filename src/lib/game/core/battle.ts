@@ -110,8 +110,9 @@ export function applyBattleResultToSaveState(
 	saveState: SaveState,
 	result: BattleResult
 ): BattleApplication {
-	const application =
-		result.outcome === 'defeat'
+	const application = isFacedFight(saveState, result.sourceEncounterId)
+		? applyBattleFaced(saveState, result)
+		: result.outcome === 'defeat'
 			? applyBattleDefeat(saveState, result)
 			: result.outcome === 'fled'
 				? applyBattleFled(saveState, result)
@@ -280,6 +281,36 @@ function applyBattleFled(saveState: SaveState, result: BattleResult): BattleAppl
 			inventory: result.inventory
 		},
 		completedQuestIds: [],
+		summary: null
+	};
+}
+
+/** True when the current `face-enemy` objective is about the fight against this encounter. */
+export function isFacedFight(saveState: Pick<SaveState, 'quests'>, encounterId: string): boolean {
+	const objective = getCurrentObjective(saveState.quests);
+	return objective?.kind === 'face-enemy' && objective.encounterId === encounterId;
+}
+
+/**
+ * A faced fight completes however it ends and costs and pays nothing: no summary, XP, coins or
+ * loot, the bag as it was before the fight, and Grik at full HP where it began.
+ */
+function applyBattleFaced(saveState: SaveState, result: BattleResult): BattleApplication {
+	const questResult = applyQuestEvent({
+		state: saveState.quests,
+		event: { type: 'face-enemy', encounterId: result.sourceEncounterId }
+	});
+
+	return {
+		saveState: {
+			...saveState,
+			player: {
+				...saveState.player,
+				hp: deriveEffectiveStats(getHeroBaseStats(saveState.player), saveState.equipment).maxHp
+			},
+			quests: questResult.state
+		},
+		completedQuestIds: questResult.completedQuestIds,
 		summary: null
 	};
 }

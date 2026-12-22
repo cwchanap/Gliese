@@ -70,6 +70,9 @@ export const en = {
 		prologueComplete: 'Prologue complete',
 		newBadge: 'NEW',
 		hints: {
+			move: 'Move',
+			talk: 'Talk',
+			examine: 'Examine the sign',
 			menu: 'Menu and journal'
 		},
 		chapterTitleKicker: 'Prologue',
@@ -254,7 +257,6 @@ export const en = {
 		storySceneFailed: 'Story could not load',
 		saveResumed: 'Save resumed',
 		enteredArea: 'Entered area',
-		newRun: 'New run',
 		shopOutOfReach: 'Shop out of reach',
 		bossEnraged: 'Boss enraged',
 		heroDown: 'Hero down',
@@ -390,6 +392,44 @@ export const en = {
 			}
 		},
 		quests: {
+			'prologue-dream-hunt': {
+				title: 'The Hunt',
+				description: 'Father and Drogg are taking Grik hunting. Keep up, and learn from them.',
+				objectives: {
+					'catch-up-with-father': {
+						description: 'Catch up with Father.',
+						progressLabel: 'Caught up with Father'
+					},
+					'read-the-land': {
+						description: 'Read the land.',
+						progressLabel: 'Signs read'
+					},
+					'learn-the-snare': {
+						description: 'Let Drogg teach you the snare.',
+						progressLabel: 'Snare lesson heard'
+					},
+					'face-the-wolf': {
+						description: 'Face the wolf.',
+						progressLabel: 'Wolf faced'
+					},
+					'rest-on-the-rise': {
+						description: 'Rest on the rise with Father.',
+						progressLabel: 'Rested on the rise'
+					},
+					'wake-drogg': {
+						description: 'Wake Drogg.',
+						progressLabel: 'Drogg woken'
+					},
+					'find-father-and-drogg': {
+						description: 'Find Father and Drogg.',
+						progressLabel: 'Footprints found'
+					},
+					'follow-the-fog': {
+						description: 'Follow the trail into the fog.',
+						progressLabel: 'Into the fog'
+					}
+				}
+			},
 			'prologue-proving-morning': {
 				title: 'The Proving Morning',
 				description:
@@ -597,6 +637,12 @@ export const en = {
 					label: 'Cave Warning',
 					description: 'Claw-scarred bark. Something denned in the Whispering Cave does not sleep.'
 				},
+				'dream-sign-wind': { label: 'The Wind' },
+				'dream-sign-web': { label: 'Spider Web' },
+				'dream-sign-bedding': { label: 'Flattened Grass' },
+				'dream-sign-silence': { label: 'Silent Tree' },
+				'dream-footprints': { label: 'Footprints' },
+				'dream-ending': { label: 'The Fog' },
 				'boar-sign-hoofprints': { label: 'Hoofprints' },
 				'boar-sign-sapling': { label: 'Snapped Sapling' },
 				'boar-sign-tusk-scrape': { label: 'Tusk Scrapes' },

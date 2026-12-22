@@ -44,7 +44,8 @@ export type QuestEvent =
 	  }
 	| { type: 'collect-item'; mapId: string; pickupId: string; itemId: string; quantity: number }
 	| { type: 'inspect'; discoveryId: string }
-	| { type: 'lose-battle'; enemyId: string };
+	| { type: 'lose-battle'; enemyId: string }
+	| { type: 'face-enemy'; encounterId: string };
 
 export type QuestRewardGrant = {
 	questId: QuestId;
@@ -104,6 +105,22 @@ export function createInitialQuestState(): QuestState {
 	);
 }
 
+/** A run that skips the dream hunt: it is recorded as done and the morning's opening is queued. */
+export function createMorningQuestState(): QuestState {
+	const { id, objectives } = quests['prologue-dream-hunt'];
+	const last = objectives[objectives.length - 1]!;
+	return activateQuest(
+		{
+			entries: {
+				[id]: { ...startObjective(last), status: 'completed', progress: last.target }
+			},
+			completedObjectives: { [id]: objectives.map((objective) => objective.id) },
+			pendingEffects: []
+		},
+		'prologue-proving-morning'
+	);
+}
+
 export function cloneQuestState(state: QuestState): QuestState {
 	return {
 		entries: Object.fromEntries(
@@ -136,6 +153,18 @@ export function getStoryProgress(state: QuestState): StoryProgress {
 
 	// Past the last objective the world stays in its final story state.
 	return { questId: mainQuestIds[mainQuestIds.length - 1]!, objectiveId: null };
+}
+
+/** The quest before the current one completed silently and the current one has not moved yet:
+ *  its queued effects still tell the end of the last quest. */
+export function followsSilentQuest(state: QuestState): boolean {
+	const { questId, objectiveId } = getStoryProgress(state);
+	const previousId = mainQuestIds[mainQuestIds.indexOf(questId) - 1];
+	return (
+		previousId !== undefined &&
+		quests[previousId].silentCompletion === true &&
+		quests[questId].objectives[0]!.id === objectiveId
+	);
 }
 
 /** The active main objective, or null once the prologue is complete. */
@@ -277,6 +306,8 @@ function getQuestEventSourceId(event: QuestEvent): string {
 			return `discovery:${event.discoveryId}`;
 		case 'lose-battle':
 			return `defeat:${event.enemyId}`;
+		case 'face-enemy':
+			return `faced:${event.encounterId}`;
 	}
 }
 
@@ -304,6 +335,8 @@ function eventMatchesObjective(event: QuestEvent, objective: QuestObjective): bo
 			return event.type === 'inspect' && objective.discoveryIds.includes(event.discoveryId);
 		case 'lose-battle':
 			return event.type === 'lose-battle' && event.enemyId === objective.enemyId;
+		case 'face-enemy':
+			return event.type === 'face-enemy' && event.encounterId === objective.encounterId;
 	}
 }
 

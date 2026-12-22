@@ -90,7 +90,7 @@ export function initialStatus(
 	reason: NonNullable<WorldSceneData['reason']>,
 	fledBounded: boolean,
 	fledPackZone: 'awaiting-entry' | 'inside' | 'exited'
-): WorldSceneStatus {
+): WorldSceneStatus | null {
 	if (reason === 'battle-result') {
 		if (fledBounded) {
 			return statusMessage(
@@ -102,5 +102,6 @@ export function initialStatus(
 	if (reason === 'resume') return statusMessage('status.saveResumed');
 	if (reason === 'transition' || reason === 'story-move')
 		return statusMessage('status.enteredArea');
-	return statusMessage('status.newRun');
+	// A new run opens on the dream's trail with nothing to report.
+	return null;
 }

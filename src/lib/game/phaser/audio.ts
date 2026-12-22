@@ -54,13 +54,14 @@ export function setAmbience(scene: Phaser.Scene, key: AmbienceKey | null) {
 
 /**
  * Crossfades to a music track, leaving it running when the key is unchanged.
- * The old track fades out while the new one fades in from the start.
+ * The old track fades out while the new one fades in from the start; `null`
+ * only fades the old one out.
  */
-export function setMusic(scene: Phaser.Scene, key: MusicKey) {
-	if (music?.key === key) return;
+export function setMusic(scene: Phaser.Scene, key: MusicKey | null) {
+	if (key !== null && music?.key === key) return;
 	if (music) fadingOut.push(music.sound);
 	music = null;
-	if (!scene.sound || !scene.cache?.audio?.exists(key)) return;
+	if (!key || !scene.sound || !scene.cache?.audio?.exists(key)) return;
 	const sound = scene.sound.add(key, { loop: true, volume: 0 }) as Sound;
 	sound.play();
 	music = { key, sound };

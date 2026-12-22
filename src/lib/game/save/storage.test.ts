@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createNewSaveState } from '$lib/game/save/save-state';
+import { createMorningSaveState } from '$lib/game/save/save-state';
 import {
 	SAVE_SLOTS_BACKUP_STORAGE_KEY,
 	SAVE_SLOTS_STORAGE_KEY,
@@ -35,7 +35,7 @@ function createRecord(
 		savedAt: overrides.savedAt ?? '2026-09-04T12:00:00.000Z',
 		playtimeSeconds: overrides.playtimeSeconds ?? 42,
 		thumbnail: overrides.thumbnail,
-		state: overrides.state ?? createNewSaveState()
+		state: overrides.state ?? createMorningSaveState()
 	};
 }
 
@@ -107,7 +107,7 @@ describe('save slots', () => {
 
 	it('migrates the retired single-save key into the autosave slot', () => {
 		const storage = createStorage();
-		const legacy = { ...createNewSaveState(), mapId: 'guild-hall' };
+		const legacy = { ...createMorningSaveState(), mapId: 'guild-hall' };
 		storage.setItem('gliese.save.v9', JSON.stringify(legacy));
 
 		const slots = loadSaveSlots(storage);

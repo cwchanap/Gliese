@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ambienceFor, battleMusicFor, musicFor } from '$lib/game/content/audio';
+import { ambienceFor, battleMusicFor, musicFor, sceneSfx } from '$lib/game/content/audio';
 
+const dream = { questId: 'prologue-dream-hunt', objectiveId: 'read-the-land' } as const;
+const fog = { questId: 'prologue-dream-hunt', objectiveId: 'find-father-and-drogg' } as const;
+const ending = { questId: 'prologue-dream-hunt', objectiveId: 'follow-the-fog' } as const;
 const morning = { questId: 'prologue-proving-morning', objectiveId: null } as const;
 const evening = { questId: 'prologue-hunters-name', objectiveId: 'hear-motts-tale' } as const;
 const raid = { questId: 'prologue-raid', objectiveId: null } as const;
@@ -33,6 +36,26 @@ describe('musicFor', () => {
 		expect(musicFor('ruins-core', ridge)).toBe('bgm-tunnel');
 		expect(musicFor('overworld', ridge)).toBe('bgm-tunnel');
 		expect(musicFor('overworld', finished)).toBe('bgm-tunnel');
+	});
+});
+
+describe('the dream hunt', () => {
+	it('plays no field music, and birds only until Father and Drogg are lost in the fog', () => {
+		for (const progress of [dream, fog, ending]) {
+			expect(musicFor('overworld', progress)).toBeNull();
+		}
+		expect(ambienceFor('overworld', dream)).toBe('amb-dream');
+		expect(ambienceFor('overworld', fog)).toBeNull();
+		expect(ambienceFor('overworld', ending)).toBeNull();
+	});
+
+	it('cues the horn and the charge on the ending scenes', () => {
+		expect(sceneSfx['prologue.dream-horn']).toBe('war-horn');
+		expect(sceneSfx['prologue.dream-charge']).toBe('dream-charge');
+	});
+
+	it('fights under the usual battle theme', () => {
+		expect(battleMusicFor('forest-wolf')).toBe('bgm-battle');
 	});
 });
 
