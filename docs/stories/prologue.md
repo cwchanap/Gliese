@@ -8,9 +8,22 @@
 
 在遊戲內的兩天裡，讓玩家先愛上晴滴，再失去它。第一天是一段完整可玩的哥布林日常：一次狩獵、一次歸家、一頓家庭晚餐。第二天在一個早上就把這一切全部奪走。序章在格里克決定復仇的那一刻結束。
 
-序章同時也是教學：移動、對話、任務、野外與回合制戰鬥、道具和存檔，全部在襲擊之前教完。
+序章同時也是教學：移動、對話、任務、野外與回合制戰鬥、道具和存檔，全部在襲擊之前教完。其中移動、交談、查看和戰鬥步驟在開場的夢裡教。
 
 ## 場景列表
+
+### 開場的夢
+
+**P0. 狩獵**（地圖 `overworld`：晴滴東邊的狩獵小徑到野林第一段坡上）
+
+新遊戲從夢裡開始。畫面冷淡發灰，沒有配樂；村子和村外的其他路都被霧裡的樹林封住。
+
+- 格里克在橋東追上走在前面的父親和德洛格。
+- 林口空地：父親教他讀地（風向、蜘蛛網、壓平的草、安靜下來的樹），德洛格教他佈繩圈。
+- 一匹狼。勝、敗、逃都算過關：沒有經驗、金幣和戰利品，血量回滿。戰鬥畫面會框出當下該做的那一步。
+- 坡上歇息，父親說話；格里克叫醒德洛格，兩人的身影隨白霧淡去。
+- 他順著腳印走進霧裡：鳥聲停了、號角響起、黑影衝出，白光一閃，格里克在床邊醒來，接 P1。
+- 教學：移動、交談、查看、戰鬥三步驟。
 
 ### 第一天
 
@@ -97,15 +110,18 @@
 
 序章主線已經實作，流程與節奏見 Notion 上的
 [序章主線任務流程](https://app.notion.com/p/403586265aa9814d9a1dc6cf92181e62)。
-主線由七個依序串接的任務組成，定義在 `src/lib/game/content/quests.ts`：
+主線由八個依序串接的任務組成，定義在 `src/lib/game/content/quests.ts`：
 
-1. 「試煉之晨」`prologue-proving-morning`
-2. 「第一試：足跡」`prologue-trial-tracks`
-3. 「第二試：霧沼」`prologue-trial-mistfen`
-4. 「第三試：野豬王」`prologue-trial-boar-king`
-5. 「獵人之名」`prologue-hunters-name`
-6. 「烈火之晨」`prologue-raid`
-7. 「古老隧道」`prologue-escape`
+1. 「狩獵」`prologue-dream-hunt`（夢；完成時不播提示音與完成訊息）
+2. 「試煉之晨」`prologue-proving-morning`
+3. 「第一試：足跡」`prologue-trial-tracks`
+4. 「第二試：霧沼」`prologue-trial-mistfen`
+5. 「第三試：野豬王」`prologue-trial-boar-king`
+6. 「獵人之名」`prologue-hunters-name`
+7. 「烈火之晨」`prologue-raid`
+8. 「古老隧道」`prologue-escape`
+
+開發用的 `?startMap=` 和 `?battleTest=` 連結從「試煉之晨」開始，夢記為已完成。
 
 劇情文字在 `story/beats/prologue/`，每個任務一個檔案，村民的日常對話在 `village.md`。
 角色與敵人已有正式美術；村子的外景、室內與被襲擊的版本也都有正式美術。
@@ -129,6 +145,9 @@
 6. **音效。** 已解決。音效與環境音是 `public/game/audio/` 的 MP3；`content/audio.ts`
    定義 keys、劇情片段的提示音與各地圖的環境音規則（`ambienceFor`），`phaser/audio.ts`
    在 BootScene 預載並提供 `playSfx` / `setAmbience`。
+7. **開場的夢。** 已解決。沒有另做地圖：各區塊的 `dream` 地形疊加封住夢的範圍；`face-enemy`
+   目標讓狼戰怎麼結束都算完成；`trigger: 'enter'` 的探索點走進去就觸發；`move-player` 的
+   `fade: 'white'` 以白光轉場；調色用 `content/lighting.ts` 的 `dreamLight`。
 
 ## 後續任務
 
