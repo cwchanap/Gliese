@@ -411,7 +411,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Borak".to_string(),
-                                    text: "He wouldn't admit it if he heard. You have your mother's eyes for this.".to_string(),
+                                    text: "He'd never admit he heard it. You have your mother's eyes for this.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Grik".to_string(),
@@ -645,7 +645,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Here, catch! Waterskin. You cried so much you'd better top yourself up.".to_string(),
+                                    text: "Here, catch! Waterskin. After all that crying, you need a refill.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Grik".to_string(),
@@ -2011,11 +2011,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "Right. Walk with the wind at your back and you're carrying messages to your prey.".to_string(),
+                            text: "Right. Walk with the wind at your back and you're sending your prey a warning.".to_string(),
                         },
                         StoryLine {
                             speaker: "Drogg".to_string(),
-                            text: "Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what smells so good for dinner.".to_string(),
+                            text: "Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what's for dinner and why it smells so good.".to_string(),
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
@@ -2033,7 +2033,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "There's a spiderweb right across the middle... not broken, the dew still hanging on it, drop by drop.".to_string(),
+                            text: "There's a spiderweb right across the middle... not broken, and the dew's still on it, every drop.".to_string(),
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
@@ -2053,7 +2053,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "When I bring down something bigger than you, see if you're still laughing.".to_string(),
+                            text: "When I bring down something bigger than you, we'll see if you're still laughing.".to_string(),
                         },
                     ],
                 },
@@ -2131,7 +2131,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "Hah... hah... My palms were all sweat. I nearly dropped my spear.".to_string(),
+                            text: "Hah... hah... My palms were so sweaty I nearly dropped my spear.".to_string(),
                         },
                         StoryLine {
                             speaker: "Drogg".to_string(),
@@ -2139,7 +2139,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "Liar! It's the fog. You saw wrong!".to_string(),
+                            text: "Liar! It's the fog! You're seeing things!".to_string(),
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
@@ -2147,7 +2147,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "Remember how that felt. Next time your breath will come steadier.".to_string(),
+                            text: "Remember how that felt. Next time your breath will be steadier.".to_string(),
                         },
                         StoryLine {
                             speaker: "Drogg".to_string(),
@@ -2189,7 +2189,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     lines: vec![
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "...Father? Drogg? Are you still up there?".to_string(),
+                            text: "...Father? Drogg? Are you still up ahead?".to_string(),
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
@@ -6121,7 +6121,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
-                                    text: "罠綱のことは兄の言う通りにしろ。狼は、自分でやれ。".to_string(),
+                                    text: "縄のことは兄の言う通りにしろ。狼は、自分でやれ。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -6155,7 +6155,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
-                                    text: "あの日の霧はもっと厚かった。自分の槍の穂先も見えなかった。じいちゃんが前を歩いて、咳をするたびに、俺が一歩ついていった。".to_string(),
+                                    text: "あの日の霧はもっと深かった。自分の槍の穂先も見えなかった。じいちゃんが前を歩いて、咳をするたびに、俺が一歩ついていった。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
@@ -6167,7 +6167,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
-                                    text: "下りるとき、もう半分付け足した。森が出せるだけをもらえ、と。".to_string(),
+                                    text: "下りるとき、もうひと言、半分だけ付け足した。森が分けてくれるぶんだけもらえ、と。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
@@ -6179,7 +6179,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
-                                    text: "空き地の痕跡は、お前の兄より細かく見てた。あいつはあの頃、槍を投げる相手を探すのに夢中だった。".to_string(),
+                                    text: "空き地の痕跡、お前はあの頃の兄よりよく見ていた。あいつは槍を投げる相手を探すのに夢中だった。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
@@ -6331,7 +6331,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
-                                    text: "罠綱の使い方を教えてくれるのか？".to_string(),
+                                    text: "縄の使い方を教えてくれるのか？".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
@@ -6343,11 +6343,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "獣が相手でも同じだ。綱を引いて、そいつの周りをぐるっと一周走れ。".to_string(),
+                                    text: "獣が相手でも同じだ。縄を引いて、そいつの周りをぐるっと一周走れ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "自分で引いた綱のところへ戻って跨げば、輪は勝手に締まる。お前でもしくじりようがない。".to_string(),
+                                    text: "自分で引いた縄のところへ戻って跨げば、輪は勝手に締まる。お前でもしくじりようがない。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
@@ -6437,7 +6437,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "……ぐう……起こすなよ。親父は石のところで待ってるぞ。".to_string(),
+                                    text: "……ぐう……起こすなよ。親父は岩のところで待ってるぞ。".to_string(),
                                 },
                             ],
                             actions: vec![

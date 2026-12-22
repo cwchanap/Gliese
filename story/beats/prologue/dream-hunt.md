@@ -65,9 +65,9 @@ id: prologue.dream-sign-wind
 
 [Grik] Into it! With the wind in our faces, we smell the beasts and they can't smell us.
 
-[Borak] Right. Walk with the wind at your back and you're carrying messages to your prey.
+[Borak] Right. Walk with the wind at your back and you're sending your prey a warning.
 
-[Drogg] Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what smells so good for dinner.
+[Drogg] Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what's for dinner and why it smells so good.
 
 [Grik] I brushed it all off before we left! That's from you spilling it on my sleeve yesterday!
 
@@ -77,7 +77,7 @@ id: prologue.dream-sign-web
 
 [Borak] Look at this path. What's wrong with it?
 
-[Grik] There's a spiderweb right across the middle... not broken, the dew still hanging on it, drop by drop.
+[Grik] There's a spiderweb right across the middle... not broken, and the dew's still on it, every drop.
 
 [Borak] Meaning?
 
@@ -87,7 +87,7 @@ id: prologue.dream-sign-web
 
 [Drogg] Very wise. While you're at it, check your boots for rabbits. The way you walk, they've probably moved in.
 
-[Grik] When I bring down something bigger than you, see if you're still laughing.
+[Grik] When I bring down something bigger than you, we'll see if you're still laughing.
 
 ::: scene
 id: prologue.dream-sign-bedding
@@ -189,15 +189,15 @@ id: prologue.dream-after-wolf
 
 [Borak] It's over. You're still here. That's enough.
 
-[Grik] Hah... hah... My palms were all sweat. I nearly dropped my spear.
+[Grik] Hah... hah... My palms were so sweaty I nearly dropped my spear.
 
 [Drogg] Just your palms? Your whole face went from green to white. Even the wolf stopped to stare.
 
-[Grik] Liar! It's the fog. You saw wrong!
+[Grik] Liar! It's the fog! You're seeing things!
 
 [Borak] Enough, Drogg. No hunter gets it the first time.
 
-[Borak] Remember how that felt. Next time your breath will come steadier.
+[Borak] Remember how that felt. Next time your breath will be steadier.
 
 [Drogg] All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.
 
@@ -231,7 +231,7 @@ Those signs in the clearing: you read them closer than your brother did. Back th
 
 [Grik] Really? Could you say that again with Drogg standing right there?
 
-He wouldn't admit it if he heard. You have your mother's eyes for this.
+He'd never admit he heard it. You have your mother's eyes for this.
 
 [Grik] Mother's...?
 
@@ -273,7 +273,7 @@ speaker: Drogg
 
 You were so loud the frogs at the foot of the hill heard. They were very moved too.
 
-Here, catch! Waterskin. You cried so much you'd better top yourself up.
+Here, catch! Waterskin. After all that crying, you need a refill.
 
 [Grik] Who's crying?! And don't forget: you're walking behind me on the way home!
 
@@ -305,7 +305,7 @@ He steps in his father's prints, one by one. Halfway along, there is no next one
 id: prologue.dream-silence
 :::
 
-[Grik] ...Father? Drogg? Are you still up there?
+[Grik] ...Father? Drogg? Are you still up ahead?
 
 [Grik] Quit joking! I can't see in this fog! Answer me!
 
