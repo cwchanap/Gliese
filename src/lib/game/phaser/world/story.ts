@@ -5,7 +5,7 @@ import { grantItems } from '$lib/game/core/equipment';
 import { applyExperienceGain } from '$lib/game/core/progression';
 import {
 	applyQuestEvent,
-	getStoryProgress,
+	getStagedProgress,
 	questEventAdvanced,
 	takeNextQuestEffect,
 	type QuestEvent,
@@ -184,7 +184,7 @@ export class WorldStory {
 	/** The music, ambience and light for this map at this point of the story. */
 	refreshFieldAudio() {
 		const { scene } = this;
-		const progress = getStoryProgress(scene.run.quests);
+		const progress = getStagedProgress(scene.run.quests);
 		setMusic(scene, musicFor(scene.mapId, progress));
 		setAmbience(scene, ambienceFor(scene.mapId, progress));
 		scene.fieldCamera.applyLighting();
@@ -370,6 +370,6 @@ export class WorldStory {
 
 	private computeStoryGateKey(): string {
 		const source = maps[this.scene.mapId] ?? maps[openingMapId];
-		return storyGateSignature(source, getStoryProgress(this.scene.run.quests));
+		return storyGateSignature(source, getStagedProgress(this.scene.run.quests));
 	}
 }

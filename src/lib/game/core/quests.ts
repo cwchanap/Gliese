@@ -167,6 +167,20 @@ export function followsSilentQuest(state: QuestState): boolean {
 	);
 }
 
+/**
+ * The story as the field still shows it. The dream's quest hands over to the morning before the
+ * screen has whited out: until that move is taken, the map, light and sound stay the dream's.
+ */
+export function getStagedProgress(state: QuestState): StoryProgress {
+	const progress = getStoryProgress(state);
+	const whiteOutAhead =
+		followsSilentQuest(state) &&
+		state.pendingEffects.some((effect) => effect.type === 'move-player' && effect.fade === 'white');
+	if (!whiteOutAhead) return progress;
+	const questId = mainQuestIds[mainQuestIds.indexOf(progress.questId) - 1]!;
+	return { questId, objectiveId: quests[questId].objectives.at(-1)!.id };
+}
+
 /** The active main objective, or null once the prologue is complete. */
 export function getCurrentObjective(state: QuestState): QuestObjective | null {
 	const { questId, objectiveId } = getStoryProgress(state);

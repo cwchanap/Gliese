@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 
 import { lightingFor, type LightGrade } from '$lib/game/content/lighting';
 import { fieldCameraZoom } from '$lib/game/core/field-camera';
-import { getStoryProgress } from '$lib/game/core/quests';
+import { getStagedProgress } from '$lib/game/core/quests';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { emitWorldSceneCameraDiagnostic } from '$lib/game/phaser/world-scene-camera-diagnostic';
 import { STORY_FADE_MS } from './story';
@@ -85,7 +85,7 @@ export class FieldCamera {
 		const { scene } = this;
 		const filters = scene.cameras.main.filters?.internal;
 		if (!filters) return;
-		const grade = lightingFor(scene.mapId, getStoryProgress(scene.run.quests));
+		const grade = lightingFor(scene.mapId, getStagedProgress(scene.run.quests));
 		if (grade === this.lightGrade) return;
 		this.lightGrade = grade;
 		filters.clear();

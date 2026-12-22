@@ -45,7 +45,11 @@ describe('WorldScene in the dream hunt', () => {
 	afterEach(tearDownWorldScene);
 
 	/** The dream at `objectiveId`, with Grik standing at `at`. */
-	async function dreamScene(objectiveId: string, at: { x: number; y: number }) {
+	async function dreamScene(
+		objectiveId: string,
+		at: { x: number; y: number },
+		quests = questStateAt(objectiveId)
+	) {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudState = vi.spyOn(events, 'emitHudState');
 		const { createNewSaveState } = await import('$lib/game/save/save-state');
@@ -61,7 +65,7 @@ describe('WorldScene in the dream hunt', () => {
 			saveState: {
 				...save,
 				player: { ...save.player, ...at },
-				quests: questStateAt(objectiveId)
+				quests
 			}
 		});
 		Object.assign(phaserState.playerMarker, at);
@@ -88,6 +92,27 @@ describe('WorldScene in the dream hunt', () => {
 		Object.assign(phaserState.playerMarker, anchorPoint('dream-start'));
 		scene.update(16, 16);
 		expect(lastHud().inReach).toBeNull();
+	});
+
+	it('keeps the dream on screen when a run is continued before the white-out', async () => {
+		const audio = await import('$lib/game/phaser/audio');
+		const setMusic = vi.spyOn(audio, 'setMusic');
+		const { applyQuestEvent } = await import('$lib/game/core/quests');
+		const quests = applyQuestEvent({
+			state: questStateAt('follow-the-fog'),
+			event: { type: 'inspect', discoveryId: 'dream-ending' }
+		}).state;
+
+		try {
+			const { lastHud } = await dreamScene('follow-the-fog', anchorPoint('dream-ending'), quests);
+
+			// The morning's quest is current, but the trail, its sound and its map have not moved.
+			expect(setMusic.mock.calls.at(-1)![1]).toBeNull();
+			expect(lastHud().areaMap.terrainOverlays).toContain('wildwood-north-dream');
+			expect(lastHud().areaMap.markers.filter((marker) => marker.kind === 'quest')).toEqual([]);
+		} finally {
+			setMusic.mockRestore();
+		}
 	});
 
 	it('ends in the fog by itself: three quiet scenes, then a white fade to the bedside', async () => {

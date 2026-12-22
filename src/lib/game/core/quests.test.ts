@@ -11,6 +11,7 @@ import {
 	createMorningQuestState,
 	followsSilentQuest,
 	getCurrentObjective,
+	getStagedProgress,
 	getStoryProgress,
 	questEventAdvanced,
 	takeNextQuestEffect,
@@ -43,6 +44,26 @@ function drainEffects(state: QuestState): QuestState {
 }
 
 describe('the dream hunt', () => {
+	it('stays on screen until its closing white-out is taken', () => {
+		let state = completeCurrentObjective(questStateAt('follow-the-fog')).at(-1)!.state;
+		const dream = { questId: 'prologue-dream-hunt', objectiveId: 'follow-the-fog' };
+
+		// Three scenes, then the move that whites the screen out.
+		while (state.pendingEffects.some((effect) => effect.type === 'move-player')) {
+			expect(getStagedProgress(state)).toEqual(dream);
+			state = takeNextQuestEffect(state).state;
+		}
+
+		expect(getStagedProgress(state)).toEqual(getStoryProgress(state));
+		expect(getStoryProgress(state).questId).toBe('prologue-proving-morning');
+	});
+
+	it('stages nothing for the white-out inside the dream', () => {
+		const state = completeCurrentObjective(questStateAt('wake-drogg')).at(-1)!.state;
+
+		expect(getStagedProgress(state)).toEqual(getStoryProgress(state));
+	});
+
 	it('opens a new run on the trail with nothing queued', () => {
 		const state = createInitialQuestState();
 
