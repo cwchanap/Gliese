@@ -1,6 +1,6 @@
 import { ambienceFor, musicFor, sceneMusic, sceneSfx } from '$lib/game/content/audio';
 import { maps, openingMapId } from '$lib/game/content/maps';
-import type { QuestEffect } from '$lib/game/content/quests';
+import { getQuest, type QuestEffect } from '$lib/game/content/quests';
 import { grantItems } from '$lib/game/core/equipment';
 import { applyExperienceGain } from '$lib/game/core/progression';
 import {
@@ -93,8 +93,11 @@ export class WorldStory {
 		this.storyRefreshPending = true;
 		onEvaluated?.(advanced);
 
-		const completedGrant = result.rewards.find((grant) =>
-			result.completedQuestIds.includes(grant.questId)
+		// A silent completion passes without its sound or toast: the story goes straight on.
+		const completedGrant = result.rewards.find(
+			(grant) =>
+				result.completedQuestIds.includes(grant.questId) &&
+				!getQuest(grant.questId)?.silentCompletion
 		);
 		if (completedGrant) {
 			playSfx(scene, 'quest-complete');
@@ -307,9 +310,11 @@ export class WorldStory {
 					}
 				},
 				reason: 'story-move',
+				fade: effect.fade,
 				// A held reward status rides the fade so the move cannot drop it;
-				// an omitted status keeps the default arrival line otherwise.
-				status: scene.hud.pendingFieldStatus ?? undefined
+				// an omitted status keeps the default arrival line otherwise, and a
+				// white fade (the dream) arrives with no line at all.
+				status: scene.hud.pendingFieldStatus ?? (effect.fade ? null : undefined)
 			});
 		};
 		const camera = scene.cameras.main;
@@ -318,7 +323,7 @@ export class WorldStory {
 			return;
 		}
 		camera.once('camerafadeoutcomplete', arrive);
-		camera.fadeOut(STORY_FADE_MS, 0, 0, 0);
+		scene.fieldCamera.fadeStoryMove('out', effect.fade);
 	}
 
 	/**

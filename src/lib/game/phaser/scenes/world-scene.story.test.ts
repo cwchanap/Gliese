@@ -46,7 +46,7 @@ describe('WorldScene', () => {
 	 * chapter-one scene queued just ahead of the terminal card marker, exactly
 	 * as the chapter-one checkpoint on disk would hold it. */
 	async function createPrologueEndScene(equipment?: EquipmentState) {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -69,7 +69,7 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				...(equipment ? { equipment } : {}),
 				quests: {
@@ -86,7 +86,7 @@ describe('WorldScene', () => {
 	}
 
 	it('plays the title theme for the end card when Continue skips the Chapter One scene', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { resetAudio } = await import('$lib/game/phaser/audio');
 		const { WorldScene } = await import('./WorldScene');
@@ -102,7 +102,7 @@ describe('WorldScene', () => {
 			// The Chapter One checkpoint: only the card marker is still pending.
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'overworld',
 					quests: { ...questStateAt(null), pendingEffects: [{ type: 'show-prologue-end' }] }
 				},
@@ -135,7 +135,7 @@ describe('WorldScene', () => {
 	it('publishes storyEffectPending on the initial ready frame and flips it false once the opening dialogue closes', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -150,7 +150,7 @@ describe('WorldScene', () => {
 			// first ready frame must already carry the freeze flag.
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'overworld',
 					quests: {
 						...questStateAt('talk-to-mott'),
@@ -199,7 +199,7 @@ describe('WorldScene', () => {
 		const memoryStorage = createSlotCaptureStorage();
 		storage.setSaveStorage(memoryStorage);
 
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -219,7 +219,7 @@ describe('WorldScene', () => {
 			// completes into it here; the objective-driven path has its own test).
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'overworld',
 					quests: { ...questStateAt(null), pendingEffects: [{ type: 'show-chapter-title' }] }
 				}
@@ -285,18 +285,18 @@ describe('WorldScene', () => {
 	it('reads the gear hooks: the inspection queues its scene, freezes the field, and hands the objective to the desk', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			run: { quests: { pendingEffects: unknown[] } };
 			dialogue: { session: { id: string; mode: string; canClose: boolean } | null };
-			saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+			saves: { buildSaveState: () => ReturnType<typeof createMorningSaveState> };
 		};
 
 		try {
-			const save = createNewSaveState();
+			const save = createMorningSaveState();
 			scene.create({
 				saveState: {
 					...save,
@@ -350,18 +350,18 @@ describe('WorldScene', () => {
 	});
 
 	it('closes the door talk into a doorstep fade: the restart lands at grikDoorstep with narration and the title card queued', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { grikDoorstep } = await import('$lib/game/content/quests');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			dialogue: { session: unknown };
-			saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+			saves: { buildSaveState: () => ReturnType<typeof createMorningSaveState> };
 			handleHudCommand: (command: HudCommand) => void;
 		};
 
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		scene.create({
 			saveState: {
 				...save,
@@ -438,7 +438,7 @@ describe('WorldScene', () => {
 			expect(autosave?.kind).toBe('autosave');
 			expect(autosave?.state.quests.pendingEffects).toEqual([]);
 			const entries = Object.values(autosave?.state.quests.entries ?? {});
-			expect(entries).toHaveLength(7);
+			expect(entries).toHaveLength(8);
 			expect(entries.every((entry) => entry?.status === 'completed')).toBe(true);
 			// The freeze holds until the shell tears the scene down on dismiss.
 			expect(sceneState.story.storyEffectRunning).toBe(true);
@@ -728,14 +728,14 @@ describe('WorldScene', () => {
 		storage.setSaveStorage(memoryStorage);
 
 		// The chapter-one checkpoint is already durable, carrying both effects.
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		slots.writeSaveSlot(0, {
 			kind: 'autosave',
 			savedAt: '2026-11-15T12:00:00.000Z',
 			playtimeSeconds: 600,
 			state: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				quests: {
 					...questStateAt(null),
@@ -804,14 +804,14 @@ describe('WorldScene', () => {
 
 		// The chapter-one checkpoint is already durable, carrying both effects
 		// and the hero's sword.
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		slots.writeSaveSlot(0, {
 			kind: 'autosave',
 			savedAt: '2026-11-15T12:00:00.000Z',
 			playtimeSeconds: 600,
 			state: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				equipment: { ...createEmptyEquipment(), weapon: 'training-sword' },
 				quests: {
@@ -1028,7 +1028,7 @@ describe('WorldScene', () => {
 		const memoryStorage = createSlotCaptureStorage();
 		storage.setSaveStorage(memoryStorage);
 
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -1062,7 +1062,7 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				quests: { ...questStateAt('climb-to-the-ridge') }
 			}
@@ -1207,7 +1207,7 @@ describe('WorldScene', () => {
 
 	it('carries an in-flight scene through a re-create and drops its stale response without duplicating the restored cue', async () => {
 		const storyClient = await import('$lib/game/story/client');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -1231,7 +1231,7 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				quests: {
 					...questStateAt(null),
@@ -1249,7 +1249,9 @@ describe('WorldScene', () => {
 			// A story-gate restart re-creates the same instance from a snapshot;
 			// that snapshot must carry the in-flight scene at the queue head.
 			const payload = (
-				scene as unknown as { saves: { buildSaveState(): ReturnType<typeof createNewSaveState> } }
+				scene as unknown as {
+					saves: { buildSaveState(): ReturnType<typeof createMorningSaveState> };
+				}
 			).saves.buildSaveState();
 			scene.events.emit('shutdown');
 			scene.create({ saveState: payload });
@@ -1410,7 +1412,7 @@ describe('WorldScene', () => {
 		const memoryStorage = createSlotCaptureStorage();
 		storage.setSaveStorage(memoryStorage);
 		const { scene, sceneState } = await createPrologueEndScene();
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 
 		try {
@@ -1426,7 +1428,7 @@ describe('WorldScene', () => {
 			scene.events.emit('shutdown');
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'overworld',
 					quests: questStateAt('report-boar-king')
 				}
@@ -1442,7 +1444,7 @@ describe('WorldScene', () => {
 
 	it('fences late story responses after shutdown: no dialogue, no HUD publish, and the guard resets on create', async () => {
 		const storyClient = await import('$lib/game/story/client');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -1469,7 +1471,7 @@ describe('WorldScene', () => {
 		try {
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'overworld',
 					quests: {
 						...questStateAt('report-boar-king'),
@@ -1512,7 +1514,7 @@ describe('WorldScene', () => {
 	it('keeps an unequip made during a story-move fade in the arrival state and durable autosave', async () => {
 		const slots = await import('$lib/game/save/slots');
 		const storage = await import('$lib/game/save/storage');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { homeBedside } = await import('$lib/game/content/player');
 		const { STORY_FADE_MS } = await import('$lib/game/phaser/world/story');
@@ -1537,7 +1539,7 @@ describe('WorldScene', () => {
 			});
 			camera.fadeOut = fadeOut;
 
-			const baseSave = createNewSaveState();
+			const baseSave = createMorningSaveState();
 			const scene = new WorldScene();
 			const sceneState = scene as unknown as {
 				run: {

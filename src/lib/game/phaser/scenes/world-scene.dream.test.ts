@@ -1,0 +1,165 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { anchorPoint } from '$lib/game/content/maps/overworld/world';
+import { homeBedside } from '$lib/game/content/player';
+import { questStateAt } from '$lib/game/core/quests.fixtures';
+import type { HudCommand, HudState } from '$lib/game/ui-bridge/events';
+import { phaserState } from './test-harness/phaser-mock';
+import { storyClientMock } from './test-harness/module-mocks';
+import {
+	setUpWorldScene,
+	tearDownWorldScene,
+	flushStoryDialogue
+} from './test-harness/scene-harness';
+
+// vitest hoists `vi.mock` only within the file that calls it, so every scene test file repeats
+// these calls. The factories and the state they share with the tests live in ./test-harness.
+vi.mock('phaser', async () => (await import('./test-harness/phaser-mock')).phaserModule());
+vi.mock('$lib/game/story/client', async (importOriginal) =>
+	(await import('./test-harness/module-mocks')).storyClientModule(importOriginal)
+);
+vi.mock('@tauri-apps/plugin-fs', async () =>
+	(await import('./test-harness/module-mocks')).tauriFsModule()
+);
+vi.mock('$lib/game/i18n/store', async () =>
+	(await import('./test-harness/module-mocks')).i18nStoreModule()
+);
+vi.mock('$lib/game/i18n/translate', async () =>
+	(await import('./test-harness/module-mocks')).i18nTranslateModule()
+);
+vi.mock('$lib/game/i18n/content', async () =>
+	(await import('./test-harness/module-mocks')).i18nContentModule()
+);
+vi.mock('$lib/game/content/backgrounds/map-background-registry', async () =>
+	(await import('./test-harness/module-mocks')).mapBackgroundRegistryModule()
+);
+
+type FadeCamera = {
+	once?: (event: string, callback: () => void) => void;
+	fadeOut?: (...args: number[]) => void;
+	fadeIn?: (...args: number[]) => void;
+};
+
+describe('WorldScene in the dream hunt', () => {
+	beforeEach(setUpWorldScene);
+	afterEach(tearDownWorldScene);
+
+	/** The dream at `objectiveId`, with Grik standing at `at`. */
+	async function dreamScene(objectiveId: string, at: { x: number; y: number }) {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudState = vi.spyOn(events, 'emitHudState');
+		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			dialogue: { session: unknown };
+			handleHudCommand: (command: HudCommand) => void;
+		};
+		const save = createNewSaveState();
+
+		scene.create({
+			saveState: {
+				...save,
+				player: { ...save.player, ...at },
+				quests: questStateAt(objectiveId)
+			}
+		});
+		Object.assign(phaserState.playerMarker, at);
+
+		return {
+			WorldScene,
+			scene,
+			sceneState,
+			lastHud: () => emitHudState.mock.calls.at(-1)![0] as HudState,
+			closeDialogue() {
+				for (let line = 0; sceneState.dialogue.session && line < 64; line += 1) {
+					sceneState.handleHudCommand({ type: 'dialogue-advance' });
+				}
+			}
+		};
+	}
+
+	it('tells the HUD what the interact key would reach', async () => {
+		const { scene, lastHud } = await dreamScene('read-the-land', anchorPoint('dream-sign-web'));
+
+		scene.update(0, 16);
+		expect(lastHud().inReach).toBe('dream-sign-web');
+
+		Object.assign(phaserState.playerMarker, anchorPoint('dream-start'));
+		scene.update(16, 16);
+		expect(lastHud().inReach).toBeNull();
+	});
+
+	it('ends in the fog by itself: three quiet scenes, then a white fade to the bedside', async () => {
+		const audio = await import('$lib/game/phaser/audio');
+		const playSfx = vi.spyOn(audio, 'playSfx');
+		const camera = phaserState.mainCamera as unknown as FadeCamera;
+		const original = { once: camera.once, fadeOut: camera.fadeOut, fadeIn: camera.fadeIn };
+		let onFadeComplete: (() => void) | undefined;
+		camera.once = (event, callback) => {
+			if (event === 'camerafadeoutcomplete') onFadeComplete = callback;
+		};
+		camera.fadeOut = vi.fn();
+		camera.fadeIn = vi.fn();
+
+		try {
+			const ending = anchorPoint('dream-ending');
+			const { WorldScene, scene, lastHud, closeDialogue } = await dreamScene('follow-the-fog', {
+				x: ending.x,
+				y: ending.y + 200
+			});
+			const { STORY_FADE_MS } = await import('$lib/game/phaser/world/story');
+
+			scene.update(0, 16);
+			expect(lastHud().quests.main?.questId).toBe('prologue-dream-hunt');
+			expect(storyClientMock.getStoryScene).not.toHaveBeenCalled();
+
+			// No key: walking into the circle is enough.
+			Object.assign(phaserState.playerMarker, { x: ending.x, y: ending.y + 100 });
+			for (let frame = 1; !onFadeComplete && frame <= 8; frame += 1) {
+				scene.update(frame * 16, 16);
+				await flushStoryDialogue();
+				// The morning's quest is already current: none of it shows on the trail.
+				expect(lastHud().quests.main).toBeNull();
+				closeDialogue();
+			}
+
+			expect(storyClientMock.getStoryScene.mock.calls.map(([request]) => request.sceneId)).toEqual([
+				'prologue.dream-silence',
+				'prologue.dream-horn',
+				'prologue.dream-charge'
+			]);
+			const cues = playSfx.mock.calls.map(([, key]) => key);
+			expect(cues).toEqual(expect.arrayContaining(['war-horn', 'dream-charge']));
+			expect(cues).not.toContain('quest-complete');
+			expect(camera.fadeOut).toHaveBeenCalledWith(
+				STORY_FADE_MS,
+				255,
+				255,
+				255,
+				expect.any(Function)
+			);
+
+			onFadeComplete!();
+			const payload = vi.mocked(scene.scene.restart).mock.calls.at(-1)![0]!;
+			expect(payload).toMatchObject({
+				reason: 'story-move',
+				fade: 'white',
+				status: null,
+				saveState: { mapId: homeBedside.mapId, player: { x: homeBedside.x, y: homeBedside.y } }
+			});
+
+			new WorldScene().create(payload);
+			expect(camera.fadeIn).toHaveBeenCalledWith(
+				STORY_FADE_MS,
+				255,
+				255,
+				255,
+				expect.any(Function)
+			);
+		} finally {
+			Object.assign(camera, original);
+			playSfx.mockRestore();
+		}
+	});
+});

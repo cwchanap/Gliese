@@ -165,6 +165,30 @@ export class FieldInteractions {
 		}
 	}
 
+	/** Reads the discovery that fires by itself once the hero walks into it; true when one did. */
+	tryEnterDiscovery(): boolean {
+		const { scene } = this;
+		const { player, run } = scene;
+		if (!player) {
+			return false;
+		}
+
+		const discovery = (scene.currentMap().discoveries ?? []).find(
+			(candidate) =>
+				candidate.trigger === 'enter' &&
+				!run.seenDiscoveryIds.has(candidate.id) &&
+				Phaser.Math.Distance.Between(player.x, player.y, candidate.x, candidate.y) <=
+					PLAYER_RADIUS + (candidate.radius ?? DISCOVERY_INTERACT_RADIUS)
+		);
+		if (!discovery) {
+			return false;
+		}
+
+		this.readDiscovery(discovery);
+		return true;
+	}
+
+	/** The discovery the interact key would read; the ones that fire by themselves are not it. */
 	findNearbyDiscovery(): MapDiscovery | undefined {
 		const { scene } = this;
 		const { player } = scene;
@@ -181,6 +205,7 @@ export class FieldInteractions {
 			}))
 			.filter(
 				({ discovery, distance }) =>
+					discovery.trigger !== 'enter' &&
 					distance <= PLAYER_RADIUS + (discovery.radius ?? DISCOVERY_INTERACT_RADIUS)
 			)
 			.sort((left, right) => left.distance - right.distance)[0]?.discovery;

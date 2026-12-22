@@ -6,7 +6,7 @@ import {
 	snareFightSetup,
 	type SnareFightId
 } from '$lib/game/core/snare-battle/fights';
-import { createNewSaveState } from '$lib/game/save/save-state';
+import { createMorningSaveState } from '$lib/game/save/save-state';
 
 /**
  * The payload the world would send for a `?battleTest=<fight>` dev fight: a fresh
@@ -16,7 +16,7 @@ export function createSnareTestPayload(fightId: SnareFightId): BattleStartPayloa
 	const fight = snareFights[fightId];
 	const { hero } = snareFightSetup(fightId);
 	const map = maps[fight.mapId]!;
-	const base = createNewSaveState();
+	const base = createMorningSaveState();
 
 	return {
 		saveState: {

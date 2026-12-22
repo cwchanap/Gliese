@@ -6,7 +6,7 @@ import {
 	heroScreenPosition,
 	isHeroInHeroCardZone
 } from '$lib/game/core/hud-occlusion';
-import { buildHudQuestState } from '$lib/game/core/quests';
+import { buildHudQuestState, followsSilentQuest } from '$lib/game/core/quests';
 import { buildShopBuyEntries, buildShopSellEntries } from '$lib/game/core/shop';
 import { getHeroBaseStats } from '$lib/game/core/stats';
 import type { DialogueSession } from '$lib/game/core/dialogue';
@@ -38,6 +38,8 @@ export class WorldHud {
 	 *  stays visible; ticked only on clear story ticks. */
 	private heldFieldStatusReleaseMs = 0;
 	private heroOccluded = false;
+	/** What was in the interact key's reach at the last publish. */
+	private publishedInReach: string | null = null;
 	/** The region the HUD last named; crossing an already-revealed border must
 	 *  still republish, so this compares independently of fog discovery. */
 	private lastPublishedRegionId: string | null = null;
@@ -52,6 +54,11 @@ export class WorldHud {
 		this.lastPublishedStatus = status;
 		const map = scene.currentMap();
 		const revealedCells = run.mapExploration[scene.mapId] ?? [];
+		const quests = buildHudQuestState({ state: run.quests, locale: getActiveLocale() });
+		// After a silent completion the queued beats still tell the last quest: the next one
+		// stays off the tracker until they have played.
+		const questHeld = scene.story.effectPending && followsSilentQuest(run.quests);
+		this.publishedInReach = scene.dialogue.inReachId();
 
 		emitHudState({
 			ready: true,
@@ -81,14 +88,22 @@ export class WorldHud {
 			shop: buildOpenShop(run, scene.dialogue.openShopId, scene.dialogue.nearbyShopId),
 			dialogue: buildHudDialogue(scene.dialogue.session),
 			storyEffectPending: scene.story.effectPending,
+			inReach: this.publishedInReach,
 			battle: {
 				phase: 'none',
 				summary: null,
 				active: null
 			},
-			quests: buildHudQuestState({ state: run.quests, locale: getActiveLocale() }),
+			quests: questHeld ? { ...quests, main: null } : quests,
 			inventory: buildHudInventory(run)
 		});
+	}
+
+	/** Republishes when the interact key's reach has changed, so a control hint can follow it. */
+	refreshInReach() {
+		if (this.scene.dialogue.inReachId() !== this.publishedInReach) {
+			this.publish(this.lastPublishedStatus);
+		}
 	}
 
 	/** Holds a named reward status for a later close, so neither a dialogue nor the

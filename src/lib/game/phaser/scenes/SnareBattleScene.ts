@@ -18,6 +18,7 @@ import { getItem } from '$lib/game/content/items';
 import {
 	applyBattleResultToSaveState,
 	getBattleEnemyDefinition,
+	isFacedFight,
 	type BattleOutcome,
 	type BattleResult,
 	type BattleStartPayload,
@@ -399,8 +400,8 @@ export class SnareBattleScene extends Phaser.Scene {
 
 	/**
 	 * Builds the result and applies it to a copy of the save. A fight with a summary
-	 * shows it and waits for the player; a flee or the raid's scripted defeat has no
-	 * summary, so the result goes straight back to the field.
+	 * shows it and waits for the player; a flee, a faced fight or the raid's scripted
+	 * defeat has no summary, so the result goes straight back to the field.
 	 */
 	private finishBattle(outcome: BattleOutcome) {
 		if (this.pendingResult) {
@@ -419,7 +420,9 @@ export class SnareBattleScene extends Phaser.Scene {
 		const application = applyBattleResultToSaveState(this.payload.saveState, this.pendingResult);
 
 		if (application.summary === null) {
-			this.leave(outcome === 'fled');
+			// A faced fight is over however it ended: nothing to leave and return to.
+			const faced = isFacedFight(this.payload.saveState, this.payload.sourceEncounterId);
+			this.leave(outcome === 'fled' && !faced);
 			return;
 		}
 
@@ -1042,7 +1045,8 @@ export class SnareBattleScene extends Phaser.Scene {
 				summary,
 				active: buildSnareHudActive(this.state, {
 					inventory: this.inventory,
-					fleeChannel: this.fleeChannel
+					fleeChannel: this.fleeChannel,
+					lesson: isFacedFight(this.payload.saveState, this.payload.sourceEncounterId)
 				})
 			})
 		);

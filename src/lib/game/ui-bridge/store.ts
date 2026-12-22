@@ -41,6 +41,7 @@ function createInitialHudState(): HudState {
 		shop: null,
 		dialogue: null,
 		storyEffectPending: false,
+		inReach: null,
 		battle: {
 			phase: 'none',
 			summary: null,

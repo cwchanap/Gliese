@@ -1,15 +1,23 @@
+import type * as Phaser from 'phaser';
+
 import { lightingFor, type LightGrade } from '$lib/game/content/lighting';
 import { fieldCameraZoom } from '$lib/game/core/field-camera';
 import { getStoryProgress } from '$lib/game/core/quests';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { emitWorldSceneCameraDiagnostic } from '$lib/game/phaser/world-scene-camera-diagnostic';
+import { STORY_FADE_MS } from './story';
 
 const CAMERA_FOLLOW_LERP = 0.14;
 
-/** Frames the world: follow, zoom, centred bounds, the story's colour grade, and the resize handler. */
+/** The colour matrix that changes nothing. */
+const UNGRADED: LightGrade = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+
+/** Frames the world: follow, zoom, centred bounds, the story's colour grade and fades, and the resize
+ * handler. */
 export class FieldCamera {
 	/** The grade on the current camera; a restart makes a new camera, so each `create` starts over. */
 	private lightGrade: LightGrade | null | undefined;
+	private lightMatrix: Phaser.Display.ColorMatrix | null = null;
 	private removeListeners = () => {};
 
 	constructor(private readonly scene: WorldScene) {}
@@ -81,7 +89,36 @@ export class FieldCamera {
 		if (grade === this.lightGrade) return;
 		this.lightGrade = grade;
 		filters.clear();
-		if (grade) filters.addColorMatrix().colorMatrix.set([...grade]);
+		this.lightMatrix = null;
+		if (!grade) return;
+		this.lightMatrix = filters.addColorMatrix().colorMatrix;
+		this.lightMatrix.set([...grade]);
+	}
+
+	/** The camera fade of a story move, out or in: black, or white for the dream. */
+	fadeStoryMove(direction: 'in' | 'out', fade: 'white' | undefined) {
+		const camera = this.scene.cameras.main;
+		const shade = fade === 'white' ? 255 : 0;
+		// The camera draws its fade under the colour grade, which would tint the white: the grade
+		// lifts as the screen whitens and settles back as it clears.
+		const lift = (_: unknown, progress: number) =>
+			this.setGradeStrength(direction === 'out' ? 1 - progress : progress);
+		const onUpdate: [typeof lift] | [] = fade ? [lift] : [];
+		if (direction === 'out') {
+			camera.fadeOut(STORY_FADE_MS, shade, shade, shade, ...onUpdate);
+			return;
+		}
+		if (fade) this.setGradeStrength(0);
+		camera.fadeIn?.(STORY_FADE_MS, shade, shade, shade, ...onUpdate);
+	}
+
+	/** Blends the story's grade between none (0) and full (1). */
+	private setGradeStrength(strength: number) {
+		const grade = this.lightGrade;
+		if (!grade) return;
+		this.lightMatrix?.set(
+			UNGRADED.map((plain, index) => plain + (grade[index]! - plain) * strength)
+		);
 	}
 
 	/** Larger windows zoom in, so every window size frames about the same area (`fieldCameraZoom`). */

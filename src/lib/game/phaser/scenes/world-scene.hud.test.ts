@@ -77,7 +77,7 @@ describe('WorldScene', () => {
 	it('uses a field potion command to heal and publish the updated inventory', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -86,16 +86,16 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				player: {
-					...createNewSaveState().player,
+					...createMorningSaveState().player,
 					hp: 10
 				},
 				inventory: {
 					stacks: [{ itemId: 'field-potion', quantity: 1 }],
 					equipment: ['training-sword']
 				},
-				equipment: { ...createNewSaveState().equipment, weapon: 'training-sword' }
+				equipment: { ...createMorningSaveState().equipment, weapon: 'training-sword' }
 			}
 		});
 		sceneState.handleHudCommand({ type: 'use-item', itemId: 'field-potion' });
@@ -118,13 +118,13 @@ describe('WorldScene', () => {
 	it('publishes item icon paths in HUD inventory entries', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				inventory: {
 					stacks: [
 						{ itemId: 'field-potion', quantity: 1 },
@@ -164,10 +164,10 @@ describe('WorldScene', () => {
 	it('publishes nearby NPC status once while the hero remains in proximity', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -196,7 +196,7 @@ describe('WorldScene', () => {
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const exploration = await import('$lib/game/core/map-exploration');
 		const revealSpy = vi.spyOn(exploration, 'revealMapArea');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -206,9 +206,9 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
-				player: { ...createNewSaveState().player, ...door },
+				player: { ...createMorningSaveState().player, ...door },
 				quests: questStateAt('talk-to-mott')
 			}
 		});
@@ -247,7 +247,7 @@ describe('WorldScene', () => {
 	it('retranslates a published status through en → ja → zh-Hant switches', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -256,8 +256,8 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
-				player: { ...createNewSaveState().player, hp: 10 },
+				...createMorningSaveState(),
+				player: { ...createMorningSaveState().player, hp: 10 },
 				inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }], equipment: [] }
 			}
 		});
@@ -282,7 +282,7 @@ describe('WorldScene', () => {
 	it('carries the status descriptor through a story-gate restart into the new locale', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -295,8 +295,8 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
-				player: { ...createNewSaveState().player, hp: 10 },
+				...createMorningSaveState(),
+				player: { ...createMorningSaveState().player, hp: 10 },
 				inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }], equipment: [] }
 			}
 		});
@@ -370,7 +370,7 @@ describe('WorldScene', () => {
 	it('retranslates item and quest-name params across locales and carries them through a restart', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -409,7 +409,7 @@ describe('WorldScene', () => {
 
 		questScene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'guild-hall',
 				quests: questStateAt('report-first-trial')
 			}
@@ -457,7 +457,7 @@ describe('WorldScene', () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -471,7 +471,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ saveState: createNewSaveState() });
+		scene.create({ saveState: createMorningSaveState() });
 		emitHudStateSpy.mockClear();
 
 		// Closing a conversation clears the field copy: a null descriptor.
@@ -503,7 +503,7 @@ describe('WorldScene', () => {
 	it('clears the transient field status when the gameplay menu pauses the world', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -512,8 +512,8 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
-				player: { ...createNewSaveState().player, hp: 10 },
+				...createMorningSaveState(),
+				player: { ...createMorningSaveState().player, hp: 10 },
 				inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }], equipment: [] }
 			}
 		});
@@ -573,7 +573,7 @@ describe('WorldScene', () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -583,7 +583,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ saveState: createNewSaveState() });
+		scene.create({ saveState: createMorningSaveState() });
 		emitHudStateSpy.mockClear();
 
 		sceneState.dialogue.session = buildDialogueFallback('Traveler', 'Hello');
@@ -597,7 +597,7 @@ describe('WorldScene', () => {
 	it('equips Mott’s gifted amulet and names it only after the reward dialogue closes', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -608,7 +608,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		scene.create({
 			saveState: {
 				...save,
@@ -652,7 +652,7 @@ describe('WorldScene', () => {
 	it('equips Oren’s practice spear and names it after the linear reward dialogue', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -662,7 +662,7 @@ describe('WorldScene', () => {
 				session: { canClose: boolean } | null;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -704,7 +704,7 @@ describe('WorldScene', () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -717,7 +717,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ saveState: createNewSaveState() });
+		scene.create({ saveState: createMorningSaveState() });
 		emitHudStateSpy.mockClear();
 
 		sceneState.dialogue.session = buildDialogueFallback('Old Mott', 'Wear it well.');
@@ -860,7 +860,7 @@ describe('WorldScene', () => {
 	it('carries the flushed equip status through a story-gate restart', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -875,7 +875,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		scene.create({
 			saveState: {
 				...save,
@@ -931,7 +931,7 @@ describe('WorldScene', () => {
 	it('releases a held equip notice once the field stays visible past the quest toast', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -956,7 +956,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ saveState: createNewSaveState() });
+		scene.create({ saveState: createMorningSaveState() });
 		emitHudStateSpy.mockClear();
 		// The completed objective queues no beat and its progress leaves the
 		// gate signature unchanged: nothing will close or restart the field
@@ -1022,7 +1022,7 @@ describe('WorldScene', () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1051,7 +1051,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ saveState: createNewSaveState() });
+		scene.create({ saveState: createMorningSaveState() });
 		emitHudStateSpy.mockClear();
 		sceneState.run.quests.pendingEffects.length = 0;
 
@@ -1101,7 +1101,7 @@ describe('WorldScene', () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1123,7 +1123,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ saveState: createNewSaveState() });
+		scene.create({ saveState: createMorningSaveState() });
 		emitHudStateSpy.mockClear();
 
 		// A queued scene failed to load: the requeued cue holds the queue, the
@@ -1169,7 +1169,7 @@ describe('WorldScene', () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1185,7 +1185,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ saveState: createNewSaveState() });
+		scene.create({ saveState: createMorningSaveState() });
 		emitHudStateSpy.mockClear();
 
 		sceneState.run.quests.pendingEffects.push({
@@ -1262,7 +1262,7 @@ describe('WorldScene', () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { createDialogueSession } = await import('$lib/game/core/dialogue');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1277,7 +1277,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		scene.create({
 			saveState: { ...save, mapId: 'item-shop', player: { ...save.player, x: 416, y: 320 } }
 		});
@@ -1314,7 +1314,7 @@ describe('WorldScene', () => {
 	it('leaves the field status clear when a dialogue reward grants only consumables', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -1324,7 +1324,7 @@ describe('WorldScene', () => {
 				session: { canClose: boolean } | null;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -1374,7 +1374,7 @@ describe('WorldScene', () => {
 
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
 			expect.objectContaining({
-				status: 'New run',
+				status: '',
 				quests: expect.objectContaining({
 					main: expect.objectContaining({
 						title: 'The Proving Morning',
@@ -1388,7 +1388,7 @@ describe('WorldScene', () => {
 
 	it('publishes localized/fallback shop, inventory, dialogue, and buy text for Japanese', async () => {
 		localeState.activeLocale = 'ja';
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const localizedContent = await import('$lib/game/i18n/content');
 		const events = await import('$lib/game/ui-bridge/events');
 		const storyClient = await import('$lib/game/story/client');
@@ -1398,7 +1398,7 @@ describe('WorldScene', () => {
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -1509,7 +1509,7 @@ describe('WorldScene', () => {
 
 	it('publishes localized/fallback quest and Guild dialogue text for Japanese', async () => {
 		localeState.activeLocale = 'ja';
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const localizedContent = await import('$lib/game/i18n/content');
 		const events = await import('$lib/game/ui-bridge/events');
@@ -1517,7 +1517,7 @@ describe('WorldScene', () => {
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -1616,8 +1616,8 @@ describe('WorldScene', () => {
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
 		};
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
-		const save = createNewSaveState();
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -1652,16 +1652,16 @@ describe('WorldScene', () => {
 	it('buys shop items, updates wallet, and persists finite stock', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -1707,16 +1707,16 @@ describe('WorldScene', () => {
 	it('sells unequipped items through the active shop', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -1747,15 +1747,15 @@ describe('WorldScene', () => {
 	});
 
 	it('applies coins when a returned battle victory defeats one enemy', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: { ...save, wallet: { coins: 0 } },
@@ -1819,7 +1819,7 @@ describe('WorldScene', () => {
 	});
 
 	it('preserves loaded wallet and finite shop stock when building saves', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1833,7 +1833,7 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				wallet: { coins: 12 },
 				shops: {
 					stock: {
@@ -1864,7 +1864,7 @@ describe('WorldScene', () => {
 	it('equips owned equipment and publishes effective combat stats', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1873,7 +1873,7 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				inventory: {
 					stacks: [],
 					equipment: ['ruin-blade', 'stone-mail']
@@ -1909,7 +1909,7 @@ describe('WorldScene', () => {
 	it('unequips a max HP item and clamps current HP to the lower max', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1918,9 +1918,9 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				player: {
-					...createNewSaveState().player,
+					...createMorningSaveState().player,
 					hp: 26
 				},
 				inventory: {

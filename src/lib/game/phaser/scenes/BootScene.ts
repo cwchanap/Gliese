@@ -16,7 +16,7 @@ import { findMap, maps } from '$lib/game/content/maps';
 import { itemIconTextureKey } from '$lib/game/content/maps/markers';
 import { GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
 import { GRID_SEA_TILESET, GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
-import { createNewSaveState } from '$lib/game/save/save-state';
+import { createMorningSaveState } from '$lib/game/save/save-state';
 import {
 	MAP_BACKGROUND_DEFAULT_SELECTIONS,
 	MAP_BACKGROUND_PACKAGE_REGISTRY
@@ -48,10 +48,10 @@ export class BootScene extends Phaser.Scene {
 		if (request?.reason === 'new' || request?.reason === 'resume') {
 			this.startRequest = request;
 		}
-		// `?startMap=<id>` (dev only) drops a fresh run at that map's spawn.
+		// `?startMap=<id>` (dev only) drops a fresh run, past the dream, at that map's spawn.
 		const startMap = findMap(resolveWorldRenderOptions().startMapId);
 		if (startMap) {
-			const saveState = createNewSaveState();
+			const saveState = createMorningSaveState();
 			this.startRequest = {
 				reason: 'resume',
 				saveState: {

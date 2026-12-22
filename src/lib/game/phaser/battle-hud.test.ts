@@ -17,7 +17,7 @@ import {
 	buildSnareHudActive,
 	countHealingItems
 } from '$lib/game/phaser/battle-hud';
-import { createNewSaveState } from '$lib/game/save/save-state';
+import { createMorningSaveState } from '$lib/game/save/save-state';
 import type { HudBattleActive } from '$lib/game/ui-bridge/events';
 
 const active: HudBattleActive = {
@@ -25,11 +25,12 @@ const active: HudBattleActive = {
 	enemies: [],
 	hero: { stance: 'running', focus: 0, focusSlots: 3 },
 	heals: 0,
-	flee: { status: 'idle', progress: 0 }
+	flee: { status: 'idle', progress: 0 },
+	step: null
 };
 
 function payloadFor(): BattleStartPayload {
-	const saveState = createNewSaveState();
+	const saveState = createMorningSaveState();
 	return {
 		saveState: {
 			...saveState,

@@ -54,7 +54,7 @@ describe('WorldScene', () => {
 	it('mutates fog exploration in memory on movement but writes no save', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const slots = await import('$lib/game/save/slots');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const scene = new WorldScene();
@@ -77,9 +77,9 @@ describe('WorldScene', () => {
 		try {
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'area-map-reveal-test',
-					player: { ...createNewSaveState().player, x: 340, y: 320 },
+					player: { ...createMorningSaveState().player, x: 340, y: 320 },
 					mapExploration: {}
 				}
 			});
@@ -151,9 +151,9 @@ describe('WorldScene', () => {
 		}
 	});
 
-	it('writes Slot 0 when a new run becomes ready, with Grik at his bedside', async () => {
+	it('writes Slot 0 when a new run becomes ready, with Grik on the dream trail', async () => {
 		const slots = await import('$lib/game/save/slots');
-		const { homeBedside } = await import('$lib/game/content/player');
+		const { dreamStart } = await import('$lib/game/content/player');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const memoryStorage = createSlotCaptureStorage();
@@ -172,8 +172,8 @@ describe('WorldScene', () => {
 			);
 			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
 			expect(autosave?.kind).toBe('autosave');
-			expect(autosave?.state.mapId).toBe(homeBedside.mapId);
-			expect(autosave?.state.player).toMatchObject({ x: homeBedside.x, y: homeBedside.y });
+			expect(autosave?.state.mapId).toBe(dreamStart.mapId);
+			expect(autosave?.state.player).toMatchObject({ x: dreamStart.x, y: dreamStart.y });
 		} finally {
 			storage.setSaveStorage(undefined);
 		}
@@ -217,12 +217,12 @@ describe('WorldScene', () => {
 		const storage = await import('$lib/game/save/storage');
 		storage.setSaveStorage(memoryStorage);
 		try {
-			const { createNewSaveState } = await import('$lib/game/save/save-state');
+			const { createMorningSaveState } = await import('$lib/game/save/save-state');
 			scene.create({ reason: 'new', saveState: null, saveWritesDisabled: true });
 			scene.events.emit('render');
 			// World restarts omit the boot-only marker; the scene-level guard must
 			// outlive them or the first transition would replace the protected slot.
-			scene.create({ reason: 'transition', saveState: createNewSaveState() });
+			scene.create({ reason: 'transition', saveState: createMorningSaveState() });
 			scene.events.emit('render');
 			(scene as unknown as { handleHudCommand: (command: HudCommand) => void }).handleHudCommand({
 				type: 'save-slot',
@@ -306,7 +306,7 @@ describe('WorldScene', () => {
 
 	it('accumulates resumed playtime from the persisted base without double-counting', async () => {
 		const slots = await import('$lib/game/save/slots');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { resetPlaytime } = await import('$lib/game/save/playtime');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -318,7 +318,7 @@ describe('WorldScene', () => {
 		vi.setSystemTime(new Date('2026-09-04T12:00:00.000Z'));
 		try {
 			resetPlaytime(96);
-			scene.create({ reason: 'resume', saveState: createNewSaveState() });
+			scene.create({ reason: 'resume', saveState: createMorningSaveState() });
 			scene.events.emit('render');
 
 			vi.advanceTimersByTime(30_000);
@@ -605,7 +605,7 @@ describe('WorldScene', () => {
 
 	it('writes Slot 0 when a HUD command mutates inventory or equipment', async () => {
 		const slots = await import('$lib/game/save/slots');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -618,8 +618,8 @@ describe('WorldScene', () => {
 		try {
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
-					player: { ...createNewSaveState().player, hp: 10 },
+					...createMorningSaveState(),
+					player: { ...createMorningSaveState().player, hp: 10 },
 					inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }], equipment: [] },
 					equipment: { weapon: null, head: null, body: null, hands: null, accessory: null }
 				}
@@ -695,7 +695,7 @@ describe('WorldScene', () => {
 
 	it('writes Slot 0 when talking completes an objective, but not during pure navigation', async () => {
 		const slots = await import('$lib/game/save/slots');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -706,7 +706,7 @@ describe('WorldScene', () => {
 
 		const storage = await import('$lib/game/save/storage');
 		storage.setSaveStorage(memoryStorage);
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		try {
 			scene.create({
 				saveState: {
@@ -740,7 +740,7 @@ describe('WorldScene', () => {
 
 	it('writes Slot 0 once a queued story scene is shown, so a reload does not replay it', async () => {
 		const slots = await import('$lib/game/save/slots');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -752,7 +752,7 @@ describe('WorldScene', () => {
 		try {
 			scene.create({
 				saveState: {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'overworld',
 					quests: {
 						...questStateAt('report-boar-king'),
