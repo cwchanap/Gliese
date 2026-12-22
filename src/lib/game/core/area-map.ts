@@ -10,6 +10,7 @@ import { AREA_MAP_CELL_SIZE, isWorldPositionRevealed } from '$lib/game/core/map-
 import {
 	createInitialQuestState,
 	getCurrentObjective,
+	getStagedProgress,
 	getStoryProgress,
 	type QuestState,
 	type StoryProgress
@@ -78,8 +79,10 @@ export function buildAreaMapState({
 	locale: Locale;
 	seenDiscoveries?: string[];
 }): HudAreaMapState {
-	const objective = getCurrentObjective(quests);
-	const progress = getStoryProgress(quests);
+	const progress = getStagedProgress(quests);
+	// While the field still shows the last quest, the next one marks nothing.
+	const objective =
+		progress.questId === getStoryProgress(quests).questId ? getCurrentObjective(quests) : null;
 	const counted = new Set(quests.entries[progress.questId]?.countedSourceIds ?? []);
 
 	const knownEntrances = knownQuestEntranceIds(map, objective, progress, counted);

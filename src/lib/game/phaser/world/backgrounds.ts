@@ -20,7 +20,7 @@ import {
 	getMapBackgroundDepth,
 	shouldRenderOwnedVisual
 } from '$lib/game/content/maps/background-ownership';
-import { getStoryProgress, type QuestState } from '$lib/game/core/quests';
+import { getStagedProgress, type QuestState } from '$lib/game/core/quests';
 import { applyStoryGates } from '$lib/game/core/story-gates';
 import {
 	emitRegionalBackgroundPlaneRenderDiagnostic,
@@ -56,7 +56,7 @@ export function resolveWorldMap(
 ): WorldMapDefinition {
 	const source = maps[mapId ?? openingMapId] ?? maps[openingMapId];
 	return applyMapBackgroundPackage(
-		applyStoryGates(source, getStoryProgress(quests)),
+		applyStoryGates(source, getStagedProgress(quests)),
 		packageSelection ?? resolveMapBackgroundPackageSelection(renderOptions, source.id)
 	);
 }
