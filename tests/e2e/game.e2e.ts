@@ -16,8 +16,8 @@ import {
 	readSlotEnvelope,
 	saveThroughSaveScreen,
 	seedSaveSlots,
-	startNewRunFromTitle,
-	startNewRunThroughOpening
+	startMorningThroughOpening,
+	startNewRunFromTitle
 } from './helpers/game';
 import { expectTimeout, testTimeout } from '../../tools/e2e-timeout-budget';
 import { blacksmithInteriorMap, overworldMap } from '../../src/lib/game/content/maps';
@@ -51,6 +51,7 @@ type HudStateSnapshot = {
 	defense?: number;
 	areaMap?: { player?: { x?: number; y?: number } };
 	dialogue?: { id?: string; lineIndex?: number } | null;
+	storyEffectPending?: boolean;
 	battle?: {
 		phase?: string;
 		active?: {
@@ -60,7 +61,11 @@ type HudStateSnapshot = {
 	};
 	nearbyShop?: { shopId?: string; merchantName?: string } | null;
 	wallet?: { coins?: number };
-	quests?: { main?: { objectiveId?: string | null } | null; completed?: unknown[]; total?: number };
+	quests?: {
+		main?: { title?: string; objectiveId?: string | null } | null;
+		completed?: unknown[];
+		total?: number;
+	};
 	inventory?: {
 		consumables?: Array<{ itemId?: string; quantity?: number }>;
 		equipment?: Array<{ itemId?: string }>;
@@ -160,6 +165,15 @@ type GlieseProbeWindow = Window & {
 		x: number;
 		y: number;
 	}[];
+	/** Every story beat the HUD published, each list without immediate repeats. */
+	__glieseStoryLog?: {
+		objectives: string[];
+		dialogues: string[];
+		statuses: string[];
+		battlePhases: string[];
+		/** The flee channel in the last publish of a live fight. */
+		lastFlee: string | null;
+	};
 	/** Set once any battle publish shows the flee channel running. */
 	__glieseFleeChanneled?: boolean;
 	/** The first HP drop each side took in the fight, read off consecutive active-phase publishes. */
@@ -200,6 +214,108 @@ function installHudStateListener(page: Page) {
 
 function readHudState(page: Page): Promise<HudStateSnapshot | null> {
 	return page.evaluate(() => (window as GlieseProbeWindow).__glieseLastHudState ?? null);
+}
+
+function readPlayerPosition(page: Page) {
+	return page.evaluate(() => {
+		const probeWindow = window as GlieseProbeWindow;
+		const state = probeWindow.__glieseLastHudState;
+		// The movement diagnostic publishes the resolved player position every
+		// frame the player moves — fresher than the throttled HUD snapshot.
+		const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
+		if (diagnostic && diagnostic.mapId === state?.mapId) {
+			return { ...diagnostic.resolvedPosition };
+		}
+		const player = state?.areaMap?.player;
+		return typeof player?.x === 'number' && typeof player.y === 'number'
+			? { x: player.x, y: player.y }
+			: null;
+	});
+}
+
+type MoveKey = 'w' | 'a' | 's' | 'd';
+type HoldStop =
+	| { kind: 'axis'; axis: 'x' | 'y'; direction: 'gte' | 'lte'; value: number }
+	| { kind: 'status'; value: string }
+	| { kind: 'map'; value: string };
+
+let axisHoldSequence = 0;
+
+/** Holds a movement key until `stop`. Needs installRuntimeProbes and movement diagnostics. */
+async function holdKeyUntil(page: Page, key: MoveKey, stop: HoldStop, timeoutMs = 15_000) {
+	// Axis stops arm the movement-diagnostic release before the key goes
+	// down: the init-script listener checks each resolved position,
+	// consumes the arm on the first crossing and dispatches one keyup on
+	// that same event — a stalled frame can overshoot by at most its own
+	// step, and the poll below resolves only when the release log records
+	// this hold's token, so listener release is the sole release path.
+	// Status/map stops have no axis to arm; their key stays held until the
+	// Playwright keyup in finally, which is fine because those stops fire
+	// on state, not on a lane boundary.
+	let axisToken: number | null = null;
+	if (stop.kind === 'axis') {
+		axisToken = axisHoldSequence += 1;
+		await page.evaluate(
+			(armed) => {
+				(window as GlieseProbeWindow).__glieseAxisHold = armed;
+			},
+			{
+				token: axisToken,
+				axis: stop.axis,
+				direction: stop.direction,
+				value: stop.value,
+				key,
+				keyCode: key.toUpperCase().charCodeAt(0)
+			}
+		);
+	}
+	await page.keyboard.down(key);
+	try {
+		await page.waitForFunction(
+			({ requested, token }) => {
+				const probeWindow = window as GlieseProbeWindow;
+				const state = probeWindow.__glieseLastHudState;
+				if (requested.kind === 'map') return state?.mapId === requested.value;
+				if (requested.kind === 'status') return state?.status === requested.value;
+				return (probeWindow.__glieseAxisHoldLog ?? []).some((entry) => entry.token === token);
+			},
+			{ requested: stop, token: axisToken },
+			// rAF polling starves under headless occlusion while the Phaser
+			// loop keeps stepping — interval polling keeps the observation
+			// lag off the release path entirely.
+			{ timeout: timeoutMs, polling: 50 }
+		);
+	} catch (error) {
+		const hud = await readHudState(page);
+		const position = await readPlayerPosition(page);
+		throw new Error(
+			`holdUntil(${JSON.stringify(stop)}) timed out holding '${key}' ` +
+				`at ${JSON.stringify(position)} on map ${hud?.mapId ?? '?'} ` +
+				`(status: ${hud?.status ?? '?'})`,
+			{ cause: error }
+		);
+	} finally {
+		if (stop.kind === 'axis') {
+			await page
+				.evaluate(() => {
+					(window as GlieseProbeWindow).__glieseAxisHold = null;
+				})
+				.catch(() => {});
+		}
+		await page.keyboard.up(key);
+	}
+}
+
+/**
+ * Presses the interact key until a dialogue panel mounts. Discovery scenes
+ * have no speaker, so the panel carries no accessible name to wait for.
+ */
+async function pressInteractUntilPanel(page: Page) {
+	await page.locator('canvas').click();
+	await expect(async () => {
+		await page.keyboard.press('e', { delay: 50 });
+		await expect(page.locator('dialog.jrpg-dialogue-panel')).toBeVisible({ timeout: 1_000 });
+	}).toPass({ timeout: expectTimeout(15_000), intervals: [800, 1_200] });
 }
 
 /**
@@ -465,7 +581,7 @@ type SaveFixtureOverrides = Partial<{
 // kept local (not imported) so the Playwright Node worker doesn't have to
 // resolve the game's `$lib` alias. addInitScript callbacks run in the browser
 // and cannot close over Node bindings, so the key is passed to them as an arg.
-const SAVE_VERSION = 12;
+const SAVE_VERSION = 13;
 const SAVES_STORAGE_KEY = 'gliese.saves.v1';
 
 // addInitScript serializes its callback to the browser and accepts only one
@@ -2832,12 +2948,11 @@ test('entry map boots with no game console errors', async ({ page }) => {
 	});
 
 	await startNewRunFromTitle(page);
-	// startNewRunFromTitle returns as soon as the canvas mounts, while BootScene
-	// is still preloading textures and audio. Wait for WorldScene's opening
-	// dialogue (emitted in WorldScene.create() only after BootScene's loader
-	// completes and runtime frames are registered), plus a bounded settle
-	// window for any late asset/decode 404.
-	await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30_000 });
+	// A New Run starts in the dream with no dialogue. The Move hint mounts from
+	// WorldScene's first publish, after BootScene's loader completes and runtime
+	// frames are registered; then a bounded settle window for any late
+	// asset/decode 404.
+	await expect(page.getByTestId('control-hint-pill')).toContainText('Move', { timeout: 30_000 });
 	await page.waitForTimeout(1_000);
 
 	// Filter benign, game-unrelated noise (e.g. favicon / generic resource 404s and
@@ -2857,8 +2972,184 @@ test('entry map boots with no game console errors', async ({ page }) => {
 	expect(warnings.filter((text) => !benign.test(text) && gameAsset.test(text))).toEqual([]);
 });
 
+test('a New Run plays the dream hunt through to the morning at home', async ({ page }) => {
+	// A walk across the Wildwood, one fight and some ninety story lines.
+	test.setTimeout(testTimeout(240_000));
+	// Software-rendered overworld frames are most of this test's time; a small
+	// window more than doubles the frame rate.
+	await page.setViewportSize({ width: 640, height: 360 });
+	await installRuntimeProbes(page);
+	await page.addInitScript(() => {
+		localStorage.setItem(
+			'gliese.preferences.v1',
+			JSON.stringify({ locale: 'en', textSpeed: 'instant', motion: 'on', promptMode: 'auto' })
+		);
+		// The order of story beats is read off every publish, so polling cannot
+		// miss a short-lived state.
+		const log: NonNullable<GlieseProbeWindow['__glieseStoryLog']> = {
+			objectives: [],
+			dialogues: [],
+			statuses: [],
+			battlePhases: [],
+			lastFlee: null
+		};
+		(window as GlieseProbeWindow).__glieseStoryLog = log;
+		const add = (list: string[], value: string | null | undefined) => {
+			if (value && list.at(-1) !== value) list.push(value);
+		};
+		window.addEventListener('gliese:hud-state', (event) => {
+			const state = (event as CustomEvent<HudStateSnapshot>).detail;
+			add(log.objectives, state.quests?.main?.objectiveId);
+			add(log.dialogues, state.dialogue?.id);
+			add(log.statuses, state.status);
+			add(log.battlePhases, state.battle?.phase);
+			if (state.battle?.phase === 'active') {
+				log.lastFlee = state.battle.active?.flee?.status ?? null;
+			}
+		});
+	});
+	const readLog = () => page.evaluate(() => (window as GlieseProbeWindow).__glieseStoryLog!);
+	const hint = page.getByTestId('control-hint-pill');
+	const panel = page.locator('dialog.jrpg-dialogue-panel');
+	const walk = (key: MoveKey, direction: 'gte' | 'lte', value: number) =>
+		holdKeyUntil(page, key, {
+			kind: 'axis',
+			axis: key === 'a' || key === 'd' ? 'x' : 'y',
+			direction,
+			value
+		});
+	// Presses Enter through whatever story plays, checking before every press so
+	// nothing past `done` is read.
+	const readOn = (done: (hud: HudStateSnapshot) => boolean) =>
+		expect(async () => {
+			const hud = await readHudState(page);
+			if (hud && done(hud)) return;
+			if (hud?.dialogue) await page.keyboard.press('Enter');
+			throw new Error(`story still playing: ${JSON.stringify(hud?.dialogue ?? hud?.quests)}`);
+		}).toPass({ timeout: expectTimeout(30_000), intervals: [50] });
+	const atObjective = (objectiveId: string) => (hud: HudStateSnapshot) =>
+		!hud.dialogue && !hud.storyEffectPending && hud.quests?.main?.objectiveId === objectiveId;
+	const interact = async (sessionId: string, nextObjective: string) => {
+		await pressInteractUntilPanel(page);
+		expect((await readHudState(page))?.dialogue?.id).toContain(sessionId);
+		await readOn(atObjective(nextObjective));
+	};
+
+	await startNewRunFromTitle(page, { movementDiagnostics: true });
+	// Control first: the Move hint, and nothing to read.
+	await expect(hint).toContainText('Move', { timeout: 30_000 });
+	await expect(panel).toHaveCount(0);
+	expect((await readLog()).dialogues).toEqual([]);
+
+	// Down the trail to Father.
+	await page.locator('canvas').click();
+	await walk('d', 'gte', 6_440);
+	await expect(hint).toContainText('Talk');
+	await interact('npc:dream-borak-trail', 'read-the-land');
+
+	// The four signs round the clearing.
+	await walk('a', 'lte', 6_390);
+	await expect(hint).toContainText('Examine');
+	await interact('scene:prologue.dream-sign-bedding', 'read-the-land');
+	await walk('d', 'gte', 6_410);
+	await walk('s', 'gte', 7_020);
+	await walk('d', 'gte', 6_480);
+	await interact('scene:prologue.dream-sign-web', 'read-the-land');
+	await walk('a', 'lte', 6_450);
+	await walk('w', 'lte', 6_866);
+	await walk('d', 'gte', 6_780);
+	await interact('scene:prologue.dream-sign-silence', 'read-the-land');
+	await walk('d', 'gte', 6_870);
+	await walk('w', 'lte', 6_790);
+	await interact('scene:prologue.dream-sign-wind', 'learn-the-snare');
+
+	// Drogg's lesson: come up from under him so that Father is not in reach.
+	await walk('s', 'gte', 6_840);
+	await walk('a', 'lte', 6_620);
+	await walk('s', 'gte', 6_862);
+	await interact('npc:dream-drogg-clearing', 'face-the-wolf');
+
+	// Walk up the path until the wolf takes him, then flee.
+	await walk('d', 'gte', 6_965);
+	const battle = page.getByTestId('battle-hud');
+	await page.keyboard.down('w');
+	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	await page.keyboard.up('w');
+	const contact = (await readPlayerPosition(page))!;
+	await expect(battle.locator('.hint-row .lit')).toHaveCount(1);
+	// A lunge that lands cancels the channel, so press Flee again until it holds.
+	await expect(async () => {
+		const flee = battle.getByTestId('battle-tile-flee');
+		if ((await battle.count()) > 0 && (await flee.isEnabled())) {
+			await flee.click({ timeout: 1_000 });
+		}
+		await expect(battle).toHaveCount(0, { timeout: 4_000 });
+	}).toPass({ timeout: expectTimeout(30_000), intervals: [100] });
+	await readOn(atObjective('rest-on-the-rise'));
+	const afterFlee = await readLog();
+	expect(afterFlee.lastFlee).toBe('channeling');
+	expect(afterFlee.dialogues).toContain('scene:prologue.dream-after-wolf');
+	// No summary, full HP, and still on the trail where the wolf stood.
+	expect(afterFlee.battlePhases).not.toContain('summary');
+	const rested = (await readHudState(page))!;
+	expect(rested.mapId).toBe('overworld');
+	expect(rested.hp).toBe(rested.maxHp);
+	const stayed = rested.areaMap!.player!;
+	expect(Math.hypot(stayed.x! - contact.x, stayed.y! - contact.y)).toBeLessThan(64);
+
+	// Up the stairs to the first rise.
+	await page.locator('canvas').click();
+	await walk('w', 'lte', 6_490);
+	await walk('d', 'gte', 7_076);
+	await walk('w', 'lte', 6_170);
+	await walk('a', 'lte', 7_045);
+	await walk('w', 'lte', 6_130);
+	await interact('npc:dream-borak-rise', 'wake-drogg');
+	await walk('d', 'gte', 7_064);
+	await walk('w', 'lte', 6_030);
+	await walk('a', 'lte', 6_960);
+	await interact('npc:dream-drogg-rise', 'find-father-and-drogg');
+	// The white-out sets Grik down where Drogg lay.
+	expect((await readHudState(page))?.areaMap?.player).toMatchObject({ x: 6_960, y: 6_000 });
+
+	// Into the fog: the footprints, then the end of the dream.
+	await page.locator('canvas').click();
+	await walk('d', 'gte', 7_120);
+	await walk('w', 'lte', 5_850);
+	await interact('scene:prologue.dream-footprints', 'follow-the-fog');
+	await walk('d', 'gte', 7_160);
+	// The fog takes over as he walks, so no axis stop past this point.
+	await page.keyboard.down('w');
+	await expect(panel).toBeVisible({ timeout: expectTimeout(15_000) });
+	await page.keyboard.up('w');
+	await readOn((hud) => hud.dialogue?.id === 'scene:prologue.opening');
+	expect((await readHudState(page))?.mapId).toBe('hero-house');
+	await readOn(atObjective('put-on-hunting-gear'));
+	expect((await readHudState(page))?.quests?.main?.title).toBe('The Proving Morning');
+
+	const log = await readLog();
+	expect(log.dialogues.slice(-4)).toEqual([
+		'scene:prologue.dream-silence',
+		'scene:prologue.dream-horn',
+		'scene:prologue.dream-charge',
+		'scene:prologue.opening'
+	]);
+	expect(log.objectives).toEqual([
+		'catch-up-with-father',
+		'read-the-land',
+		'learn-the-snare',
+		'face-the-wolf',
+		'rest-on-the-rise',
+		'wake-drogg',
+		'find-father-and-drogg',
+		'follow-the-fog',
+		'put-on-hunting-gear'
+	]);
+	expect(log.statuses.filter((status) => /quest complete/i.test(status))).toEqual([]);
+});
+
 test('game route boots', async ({ page }) => {
-	await startNewRunThroughOpening(page);
+	await startMorningThroughOpening(page);
 
 	const viewport = page.viewportSize();
 	const minimap = page.getByTestId('hud-minimap');
@@ -3105,7 +3396,7 @@ test('battle keys: E steps the target along the plates, Esc flees, Q drinks a po
 
 test('mobile HUD stacks without overlapping controls', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await startNewRunThroughOpening(page);
+	await startMorningThroughOpening(page);
 
 	const viewport = page.viewportSize();
 	const menuButton = page.getByRole('button', { name: 'Menu' });
@@ -3189,7 +3480,7 @@ test('inventory overlay opens from the menu', async ({ page }) => {
 });
 
 test('area map opens from the menu and closes back to field HUD', async ({ page }) => {
-	await startNewRunThroughOpening(page);
+	await startMorningThroughOpening(page);
 
 	await page.getByRole('button', { name: 'Menu' }).click();
 	await commandBox(page).getByRole('button', { name: 'Map' }).click();
@@ -3517,7 +3808,7 @@ test('E facing the south-road sealed gate reports the way barred without a dialo
 });
 
 test('language preference shows Japanese chrome and keeps Japanese selected', async ({ page }) => {
-	await startNewRunThroughOpening(page);
+	await startMorningThroughOpening(page);
 	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
 
 	// Japanese is chosen on the Heroic System surface (segmented control).
@@ -4418,96 +4709,13 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 			JSON.stringify({ locale: 'en', textSpeed: 'instant', motion: 'on', promptMode: 'auto' })
 		);
 	});
-	await startNewRunFromTitle(page, { movementDiagnostics: true });
+	// Nothing here saves, so the dev link stands in for the dream before it.
+	await page.goto('/?movementDiagnostics=on&startMap=hero-house');
 
-	const readHud = () =>
-		page.evaluate(() => (window as GlieseProbeWindow).__glieseLastHudState ?? null);
-	const readPosition = () =>
-		page.evaluate(() => {
-			const probeWindow = window as GlieseProbeWindow;
-			const state = probeWindow.__glieseLastHudState;
-			// The movement diagnostic publishes the resolved player position every
-			// frame the player moves — fresher than the throttled HUD snapshot.
-			const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
-			if (diagnostic && diagnostic.mapId === state?.mapId) {
-				return { ...diagnostic.resolvedPosition };
-			}
-			const player = state?.areaMap?.player;
-			return typeof player?.x === 'number' && typeof player.y === 'number'
-				? { x: player.x, y: player.y }
-				: null;
-		});
-	let axisHoldSequence = 0;
-	const holdUntil = async (
-		key: 'w' | 'a' | 's' | 'd',
-		stop:
-			| { kind: 'axis'; axis: 'x' | 'y'; direction: 'gte' | 'lte'; value: number }
-			| { kind: 'status'; value: string }
-			| { kind: 'map'; value: string },
-		timeoutMs = 15_000
-	) => {
-		// Axis stops arm the movement-diagnostic release before the key goes
-		// down: the init-script listener checks each resolved position,
-		// consumes the arm on the first crossing and dispatches one keyup on
-		// that same event — a stalled frame can overshoot by at most its own
-		// step, and the poll below resolves only when the release log records
-		// this hold's token, so listener release is the sole release path.
-		// Status/map stops have no axis to arm; their key stays held until the
-		// Playwright keyup in finally, which is fine because those stops fire
-		// on state, not on a lane boundary.
-		let axisToken: number | null = null;
-		if (stop.kind === 'axis') {
-			axisToken = axisHoldSequence += 1;
-			await page.evaluate(
-				(armed) => {
-					(window as GlieseProbeWindow).__glieseAxisHold = armed;
-				},
-				{
-					token: axisToken,
-					axis: stop.axis,
-					direction: stop.direction,
-					value: stop.value,
-					key,
-					keyCode: key.toUpperCase().charCodeAt(0)
-				}
-			);
-		}
-		await page.keyboard.down(key);
-		try {
-			await page.waitForFunction(
-				({ requested, token }) => {
-					const probeWindow = window as GlieseProbeWindow;
-					const state = probeWindow.__glieseLastHudState;
-					if (requested.kind === 'map') return state?.mapId === requested.value;
-					if (requested.kind === 'status') return state?.status === requested.value;
-					return (probeWindow.__glieseAxisHoldLog ?? []).some((entry) => entry.token === token);
-				},
-				{ requested: stop, token: axisToken },
-				// rAF polling starves under headless occlusion while the Phaser
-				// loop keeps stepping — interval polling keeps the observation
-				// lag off the release path entirely.
-				{ timeout: timeoutMs, polling: 50 }
-			);
-		} catch (error) {
-			const hud = await readHud();
-			const position = await readPosition();
-			throw new Error(
-				`holdUntil(${JSON.stringify(stop)}) timed out holding '${key}' ` +
-					`at ${JSON.stringify(position)} on map ${hud?.mapId ?? '?'} ` +
-					`(status: ${hud?.status ?? '?'})`,
-				{ cause: error }
-			);
-		} finally {
-			if (stop.kind === 'axis') {
-				await page
-					.evaluate(() => {
-						(window as GlieseProbeWindow).__glieseAxisHold = null;
-					})
-					.catch(() => {});
-			}
-			await page.keyboard.up(key);
-		}
-	};
+	const readHud = () => readHudState(page);
+	const readPosition = () => readPlayerPosition(page);
+	const holdUntil = (key: MoveKey, stop: HoldStop, timeoutMs?: number) =>
+		holdKeyUntil(page, key, stop, timeoutMs);
 	// Forward nudges for a hold that released short of the checkpoint band.
 	// Recovery can only move along the leg's progress axis — backing up would
 	// falsify the corridor trace (the violation check rejects >8px regression)
@@ -4558,30 +4766,23 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 		.toBe('put-on-hunting-gear');
 	await expect.poll(async () => (await readHud())?.mapId).toBe('hero-house');
 
-	// Discovery scenes have no speaker, so the panel carries no accessible
-	// name — watch for the dialogue panel itself. Inspections run at instant
-	// text speed like every other advance in this journey.
+	// Inspections run at instant text speed like every other advance in this
+	// journey.
 	const inspect = async () => {
-		await page.locator('canvas').click();
-		await expect(async () => {
-			await page.keyboard.press('e', { delay: 50 });
-			await expect(page.locator('dialog.jrpg-dialogue-panel')).toBeVisible({ timeout: 1_000 });
-		}).toPass({ timeout: expectTimeout(15_000), intervals: [800, 1_200] });
+		await pressInteractUntilPanel(page);
 		await advanceConversationToEnd(page, 'enter');
 	};
 
-	// Bed → north corridor → hall → living room: the bedroom has no direct
-	// south door, so every morning leg rounds through the divider gaps.
-	// Thresholds follow the verified navigation-grid walk in
+	// Door → gear hooks first; the desk is past the hall, and the bedroom has
+	// no direct south door, so later legs round through the divider gaps.
+	// Their thresholds follow the verified navigation-grid walk in
 	// maps.test.ts (Proving morning staging contracts) — ascending holds
 	// never use an exact wall-clamp value (the resolver rests ~0.001 px
 	// short, so the crossing never fires).
 	await page.locator('canvas').click();
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 228 });
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 160 });
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
-	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 308 });
-	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 208 });
+	// Stop just inside the hooks' reach, clear of Old Mott's talk range.
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 332 });
+	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 240 });
 	await inspect();
 	await expect
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
@@ -5998,13 +6199,14 @@ test('quest log shows main quest and completes proving morning at Borak', async 
 	await expect(questDialog).toBeVisible();
 	await expect(questDialog.getByTestId('quest-entry-main')).toContainText('First Trial: Tracks');
 	await expect(questDialog.getByText('Meet Lirra at the edge of the Wildwood.')).toBeVisible();
-	await expect(questDialog.getByTestId('quest-entry-completed')).toContainText(
-		'The Proving Morning'
-	);
+	const morningEntry = questDialog
+		.getByTestId('quest-entry-completed')
+		.filter({ hasText: 'The Proving Morning' });
+	await expect(morningEntry).toBeVisible();
 	// Live progress renders in the detail panel only while the quest is selected.
 	const detailPanel = questDialog.getByTestId('quest-detail');
 	await expect(detailPanel).toContainText('Met Lirra: 0 / 1');
-	await questDialog.getByTestId('quest-entry-completed').click();
+	await morningEntry.click();
 	await expect(detailPanel).toContainText('Reported to Borak: 1 / 1');
 	await questDialog.getByRole('button', { name: 'Close' }).click();
 	await page.keyboard.press('Escape');
@@ -6095,14 +6297,14 @@ test('a seeded near-end saved run finishes the prologue and Continue restores th
 	await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0);
 
 	// The terminal autosave persisted the finished state before the card:
-	// seven completed quests and no pending marker (Continue validates this).
+	// eight completed quests and no pending marker (Continue validates this).
 	const envelope = await readSlotEnvelope(page);
 	const terminalState = envelope?.slots[0]?.state as
 		| { quests?: { entries?: Record<string, { status?: string }>; pendingEffects?: unknown[] } }
 		| undefined;
 	expect(terminalState?.quests?.pendingEffects).toEqual([]);
 	const entries = Object.values(terminalState?.quests?.entries ?? {});
-	expect(entries).toHaveLength(7);
+	expect(entries).toHaveLength(8);
 	expect(entries.every((entry) => entry?.status === 'completed')).toBe(true);
 
 	// Dismiss once: Title returns with a refreshed Continue subtitle over the
@@ -6132,7 +6334,7 @@ test('a seeded near-end saved run finishes the prologue and Continue restores th
 	await expect(page.getByTestId('hud-side-panel').getByText('Prologue complete')).toBeVisible();
 	await page.waitForFunction(() => {
 		const state = (window as GlieseProbeWindow).__glieseLastHudState;
-		return state?.quests?.main === null && state?.quests?.completed?.length === 7;
+		return state?.quests?.main === null && state?.quests?.completed?.length === 8;
 	});
 	// Wait a fixed window after the resumed HUD settles before asserting the
 	// completion card stayed absent (toHaveCount(0) would otherwise pass on

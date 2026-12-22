@@ -2,23 +2,12 @@ import { expect, type Page } from '@playwright/test';
 
 export const SAVES_STORAGE_KEY = 'gliese.saves.v1';
 
-async function waitForPlaying(page: Page, options: { allowDialogue?: boolean } = {}) {
+async function waitForPlaying(page: Page) {
 	await expect(page.locator('canvas')).toBeVisible();
-	// A New Run can raise the modal Opening dialogue before this check runs.
-	// A modal makes the field HUD inert and role queries skip inert subtrees,
-	// so a bare Menu assert can never resolve once the dialogue is up (hosted
-	// runs 45309241043, 45312640393). For that path either element proves the
-	// run reached the field; the publish barrier below still gates real
-	// readiness. A loaded save has no legitimate dialogue, though — if one is
-	// up, the load replayed a scene and failing here keeps the error at the
-	// readiness check instead of a misleading downstream miss.
-	// The dialogue panel is a <dialog>; BattleSummary is also role="dialog", so
-	// match the element, not the role, or a battle summary would pass as the
-	// field being ready.
-	const fieldReady = page.getByRole('button', { name: 'Menu' });
-	await expect(
-		options.allowDialogue ? fieldReady.or(page.locator('dialog')) : fieldReady
-	).toBeVisible();
+	// Neither a New Run nor a loaded save opens on a dialogue, and a modal
+	// dialogue makes the field HUD inert, which role queries skip. So a run that
+	// wrongly replays a scene fails here instead of at a misleading later step.
+	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
 	// Menu/canvas exist before Phaser boots; the field HUD's "Loading game"
 	// placeholder is only replaced by WorldScene's first publish, when interact
 	// keys are live. Waiting for it keeps keyboard interactions deterministic.
@@ -66,12 +55,6 @@ async function waitForPlayingOrBattle(page: Page) {
  * where resolveWorldRenderOptions re-reads location.search — without a
  * reload and without turning the visit into a direct-boot tooling link. The
  * player's Title → New Run journey stays intact.
- *
- * The param is left on the URL on purpose: a later page.reload() re-runs the
- * entry classification, and keeping it is what lets the interior checkpoint
- * tests resume the newest save straight into the field (Title → Continue
- * picks the autosave slot instead). A test that wants the Title screen back
- * after a reload must strip the query params itself.
  */
 export async function startNewRunFromTitle(
 	page: Page,
@@ -92,24 +75,24 @@ export async function startNewRunFromTitle(
 	await newRun.click();
 	// An existing autosave raises the overwrite confirm; fresh profiles boot
 	// straight into the run. Race the two outcomes so both stay deterministic.
-	// The playing arm also accepts the Opening dialogue: the shell removes the
-	// Menu chip while a dialogue is up, so menu-only could hang on a fresh
-	// profile where no confirm exists to break the tie.
 	const confirm = page.getByTestId('confirm-new-run');
 	const menu = page.getByRole('button', { name: 'Menu' });
 	const outcome = await Promise.race([
 		confirm.waitFor({ state: 'visible' }).then(() => 'confirm' as const),
-		menu
-			.or(page.locator('dialog'))
-			.waitFor({ state: 'visible' })
-			.then(() => 'playing' as const)
+		menu.waitFor({ state: 'visible' }).then(() => 'playing' as const)
 	]);
 	if (outcome === 'confirm') await confirm.click();
-	await waitForPlaying(page, { allowDialogue: true });
+	await waitForPlaying(page);
 }
 
-export async function startNewRunThroughOpening(page: Page) {
-	await startNewRunFromTitle(page);
+/**
+ * Boots "The Proving Morning" in Grik's house through the `?startMap=` link,
+ * which never writes save slots, and reads the opening scene to its end. Grik
+ * stands by the door, not at the bedside. A test that needs saving seeds a
+ * save instead.
+ */
+export async function startMorningThroughOpening(page: Page) {
+	await page.goto('/?startMap=hero-house');
 	const opening = page.getByRole('dialog');
 	await opening.waitFor({ state: 'visible', timeout: 30_000 });
 	for (let advance = 0; advance < 60 && (await opening.count()) > 0; advance += 1) {
