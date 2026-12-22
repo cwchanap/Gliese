@@ -116,6 +116,13 @@ export class NpcDialogue {
 		}
 	}
 
+	/** What the interact key would reach from here: an NPC, else a discovery. */
+	inReachId(): string | null {
+		return (
+			this.findNearbyNpc()?.dialogueId ?? this.scene.interactions.findNearbyDiscovery()?.id ?? null
+		);
+	}
+
 	/** The interact key: reads a discovery, or talks to the NPC in reach. */
 	handleInteractInput(interactPressed: boolean) {
 		if (!interactPressed) {

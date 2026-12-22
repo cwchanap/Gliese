@@ -830,11 +830,11 @@ describe('WorldScene', () => {
 	});
 
 	it('keeps the cave into the old tunnel closed until the escape begins', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
-		scene.create({ saveState: { ...createNewSaveState(), mapId: 'overworld' } });
+		scene.create({ saveState: { ...createMorningSaveState(), mapId: 'overworld' } });
 		Object.assign(phaserState.playerMarker, anchorPoint('wildwood-whispering-cave'));
 
 		scene.update(0, 16);
@@ -843,14 +843,14 @@ describe('WorldScene', () => {
 	});
 
 	it('enters the old tunnel from the cave once the escape begins', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				quests: questStateAt('climb-to-the-ridge')
 			}
@@ -873,13 +873,13 @@ describe('WorldScene', () => {
 	});
 
 	it('allows peaceful village building transitions while road enemies are alive', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				flags: {
 					clearedEncounters: [],
@@ -908,13 +908,13 @@ describe('WorldScene', () => {
 	});
 
 	it('returns from the hero house to a safe point outside the exterior doorway', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'hero-house'
 			}
 		});
@@ -932,15 +932,15 @@ describe('WorldScene', () => {
 	});
 
 	it('exits the blacksmith through an off-center point of the wide exterior doorway', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'blacksmith-interior',
-				player: { ...createNewSaveState().player, x: 448, y: 576 }
+				player: { ...createMorningSaveState().player, x: 448, y: 576 }
 			}
 		});
 
@@ -963,13 +963,13 @@ describe('WorldScene', () => {
 	});
 
 	it('enters the Shrine of Aurora from the overworld and exits outside the Shrine doorway', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				flags: {
 					clearedEncounters: [],
@@ -994,7 +994,7 @@ describe('WorldScene', () => {
 		phaserState.reset();
 		shrineScene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'shrine-of-aurora-interior'
 			}
 		});
@@ -1011,13 +1011,13 @@ describe('WorldScene', () => {
 	});
 
 	it('returns from the ruins to the Whispering Cave mouth', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'ruins-threshold',
 				flags: {
 					clearedEncounters: ['threshold-crawlers'],
@@ -1041,13 +1041,13 @@ describe('WorldScene', () => {
 	});
 
 	it('uses stair transitions without changing transition save behavior', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'ruins-threshold',
 				flags: {
 					clearedEncounters: ['threshold-crawlers'],
@@ -1075,11 +1075,11 @@ describe('WorldScene', () => {
 	});
 
 	it('blocks transitions while any map enemy is still alive', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
-		scene.create({ saveState: { ...createNewSaveState(), mapId: 'ruins-threshold' } });
+		scene.create({ saveState: { ...createMorningSaveState(), mapId: 'ruins-threshold' } });
 		Object.assign(phaserState.playerMarker, { x: 5_888, y: 3_200 });
 
 		scene.update(0, 16);
@@ -1088,13 +1088,13 @@ describe('WorldScene', () => {
 	});
 
 	it('returns from the ruins core to the threshold after its crawlers are cleared', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'ruins-core',
 				flags: {
 					clearedEncounters: ['core-crawlers'],
@@ -1123,7 +1123,7 @@ describe('WorldScene', () => {
 
 	it('boots transitions with an area-entry status instead of save resumed', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -1131,7 +1131,7 @@ describe('WorldScene', () => {
 		scene.create({
 			reason: 'transition',
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'ruins-threshold'
 			}
 		});
@@ -1142,13 +1142,13 @@ describe('WorldScene', () => {
 	});
 
 	it('preserves loaded item flags when building transition saves', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'ruins-threshold',
 				flags: {
 					clearedEncounters: ['threshold-crawlers'],

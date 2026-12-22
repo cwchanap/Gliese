@@ -30,6 +30,7 @@ export function createBattleActive(overrides: Partial<HudBattleActive> = {}): Hu
 		hero: { stance: 'running', focus: 0, focusSlots: 3 },
 		heals: 1,
 		flee: { status: 'idle', progress: 0 },
+		step: null,
 		...overrides
 	};
 }

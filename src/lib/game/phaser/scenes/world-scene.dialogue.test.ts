@@ -109,14 +109,14 @@ describe('WorldScene', () => {
 	it('protects a quest-advancing NPC talk from being closed', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'guild-hall',
 				quests: questStateAt('report-to-borak')
 			}
@@ -162,14 +162,14 @@ describe('WorldScene', () => {
 	it('protects a queued story scene from being closed', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				quests: {
 					...questStateAt('report-boar-king'),
@@ -436,7 +436,7 @@ describe('WorldScene', () => {
 	});
 
 	it('records talk objective progress as soon as the dialogue opens', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -451,7 +451,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		scene.create({
 			saveState: {
 				...save,
@@ -487,7 +487,7 @@ describe('WorldScene', () => {
 			});
 			return actualClient.getNpcStoryDialogueWithRuntime(request, { mode: 'browser', fixture });
 		});
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -502,7 +502,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		scene.create({
 			saveState: {
 				...save,
@@ -557,16 +557,16 @@ describe('WorldScene', () => {
 	it('reporting to Borak finishes the proving morning and starts the first trial', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -593,7 +593,10 @@ describe('WorldScene', () => {
 				dialogue: expect.objectContaining({ npcId: 'borak', speaker: 'Borak' }),
 				quests: expect.objectContaining({
 					main: expect.objectContaining({ questId: 'prologue-trial-tracks' }),
-					completed: [expect.objectContaining({ questId: 'prologue-proving-morning' })]
+					completed: [
+						expect.objectContaining({ questId: 'prologue-dream-hunt' }),
+						expect.objectContaining({ questId: 'prologue-proving-morning' })
+					]
 				})
 			})
 		);
@@ -723,14 +726,14 @@ describe('WorldScene', () => {
 	it('walks up to the forge counter, advances Oren’s first-quest objective, and opens the Sundrop Forge shop', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 			dialogue: {
 				session: { speaker: string; npcId: string | null } | null;
@@ -742,7 +745,7 @@ describe('WorldScene', () => {
 			PLAYER_COLLISION_RADIUS + NPC_INTERACTION_RADIUS + NPC_PACK_COLLISION_RADIUS;
 		// The spec requires the reachable stop to leave at least this much reach spare.
 		const minimumInteractionMargin = 12;
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -1123,7 +1126,11 @@ describe('WorldScene', () => {
 		Object.assign(phaserState.playerMarker, { ...guildHallMap.spawn });
 		scene.update(16, 16);
 
-		expect(emitHudStateSpy).not.toHaveBeenCalled();
+		// Only what is in reach changes; the status stays as it was.
+		expect(emitHudStateSpy).toHaveBeenCalledTimes(1);
+		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
+			expect.objectContaining({ status: 'No heal charges left', inReach: null })
+		);
 		// The retained descriptor still identifies the non-proximity status.
 		expect(sceneState.hud.lastPublishedStatus).toEqual({ key: 'status.noHealCharges', params: {} });
 	});

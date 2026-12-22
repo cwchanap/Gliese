@@ -107,6 +107,7 @@ export function renderDiscoveries(scene: WorldScene, map: WorldMapDefinition) {
 	const markers = new Map<string, Phaser.GameObjects.Image>();
 
 	for (const discovery of map.discoveries ?? []) {
+		if (discovery.trigger === 'enter') continue;
 		// A gold glint that blooms and rests on the field clock (`FieldInteractions.animateDiscoveries`).
 		const marker = scene.add.image(
 			discovery.x,

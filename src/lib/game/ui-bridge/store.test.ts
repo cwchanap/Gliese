@@ -130,13 +130,13 @@ describe('ui-bridge store request helpers', () => {
 describe('ui-bridge store provisional state', () => {
 	it('boots not-ready and unoccluded with the real new-run wallet', async () => {
 		const { hudState } = await import('$lib/game/ui-bridge/store');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { get } = await import('svelte/store');
 
 		const state = get(hudState);
 		expect(state.ready).toBe(false);
 		expect(state.heroOccluded).toBe(false);
-		expect(state.wallet.coins).toBe(createNewSaveState().wallet.coins);
+		expect(state.wallet.coins).toBe(createMorningSaveState().wallet.coins);
 	});
 });
 

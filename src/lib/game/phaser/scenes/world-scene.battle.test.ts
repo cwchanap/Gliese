@@ -57,11 +57,11 @@ describe('WorldScene', () => {
 
 	it('starts SnareBattleScene when the hero engages an uncleared field encounter', async () => {
 		const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		try {
 			scene.create({
@@ -105,11 +105,11 @@ describe('WorldScene', () => {
 	});
 
 	it('returns Grik to his own position and facing when a battle starts', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: {
@@ -134,9 +134,9 @@ describe('WorldScene', () => {
 	});
 
 	it('does not start SnareBattleScene for cleared or already defeated encounters', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		const clearedScene = new WorldScene();
 		clearedScene.create({
 			saveState: {
@@ -172,7 +172,7 @@ describe('WorldScene', () => {
 
 	it('applies a returned battle victory before rendering the source encounter', async () => {
 		const storage = await import('$lib/game/save/storage');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const storedSaves: string[] = [];
 		const memoryStorage = {
@@ -185,9 +185,13 @@ describe('WorldScene', () => {
 		// The new contract: Grik returns to where he stood when the fight
 		// started (just east of the pack), not an enemy-home offset.
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld',
-			player: { ...createNewSaveState().player, ...wolvesMouthApproach, facing: 'down' as const },
+			player: {
+				...createMorningSaveState().player,
+				...wolvesMouthApproach,
+				facing: 'down' as const
+			},
 			wallet: { coins: 0 }
 		};
 		const scene = new WorldScene();
@@ -229,7 +233,7 @@ describe('WorldScene', () => {
 
 			const builtSave = (
 				scene as unknown as {
-					saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+					saves: { buildSaveState: () => ReturnType<typeof createMorningSaveState> };
 				}
 			).saves.buildSaveState();
 			expect(builtSave.flags.clearedEncounters).toEqual(['wildwood-wolves-mouth']);
@@ -266,12 +270,12 @@ describe('WorldScene', () => {
 	});
 
 	it('waits for the player to leave and re-enter a cleared transition after battle', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'ruins-threshold',
-			player: { ...createNewSaveState().player, x: 256, y: 3_200, facing: 'right' as const }
+			player: { ...createMorningSaveState().player, x: 256, y: 3_200, facing: 'right' as const }
 		};
 		const scene = new WorldScene();
 
@@ -315,7 +319,7 @@ describe('WorldScene', () => {
 	])(
 		'holds a wide doorway after battle until the player leaves the whole union zone ($description)',
 		async ({ start }) => {
-			const { createNewSaveState } = await import('$lib/game/save/save-state');
+			const { createMorningSaveState } = await import('$lib/game/save/save-state');
 			const { WorldScene } = await import('./WorldScene');
 			const { blacksmithInteriorMap } = await import('$lib/game/content/maps');
 
@@ -330,9 +334,9 @@ describe('WorldScene', () => {
 
 			try {
 				const save = {
-					...createNewSaveState(),
+					...createMorningSaveState(),
 					mapId: 'blacksmith-interior',
-					player: { ...createNewSaveState().player, ...start }
+					player: { ...createMorningSaveState().player, ...start }
 				};
 				const scene = new WorldScene();
 
@@ -400,7 +404,7 @@ describe('WorldScene', () => {
 
 	it('applies a returned battle defeat at the Shrine spawn without clearing the encounter', async () => {
 		const storage = await import('$lib/game/save/storage');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const storedSaves: string[] = [];
 		const memoryStorage = {
@@ -411,11 +415,11 @@ describe('WorldScene', () => {
 			})
 		};
 		const saveState = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'ruins-threshold',
 			wallet: { coins: 9 },
 			player: {
-				...createNewSaveState().player,
+				...createMorningSaveState().player,
 				x: 512,
 				y: 3_200,
 				facing: 'right' as const,
@@ -444,7 +448,7 @@ describe('WorldScene', () => {
 
 			const builtSave = (
 				scene as unknown as {
-					saves: { buildSaveState: () => ReturnType<typeof createNewSaveState> };
+					saves: { buildSaveState: () => ReturnType<typeof createMorningSaveState> };
 				}
 			).saves.buildSaveState();
 			expect(builtSave.mapId).toBe('shrine-of-aurora-interior');
@@ -498,15 +502,15 @@ describe('WorldScene', () => {
 	});
 
 	it('resumes a zero HP save as dead and keeps movement stopped', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				player: {
-					...createNewSaveState().player,
+					...createMorningSaveState().player,
 					hp: 0
 				}
 			}
@@ -699,10 +703,10 @@ describe('WorldScene', () => {
 	});
 
 	it('hides encounter art and health bars after a returned battle victory', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = { ...createNewSaveState(), mapId: 'overworld' };
+		const save = { ...createMorningSaveState(), mapId: 'overworld' };
 
 		scene.create({
 			saveState: save,
@@ -733,7 +737,7 @@ describe('WorldScene', () => {
 	});
 
 	it('applies returned battle drops and saves resolved drops', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -746,7 +750,7 @@ describe('WorldScene', () => {
 				};
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: save,
@@ -783,7 +787,7 @@ describe('WorldScene', () => {
 
 	it('uses returned battle drops without rerolling loaded encounter drops', async () => {
 		const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -798,7 +802,7 @@ describe('WorldScene', () => {
 		};
 
 		try {
-			const save = createNewSaveState();
+			const save = createMorningSaveState();
 			scene.create({
 				saveState: {
 					...save,
@@ -874,15 +878,15 @@ describe('WorldScene', () => {
 	});
 
 	it('applies returned battle XP after level 2 without throwing', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		expect(() =>
 			scene.create({
@@ -920,16 +924,16 @@ describe('WorldScene', () => {
 	});
 
 	it('a returned Boar King victory completes the third trial and moves Grik home', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		const play = vi.fn();
 		Object.assign(scene, {
 			sound: { play, add: vi.fn(() => ({ play: vi.fn(), destroy: vi.fn() })) },
@@ -981,16 +985,16 @@ describe('WorldScene', () => {
 	});
 
 	it('plays the quest-complete cue for a scripted captain loss that completes the raid', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
 			saves: {
-				buildSaveState: () => ReturnType<typeof createNewSaveState>;
+				buildSaveState: () => ReturnType<typeof createMorningSaveState>;
 			};
 		};
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 		const play = vi.fn();
 		Object.assign(scene, {
 			sound: { play, add: vi.fn(() => ({ play: vi.fn(), destroy: vi.fn() })) },
@@ -1152,7 +1156,7 @@ describe('WorldScene', () => {
 	});
 
 	it('bosses chase before battle', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
@@ -1167,7 +1171,7 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				flags: boarKingFlags,
 				quests: questStateAt('defeat-boar-king')
@@ -1184,7 +1188,7 @@ describe('WorldScene', () => {
 	});
 
 	it('starts SnareBattleScene instead of damaging the boss with one opening engagement', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
@@ -1197,7 +1201,7 @@ describe('WorldScene', () => {
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				flags: boarKingFlags,
 				quests: questStateAt('defeat-boar-king')
@@ -1225,16 +1229,16 @@ describe('WorldScene', () => {
 	it('keeps a fled bounded pack disengaged until the player leaves its acquisition zone', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld',
 			player: {
-				...createNewSaveState().player,
+				...createMorningSaveState().player,
 				x: boarKingHome.x,
 				y: boarKingHome.y + 60,
 				facing: 'down' as const
@@ -1304,13 +1308,13 @@ describe('WorldScene', () => {
 	it('does not count an outside return as leaving the boar king’s acquisition zone', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld',
 			flags: boarKingFlags,
 			quests: questStateAt('defeat-boar-king')
@@ -1356,13 +1360,13 @@ describe('WorldScene', () => {
 	});
 
 	it('leaves other packs engaging and updating while the fled pack is protected', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld',
 			// The terrace pack above the clearing stays alive; only the falls pack
 			// is cleared, so a second bounded pack shares the clearing's edge.
@@ -1436,11 +1440,11 @@ describe('WorldScene', () => {
 	});
 
 	it('shields an unbounded ruins pack for the grace window only', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = { ...createNewSaveState(), mapId: 'ruins-core' };
+		const save = { ...createMorningSaveState(), mapId: 'ruins-core' };
 
 		scene.create({
 			saveState: save,
@@ -1491,11 +1495,11 @@ describe('WorldScene', () => {
 	});
 
 	it('never lets an in-range unbounded crawler attack during the flee grace', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = { ...createNewSaveState(), mapId: 'ruins-core' };
+		const save = { ...createMorningSaveState(), mapId: 'ruins-core' };
 
 		scene.create({
 			saveState: save,
@@ -1530,14 +1534,14 @@ describe('WorldScene', () => {
 	});
 
 	it('preserves the flee grace while the world is paused', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'ruins-core',
-			player: { ...createNewSaveState().player, x: 2_880, y: 3_240, facing: 'up' as const }
+			player: { ...createMorningSaveState().player, x: 2_880, y: 3_240, facing: 'up' as const }
 		};
 		const sceneState = scene as unknown as {
 			handleHudCommand: (command: HudCommand) => void;
@@ -1577,14 +1581,14 @@ describe('WorldScene', () => {
 		'preserves the flee grace while %s holds the world',
 		async (hold) => {
 			const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
-			const { createNewSaveState } = await import('$lib/game/save/save-state');
+			const { createMorningSaveState } = await import('$lib/game/save/save-state');
 			const { SnareBattleScene } = await import('./SnareBattleScene');
 			const { WorldScene } = await import('./WorldScene');
 			const scene = new WorldScene();
 			const save = {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'ruins-core',
-				player: { ...createNewSaveState().player, x: 2_880, y: 3_240, facing: 'up' as const }
+				player: { ...createMorningSaveState().player, x: 2_880, y: 3_240, facing: 'up' as const }
 			};
 			const sceneState = scene as unknown as {
 				story: {

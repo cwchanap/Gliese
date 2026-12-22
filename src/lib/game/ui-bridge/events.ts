@@ -1,6 +1,7 @@
 import type { EquipmentSlot, StatModifiers } from '$lib/game/content/items';
 import type { HudAreaMapState } from '$lib/game/core/area-map';
 import type { HudQuestState } from '$lib/game/core/quests';
+import type { SnareStep } from '$lib/game/core/snare-battle/lit-step';
 import type { HudShopBuyEntry, HudShopSellEntry } from '$lib/game/core/shop';
 
 export type HudInventoryStack = {
@@ -140,6 +141,8 @@ export type HudBattleActive = {
 	hero: HudBattleHero;
 	heals: number;
 	flee: { status: 'idle' | 'channeling'; progress: number };
+	/** The step the battle hint lights up; null outside the dream fight. */
+	step: SnareStep | null;
 };
 
 /** Discriminated on `phase` so summary/active can never disagree with it —
@@ -170,6 +173,9 @@ export type HudState = {
 	/** A queued story effect would claim the screen; the shell withholds field
 	 * control while it is up. Omitted by battle publishes — defaulted false. */
 	storyEffectPending?: boolean;
+	/** The NPC or discovery the interact key would reach, for the control hints. Omitted by
+	 * battle publishes — defaulted null. */
+	inReach?: string | null;
 	battle: HudBattleState;
 	quests: HudQuestState;
 	inventory: {
@@ -235,7 +241,8 @@ export function emitHudState(state: HudStatePayload) {
 	const detail: HudState = {
 		...state,
 		dialogue: state.dialogue ?? null,
-		storyEffectPending: state.storyEffectPending ?? false
+		storyEffectPending: state.storyEffectPending ?? false,
+		inReach: state.inReach ?? null
 	};
 	getEventTarget()?.dispatchEvent(new CustomEvent(HUD_STATE_EVENT, { detail }));
 }

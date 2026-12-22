@@ -67,7 +67,7 @@ import {
 import { createRunState, type RunState } from '../world/run-state';
 import { WorldSaves } from '../world/saves';
 import { initialStatus, type WorldSceneStatus } from '../world/status';
-import { STORY_FADE_MS, WorldStory } from '../world/story';
+import { WorldStory } from '../world/story';
 import { WorldTerrain } from '../world/terrain';
 
 export type { WorldSceneStatus, WorldSceneStatusName } from '../world/status';
@@ -81,6 +81,8 @@ export interface WorldSceneData {
 	 * is a quest effect fading the hero somewhere else (sleeping, the tunnel).
 	 */
 	reason?: 'battle-result' | 'new' | 'resume' | 'transition' | 'story' | 'story-move';
+	/** The colour a `story-move` faded out to, and so fades back in from. */
+	fade?: 'white';
 	recentlyFled?: RecentlyFledEncounter;
 	saveState?: SaveState | null;
 	/** `null` keeps the field copy cleared (an omitted status resolves the reason default). */
@@ -180,7 +182,7 @@ export class WorldScene extends Phaser.Scene {
 		const activeSave =
 			battleApplication?.saveState ??
 			data.saveState ??
-			// A new run starts from the fresh save, so Grik wakes at his bedside.
+			// A new run starts from the fresh save, on the dream's trail.
 			(data.reason === 'new' ? createNewSaveState() : undefined);
 		// Story gates read the quest state, so it must be in place before the map resolves.
 		this.run = createRunState(activeSave);
@@ -340,7 +342,7 @@ export class WorldScene extends Phaser.Scene {
 			playSfx(this, 'quest-complete');
 		}
 		if (reason === 'story-move') {
-			this.cameras.main.fadeIn?.(STORY_FADE_MS, 0, 0, 0);
+			this.fieldCamera.fadeStoryMove('in', data.fade);
 		}
 
 		this.hud.updateHeroOcclusion(false);
@@ -422,7 +424,12 @@ export class WorldScene extends Phaser.Scene {
 			return;
 		}
 
+		if (!dialogueFrozen && this.interactions.tryEnterDiscovery()) {
+			return;
+		}
+
 		this.dialogue.updateProximity();
+		this.hud.refreshInReach();
 		this.interactions.updateDiscoveryMarkers();
 		this.dialogue.handleInteractInput(interactPressed);
 		this.interactions.tryCollectPickup();

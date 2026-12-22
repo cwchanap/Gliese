@@ -8,8 +8,8 @@ import * as questRuntime from '$lib/game/core/quests';
 import { localeState } from './module-mocks';
 import { phaserState } from './phaser-mock';
 
-// Captured before `setUpWorldScene` spies on it, so it keeps building the real opening state.
-const createQuestStateWithOpening = questRuntime.createInitialQuestState;
+// Captured before `setUpWorldScene` spies on it, so it keeps building the real morning state.
+const createQuestStateWithOpening = questRuntime.createMorningQuestState;
 
 export const borakApproach = { x: 800, y: 184 };
 export const mottApproach = { x: 128, y: 392 };
@@ -17,7 +17,7 @@ export const mottApproach = { x: 128, y: 392 };
 export const openGround = { x: 6_416, y: 9_328 };
 export const lodgeKeeperApproach = { x: 816, y: 568 };
 
-// A fresh run renders each map as the opening story beat gates it.
+// World tests render each map as the proving morning gates it.
 const openingProgress = questRuntime.getStoryProgress(createQuestStateWithOpening());
 export const openingView = (map: WorldMapDefinition) => applyStoryGates(map, openingProgress);
 
@@ -147,12 +147,11 @@ export function setUpWorldScene() {
 	localeState.activeLocale = 'en';
 	localeState.preferenceListeners.clear();
 	vi.clearAllMocks();
-	// World tests start at the first objective with the opening scene already
-	// played; story-effect tests queue their own effects.
-	vi.spyOn(questRuntime, 'createInitialQuestState').mockImplementation(() => ({
-		...createQuestStateWithOpening(),
-		pendingEffects: []
-	}));
+	// World tests start at the proving morning's first objective with the opening scene already
+	// played; dream and story-effect tests set up their own quests and effects.
+	const morning = () => ({ ...createQuestStateWithOpening(), pendingEffects: [] });
+	vi.spyOn(questRuntime, 'createInitialQuestState').mockImplementation(morning);
+	vi.spyOn(questRuntime, 'createMorningQuestState').mockImplementation(morning);
 	phaserState.reset();
 	Object.assign(phaserState.cursorKeys.left, { isDown: false });
 	Object.assign(phaserState.cursorKeys.right, { isDown: false });

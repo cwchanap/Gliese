@@ -17,6 +17,7 @@ import {
 	type SnareBattleState,
 	type SnareEnemy
 } from '$lib/game/core/snare-battle/battle';
+import { currentSnareStep } from '$lib/game/core/snare-battle/lit-step';
 import { snareTuning } from '$lib/game/core/snare-battle/tuning';
 import { applyStoryGates } from '$lib/game/core/story-gates';
 import {
@@ -51,10 +52,15 @@ export type BattleHudInput = {
 	active: HudBattleActive;
 };
 
-/** What the live fight shows the HUD: the foes' plates, Grik's stance, potions and the flee channel. */
+/** What the live fight shows the HUD: the foes' plates, Grik's stance, potions and the flee
+ *  channel. A `lesson` fight also lights the step the player is on. */
 export function buildSnareHudActive(
 	state: SnareBattleState,
-	{ inventory, fleeChannel }: { inventory: SaveState['inventory']; fleeChannel: FleeChannelState }
+	{
+		inventory,
+		fleeChannel,
+		lesson = false
+	}: { inventory: SaveState['inventory']; fleeChannel: FleeChannelState; lesson?: boolean }
 ): HudBattleActive {
 	const { now } = state;
 
@@ -63,7 +69,8 @@ export function buildSnareHudActive(
 		enemies: state.enemies.map((enemy) => buildEnemyPlate(enemy, now)),
 		hero: buildHeroHud(state),
 		heals: countHealingItems(inventory),
-		flee: { status: fleeChannel.status, progress: getFleeChannelProgress(fleeChannel, now) }
+		flee: { status: fleeChannel.status, progress: getFleeChannelProgress(fleeChannel, now) },
+		step: lesson ? currentSnareStep(state) : null
 	};
 }
 

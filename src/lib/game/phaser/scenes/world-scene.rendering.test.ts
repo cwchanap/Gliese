@@ -818,10 +818,10 @@ describe('WorldScene', () => {
 	] as const)(
 		'stands the hero facing $facing when a saved scene is created',
 		async ({ facing, clip, flipX }) => {
-			const { createNewSaveState } = await import('$lib/game/save/save-state');
+			const { createMorningSaveState } = await import('$lib/game/save/save-state');
 			const { WorldScene } = await import('./WorldScene');
 			const scene = new WorldScene();
-			const save = createNewSaveState();
+			const save = createMorningSaveState();
 
 			scene.create({ saveState: { ...save, player: { ...save.player, facing } } });
 
@@ -831,10 +831,10 @@ describe('WorldScene', () => {
 	);
 
 	it('mirrors the dead hero of a zero HP save that faces left', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = createNewSaveState();
+		const save = createMorningSaveState();
 
 		scene.create({
 			saveState: { ...save, player: { ...save.player, hp: 0, facing: 'left' } }
@@ -1152,12 +1152,12 @@ describe('WorldScene', () => {
 
 	it('publishes the arrival occlusion on the first authoritative HUD state', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'hero-house'
 		};
 		save.player = { ...save.player, x: 82, y: 80 };
@@ -1171,12 +1171,12 @@ describe('WorldScene', () => {
 
 	it('keeps evaluating the flag when the resumed hero cannot move', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'hero-house'
 		};
 		save.player = { ...save.player, x: 82, y: 80, hp: 0 };
@@ -1225,12 +1225,12 @@ describe('WorldScene', () => {
 
 	it('projects arrival occlusion through the initialized zoomed camera scroll', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
-			...createNewSaveState(),
+			...createMorningSaveState(),
 			mapId: 'overworld'
 		};
 		save.player = { ...save.player, x: 700, y: 600 };
@@ -1252,10 +1252,10 @@ describe('WorldScene', () => {
 
 	it('scales the hero footprint with the field zoom when checking the hero card', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { WorldScene } = await import('./WorldScene');
-		const save = { ...createNewSaveState(), mapId: 'overworld' };
+		const save = { ...createMorningSaveState(), mapId: 'overworld' };
 		save.player = { ...save.player, x: 700, y: 600 };
 
 		// At zoom 2 the hero projects to (475, 150): its 90px half-width reaches into the
@@ -1284,7 +1284,7 @@ describe('WorldScene', () => {
 	});
 
 	it('grades the overworld light for the raid, and clears it again indoors', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { raidLight } = await import('$lib/game/content/lighting');
 		const { WorldScene } = await import('./WorldScene');
@@ -1292,7 +1292,7 @@ describe('WorldScene', () => {
 		const internal = { clear: vi.fn(), addColorMatrix: vi.fn(() => ({ colorMatrix })) };
 		Object.assign(phaserState.mainCamera, { filters: { internal } });
 		try {
-			const raid = { ...createNewSaveState(), quests: questStateAt('repel-the-soldiers') };
+			const raid = { ...createMorningSaveState(), quests: questStateAt('repel-the-soldiers') };
 
 			new WorldScene().create({ saveState: { ...raid, mapId: 'overworld' } });
 			expect(colorMatrix.set).toHaveBeenCalledWith([...raidLight]);
@@ -1308,14 +1308,14 @@ describe('WorldScene', () => {
 	});
 
 	it('renders uncollected pickups as their item icons and skips pickups collected in a save', async () => {
-		const { createNewSaveState } = await import('$lib/game/save/save-state');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { ruinsThresholdMap } = await import('$lib/game/content/maps');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
 		scene.create({
 			saveState: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: ruinsThresholdMap.id,
 				flags: {
 					clearedEncounters: [],
