@@ -399,24 +399,24 @@ export const zhHant = {
 				description: '父親和德洛格帶格里克去打獵。跟緊他們，好好學。',
 				objectives: {
 					'catch-up-with-father': {
-						description: '追上父親。',
-						progressLabel: '已追上父親'
+						description: '跟上父親。',
+						progressLabel: '已跟上父親'
 					},
 					'read-the-land': {
-						description: '讀出林子裡的痕跡。',
-						progressLabel: '已讀痕跡'
+						description: '讀懂土地。',
+						progressLabel: '已讀懂土地'
 					},
 					'learn-the-snare': {
 						description: '聽德洛格教你用套索。',
 						progressLabel: '已學會套索'
 					},
 					'face-the-wolf': {
-						description: '面對那頭狼。',
-						progressLabel: '已面對那頭狼'
+						description: '面對林狼。',
+						progressLabel: '已面對林狼'
 					},
 					'rest-on-the-rise': {
-						description: '和父親在山坡上歇一會。',
-						progressLabel: '已歇息'
+						description: '在山坡上休息。',
+						progressLabel: '已在山坡上休息'
 					},
 					'wake-drogg': {
 						description: '叫醒德洛格。',

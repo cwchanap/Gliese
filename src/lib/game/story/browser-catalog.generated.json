@@ -430,7 +430,7 @@
               },
               {
                 "speaker": "Borak",
-                "text": "He wouldn't admit it if he heard. You have your mother's eyes for this."
+                "text": "He'd never admit he heard it. You have your mother's eyes for this."
               },
               {
                 "speaker": "Grik",
@@ -673,7 +673,7 @@
               },
               {
                 "speaker": "Drogg",
-                "text": "Here, catch! Waterskin. You cried so much you'd better top yourself up."
+                "text": "Here, catch! Waterskin. After all that crying, you need a refill."
               },
               {
                 "speaker": "Grik",
@@ -2146,11 +2146,11 @@
           },
           {
             "speaker": "Borak",
-            "text": "Right. Walk with the wind at your back and you're carrying messages to your prey."
+            "text": "Right. Walk with the wind at your back and you're sending your prey a warning."
           },
           {
             "speaker": "Drogg",
-            "text": "Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what smells so good for dinner."
+            "text": "Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what's for dinner and why it smells so good."
           },
           {
             "speaker": "Grik",
@@ -2168,7 +2168,7 @@
           },
           {
             "speaker": "Grik",
-            "text": "There's a spiderweb right across the middle... not broken, the dew still hanging on it, drop by drop."
+            "text": "There's a spiderweb right across the middle... not broken, and the dew's still on it, every drop."
           },
           {
             "speaker": "Borak",
@@ -2188,7 +2188,7 @@
           },
           {
             "speaker": "Grik",
-            "text": "When I bring down something bigger than you, see if you're still laughing."
+            "text": "When I bring down something bigger than you, we'll see if you're still laughing."
           }
         ]
       },
@@ -2266,7 +2266,7 @@
           },
           {
             "speaker": "Grik",
-            "text": "Hah... hah... My palms were all sweat. I nearly dropped my spear."
+            "text": "Hah... hah... My palms were so sweaty I nearly dropped my spear."
           },
           {
             "speaker": "Drogg",
@@ -2274,7 +2274,7 @@
           },
           {
             "speaker": "Grik",
-            "text": "Liar! It's the fog. You saw wrong!"
+            "text": "Liar! It's the fog! You're seeing things!"
           },
           {
             "speaker": "Borak",
@@ -2282,7 +2282,7 @@
           },
           {
             "speaker": "Borak",
-            "text": "Remember how that felt. Next time your breath will come steadier."
+            "text": "Remember how that felt. Next time your breath will be steadier."
           },
           {
             "speaker": "Drogg",
@@ -2324,7 +2324,7 @@
         "lines": [
           {
             "speaker": "Grik",
-            "text": "...Father? Drogg? Are you still up there?"
+            "text": "...Father? Drogg? Are you still up ahead?"
           },
           {
             "speaker": "Grik",
@@ -6428,7 +6428,7 @@
             "lines": [
               {
                 "speaker": "ボラク",
-                "text": "罠綱のことは兄の言う通りにしろ。狼は、自分でやれ。"
+                "text": "縄のことは兄の言う通りにしろ。狼は、自分でやれ。"
               }
             ],
             "actions": []
@@ -6464,7 +6464,7 @@
               },
               {
                 "speaker": "ボラク",
-                "text": "あの日の霧はもっと厚かった。自分の槍の穂先も見えなかった。じいちゃんが前を歩いて、咳をするたびに、俺が一歩ついていった。"
+                "text": "あの日の霧はもっと深かった。自分の槍の穂先も見えなかった。じいちゃんが前を歩いて、咳をするたびに、俺が一歩ついていった。"
               },
               {
                 "speaker": "ボラク",
@@ -6476,7 +6476,7 @@
               },
               {
                 "speaker": "ボラク",
-                "text": "下りるとき、もう半分付け足した。森が出せるだけをもらえ、と。"
+                "text": "下りるとき、もうひと言、半分だけ付け足した。森が分けてくれるぶんだけもらえ、と。"
               },
               {
                 "speaker": "ボラク",
@@ -6488,7 +6488,7 @@
               },
               {
                 "speaker": "ボラク",
-                "text": "空き地の痕跡は、お前の兄より細かく見てた。あいつはあの頃、槍を投げる相手を探すのに夢中だった。"
+                "text": "空き地の痕跡、お前はあの頃の兄よりよく見ていた。あいつは槍を投げる相手を探すのに夢中だった。"
               },
               {
                 "speaker": "グリク",
@@ -6646,7 +6646,7 @@
               },
               {
                 "speaker": "グリク",
-                "text": "罠綱の使い方を教えてくれるのか？"
+                "text": "縄の使い方を教えてくれるのか？"
               },
               {
                 "speaker": "ドロッグ",
@@ -6658,11 +6658,11 @@
               },
               {
                 "speaker": "ドロッグ",
-                "text": "獣が相手でも同じだ。綱を引いて、そいつの周りをぐるっと一周走れ。"
+                "text": "獣が相手でも同じだ。縄を引いて、そいつの周りをぐるっと一周走れ。"
               },
               {
                 "speaker": "ドロッグ",
-                "text": "自分で引いた綱のところへ戻って跨げば、輪は勝手に締まる。お前でもしくじりようがない。"
+                "text": "自分で引いた縄のところへ戻って跨げば、輪は勝手に締まる。お前でもしくじりようがない。"
               },
               {
                 "speaker": "ドロッグ",
@@ -6756,7 +6756,7 @@
             "lines": [
               {
                 "speaker": "ドロッグ",
-                "text": "……ぐう……起こすなよ。親父は石のところで待ってるぞ。"
+                "text": "……ぐう……起こすなよ。親父は岩のところで待ってるぞ。"
               }
             ],
             "actions": []
