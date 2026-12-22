@@ -12,7 +12,7 @@
 		type FieldCommand
 	} from '$lib/game/ui/CommandGrid.svelte';
 	import ControlHintPill from '$lib/game/ui/ControlHintPill.svelte';
-	import { getControlHintForObjective, type ControlHintId } from '$lib/game/ui/control-hints';
+	import { getControlHint, type ControlHintId } from '$lib/game/ui/control-hints';
 	import FieldHud from '$lib/game/ui/FieldHud.svelte';
 	import PromptGlyph from '$lib/game/ui/PromptGlyph.svelte';
 	import QuestJournal from '$lib/game/ui/QuestJournal.svelte';
@@ -349,6 +349,18 @@
 			: null
 	);
 
+	// The keys the field walks Grik with.
+	const movementKeys = new Set([
+		'w',
+		'a',
+		's',
+		'd',
+		'arrowup',
+		'arrowdown',
+		'arrowleft',
+		'arrowright'
+	]);
+
 	// Control hint pill: ephemeral, never saved; reset on every run start and
 	// return to Title.
 	const dismissedHintIds = new SvelteSet<ControlHintId>();
@@ -372,10 +384,15 @@
 
 	const activeHint = $derived.by(() => {
 		if (!fieldControlClear) return null;
-		const objectiveId = $hudState.quests.main?.objectiveId;
-		if (!objectiveId) return null;
-		const hint = getControlHintForObjective(objectiveId);
-		if (!hint || dismissedHintIds.has(hint.id)) return null;
+		const main = $hudState.quests.main;
+		if (!main) return null;
+		const hint = getControlHint({
+			objectiveId: main.objectiveId,
+			progress: main.progress.current,
+			inReach: $hudState.inReach ?? null,
+			dismissed: dismissedHintIds
+		});
+		if (!hint) return null;
 		// An overlay hides an unconsumed hint: unmount it so its timer cannot
 		// expire unseen, then restart it when control returns. A completed hint
 		// stays mounted only for its short tick-off fade.
@@ -842,6 +859,11 @@
 			trapTabFocus(event, prologueEndCard);
 			tryDismissPrologueEndWithKey(event);
 			return;
+		}
+
+		// Grik has started walking: the Move hint has done its job.
+		if (activeHint?.id === 'move' && movementKeys.has(event.key.toLowerCase())) {
+			completedHintId = 'move';
 		}
 
 		if (event.defaultPrevented) return;

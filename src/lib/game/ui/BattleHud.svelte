@@ -187,11 +187,11 @@
 					{#each ['W', 'A', 'S', 'D'] as key (key)}
 						<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
 					{/each}
-					{t($locale, 'ui.battleHintRun')}
+					<span class:lit={active.step === 'run'}>{t($locale, 'ui.battleHintRun')}</span>
 					<span class="dot">·</span>
-					{t($locale, 'ui.battleHintSnare')}
+					<span class:lit={active.step === 'snare'}>{t($locale, 'ui.battleHintSnare')}</span>
 					<span class="dot">·</span>
-					{t($locale, 'ui.battleHintThrow')}
+					<span class:lit={active.step === 'throw'}>{t($locale, 'ui.battleHintThrow')}</span>
 				</div>
 				<div class="hint-row">
 					{t($locale, 'ui.battleHintBackHit', {
@@ -744,6 +744,9 @@
 		min-width: 0;
 		overflow: hidden;
 		container-type: inline-size;
+		/* Room for a lit step's outline inside the clip; it takes none from the layout. */
+		margin: -6px;
+		padding: 6px;
 	}
 
 	.hint-body {
@@ -765,6 +768,13 @@
 	.hint-row .dot {
 		color: var(--color-gold);
 		opacity: 0.8;
+	}
+
+	/* The step the dream fight is teaching. An outline, so lighting it moves nothing. */
+	.hint-row .lit {
+		outline: 1.5px solid var(--color-gold);
+		outline-offset: 3px;
+		border-radius: 6px;
 	}
 
 	/* The hint goes when the room between Grik and the actions is too small for it. */
