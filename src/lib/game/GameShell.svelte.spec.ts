@@ -14,7 +14,7 @@ import {
 	type HudState
 } from '$lib/game/ui-bridge/events';
 import { battleHudBands } from '$lib/game/core/battle-presentation';
-import { createNewSaveState } from '$lib/game/save/save-state';
+import { createMorningSaveState } from '$lib/game/save/save-state';
 import {
 	SAVE_SLOTS_BACKUP_STORAGE_KEY,
 	SAVE_SLOTS_STORAGE_KEY,
@@ -952,6 +952,33 @@ describe('GameShell battle summary', () => {
 				expect(textOf(hero.element().querySelector('.stance')!)).toBe(label);
 				expect(textOf(hero.element())).toContain('Grik');
 				expect(textOf(hero.element())).toContain('12 / 20');
+			});
+
+			it('frames the step the dream fight asks for, without moving the hint', async () => {
+				await page.viewport(1280, 720);
+				render(GameShell);
+				const show = (step: 'run' | 'snare' | 'throw' | null) =>
+					emitHudState(baseHudState(activeBattle({ active: { step } })));
+				const lit = () => [...document.querySelectorAll('.hint-row .lit')].map(textOf);
+				const phraseBoxes = () =>
+					[...document.querySelectorAll('.hint-row span')].map((span) =>
+						JSON.stringify(span.getBoundingClientRect())
+					);
+
+				show(null);
+				await expect.element(page.getByText('Run to lay the line')).toBeVisible();
+				expect(lit()).toEqual([]);
+				const unlit = phraseBoxes();
+
+				for (const [step, phrase] of [
+					['run', 'Run to lay the line'],
+					['snare', 'Cross it to snare'],
+					['throw', 'Stand still to throw']
+				] as const) {
+					show(step);
+					await vi.waitFor(() => expect(lit()).toEqual([phrase]));
+					expect(phraseBoxes()).toEqual(unlit);
+				}
 			});
 
 			it('shows the Focus pips only while planted, as many filled as he has thrown', async () => {
@@ -2579,7 +2606,7 @@ describe('GameShell heroic quest journal', () => {
 						objectiveId: 'meet-lirra-forest'
 					}),
 					completed: [],
-					total: 7
+					total: 8
 				}
 			})
 		);
@@ -2682,7 +2709,7 @@ describe('GameShell heroic quest journal', () => {
 		await expect.element(detail.getByText('Turned in by')).not.toBeInTheDocument();
 	});
 
-	it('keeps the seven-quest checklist and localized chain labels after a locale switch', async () => {
+	it('keeps the eight-quest checklist and localized chain labels after a locale switch', async () => {
 		// The checklist tracks the whole main chain at quest level, so a locale
 		// switch retranslates its titles without moving the completion state;
 		// the detail view's objective chain still matches by objective id.
@@ -2694,16 +2721,16 @@ describe('GameShell heroic quest journal', () => {
 						objectiveId: 'collect-herb-pouch',
 						objective: 'Collect the herb pouch from Mira.'
 					}),
-					completed: [],
-					total: 7
+					completed: [mockCompletedQuest({ questId: 'prologue-dream-hunt' })],
+					total: 8
 				}
 			})
 		);
 
 		const questDialog = await openQuestLog();
 		const panel = questDialog.getByTestId('quest-chapter-progress');
-		await expect.element(panel.getByText('0%')).toBeVisible();
-		expect(questDialog.getByTestId('quest-progress-row').elements()).toHaveLength(7);
+		await expect.element(panel.getByText('13%')).toBeVisible();
+		expect(questDialog.getByTestId('quest-progress-row').elements()).toHaveLength(8);
 
 		try {
 			updatePreferences({ locale: 'ja' });
@@ -2711,9 +2738,10 @@ describe('GameShell heroic quest journal', () => {
 			// After the switch the dialog's localized name no longer matches
 			// /quest log/i — re-resolve the panel by testid from the page root.
 			const jaPanel = page.getByTestId('quest-chapter-progress');
-			await expect.element(jaPanel.getByText('0%')).toBeVisible();
+			await expect.element(jaPanel.getByText('13%')).toBeVisible();
 			const rows = jaPanel.getByTestId('quest-progress-row').elements();
 			expect(rows.map((row) => row.classList.contains('quest-chapter-row-current'))).toEqual([
+				false,
 				true,
 				false,
 				false,
@@ -2734,7 +2762,7 @@ describe('GameShell heroic quest journal', () => {
 		}
 	});
 
-	it('tracks quest-level percent across the seven-quest checklist', async () => {
+	it('tracks quest-level percent across the eight-quest checklist', async () => {
 		render(GameShell);
 		emitHudState(
 			baseHudState({
@@ -2746,11 +2774,12 @@ describe('GameShell heroic quest journal', () => {
 						progress: { current: 0, target: 1, label: 'Met Drogg' }
 					}),
 					completed: [
+						mockCompletedQuest({ questId: 'prologue-dream-hunt' }),
 						mockCompletedQuest({ questId: 'prologue-proving-morning' }),
 						mockCompletedQuest({ questId: 'prologue-trial-tracks' }),
 						mockCompletedQuest({ questId: 'prologue-trial-mistfen' })
 					],
-					total: 7
+					total: 8
 				}
 			})
 		);
@@ -2759,14 +2788,15 @@ describe('GameShell heroic quest journal', () => {
 		const panel = questDialog.getByTestId('quest-chapter-progress');
 		await expect.element(panel).toBeVisible();
 
-		// Percentage = completed quests / chain total (3 of 7 → 43%).
-		await expect.element(panel.getByText('43%')).toBeVisible();
+		// Percentage = completed quests / chain total (4 of 8 → 50%).
+		await expect.element(panel.getByText('50%')).toBeVisible();
 
 		// One row per main quest, titled from the localized quest content; the
 		// rows before the active quest are done and the active one is current.
 		const rows = questDialog.getByTestId('quest-progress-row').elements();
-		expect(rows).toHaveLength(7);
+		expect(rows).toHaveLength(8);
 		expect(rows.map((row) => row.classList.contains('quest-chapter-row-done'))).toEqual([
+			true,
 			true,
 			true,
 			true,
@@ -2789,6 +2819,7 @@ describe('GameShell heroic quest journal', () => {
 				quests: {
 					main: null,
 					completed: [
+						'prologue-dream-hunt',
 						'prologue-proving-morning',
 						'prologue-trial-tracks',
 						'prologue-trial-mistfen',
@@ -2797,7 +2828,7 @@ describe('GameShell heroic quest journal', () => {
 						'prologue-raid',
 						'prologue-escape'
 					].map((questId) => mockCompletedQuest({ questId: questId as HudQuestEntry['questId'] })),
-					total: 7
+					total: 8
 				}
 			})
 		);
@@ -2808,7 +2839,7 @@ describe('GameShell heroic quest journal', () => {
 			.getByTestId('quest-progress-row')
 			.elements()
 			.filter((row) => row.classList.contains('quest-chapter-row-done'));
-		expect(doneRows).toHaveLength(7);
+		expect(doneRows).toHaveLength(8);
 		expect(
 			page
 				.getByTestId('quest-progress-row')
@@ -2819,24 +2850,25 @@ describe('GameShell heroic quest journal', () => {
 
 	it('marks checklist rows done only for quests the HUD reports completed when no main quest is active', async () => {
 		// The save validator accepts a state with no active main quest; a
-		// hand-edited save can load one with fewer than seven completions.
+		// hand-edited save can load one with fewer than eight completions.
 		// Rows must mirror the completed set, not the absent chain position.
 		render(GameShell);
 		emitHudState(
 			baseHudState({
 				quests: {
 					main: null,
-					completed: [mockCompletedQuest({ questId: 'prologue-proving-morning' })],
-					total: 7
+					completed: [mockCompletedQuest({ questId: 'prologue-dream-hunt' })],
+					total: 8
 				}
 			})
 		);
 
 		const questDialog = await openQuestLog();
 		const rows = questDialog.getByTestId('quest-progress-row').elements();
-		expect(rows).toHaveLength(7);
+		expect(rows).toHaveLength(8);
 		expect(rows.map((row) => row.classList.contains('quest-chapter-row-done'))).toEqual([
 			true,
+			false,
 			false,
 			false,
 			false,
@@ -2847,7 +2879,7 @@ describe('GameShell heroic quest journal', () => {
 		expect(rows.filter((row) => row.classList.contains('quest-chapter-row-current'))).toHaveLength(
 			0
 		);
-		await expect.element(questDialog.getByText('14%')).toBeVisible();
+		await expect.element(questDialog.getByText('13%')).toBeVisible();
 	});
 });
 
@@ -3320,7 +3352,7 @@ function createSlotRecord(): SaveSlotRecord {
 		kind: 'manual',
 		savedAt: '2026-09-04T12:00:00.000Z',
 		playtimeSeconds: 42,
-		state: createNewSaveState()
+		state: createMorningSaveState()
 	};
 }
 
@@ -3330,9 +3362,9 @@ describe('GameShell save screen', () => {
 		writeSaveSlot(1, {
 			...createSlotRecord(),
 			state: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
-				player: { ...createNewSaveState().player, x: door.x, y: door.y }
+				player: { ...createMorningSaveState().player, x: door.x, y: door.y }
 			}
 		});
 		render(GameShell);
@@ -4600,9 +4632,9 @@ describe('GameShell title mode', () => {
 			kind: 'autosave',
 			playtimeSeconds: 100,
 			state: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
-				player: { ...createNewSaveState().player, x: door.x, y: door.y }
+				player: { ...createMorningSaveState().player, x: door.x, y: door.y }
 			}
 		});
 		render(GameShell);
@@ -4849,7 +4881,7 @@ describe('GameShell title mode', () => {
 						kind: 'autosave',
 						savedAt: '2026-09-04T12:00:00.000Z',
 						playtimeSeconds: 42,
-						state: { ...createNewSaveState(), version: 11 }
+						state: { ...createMorningSaveState(), version: 11 }
 					},
 					null,
 					null
@@ -4877,7 +4909,7 @@ describe('GameShell title mode', () => {
 	});
 
 	it('marks a diagnostics manual resume non-saving when an incompatible autosave occupies slot 0', async () => {
-		const manualState = createNewSaveState();
+		const manualState = createMorningSaveState();
 		localStorage.setItem(
 			SAVE_SLOTS_STORAGE_KEY,
 			JSON.stringify({
@@ -4887,7 +4919,7 @@ describe('GameShell title mode', () => {
 						kind: 'autosave',
 						savedAt: '2026-09-04T12:00:00.000Z',
 						playtimeSeconds: 42,
-						state: { ...createNewSaveState(), version: 11 }
+						state: { ...createMorningSaveState(), version: 11 }
 					},
 					{
 						kind: 'manual',
@@ -6548,7 +6580,7 @@ describe('GameShell prologue end card and return to title', () => {
 			...createSlotRecord(),
 			kind: 'autosave',
 			playtimeSeconds: 100,
-			state: { ...createNewSaveState(), mapId: 'hero-house' }
+			state: { ...createMorningSaveState(), mapId: 'hero-house' }
 		});
 		render(GameShell);
 		await expect.element(page.getByRole('heading', { name: 'GLIESE' })).toBeVisible();
@@ -6568,7 +6600,7 @@ describe('GameShell prologue end card and return to title', () => {
 			...createSlotRecord(),
 			kind: 'autosave',
 			playtimeSeconds: 555,
-			state: { ...createNewSaveState(), mapId: 'overworld' }
+			state: { ...createMorningSaveState(), mapId: 'overworld' }
 		});
 		emitPrologueEnd({ success: true });
 
@@ -6758,7 +6790,7 @@ describe('GameShell prologue end card and return to title', () => {
 			kind: 'autosave',
 			playtimeSeconds: 555,
 			state: {
-				...createNewSaveState(),
+				...createMorningSaveState(),
 				mapId: 'overworld',
 				quests: questStateAt(null)
 			}
@@ -6885,7 +6917,7 @@ describe('HPA-841 visual geometry at three viewports', () => {
 		}
 	});
 
-	it('keeps the localized seven-quest journal unclipped at every viewport', async () => {
+	it('keeps the localized eight-quest journal unclipped at every viewport', async () => {
 		render(GameShell);
 		emitHudState(
 			baseHudState({
@@ -6895,7 +6927,7 @@ describe('HPA-841 visual geometry at three viewports', () => {
 						objective: 'Collect the herb pouch from Mira.'
 					}),
 					completed: [],
-					total: 7
+					total: 8
 				}
 			})
 		);
@@ -6913,9 +6945,9 @@ describe('HPA-841 visual geometry at three viewports', () => {
 			// The checklist retranslates with the active locale: one row per
 			// main quest, the localized first-quest title visible in en/ja/zh-Hant.
 			const firstTitle = {
-				en: 'The Proving Morning',
-				ja: '第一の試練：足跡',
-				'zh-Hant': '試煉之晨'
+				en: 'The Hunt',
+				ja: '狩り',
+				'zh-Hant': '狩獵'
 			}[locale];
 			for (const [width, height] of GEOMETRY_VIEWPORTS) {
 				await page.viewport(width, height);
@@ -6931,13 +6963,13 @@ describe('HPA-841 visual geometry at three viewports', () => {
 					`quest screen inside ${width}×${height} (${locale}): ${JSON.stringify(screenRect.toJSON())}`
 				).toBe(true);
 
-				// The seven-row checklist renders with no horizontal clipping in
+				// The eight-row checklist renders with no horizontal clipping in
 				// the localized titles: every row fits its box and the viewport.
 				const panel = page.getByTestId('quest-chapter-progress');
 				await expect.element(panel).toBeVisible();
 				await expect.element(panel.getByText(firstTitle)).toBeVisible();
 				const rows = page.getByTestId('quest-progress-row').elements();
-				expect(rows, `rows at ${width}×${height} (${locale})`).toHaveLength(7);
+				expect(rows, `rows at ${width}×${height} (${locale})`).toHaveLength(8);
 				for (const [index, row] of rows.entries()) {
 					const el = row as HTMLElement;
 					expect(
@@ -7130,11 +7162,11 @@ describe('HPA-840 overlay containment on small viewports', () => {
 			writeSaveSlot(0, { ...createSlotRecord(), kind: 'autosave' });
 			writeSaveSlot(1, {
 				...createSlotRecord(),
-				state: { ...createNewSaveState(), mapId: 'hero-house' }
+				state: { ...createMorningSaveState(), mapId: 'hero-house' }
 			});
 			writeSaveSlot(2, {
 				...createSlotRecord(),
-				state: { ...createNewSaveState(), mapId: 'overworld' }
+				state: { ...createMorningSaveState(), mapId: 'overworld' }
 			});
 			await page.viewport(width, height);
 			render(GameShell);
@@ -7318,7 +7350,7 @@ describe('HPA-840 overlay containment on small viewports', () => {
 	});
 
 	// A live mid-chain state: five completed chapters plus the raid, so the
-	// rail roster overflows its slice and the seven-row checklist must scroll.
+	// rail roster overflows its slice and the eight-row checklist must scroll.
 	function emitMidChainQuests() {
 		emitHudState(
 			baseHudState({
@@ -7366,15 +7398,15 @@ describe('HPA-840 overlay containment on small viewports', () => {
 			expect(insideViewport(title.getBoundingClientRect(), width, height)).toBe(true);
 			expect(insideViewport(close.getBoundingClientRect(), width, height)).toBe(true);
 
-			// The seven-row chapter checklist scrolls inside the rail; every row
-			// — including the seventh — becomes readable while title and Close
+			// The eight-row chapter checklist scrolls inside the rail; every row
+			// — including the last — becomes readable while title and Close
 			// stay pinned.
 			const chapterRows = questDialog.getByTestId('quest-progress-row').elements();
-			expect(chapterRows).toHaveLength(7);
+			expect(chapterRows).toHaveLength(8);
 			expect(chapter.scrollHeight).toBeGreaterThan(chapter.clientHeight);
 			chapter.scrollTop = chapter.scrollHeight;
 			expect(chapter.scrollTop).toBeGreaterThan(0);
-			expect(insideViewport(chapterRows[6]!.getBoundingClientRect(), width, height)).toBe(true);
+			expect(insideViewport(chapterRows[7]!.getBoundingClientRect(), width, height)).toBe(true);
 			expect(insideViewport(title.getBoundingClientRect(), width, height)).toBe(true);
 			expect(insideViewport(close.getBoundingClientRect(), width, height)).toBe(true);
 
@@ -7703,11 +7735,11 @@ describe('HPA-840 overlay containment on small viewports', () => {
 				writeSaveSlot(0, { ...createSlotRecord(), kind: 'autosave' });
 				writeSaveSlot(1, {
 					...createSlotRecord(),
-					state: { ...createNewSaveState(), mapId: 'hero-house' }
+					state: { ...createMorningSaveState(), mapId: 'hero-house' }
 				});
 				writeSaveSlot(2, {
 					...createSlotRecord(),
-					state: { ...createNewSaveState(), mapId: 'overworld' }
+					state: { ...createMorningSaveState(), mapId: 'overworld' }
 				});
 			},
 			open: async () => {
@@ -8087,7 +8119,7 @@ describe('HPA-840 overlay containment on small viewports', () => {
 describe('GameShell quest pulse, control hints, and chapter title card', () => {
 	function hudWithObjective(objectiveId: string, overrides: Partial<HudState> = {}): HudState {
 		return baseHudState({
-			quests: { main: mockMainQuest({ objectiveId }), completed: [], total: 7 },
+			quests: { main: mockMainQuest({ objectiveId }), completed: [], total: 8 },
 			...overrides
 		});
 	}
@@ -8315,6 +8347,60 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
 		} finally {
 			vi.useRealTimers();
+		}
+	});
+
+	it('teaches Move, Talk and Examine through the dream, each once', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			const pill = () => document.querySelector<HTMLElement>('[data-testid="control-hint-pill"]');
+			const show = async (objectiveId: string, inReach: string | null = null) => {
+				emitHudState(hudWithObjective(objectiveId, { inReach }));
+				await vi.advanceTimersByTimeAsync(0);
+			};
+
+			await show('catch-up-with-father');
+			expect(pill()?.textContent).toContain('Move');
+			expect(pill()?.querySelector('kbd')?.textContent).toBe('WASD');
+			updatePreferences({ promptMode: 'pad' });
+			await vi.advanceTimersByTimeAsync(0);
+			expect(pill()?.querySelector('kbd')?.textContent).toBe('L-stick');
+			updatePreferences({ promptMode: 'auto' });
+
+			// The first step ticks it off for good.
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(pill()?.classList.contains('hint-done')).toBe(true);
+			await vi.advanceTimersByTimeAsync(600);
+			expect(pill()).toBeNull();
+
+			await show('catch-up-with-father', 'dream-borak-trail');
+			expect(pill()?.textContent).toContain('Talk');
+			await show('read-the-land');
+			expect(pill()).toBeNull();
+			await show('read-the-land', 'dream-sign-web');
+			expect(pill()?.textContent).toContain('Examine the sign');
+
+			// Once the first sign has been read, no other sign asks again.
+			emitHudState(
+				hudWithObjective('read-the-land', {
+					inReach: 'dream-sign-wind',
+					quests: {
+						main: mockMainQuest({
+							objectiveId: 'read-the-land',
+							progress: { current: 1, target: 4, label: 'Read the signs' }
+						}),
+						completed: [],
+						total: 8
+					}
+				})
+			);
+			await vi.advanceTimersByTimeAsync(0);
+			expect(pill()).toBeNull();
+		} finally {
+			vi.useRealTimers();
+			updatePreferences({ promptMode: 'auto' });
 		}
 	});
 
