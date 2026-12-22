@@ -337,6 +337,386 @@
         ]
       },
       {
+        "npcId": "dream-borak-clearing",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "read-the-land"
+            },
+            "lines": [
+              {
+                "speaker": "Borak",
+                "text": "Go round the clearing again. Eyes on the ground. Don't miss anything."
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "Borak",
+                "text": "Listen to your brother on the snare. The wolf, you do yourself."
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-rise",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "rest-on-the-rise"
+            },
+            "lines": [
+              {
+                "speaker": "Borak",
+                "text": "You made it up. Sit. Catch your breath."
+              },
+              {
+                "speaker": "Grik",
+                "text": "I really made it over the first rise! Did you see, Father? Drogg walks behind me on the way home!"
+              },
+              {
+                "speaker": "Borak",
+                "text": "Heh. From up here the whole Wildwood is under fog. On a clear day you can see the smoke from Sundrop's cookfires."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Father, was it like this your first time up here with Grandfather? Fog so thick you couldn't see a thing?"
+              },
+              {
+                "speaker": "Borak",
+                "text": "Thicker. I couldn't see my own spear tip. Your grandfather walked ahead. He'd cough, I'd take a step."
+              },
+              {
+                "speaker": "Borak",
+                "text": "The whole way he said one thing to me: a hunter hunts so the village gets through the winter."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Just that?"
+              },
+              {
+                "speaker": "Borak",
+                "text": "On the way down he added half a line: take only what the wood can spare."
+              },
+              {
+                "speaker": "Borak",
+                "text": "Take one share too many this year and the Wildwood gives two fewer next year. It keeps count. Better than anyone."
+              },
+              {
+                "speaker": "Grik",
+                "text": "...I understand."
+              },
+              {
+                "speaker": "Borak",
+                "text": "Those signs in the clearing: you read them closer than your brother did. Back then he only looked for things to throw spears at."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Really? Could you say that again with Drogg standing right there?"
+              },
+              {
+                "speaker": "Borak",
+                "text": "He wouldn't admit it if he heard. You have your mother's eyes for this."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Mother's...?"
+              },
+              {
+                "speaker": "Borak",
+                "text": "She tracked better than me. I'd still be crouched over the grass and she'd be up: two of them by the creek, one limping."
+              },
+              {
+                "speaker": "Grik",
+                "text": "I can barely remember her voice anymore... Tell me more, Father."
+              },
+              {
+                "speaker": "Borak",
+                "text": "If she could see you today she'd laugh. She laughed so loud the birds took off."
+              },
+              {
+                "speaker": "Borak",
+                "text": "Grik, one day you'll have to walk in front. No footprints to step in, and nobody reading the trail for you."
+              },
+              {
+                "speaker": "Grik",
+                "text": "It doesn't have to be soon... I'd rather walk beside you two, like today."
+              },
+              {
+                "speaker": "Borak",
+                "text": "...Mm. Once you've rested, go wake your brother. The fog's coming in again."
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "Borak",
+                "text": "Go wake your brother. He's been pretending to sleep long enough."
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-trail",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "Borak",
+                "text": "Three steps behind, Grik."
+              },
+              {
+                "speaker": "Grik",
+                "text": "The fog's so thick! I almost missed you two crossing the bridge!"
+              },
+              {
+                "speaker": "Borak",
+                "text": "In fog, you watch the ground harder. Come. Walk in my footprints."
+              },
+              {
+                "speaker": "Borak",
+                "text": "Eyes on the ground, ears on the trees. No rushing ahead."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Ha! Father, isn't it a bit early to be teaching him that?"
+              },
+              {
+                "speaker": "Drogg",
+                "text": "I bet he won't make the first rise. He'll trip on a root or on his own feet. I'm betting both ways."
+              },
+              {
+                "speaker": "Grik",
+                "text": "I will not! Last time in the woods I didn't fall once."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Because last time you only got to the river, little brother. A few steps from the door. No mud, no falling."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Drogg! I'm good enough to hunt with you today!"
+              },
+              {
+                "speaker": "Borak",
+                "text": "Good enough isn't something you say."
+              },
+              {
+                "speaker": "Borak",
+                "text": "The Wildwood reads your steps. It doesn't care whose son you are."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Hear that? Make it over the first rise and you walk in front on the way home. Don't, and I sing about it to the whole village."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Deal. No weaseling out of it later."
+              },
+              {
+                "speaker": "Borak",
+                "text": "Enough squabbling. There's a clearing ahead. We start with the basics."
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-clearing",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "read-the-land"
+            },
+            "lines": [
+              {
+                "speaker": "Drogg",
+                "text": "Still looking? I've waited so long there's grass growing on me."
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "learn-the-snare"
+            },
+            "lines": [
+              {
+                "speaker": "Drogg",
+                "text": "All right, all right. Much more of Father and I'll grow roots. My turn. Something you can actually use."
+              },
+              {
+                "speaker": "Grik",
+                "text": "You're going to teach me the snare?"
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Don't flatter yourself. If something chews on you, I answer to Tikka. I'm not scared of wolves. I'm scared of Tikka."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Running circles round things is what you've always done best. The well, the goat, Grandfather. Is there one you've missed?"
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Same with a beast. Trail your cord and run one full loop around it."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Run back across your own line and the loop pulls tight by itself. Even you can't mess that up."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Once it's caught and can't move, plant your feet and throw your spear. You can stand still, can't you?"
+              },
+              {
+                "speaker": "Grik",
+                "text": "Easy for you to say. What if it jumps at me?"
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Then you're running too slow. Dodge it yourself. Want me to hold your hand too?"
+              },
+              {
+                "speaker": "Grik",
+                "text": "That's not teaching—!"
+              },
+              {
+                "speaker": "Borak",
+                "text": "Quiet. Middle of the path ahead: one wolf, on its own. Go, Grik."
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "Drogg",
+                "text": "Why are you looking at me? This one's yours. Circle, close, throw!"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-rise",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "wake-drogg"
+            },
+            "lines": [
+              {
+                "speaker": "Grik",
+                "text": "Drogg, get up. Father says it's time to go."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "...Snrrk... snrrk..."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Your eyelashes are twitching. Quit faking!"
+              },
+              {
+                "speaker": "Drogg",
+                "text": "\"I'd rather walk beside you two, like today~\" So moving. I very nearly woke up."
+              },
+              {
+                "speaker": "Grik",
+                "text": "You— you were listening the whole time?!"
+              },
+              {
+                "speaker": "Drogg",
+                "text": "You were so loud the frogs at the foot of the hill heard. They were very moved too."
+              },
+              {
+                "speaker": "Drogg",
+                "text": "Here, catch! Waterskin. You cried so much you'd better top yourself up."
+              },
+              {
+                "speaker": "Grik",
+                "text": "Who's crying?! And don't forget: you're walking behind me on the way home!"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "Drogg",
+                "text": "...Zzz... Don't bother me. Father's waiting by the rock."
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-trail",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "Drogg",
+                "text": "Finally made it? Go see Father first. He's been saving up words. About three sentences."
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
         "npcId": "drogg-door",
         "mapId": "overworld",
         "branches": [
@@ -1745,6 +2125,250 @@
     ],
     "scenes": [
       {
+        "id": "prologue.dream-sign-wind",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Borak",
+            "text": "Stop. Wet your finger and hold it up."
+          },
+          {
+            "speaker": "Grik",
+            "text": "...The east side's cold. The wind's coming from the east."
+          },
+          {
+            "speaker": "Borak",
+            "text": "So which way do we go?"
+          },
+          {
+            "speaker": "Grik",
+            "text": "Into it! With the wind in our faces, we smell the beasts and they can't smell us."
+          },
+          {
+            "speaker": "Borak",
+            "text": "Right. Walk with the wind at your back and you're carrying messages to your prey."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what smells so good for dinner."
+          },
+          {
+            "speaker": "Grik",
+            "text": "I brushed it all off before we left! That's from you spilling it on my sleeve yesterday!"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-web",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Borak",
+            "text": "Look at this path. What's wrong with it?"
+          },
+          {
+            "speaker": "Grik",
+            "text": "There's a spiderweb right across the middle... not broken, the dew still hanging on it, drop by drop."
+          },
+          {
+            "speaker": "Borak",
+            "text": "Meaning?"
+          },
+          {
+            "speaker": "Grik",
+            "text": "Nothing taller than a rabbit has come through since dawn, or the web would be torn."
+          },
+          {
+            "speaker": "Borak",
+            "text": "The game went around. Sometimes the tracks that aren't there are talking too."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "Very wise. While you're at it, check your boots for rabbits. The way you walk, they've probably moved in."
+          },
+          {
+            "speaker": "Grik",
+            "text": "When I bring down something bigger than you, see if you're still laughing."
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-bedding",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Grik",
+            "text": "This grass is pressed flat. Something was curled up here."
+          },
+          {
+            "speaker": "Borak",
+            "text": "Don't just look. Put your hand on it."
+          },
+          {
+            "speaker": "Grik",
+            "text": "...It's still warm!"
+          },
+          {
+            "speaker": "Borak",
+            "text": "It just got up. It heard us when we walked into the clearing."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "Don't look at me. It was my little brother here. He walks like a sack of rocks rolling down a mountain."
+          },
+          {
+            "speaker": "Grik",
+            "text": "I stepped in Father's footprints the whole way! Not one wrong step!"
+          },
+          {
+            "speaker": "Borak",
+            "text": "Enough. It hasn't gone far. Keep your eyes sharp."
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-silence",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Borak",
+            "text": "Stop. Listen overhead."
+          },
+          {
+            "speaker": "Grik",
+            "text": "The treetops... they're so quiet. Not one bird."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "Probably scared off by all your yelling. If I were a bird, I'd move house too."
+          },
+          {
+            "speaker": "Borak",
+            "text": "No. This tree is always the loudest. When we walk by, they only flutter higher."
+          },
+          {
+            "speaker": "Borak",
+            "text": "When the birds stop, something bigger than you is hunting."
+          },
+          {
+            "speaker": "Grik",
+            "text": "...Something bigger than us. I'll remember, Father."
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-after-wolf",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Borak",
+            "text": "It's over. You're still here. That's enough."
+          },
+          {
+            "speaker": "Grik",
+            "text": "Hah... hah... My palms were all sweat. I nearly dropped my spear."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "Just your palms? Your whole face went from green to white. Even the wolf stopped to stare."
+          },
+          {
+            "speaker": "Grik",
+            "text": "Liar! It's the fog. You saw wrong!"
+          },
+          {
+            "speaker": "Borak",
+            "text": "Enough, Drogg. No hunter gets it the first time."
+          },
+          {
+            "speaker": "Borak",
+            "text": "Remember how that felt. Next time your breath will come steadier."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you."
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-into-the-fog",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Borak",
+            "text": "That's enough rest. Keep up. Don't fall behind."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "Off we go, little brother. Dawdle any longer and we won't wait!"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-footprints",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "Two sets of prints run side by side across the wet mud, stretching off into the fog."
+          },
+          {
+            "speaker": "",
+            "text": "He steps in his father's prints, one by one. Halfway along, there is no next one."
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-silence",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Grik",
+            "text": "...Father? Drogg? Are you still up there?"
+          },
+          {
+            "speaker": "Grik",
+            "text": "Quit joking! I can't see in this fog! Answer me!"
+          },
+          {
+            "speaker": "",
+            "text": "His shout runs into the white and nothing comes back, not even an echo."
+          },
+          {
+            "speaker": "Grik",
+            "text": "...Wait. Why have the birds... stopped?"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-horn",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "Far off, a horn blows, long and low. He has never heard one like it in his life."
+          },
+          {
+            "speaker": "Grik",
+            "text": "That's not a Sundrop hunting horn... Father? Is that you?"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-charge",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "The white fog rips open and a huge black shape comes straight at him—"
+          },
+          {
+            "speaker": "Grik",
+            "text": "No—!"
+          }
+        ]
+      },
+      {
         "id": "prologue.opening",
         "beatId": "prologue.proving-morning",
         "lines": [
@@ -1758,7 +2382,7 @@
           },
           {
             "speaker": "Grik",
-            "text": "Mm. Five more breaths."
+            "text": "Stay back—! ...Oh. Tikka."
           },
           {
             "speaker": "Tikka",
@@ -1770,7 +2394,7 @@
           },
           {
             "speaker": "",
-            "text": "He sits up. The dream is still stuck to him: green shade under the trees, Father and Drogg ahead of him, and the whole Wildwood running from the three of them."
+            "text": "He sits up. The dream is still stuck to him: the cold wet fog, the rock up on the rise, Father and Drogg walking on ahead of him."
           },
           {
             "speaker": "Tikka",
@@ -1794,7 +2418,7 @@
           },
           {
             "speaker": "",
-            "text": "The second half of the dream — the part with the eyes under the roots — stays exactly where he left it, buried."
+            "text": "The second half of the dream — the broken-off footprints, that horn, the shadow charging out of the fog — stays exactly where he left it, buried."
           },
           {
             "speaker": "Tikka",
@@ -2739,6 +3363,386 @@
               {
                 "speaker": "波拉克",
                 "text": "吃吧，這是你應得的。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-clearing",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "read-the-land"
+            },
+            "lines": [
+              {
+                "speaker": "波拉克",
+                "text": "空地周圍再走一圈，眼睛看地面，別漏了。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "波拉克",
+                "text": "套索聽你哥哥的。狼，你自己來。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-rise",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "rest-on-the-rise"
+            },
+            "lines": [
+              {
+                "speaker": "波拉克",
+                "text": "上來了。坐下喘口氣。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "我真的撐過第一個山坡了！父親，你看到了吧？回程德洛格得走在我後面！"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "呵。從這裡往下看，整片野林都在霧裡。天氣好的時候，看得見晴滴的炊煙。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "父親，你第一次跟爺爺上來這裡，也是這樣嗎？霧這麼大，什麼都看不到？"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "那天的霧更厚，我連自己手裡的矛尖都看不清。你爺爺走在前面，咳一聲，我就跟一步。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "你爺爺整路只跟我說了一句：獵人打獵，是為了讓村子撐過冬天。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "就這一句？"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "下山時又補了半句：只拿林子給得起的。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "今年多拿一分，明年野林就少給兩分。林子會記帳，記得比誰都清楚。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "……我懂了。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "空地那幾處痕跡，你比你哥哥當年看得細。他那時候只顧著找東西丟矛。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "真的嗎？這句話，你可以當著德洛格的面再說一次嗎？"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "他聽見了也不會承認。你這雙眼睛，像你母親。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "母親嗎……？"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "她追蹤比我強。我還蹲著看草葉，她已經站起來了，說：溪那邊，兩頭，有一頭跛腳。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "我都快記不清她的聲音了……父親，再多說一點。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "她要是看見你今天這樣，一定會笑。她笑得很大聲，連鳥都會嚇飛。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "格里克，總有一天，你得自己走在最前面。前面沒有腳印可以踩，也沒有人替你看路。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "不用那麼快吧……我寧可像今天這樣，跟你們走在一起。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "……嗯。歇夠了就去叫醒你哥哥，霧又要濃起來了。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "波拉克",
+                "text": "去叫醒你哥哥吧，他裝睡裝夠久了。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-trail",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "波拉克",
+                "text": "慢了三步，格里克。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "霧太濃了，我差點沒看見你們過橋！"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "霧裡更要看路。過來，踩著我的腳印走。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "眼睛看地面，耳朵聽樹林。別急著往前衝。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "哈，父親，現在教他這些太早了吧？"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "我賭他撐不到第一個山坡。不是絆到樹根，就是絆到自己的腳，我兩邊都押。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "我才不會！上回進林子我一步都沒摔過。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "因為上回你只走到河邊啊，小老弟。離家門口才幾步路？連濕泥都沒踩到，當然摔不了。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "德洛格！我今天已經夠格跟你們打獵了！"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "夠不夠格，不是用嘴說的。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "野林只認腳步，不認你是誰的兒子。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "聽見沒？要是你撐過第一個山坡，回程我就讓你走在我前面。撐不過嘛，我就編成歌，唱給全村聽。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "一言為定，到時候可別耍賴。"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "少鬥嘴。前面那片空地，從最基本的開始。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-clearing",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "read-the-land"
+            },
+            "lines": [
+              {
+                "speaker": "德洛格",
+                "text": "還沒找完啊？我等得草都要長出來了。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "learn-the-snare"
+            },
+            "lines": [
+              {
+                "speaker": "德洛格",
+                "text": "行了行了，聽父親講這些，我站得腳都快生根了。換我來，教你一點真的用得上的。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "你要教我用套索？"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "別自作多情。你要是被啃了，回家蒂卡會找我算帳。我不怕狼，我怕蒂卡。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "反正你從小最會的，就是繞著東西亂跑。水井、山羊、爺爺，你哪個沒繞過？"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "待會兒碰到野獸也一樣。拉著繩子，繞牠跑一整圈。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "跑回自己拉出來的那條線，一跨過去，繩圈就會自己收緊。連你都不會搞砸。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "等牠卡在裡面動不了，你就站定，把矛丟過去。站著不動，這總會吧？"
+              },
+              {
+                "speaker": "格里克",
+                "text": "你講得這麼輕鬆，那牠撲過來咬我怎麼辦？"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "那就代表你跑得太慢啦。自己躲啊，難道還要我牽著你的手？"
+              },
+              {
+                "speaker": "格里克",
+                "text": "這哪叫教啊——！"
+              },
+              {
+                "speaker": "波拉克",
+                "text": "安靜。前面路中央，一隻落單的林狼。去吧，格里克。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "德洛格",
+                "text": "看我幹嘛？這隻是你的，繞圈、收線、丟矛！"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-rise",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "wake-drogg"
+            },
+            "lines": [
+              {
+                "speaker": "格里克",
+                "text": "德洛格，起來了。父親說該走了。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "……呼嚕……呼嚕……"
+              },
+              {
+                "speaker": "格里克",
+                "text": "你睫毛都在抖了，少裝睡！"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "「我寧可像今天這樣，跟你們走在一起～」——真感人啊。我差點就醒了。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "你、你一直在偷聽？！"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "誰叫你講那麼大聲，連山腳的青蛙都聽見了。牠們也很感動。"
+              },
+              {
+                "speaker": "德洛格",
+                "text": "喏，接好！水袋。哭掉那麼多，趕快補回來。"
+              },
+              {
+                "speaker": "格里克",
+                "text": "誰哭了！還有，別忘了，回程你要走在我後面！"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "德洛格",
+                "text": "……呼嚕……別吵我，父親在石頭那邊等你。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-trail",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "德洛格",
+                "text": "總算來了？先去找父親。他憋了一肚子話，大概有三句。"
               }
             ],
             "actions": []
@@ -4154,6 +5158,250 @@
     ],
     "scenes": [
       {
+        "id": "prologue.dream-sign-wind",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "波拉克",
+            "text": "站住。先把手指沾濕，舉起來。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "……朝東這一面涼涼的，風從東邊吹過來。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "那我們該往哪邊走？"
+          },
+          {
+            "speaker": "格里克",
+            "text": "迎著風走！讓風吹在臉上，我們聞得到野獸，野獸聞不到我們。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "對。順著風走，就是在替獵物報信。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "老實說，你身上全是蒂卡的燉肉味，站哪個風向都一樣。整片林子的野獸大概都在想：今晚吃什麼，這麼香？"
+          },
+          {
+            "speaker": "格里克",
+            "text": "我出門前明明拍乾淨了！那是你昨天灑在我袖子上的！"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-web",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "波拉克",
+            "text": "看看這條小徑，有什麼不對？"
+          },
+          {
+            "speaker": "格里克",
+            "text": "有張蜘蛛網橫在路中間……網沒破，露水還一顆一顆掛在上面。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "這代表什麼？"
+          },
+          {
+            "speaker": "格里克",
+            "text": "天亮以後，沒有比兔子高的東西從這裡走過。不然網早就破了。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "獵物繞路了。有時候，「沒有的痕跡」也在說話。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "講得像真的一樣。那你順便看看，有沒有兔子鑽進你靴子裡？照你這種走法，牠們搞不好已經搬進去住了。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "等我抓到比你大的獵物，看你還笑不笑得出來。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-bedding",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "格里克",
+            "text": "這片草被壓平了，剛才一定有東西窩在這裡。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "別光看，把手放上去。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "……還是溫的！"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "牠剛起身。我們進空地時，牠就聽見了。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "別看我。吵醒牠的肯定是我身旁這位小老弟，他走起路來，像一袋石頭從山上滾下來。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "我明明是踩著父親的腳印走的！一步都沒踩錯！"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "行了。牠走不遠，眼睛放亮。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-silence",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "波拉克",
+            "text": "停。聽頭頂上。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "樹冠裡……好安靜，一隻鳥都沒叫。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "大概是被你剛才大呼小叫嚇跑了吧。換成我是鳥，我也搬家。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "不。這棵樹平常最吵。我們走過去，牠們也只會飛高一點。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "鳥不叫的時候，表示林子裡有比你大的東西在打獵。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "……比我們還大的東西。我記住了，父親。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-after-wolf",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "波拉克",
+            "text": "結束了。你人還在，這就夠了。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "呼……呼……我剛才手心全是汗，差點連矛都握不住。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "何止手心？你整張臉從綠的嚇成白的，連狼都愣了一下。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "少胡說！是霧太大，你看錯了！"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "夠了，德洛格。沒有哪個獵人第一次就會。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "記住剛才的感覺，下回氣會穩得多。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "行啦，大獵人，前面就是山坡了。別還沒爬上去就腿軟，我可不揹你。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-into-the-fog",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "波拉克",
+            "text": "差不多了。跟上，別落後。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "走囉，小老弟，再磨蹭我們就不等你了！"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-footprints",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "濕泥上留著兩串腳印，並排往霧的深處延伸。"
+          },
+          {
+            "speaker": "",
+            "text": "他一步一步踩著父親的腳印走。走到半路，沒有下一步可踩了。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-silence",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "格里克",
+            "text": "……父親？德洛格？你們還在前面嗎？"
+          },
+          {
+            "speaker": "格里克",
+            "text": "別開玩笑了，霧太大我看不見！回我一聲啊！"
+          },
+          {
+            "speaker": "",
+            "text": "喊聲撞進白霧裡，連一點回音都沒有。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "……等等。鳥怎麼……不叫了？"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-horn",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "遠方響起一聲又長又低的號角，他這輩子從沒聽過。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "那不是晴滴的獵號……父親？是你們嗎？"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-charge",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "白霧猛地翻開，一道巨大的黑影筆直朝他衝來——"
+          },
+          {
+            "speaker": "格里克",
+            "text": "不——！"
+          }
+        ]
+      },
+      {
         "id": "prologue.opening",
         "beatId": "prologue.proving-morning",
         "lines": [
@@ -4167,7 +5415,7 @@
           },
           {
             "speaker": "格里克",
-            "text": "嗯……再睡五個呼吸就好。"
+            "text": "別過來——！……喔。蒂卡。"
           },
           {
             "speaker": "蒂卡",
@@ -4179,7 +5427,7 @@
           },
           {
             "speaker": "",
-            "text": "他坐起身。夢還黏在他身上：樹下的綠蔭，父親和德洛格走在他前頭，整座野林都在他們三個身後逃竄。"
+            "text": "他坐起身。夢還黏在他身上：濕冷的霧，山坡上的石頭，父親和德洛格走在他前頭。"
           },
           {
             "speaker": "蒂卡",
@@ -4203,7 +5451,7 @@
           },
           {
             "speaker": "",
-            "text": "夢的後半段——樹根底下那雙眼睛的那段——原封不動地埋在他擱下的地方。"
+            "text": "夢的後半段——斷掉的腳印、那聲號角、從霧裡衝出來的影子——原封不動地埋在他擱下的地方。"
           },
           {
             "speaker": "蒂卡",
@@ -5148,6 +6396,386 @@
               {
                 "speaker": "ボラク",
                 "text": "食え。それだけのことはした。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-clearing",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "read-the-land"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "空き地の周りをもう一回りしろ。目は地面だ。見落とすな。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "罠綱のことは兄の言う通りにしろ。狼は、自分でやれ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-rise",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "rest-on-the-rise"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "登りきったな。座って息を整えろ。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "本当に最初の丘まで来たぞ！父さん、見てただろ？帰りは兄貴が俺の後ろを歩くんだ！"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "ふっ。ここから見下ろすと、野林がまるごと霧の中だ。天気のいい日には、サンドロップの炊事の煙が見える。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "父さんが初めてじいちゃんとここに登ったときも、こうだった？霧が濃くて、何も見えなかった？"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "あの日の霧はもっと厚かった。自分の槍の穂先も見えなかった。じいちゃんが前を歩いて、咳をするたびに、俺が一歩ついていった。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "道中ずっと、じいちゃんが言ったのはひと言だけだ。狩人が狩るのは、村に冬を越させるためだ、と。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "それだけ？"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "下りるとき、もう半分付け足した。森が出せるだけをもらえ、と。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "今年ひとつ多く取れば、来年は野林がふたつ少なくよこす。森は帳面をつけてる。誰よりもはっきりな。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "……わかった。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "空き地の痕跡は、お前の兄より細かく見てた。あいつはあの頃、槍を投げる相手を探すのに夢中だった。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "本当に？今の、兄貴の前でもう一回言ってくれる？"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "聞こえても認めんだろうな。お前のその目は、母さんに似てる。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "母さんに……？"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "追跡は俺より上だった。俺がまだ草を見てしゃがんでいるうちに、もう立ち上がって言うんだ。沢の向こうに二頭、一頭は足を引きずってる、とな。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "母さんの声、もうほとんど思い出せないんだ……父さん、もっと聞かせて。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "今日のお前を見たら、きっと笑うぞ。あいつの笑い声は大きくて、鳥まで飛んで逃げた。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "グリク、いつかはお前がいちばん前を歩くことになる。踏んでいく足跡もないし、道を見てくれる者もいない。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "そんなに急がなくてもいいだろ……今日みたいに、父さんたちと並んで歩くほうがいい。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "……ああ。休んだら兄を起こしてこい。また霧が濃くなる。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "兄を起こしてこい。寝たふりはもう十分だ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-borak-trail",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ボラク",
+                "text": "三歩遅れだ、グリク。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "霧が濃すぎるんだ。橋を渡るところ、見失いかけた！"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "霧の中ほど、道をよく見ろ。来い、俺の足跡を踏んで歩け。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "目は地面に、耳は木々に。先を急ぐな。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "はっ、親父、そいつにそんなこと教えるのはまだ早いんじゃないか？"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "俺はこいつが最初の丘まで持たないほうに賭けるぜ。木の根につまずくか、自分の足につまずくか、両方に張ってやる。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "そんなことない！この前森に入ったときは、一回も転ばなかった。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "そりゃ、この前は川までしか行ってないからだろ、チビ。家の戸口から何歩だ？泥も踏んでないんだ、転ぶわけがない。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "兄貴！今日の俺は、もうみんなと狩りに出られる腕だ！"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "一人前かどうかは、口で決まるもんじゃない。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "野林が見るのは足取りだけだ。誰の子かなんて、気にしちゃくれん。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "聞いたか？最初の丘まで持ちこたえたら、帰りは俺の前を歩かせてやる。駄目だったら、歌にして村じゅうに聞かせるからな。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "約束だぞ。あとでとぼけるなよ。"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "じゃれ合いはそこまでだ。この先の空き地で、いちばんの基本から始める。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-clearing",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "read-the-land"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "まだ見つからないのか？待ちくたびれて、俺の足に草が生えそうだ。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "learn-the-snare"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "わかった、わかった。親父の話を聞いてたら、足から根が生えちまう。代われ。本当に役に立つことを教えてやる。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "罠綱の使い方を教えてくれるのか？"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "うぬぼれるな。お前がかじられたら、帰ってからティカに詰められるのは俺だ。狼は怖くない。怖いのはティカだ。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "どうせお前がガキの頃からいちばん得意なのは、何かの周りをぐるぐる走ることだろ。井戸、ヤギ、じいちゃん、回ってないやつがあるか？"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "獣が相手でも同じだ。綱を引いて、そいつの周りをぐるっと一周走れ。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "自分で引いた綱のところへ戻って跨げば、輪は勝手に締まる。お前でもしくじりようがない。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "輪に捕まって動けなくなったら、足を止めて槍を投げろ。じっと立つくらいはできるだろ？"
+              },
+              {
+                "speaker": "グリク",
+                "text": "簡単に言うけど、飛びかかってきたらどうするんだ？"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "そりゃ走るのが遅いってことだ。自分で避けろ。まさか手まで引いてほしいのか？"
+              },
+              {
+                "speaker": "グリク",
+                "text": "そんなの教えたうちに入るか——！"
+              },
+              {
+                "speaker": "ボラク",
+                "text": "静かに。この先の道の真ん中に、はぐれ狼が一匹いる。行け、グリク。"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "何で俺を見る？そいつはお前のだ。回って、締めて、投げろ！"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-rise",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "objective",
+              "id": "wake-drogg"
+            },
+            "lines": [
+              {
+                "speaker": "グリク",
+                "text": "兄貴、起きろ。父さんがそろそろ行くって。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "……ぐう……ぐう……"
+              },
+              {
+                "speaker": "グリク",
+                "text": "まつ毛が震えてるぞ。寝たふりするな！"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "『今日みたいに、父さんたちと並んで歩くほうがいい～』——いやあ、泣かせるね。俺、もう少しで起きるとこだった。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "あ、兄貴、ずっと聞いてたのか？！"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "そんなでかい声でしゃべるからだ。麓のカエルまで聞こえてたぞ。あいつらも感動してた。"
+              },
+              {
+                "speaker": "ドロッグ",
+                "text": "ほら、受け取れ！水袋だ。そんなに泣いたんだ、早く足しとけ。"
+              },
+              {
+                "speaker": "グリク",
+                "text": "誰が泣いたって！それと忘れるなよ、帰りは俺の後ろを歩くんだからな！"
+              }
+            ],
+            "actions": []
+          },
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "……ぐう……起こすなよ。親父は石のところで待ってるぞ。"
+              }
+            ],
+            "actions": []
+          }
+        ]
+      },
+      {
+        "npcId": "dream-drogg-trail",
+        "mapId": "overworld",
+        "branches": [
+          {
+            "beatId": "prologue.dream-hunt",
+            "condition": {
+              "type": "always"
+            },
+            "lines": [
+              {
+                "speaker": "ドロッグ",
+                "text": "やっと来たか？まず親父のところへ行け。言いたいことを腹いっぱい溜めてるぞ。たぶん三言くらいな。"
               }
             ],
             "actions": []
@@ -6563,6 +8191,250 @@
     ],
     "scenes": [
       {
+        "id": "prologue.dream-sign-wind",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "ボラク",
+            "text": "止まれ。指を濡らして、立ててみろ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "……東側がひんやりする。風は東から吹いてる。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "なら、どっちへ行く？"
+          },
+          {
+            "speaker": "グリク",
+            "text": "風に向かって進む！顔で風を受ければ、こっちは獣の匂いがわかって、獣にはこっちの匂いが届かない。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "そうだ。風を背にして歩けば、獲物に知らせを届けてやるのと同じだ。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "正直言うと、お前は全身ティカの肉シチューの匂いだ。どっちから風が吹いても変わらん。森じゅうの獣が「今夜の飯はなんだ、やけにいい匂いだぞ」って思ってるぜ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "出る前にちゃんと払ったぞ！それは昨日、兄貴が俺の袖にこぼしたやつだ！"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-web",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "ボラク",
+            "text": "この小道を見ろ。何かおかしくないか？"
+          },
+          {
+            "speaker": "グリク",
+            "text": "道の真ん中に蜘蛛の巣が張ってる……破れてない。露の粒が一つ一つ、ぶら下がったままだ。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "それはどういうことだ？"
+          },
+          {
+            "speaker": "グリク",
+            "text": "夜が明けてから、ウサギより背の高いものはここを通ってない。通ってたら、とっくに巣が破れてる。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "獲物は回り道をした。「ない痕跡」が語ることもある。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "もっともらしいことを。ついでにブーツの中にウサギが潜ってないか見とけ。その歩き方じゃ、とっくに住み着いてるかもな。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "兄貴よりでかい獲物を仕留めたら、そのとき笑えるか見てやる。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-bedding",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "グリク",
+            "text": "この草、押し潰されてる。さっきまで何かがここに丸まってたんだ。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "見てるだけじゃ駄目だ。手を当ててみろ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "……まだ温かい！"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "起きたばかりだ。俺たちが空き地に入ったとき、もう気づいてた。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "俺を見るなよ。起こしたのは間違いなく、隣のチビだ。歩き方が、石を詰めた袋が山から転げ落ちるみたいなんだ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "俺は父さんの足跡を踏んで歩いたんだ！一歩も間違えてない！"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "もういい。遠くへは行ってない。目を凝らせ。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-sign-silence",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "ボラク",
+            "text": "止まれ。頭の上を聞け。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "梢が……静かすぎる。鳥が一羽も鳴いてない。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "お前がさっき大声で騒いだから逃げたんだろ。俺が鳥でも引っ越すね。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "違う。この木はいつもいちばんうるさい。俺たちが通っても、高いところへ飛ぶだけだ。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "鳥が鳴かないのは、お前よりでかい何かが森で狩りをしてるってことだ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "……俺たちよりもでかいもの。覚えておくよ、父さん。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-after-wolf",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "ボラク",
+            "text": "終わった。お前はここにいる。それで十分だ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "はあ……はあ……手のひらが汗でびっしょりだ。槍を落としそうだった。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "手のひらだけか？顔じゅうが緑から真っ白になってたぞ。狼まで一瞬ぽかんとしてた。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "でたらめ言うな！霧が濃いから見間違えたんだ！"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "そこまでだ、ドロッグ。最初から上手くやれる狩人はいない。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "今の感覚を覚えておけ。次は息がずっと落ち着く。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "さて、大狩人。丘はすぐそこだ。登る前から腰を抜かすなよ。おぶってはやらんからな。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-into-the-fog",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "ボラク",
+            "text": "そろそろだ。ついてこい。遅れるな。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "行くぞ、チビ。ぐずぐずしてると置いてくぞ！"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-footprints",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "濡れた泥に、二組の足跡が並んで、霧の奥へと続いている。"
+          },
+          {
+            "speaker": "",
+            "text": "彼は父さんの足跡を一歩ずつ踏んで進む。道の半ばで、次に踏む跡がなくなった。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-silence",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "グリク",
+            "text": "……父さん？兄貴？まだ前にいるのか？"
+          },
+          {
+            "speaker": "グリク",
+            "text": "冗談はよせよ、霧が濃くて何も見えないんだ！返事してくれ！"
+          },
+          {
+            "speaker": "",
+            "text": "叫び声は白い霧にぶつかって、こだまひとつ返ってこない。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "……待て。鳥が……鳴きやんだ？"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-horn",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "遠くで角笛が鳴る。長く、低く。生まれて一度も聞いたことのない音だ。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "あれは、サンドロップの狩りの角笛じゃない……父さん？父さんたちなのか？"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-charge",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "",
+            "text": "白い霧がいきなり裂けて、巨大な黒い影がまっすぐ彼へ突っ込んでくる——"
+          },
+          {
+            "speaker": "グリク",
+            "text": "いやだ——！"
+          }
+        ]
+      },
+      {
         "id": "prologue.opening",
         "beatId": "prologue.proving-morning",
         "lines": [
@@ -6576,7 +8448,7 @@
           },
           {
             "speaker": "グリク",
-            "text": "うーん……あと五呼吸だけ……"
+            "text": "来るな——！……あ。ティカか。"
           },
           {
             "speaker": "ティカ",
@@ -6588,7 +8460,7 @@
           },
           {
             "speaker": "",
-            "text": "彼は起き上がる。夢がまだ体にへばりついていた。木々の緑の日陰、前を歩く父さんとドロッグ、そして三人のあとから逃げていく野林じゅうの生き物。"
+            "text": "彼は起き上がる。夢がまだ体にへばりついていた。冷たく湿った霧、丘の上の岩、前を歩いていく父さんとドロッグ。"
           },
           {
             "speaker": "ティカ",
@@ -6612,7 +8484,7 @@
           },
           {
             "speaker": "",
-            "text": "夢の後半のこと——根の下にあったあの目の部分は——自分で埋めたその場所に、そっくり残しておいた。"
+            "text": "夢の後半のこと——途切れた足跡、あの角笛、霧から突っ込んできた影は——自分で埋めたその場所に、そっくり残しておいた。"
           },
           {
             "speaker": "ティカ",

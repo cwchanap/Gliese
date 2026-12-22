@@ -20,13 +20,13 @@ Morning light slants through the gaps in the thatch. Somewhere outside, a rooste
 
 [Tikka] Grik. Grik! Get up!
 
-[Grik] Mm. Five more breaths.
+[Grik] Stay back—! ...Oh. Tikka.
 
 [Tikka] Today is your proving hunt, you lump! Father and Drogg left for the lodge before the sun was up.
 
 [Tikka] If you make Father wait, he'll pretend he isn't angry. That's worse. Nobody on this continent pretends harder than Father.
 
-He sits up. The dream is still stuck to him: green shade under the trees, Father and Drogg ahead of him, and the whole Wildwood running from the three of them.
+He sits up. The dream is still stuck to him: the cold wet fog, the rock up on the rise, Father and Drogg walking on ahead of him.
 
 [Tikka] You were smiling in your sleep. What did you dream?
 
@@ -38,7 +38,7 @@ He sits up. The dream is still stuck to him: green shade under the trees, Father
 
 [Tikka] A hunter thing. Sure. Squealing is a very advanced hunting technique, is it?
 
-The second half of the dream — the part with the eyes under the roots — stays exactly where he left it, buried.
+The second half of the dream — the broken-off footprints, that horn, the shadow charging out of the fog — stays exactly where he left it, buried.
 
 [Tikka] Uh-huh. Hunter thing. Well, hunter: today you pass, and Borak carves your name on the lodge wall, right beside Father's and Grandfather's. Our whole family, one line of names.
 

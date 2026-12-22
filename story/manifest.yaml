@@ -1,6 +1,6 @@
 id: gliese-prologue
 title: Gliese Prologue
-entryBeat: prologue.proving-morning
+entryBeat: prologue.dream-hunt
 defaultLocale: en
 translations:
   - zh-Hant
@@ -9,6 +9,8 @@ chapters:
   - id: prologue
     title: Prologue
     beats:
+      - id: prologue.dream-hunt
+        file: beats/prologue/dream-hunt.md
       - id: prologue.proving-morning
         file: beats/prologue/proving-morning.md
       - id: prologue.trial-tracks

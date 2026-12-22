@@ -324,6 +324,370 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 NpcStoryDialogue {
+                    npc_id: "dream-borak-clearing".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("read-the-land".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Go round the clearing again. Eyes on the ground. Don't miss anything.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Listen to your brother on the snare. The wolf, you do yourself.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-rise".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("rest-on-the-rise".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "You made it up. Sit. Catch your breath.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "I really made it over the first rise! Did you see, Father? Drogg walks behind me on the way home!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Heh. From up here the whole Wildwood is under fog. On a clear day you can see the smoke from Sundrop's cookfires.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Father, was it like this your first time up here with Grandfather? Fog so thick you couldn't see a thing?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Thicker. I couldn't see my own spear tip. Your grandfather walked ahead. He'd cough, I'd take a step.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The whole way he said one thing to me: a hunter hunts so the village gets through the winter.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Just that?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "On the way down he added half a line: take only what the wood can spare.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Take one share too many this year and the Wildwood gives two fewer next year. It keeps count. Better than anyone.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "...I understand.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Those signs in the clearing: you read them closer than your brother did. Back then he only looked for things to throw spears at.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Really? Could you say that again with Drogg standing right there?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "He wouldn't admit it if he heard. You have your mother's eyes for this.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Mother's...?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "She tracked better than me. I'd still be crouched over the grass and she'd be up: two of them by the creek, one limping.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "I can barely remember her voice anymore... Tell me more, Father.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "If she could see you today she'd laugh. She laughed so loud the birds took off.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Grik, one day you'll have to walk in front. No footprints to step in, and nobody reading the trail for you.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "It doesn't have to be soon... I'd rather walk beside you two, like today.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "...Mm. Once you've rested, go wake your brother. The fog's coming in again.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Go wake your brother. He's been pretending to sleep long enough.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-trail".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Three steps behind, Grik.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "The fog's so thick! I almost missed you two crossing the bridge!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "In fog, you watch the ground harder. Come. Walk in my footprints.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Eyes on the ground, ears on the trees. No rushing ahead.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Ha! Father, isn't it a bit early to be teaching him that?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "I bet he won't make the first rise. He'll trip on a root or on his own feet. I'm betting both ways.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "I will not! Last time in the woods I didn't fall once.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Because last time you only got to the river, little brother. A few steps from the door. No mud, no falling.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Drogg! I'm good enough to hunt with you today!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Good enough isn't something you say.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "The Wildwood reads your steps. It doesn't care whose son you are.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Hear that? Make it over the first rise and you walk in front on the way home. Don't, and I sing about it to the whole village.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Deal. No weaseling out of it later.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Enough squabbling. There's a clearing ahead. We start with the basics.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-clearing".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("read-the-land".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Still looking? I've waited so long there's grass growing on me.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("learn-the-snare".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "All right, all right. Much more of Father and I'll grow roots. My turn. Something you can actually use.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "You're going to teach me the snare?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Don't flatter yourself. If something chews on you, I answer to Tikka. I'm not scared of wolves. I'm scared of Tikka.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Running circles round things is what you've always done best. The well, the goat, Grandfather. Is there one you've missed?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Same with a beast. Trail your cord and run one full loop around it.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Run back across your own line and the loop pulls tight by itself. Even you can't mess that up.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Once it's caught and can't move, plant your feet and throw your spear. You can stand still, can't you?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Easy for you to say. What if it jumps at me?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Then you're running too slow. Dodge it yourself. Want me to hold your hand too?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "That's not teaching—!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Borak".to_string(),
+                                    text: "Quiet. Middle of the path ahead: one wolf, on its own. Go, Grik.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Why are you looking at me? This one's yours. Circle, close, throw!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-rise".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("wake-drogg".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Drogg, get up. Father says it's time to go.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "...Snrrk... snrrk...".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Your eyelashes are twitching. Quit faking!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "\"I'd rather walk beside you two, like today~\" So moving. I very nearly woke up.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "You— you were listening the whole time?!".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "You were so loud the frogs at the foot of the hill heard. They were very moved too.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Here, catch! Waterskin. You cried so much you'd better top yourself up.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Who's crying?! And don't forget: you're walking behind me on the way home!".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "...Zzz... Don't bother me. Father's waiting by the rock.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-trail".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Finally made it? Go see Father first. He's been saving up words. About three sentences.".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
                     npc_id: "drogg-door".to_string(),
                     map_id: "overworld".to_string(),
                     branches: vec![
@@ -1626,6 +1990,250 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
             ],
             scenes: vec![
                 StoryScene {
+                    id: "prologue.dream-sign-wind".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Stop. Wet your finger and hold it up.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "...The east side's cold. The wind's coming from the east.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "So which way do we go?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Into it! With the wind in our faces, we smell the beasts and they can't smell us.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Right. Walk with the wind at your back and you're carrying messages to your prey.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Honestly? You reek of Tikka's stew. Any wind will do. Every beast in the wood is wondering what smells so good for dinner.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "I brushed it all off before we left! That's from you spilling it on my sleeve yesterday!".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-web".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Look at this path. What's wrong with it?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "There's a spiderweb right across the middle... not broken, the dew still hanging on it, drop by drop.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Meaning?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Nothing taller than a rabbit has come through since dawn, or the web would be torn.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "The game went around. Sometimes the tracks that aren't there are talking too.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Very wise. While you're at it, check your boots for rabbits. The way you walk, they've probably moved in.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "When I bring down something bigger than you, see if you're still laughing.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-bedding".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "This grass is pressed flat. Something was curled up here.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Don't just look. Put your hand on it.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "...It's still warm!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "It just got up. It heard us when we walked into the clearing.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Don't look at me. It was my little brother here. He walks like a sack of rocks rolling down a mountain.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "I stepped in Father's footprints the whole way! Not one wrong step!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Enough. It hasn't gone far. Keep your eyes sharp.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-silence".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Stop. Listen overhead.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "The treetops... they're so quiet. Not one bird.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Probably scared off by all your yelling. If I were a bird, I'd move house too.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "No. This tree is always the loudest. When we walk by, they only flutter higher.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "When the birds stop, something bigger than you is hunting.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "...Something bigger than us. I'll remember, Father.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-after-wolf".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "It's over. You're still here. That's enough.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Hah... hah... My palms were all sweat. I nearly dropped my spear.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Just your palms? Your whole face went from green to white. Even the wolf stopped to stare.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Liar! It's the fog. You saw wrong!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Enough, Drogg. No hunter gets it the first time.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Remember how that felt. Next time your breath will come steadier.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-into-the-fog".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "That's enough rest. Keep up. Don't fall behind.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "Off we go, little brother. Dawdle any longer and we won't wait!".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-footprints".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Two sets of prints run side by side across the wet mud, stretching off into the fog.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "He steps in his father's prints, one by one. Halfway along, there is no next one.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-silence".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "...Father? Drogg? Are you still up there?".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Quit joking! I can't see in this fog! Answer me!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "His shout runs into the white and nothing comes back, not even an echo.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "...Wait. Why have the birds... stopped?".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-horn".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "Far off, a horn blows, long and low. He has never heard one like it in his life.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "That's not a Sundrop hunting horn... Father? Is that you?".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-charge".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "The white fog rips open and a huge black shape comes straight at him—".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "No—!".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
                     id: "prologue.opening".to_string(),
                     beat_id: "prologue.proving-morning".to_string(),
                     lines: vec![
@@ -1639,7 +2247,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "Mm. Five more breaths.".to_string(),
+                            text: "Stay back—! ...Oh. Tikka.".to_string(),
                         },
                         StoryLine {
                             speaker: "Tikka".to_string(),
@@ -1651,7 +2259,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "He sits up. The dream is still stuck to him: green shade under the trees, Father and Drogg ahead of him, and the whole Wildwood running from the three of them.".to_string(),
+                            text: "He sits up. The dream is still stuck to him: the cold wet fog, the rock up on the rise, Father and Drogg walking on ahead of him.".to_string(),
                         },
                         StoryLine {
                             speaker: "Tikka".to_string(),
@@ -1675,7 +2283,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "The second half of the dream — the part with the eyes under the roots — stays exactly where he left it, buried.".to_string(),
+                            text: "The second half of the dream — the broken-off footprints, that horn, the shadow charging out of the fog — stays exactly where he left it, buried.".to_string(),
                         },
                         StoryLine {
                             speaker: "Tikka".to_string(),
@@ -2596,6 +3204,370 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 StoryLine {
                                     speaker: "波拉克".to_string(),
                                     text: "吃吧，這是你應得的。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-clearing".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("read-the-land".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "空地周圍再走一圈，眼睛看地面，別漏了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "套索聽你哥哥的。狼，你自己來。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-rise".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("rest-on-the-rise".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "上來了。坐下喘口氣。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我真的撐過第一個山坡了！父親，你看到了吧？回程德洛格得走在我後面！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "呵。從這裡往下看，整片野林都在霧裡。天氣好的時候，看得見晴滴的炊煙。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "父親，你第一次跟爺爺上來這裡，也是這樣嗎？霧這麼大，什麼都看不到？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "那天的霧更厚，我連自己手裡的矛尖都看不清。你爺爺走在前面，咳一聲，我就跟一步。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "你爺爺整路只跟我說了一句：獵人打獵，是為了讓村子撐過冬天。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "就這一句？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "下山時又補了半句：只拿林子給得起的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "今年多拿一分，明年野林就少給兩分。林子會記帳，記得比誰都清楚。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "……我懂了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "空地那幾處痕跡，你比你哥哥當年看得細。他那時候只顧著找東西丟矛。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "真的嗎？這句話，你可以當著德洛格的面再說一次嗎？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "他聽見了也不會承認。你這雙眼睛，像你母親。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "母親嗎……？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "她追蹤比我強。我還蹲著看草葉，她已經站起來了，說：溪那邊，兩頭，有一頭跛腳。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我都快記不清她的聲音了……父親，再多說一點。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "她要是看見你今天這樣，一定會笑。她笑得很大聲，連鳥都會嚇飛。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "格里克，總有一天，你得自己走在最前面。前面沒有腳印可以踩，也沒有人替你看路。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "不用那麼快吧……我寧可像今天這樣，跟你們走在一起。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "……嗯。歇夠了就去叫醒你哥哥，霧又要濃起來了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "去叫醒你哥哥吧，他裝睡裝夠久了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-trail".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "慢了三步，格里克。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "霧太濃了，我差點沒看見你們過橋！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "霧裡更要看路。過來，踩著我的腳印走。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "眼睛看地面，耳朵聽樹林。別急著往前衝。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "哈，父親，現在教他這些太早了吧？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "我賭他撐不到第一個山坡。不是絆到樹根，就是絆到自己的腳，我兩邊都押。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "我才不會！上回進林子我一步都沒摔過。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "因為上回你只走到河邊啊，小老弟。離家門口才幾步路？連濕泥都沒踩到，當然摔不了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "德洛格！我今天已經夠格跟你們打獵了！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "夠不夠格，不是用嘴說的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "野林只認腳步，不認你是誰的兒子。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "聽見沒？要是你撐過第一個山坡，回程我就讓你走在我前面。撐不過嘛，我就編成歌，唱給全村聽。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "一言為定，到時候可別耍賴。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "少鬥嘴。前面那片空地，從最基本的開始。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-clearing".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("read-the-land".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "還沒找完啊？我等得草都要長出來了。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("learn-the-snare".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "行了行了，聽父親講這些，我站得腳都快生根了。換我來，教你一點真的用得上的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你要教我用套索？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "別自作多情。你要是被啃了，回家蒂卡會找我算帳。我不怕狼，我怕蒂卡。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "反正你從小最會的，就是繞著東西亂跑。水井、山羊、爺爺，你哪個沒繞過？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "待會兒碰到野獸也一樣。拉著繩子，繞牠跑一整圈。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "跑回自己拉出來的那條線，一跨過去，繩圈就會自己收緊。連你都不會搞砸。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "等牠卡在裡面動不了，你就站定，把矛丟過去。站著不動，這總會吧？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你講得這麼輕鬆，那牠撲過來咬我怎麼辦？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "那就代表你跑得太慢啦。自己躲啊，難道還要我牽著你的手？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "這哪叫教啊——！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "波拉克".to_string(),
+                                    text: "安靜。前面路中央，一隻落單的林狼。去吧，格里克。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "看我幹嘛？這隻是你的，繞圈、收線、丟矛！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-rise".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("wake-drogg".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "德洛格，起來了。父親說該走了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "……呼嚕……呼嚕……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你睫毛都在抖了，少裝睡！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "「我寧可像今天這樣，跟你們走在一起～」——真感人啊。我差點就醒了。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你、你一直在偷聽？！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "誰叫你講那麼大聲，連山腳的青蛙都聽見了。牠們也很感動。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "喏，接好！水袋。哭掉那麼多，趕快補回來。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "誰哭了！還有，別忘了，回程你要走在我後面！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "……呼嚕……別吵我，父親在石頭那邊等你。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-trail".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "總算來了？先去找父親。他憋了一肚子話，大概有三句。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3906,6 +4878,250 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
             ],
             scenes: vec![
                 StoryScene {
+                    id: "prologue.dream-sign-wind".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "站住。先把手指沾濕，舉起來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "……朝東這一面涼涼的，風從東邊吹過來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "那我們該往哪邊走？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "迎著風走！讓風吹在臉上，我們聞得到野獸，野獸聞不到我們。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "對。順著風走，就是在替獵物報信。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "老實說，你身上全是蒂卡的燉肉味，站哪個風向都一樣。整片林子的野獸大概都在想：今晚吃什麼，這麼香？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "我出門前明明拍乾淨了！那是你昨天灑在我袖子上的！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-web".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "看看這條小徑，有什麼不對？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "有張蜘蛛網橫在路中間……網沒破，露水還一顆一顆掛在上面。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "這代表什麼？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "天亮以後，沒有比兔子高的東西從這裡走過。不然網早就破了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "獵物繞路了。有時候，「沒有的痕跡」也在說話。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "講得像真的一樣。那你順便看看，有沒有兔子鑽進你靴子裡？照你這種走法，牠們搞不好已經搬進去住了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "等我抓到比你大的獵物，看你還笑不笑得出來。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-bedding".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "這片草被壓平了，剛才一定有東西窩在這裡。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "別光看，把手放上去。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "……還是溫的！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "牠剛起身。我們進空地時，牠就聽見了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "別看我。吵醒牠的肯定是我身旁這位小老弟，他走起路來，像一袋石頭從山上滾下來。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "我明明是踩著父親的腳印走的！一步都沒踩錯！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "行了。牠走不遠，眼睛放亮。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-silence".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "停。聽頭頂上。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "樹冠裡……好安靜，一隻鳥都沒叫。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "大概是被你剛才大呼小叫嚇跑了吧。換成我是鳥，我也搬家。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "不。這棵樹平常最吵。我們走過去，牠們也只會飛高一點。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "鳥不叫的時候，表示林子裡有比你大的東西在打獵。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "……比我們還大的東西。我記住了，父親。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-after-wolf".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "結束了。你人還在，這就夠了。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "呼……呼……我剛才手心全是汗，差點連矛都握不住。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "何止手心？你整張臉從綠的嚇成白的，連狼都愣了一下。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "少胡說！是霧太大，你看錯了！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "夠了，德洛格。沒有哪個獵人第一次就會。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "記住剛才的感覺，下回氣會穩得多。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "行啦，大獵人，前面就是山坡了。別還沒爬上去就腿軟，我可不揹你。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-into-the-fog".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "差不多了。跟上，別落後。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "走囉，小老弟，再磨蹭我們就不等你了！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-footprints".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "濕泥上留著兩串腳印，並排往霧的深處延伸。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "他一步一步踩著父親的腳印走。走到半路，沒有下一步可踩了。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-silence".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "……父親？德洛格？你們還在前面嗎？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "別開玩笑了，霧太大我看不見！回我一聲啊！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "喊聲撞進白霧裡，連一點回音都沒有。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "……等等。鳥怎麼……不叫了？".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-horn".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "遠方響起一聲又長又低的號角，他這輩子從沒聽過。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "那不是晴滴的獵號……父親？是你們嗎？".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-charge".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "白霧猛地翻開，一道巨大的黑影筆直朝他衝來——".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "不——！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
                     id: "prologue.opening".to_string(),
                     beat_id: "prologue.proving-morning".to_string(),
                     lines: vec![
@@ -3919,7 +5135,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "格里克".to_string(),
-                            text: "嗯……再睡五個呼吸就好。".to_string(),
+                            text: "別過來——！……喔。蒂卡。".to_string(),
                         },
                         StoryLine {
                             speaker: "蒂卡".to_string(),
@@ -3931,7 +5147,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "他坐起身。夢還黏在他身上：樹下的綠蔭，父親和德洛格走在他前頭，整座野林都在他們三個身後逃竄。".to_string(),
+                            text: "他坐起身。夢還黏在他身上：濕冷的霧，山坡上的石頭，父親和德洛格走在他前頭。".to_string(),
                         },
                         StoryLine {
                             speaker: "蒂卡".to_string(),
@@ -3955,7 +5171,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "夢的後半段——樹根底下那雙眼睛的那段——原封不動地埋在他擱下的地方。".to_string(),
+                            text: "夢的後半段——斷掉的腳印、那聲號角、從霧裡衝出來的影子——原封不動地埋在他擱下的地方。".to_string(),
                         },
                         StoryLine {
                             speaker: "蒂卡".to_string(),
@@ -4876,6 +6092,370 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
                                     text: "食え。それだけのことはした。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-clearing".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("read-the-land".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "空き地の周りをもう一回りしろ。目は地面だ。見落とすな。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "罠綱のことは兄の言う通りにしろ。狼は、自分でやれ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-rise".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("rest-on-the-rise".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "登りきったな。座って息を整えろ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "本当に最初の丘まで来たぞ！父さん、見てただろ？帰りは兄貴が俺の後ろを歩くんだ！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "ふっ。ここから見下ろすと、野林がまるごと霧の中だ。天気のいい日には、サンドロップの炊事の煙が見える。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "父さんが初めてじいちゃんとここに登ったときも、こうだった？霧が濃くて、何も見えなかった？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "あの日の霧はもっと厚かった。自分の槍の穂先も見えなかった。じいちゃんが前を歩いて、咳をするたびに、俺が一歩ついていった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "道中ずっと、じいちゃんが言ったのはひと言だけだ。狩人が狩るのは、村に冬を越させるためだ、と。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "それだけ？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "下りるとき、もう半分付け足した。森が出せるだけをもらえ、と。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "今年ひとつ多く取れば、来年は野林がふたつ少なくよこす。森は帳面をつけてる。誰よりもはっきりな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "……わかった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "空き地の痕跡は、お前の兄より細かく見てた。あいつはあの頃、槍を投げる相手を探すのに夢中だった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "本当に？今の、兄貴の前でもう一回言ってくれる？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "聞こえても認めんだろうな。お前のその目は、母さんに似てる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "母さんに……？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "追跡は俺より上だった。俺がまだ草を見てしゃがんでいるうちに、もう立ち上がって言うんだ。沢の向こうに二頭、一頭は足を引きずってる、とな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "母さんの声、もうほとんど思い出せないんだ……父さん、もっと聞かせて。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "今日のお前を見たら、きっと笑うぞ。あいつの笑い声は大きくて、鳥まで飛んで逃げた。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "グリク、いつかはお前がいちばん前を歩くことになる。踏んでいく足跡もないし、道を見てくれる者もいない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "そんなに急がなくてもいいだろ……今日みたいに、父さんたちと並んで歩くほうがいい。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "……ああ。休んだら兄を起こしてこい。また霧が濃くなる。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "兄を起こしてこい。寝たふりはもう十分だ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-borak-trail".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "三歩遅れだ、グリク。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "霧が濃すぎるんだ。橋を渡るところ、見失いかけた！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "霧の中ほど、道をよく見ろ。来い、俺の足跡を踏んで歩け。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "目は地面に、耳は木々に。先を急ぐな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "はっ、親父、そいつにそんなこと教えるのはまだ早いんじゃないか？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "俺はこいつが最初の丘まで持たないほうに賭けるぜ。木の根につまずくか、自分の足につまずくか、両方に張ってやる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "そんなことない！この前森に入ったときは、一回も転ばなかった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "そりゃ、この前は川までしか行ってないからだろ、チビ。家の戸口から何歩だ？泥も踏んでないんだ、転ぶわけがない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "兄貴！今日の俺は、もうみんなと狩りに出られる腕だ！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "一人前かどうかは、口で決まるもんじゃない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "野林が見るのは足取りだけだ。誰の子かなんて、気にしちゃくれん。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "聞いたか？最初の丘まで持ちこたえたら、帰りは俺の前を歩かせてやる。駄目だったら、歌にして村じゅうに聞かせるからな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "約束だぞ。あとでとぼけるなよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "じゃれ合いはそこまでだ。この先の空き地で、いちばんの基本から始める。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-clearing".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("read-the-land".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "まだ見つからないのか？待ちくたびれて、俺の足に草が生えそうだ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("learn-the-snare".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "わかった、わかった。親父の話を聞いてたら、足から根が生えちまう。代われ。本当に役に立つことを教えてやる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "罠綱の使い方を教えてくれるのか？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "うぬぼれるな。お前がかじられたら、帰ってからティカに詰められるのは俺だ。狼は怖くない。怖いのはティカだ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "どうせお前がガキの頃からいちばん得意なのは、何かの周りをぐるぐる走ることだろ。井戸、ヤギ、じいちゃん、回ってないやつがあるか？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "獣が相手でも同じだ。綱を引いて、そいつの周りをぐるっと一周走れ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "自分で引いた綱のところへ戻って跨げば、輪は勝手に締まる。お前でもしくじりようがない。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "輪に捕まって動けなくなったら、足を止めて槍を投げろ。じっと立つくらいはできるだろ？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "簡単に言うけど、飛びかかってきたらどうするんだ？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "そりゃ走るのが遅いってことだ。自分で避けろ。まさか手まで引いてほしいのか？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "そんなの教えたうちに入るか——！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ボラク".to_string(),
+                                    text: "静かに。この先の道の真ん中に、はぐれ狼が一匹いる。行け、グリク。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "何で俺を見る？そいつはお前のだ。回って、締めて、投げろ！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-rise".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Objective("wake-drogg".to_string()),
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "兄貴、起きろ。父さんがそろそろ行くって。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "……ぐう……ぐう……".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "まつ毛が震えてるぞ。寝たふりするな！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "『今日みたいに、父さんたちと並んで歩くほうがいい～』——いやあ、泣かせるね。俺、もう少しで起きるとこだった。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "あ、兄貴、ずっと聞いてたのか？！".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "そんなでかい声でしゃべるからだ。麓のカエルまで聞こえてたぞ。あいつらも感動してた。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "ほら、受け取れ！水袋だ。そんなに泣いたんだ、早く足しとけ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "誰が泣いたって！それと忘れるなよ、帰りは俺の後ろを歩くんだからな！".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "……ぐう……起こすなよ。親父は石のところで待ってるぞ。".to_string(),
+                                },
+                            ],
+                            actions: vec![
+                            ],
+                        },
+                    ],
+                },
+                NpcStoryDialogue {
+                    npc_id: "dream-drogg-trail".to_string(),
+                    map_id: "overworld".to_string(),
+                    branches: vec![
+                        StoryDialogueBranch {
+                            beat_id: "prologue.dream-hunt".to_string(),
+                            condition: StoryBranchCondition::Always,
+                            lines: vec![
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "やっと来たか？まず親父のところへ行け。言いたいことを腹いっぱい溜めてるぞ。たぶん三言くらいな。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -6186,6 +7766,250 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
             ],
             scenes: vec![
                 StoryScene {
+                    id: "prologue.dream-sign-wind".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "止まれ。指を濡らして、立ててみろ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "……東側がひんやりする。風は東から吹いてる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "なら、どっちへ行く？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "風に向かって進む！顔で風を受ければ、こっちは獣の匂いがわかって、獣にはこっちの匂いが届かない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "そうだ。風を背にして歩けば、獲物に知らせを届けてやるのと同じだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "正直言うと、お前は全身ティカの肉シチューの匂いだ。どっちから風が吹いても変わらん。森じゅうの獣が「今夜の飯はなんだ、やけにいい匂いだぞ」って思ってるぜ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "出る前にちゃんと払ったぞ！それは昨日、兄貴が俺の袖にこぼしたやつだ！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-web".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "この小道を見ろ。何かおかしくないか？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "道の真ん中に蜘蛛の巣が張ってる……破れてない。露の粒が一つ一つ、ぶら下がったままだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "それはどういうことだ？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "夜が明けてから、ウサギより背の高いものはここを通ってない。通ってたら、とっくに巣が破れてる。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "獲物は回り道をした。「ない痕跡」が語ることもある。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "もっともらしいことを。ついでにブーツの中にウサギが潜ってないか見とけ。その歩き方じゃ、とっくに住み着いてるかもな。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "兄貴よりでかい獲物を仕留めたら、そのとき笑えるか見てやる。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-bedding".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "この草、押し潰されてる。さっきまで何かがここに丸まってたんだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "見てるだけじゃ駄目だ。手を当ててみろ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "……まだ温かい！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "起きたばかりだ。俺たちが空き地に入ったとき、もう気づいてた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "俺を見るなよ。起こしたのは間違いなく、隣のチビだ。歩き方が、石を詰めた袋が山から転げ落ちるみたいなんだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "俺は父さんの足跡を踏んで歩いたんだ！一歩も間違えてない！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "もういい。遠くへは行ってない。目を凝らせ。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-sign-silence".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "止まれ。頭の上を聞け。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "梢が……静かすぎる。鳥が一羽も鳴いてない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "お前がさっき大声で騒いだから逃げたんだろ。俺が鳥でも引っ越すね。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "違う。この木はいつもいちばんうるさい。俺たちが通っても、高いところへ飛ぶだけだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "鳥が鳴かないのは、お前よりでかい何かが森で狩りをしてるってことだ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "……俺たちよりもでかいもの。覚えておくよ、父さん。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-after-wolf".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "終わった。お前はここにいる。それで十分だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "はあ……はあ……手のひらが汗でびっしょりだ。槍を落としそうだった。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "手のひらだけか？顔じゅうが緑から真っ白になってたぞ。狼まで一瞬ぽかんとしてた。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "でたらめ言うな！霧が濃いから見間違えたんだ！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "そこまでだ、ドロッグ。最初から上手くやれる狩人はいない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "今の感覚を覚えておけ。次は息がずっと落ち着く。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "さて、大狩人。丘はすぐそこだ。登る前から腰を抜かすなよ。おぶってはやらんからな。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-into-the-fog".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "そろそろだ。ついてこい。遅れるな。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "行くぞ、チビ。ぐずぐずしてると置いてくぞ！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-footprints".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "濡れた泥に、二組の足跡が並んで、霧の奥へと続いている。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "彼は父さんの足跡を一歩ずつ踏んで進む。道の半ばで、次に踏む跡がなくなった。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-silence".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "……父さん？兄貴？まだ前にいるのか？".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "冗談はよせよ、霧が濃くて何も見えないんだ！返事してくれ！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "叫び声は白い霧にぶつかって、こだまひとつ返ってこない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "……待て。鳥が……鳴きやんだ？".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-horn".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "遠くで角笛が鳴る。長く、低く。生まれて一度も聞いたことのない音だ。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "あれは、サンドロップの狩りの角笛じゃない……父さん？父さんたちなのか？".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-charge".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "".to_string(),
+                            text: "白い霧がいきなり裂けて、巨大な黒い影がまっすぐ彼へ突っ込んでくる——".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "いやだ——！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
                     id: "prologue.opening".to_string(),
                     beat_id: "prologue.proving-morning".to_string(),
                     lines: vec![
@@ -6199,7 +8023,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
-                            text: "うーん……あと五呼吸だけ……".to_string(),
+                            text: "来るな——！……あ。ティカか。".to_string(),
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
@@ -6211,7 +8035,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "彼は起き上がる。夢がまだ体にへばりついていた。木々の緑の日陰、前を歩く父さんとドロッグ、そして三人のあとから逃げていく野林じゅうの生き物。".to_string(),
+                            text: "彼は起き上がる。夢がまだ体にへばりついていた。冷たく湿った霧、丘の上の岩、前を歩いていく父さんとドロッグ。".to_string(),
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
@@ -6235,7 +8059,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "夢の後半のこと——根の下にあったあの目の部分は——自分で埋めたその場所に、そっくり残しておいた。".to_string(),
+                            text: "夢の後半のこと——途切れた足跡、あの角笛、霧から突っ込んできた影は——自分で埋めたその場所に、そっくり残しておいた。".to_string(),
                         },
                         StoryLine {
                             speaker: "ティカ".to_string(),
