@@ -4,6 +4,7 @@
 @import '@fontsource/zen-maru-gothic/500.css';
 @import '@fontsource/zen-maru-gothic/700.css';
 @import '@fontsource/zen-maru-gothic/900.css';
+@import '@fontsource-variable/chiron-goround-tc/wght.css';
 @import 'tailwindcss';
 @import './lib/game/ui/heroic-ui.css';
 
@@ -28,6 +29,13 @@
 	--color-gold-shade: #f2c886;
 	--font-display: 'Zen Maru Gothic', system-ui, sans-serif;
 	--font-body: 'Spectral', Georgia, serif;
+}
+
+/* Zen Maru Gothic is a Japanese face that lacks many Traditional Chinese characters, which fall
+   back to another face mid-line, so zh-Hant takes a rounded Traditional Chinese one. The i18n
+   store sets `<html lang>` from the locale. */
+:lang(zh-Hant) {
+	--font-display: 'Chiron GoRound TC Variable', system-ui, sans-serif;
 }
 
 :root {
