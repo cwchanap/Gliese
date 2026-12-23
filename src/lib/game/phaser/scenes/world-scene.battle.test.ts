@@ -230,7 +230,7 @@ describe('WorldScene', () => {
 
 			const builtSave = (
 				scene as unknown as {
-					saves: { buildSaveState: () => ReturnType<typeof createMorningSaveState> };
+					saves: { buildSaveState: () => ReturnType<typeof createTrialSaveState> };
 				}
 			).saves.buildSaveState();
 			expect(builtSave.flags.clearedEncounters).toEqual(['wildwood-wolves-mouth']);
