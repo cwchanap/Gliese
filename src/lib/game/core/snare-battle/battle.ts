@@ -88,6 +88,8 @@ export type SnareEnemy = {
 	snareImmuneUntil: number;
 	stunnedUntil: number;
 	defeated: boolean;
+	/** Spears cannot take its HP below this; 0 once it has been snared. */
+	hpFloor: number;
 };
 
 export type Spear = {
@@ -155,6 +157,8 @@ export type SnareBattleSetup = {
 	/** The world encounter the fight belongs to; names the units. The enemy's id stands in without one. */
 	encounterId?: string;
 	hero: { hp: number; maxHp: number; attack: number; defense: number };
+	/** A lesson in the snare: an enemy never yet snared cannot drop below half its HP. */
+	halfHpUntilSnared?: boolean;
 };
 
 export function createSnareBattle(setup: SnareBattleSetup): SnareBattleState {
@@ -182,7 +186,8 @@ export function createSnareBattle(setup: SnareBattleSetup): SnareBattleState {
 			snaredUntil: 0,
 			snareImmuneUntil: 0,
 			stunnedUntil: 0,
-			defeated: false
+			defeated: false,
+			hpFloor: setup.halfHpUntilSnared ? Math.ceil(profile.hp / 2) : 0
 		};
 	});
 
@@ -349,6 +354,7 @@ function bindEnemy(state: SnareBattleState, enemy: SnareEnemy, events: SnareEven
 	}
 
 	enemy.boundRings = 0;
+	enemy.hpFloor = 0;
 	enemy.snaredUntil = now + profile.snareMs;
 	enemy.snareImmuneUntil = enemy.snaredUntil + tuning.snareImmuneMs;
 	enemy.attack = null;
@@ -427,7 +433,8 @@ function landSpear(
 			(spear.focus ? tuning.hero.focusMultiplier : 1)
 	);
 	// The raid's captain is a scripted loss: spears never take him below 1 HP.
-	target.hp = Math.max(enemies[target.enemyId]?.unbeatable ? 1 : 0, target.hp - damage);
+	const floor = Math.max(enemies[target.enemyId]?.unbeatable ? 1 : 0, target.hpFloor);
+	target.hp = Math.max(floor, target.hp - damage);
 	events.push({ type: 'enemy-hit', unitId: target.unitId, damage, back, focus: spear.focus });
 
 	if (target.hp > 0) {

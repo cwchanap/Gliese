@@ -5,6 +5,7 @@
  */
 import {
 	getBattleEnemyDefinition,
+	isFacedFight,
 	normalizeBattleEnemyCount,
 	type BattleOutcome,
 	type BattleResult,
@@ -37,7 +38,9 @@ export function snareSetupFromPayload(payload: BattleStartPayload): SnareBattleS
 		enemyId: payload.sourceEnemyId,
 		encounterId: payload.sourceEncounterId,
 		count: normalizeBattleEnemyCount(payload.enemyCount),
-		hero: { ...payload.hero }
+		hero: { ...payload.hero },
+		// The fight the story asks Grik to face cannot be won without his snare.
+		...(isFacedFight(payload.saveState, payload.sourceEncounterId) && { halfHpUntilSnared: true })
 	};
 }
 
