@@ -94,6 +94,15 @@ describe('WorldScene in the dream hunt', () => {
 		expect(lastHud().inReach).toBeNull();
 	});
 
+	it('draws Drogg, and only Drogg, lying down on the rise', async () => {
+		await dreamScene('rest-on-the-rise', anchorPoint('dream-rise-wake'));
+
+		const turned = phaserState.imageMarkers
+			.filter((marker) => marker.setAngle.mock.calls.length > 0)
+			.map((marker) => [marker.frame, ...marker.setAngle.mock.calls[0]!]);
+		expect(turned).toEqual([['droggNpc', -90]]);
+	});
+
 	it('keeps the dream on screen when a run is continued before the white-out', async () => {
 		const audio = await import('$lib/game/phaser/audio');
 		const setMusic = vi.spyOn(audio, 'setMusic');

@@ -80,6 +80,8 @@ export interface MapNpc extends StoryGated {
 	role: MapNpcRole;
 	frameName: NpcFrameName;
 	shopId?: string;
+	/** The sprite is turned on its side: someone lying down. */
+	lying?: true;
 }
 
 export interface MapRect {

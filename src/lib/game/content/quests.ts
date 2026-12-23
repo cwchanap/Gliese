@@ -150,7 +150,7 @@ type QuestDefinitionSource = Omit<
 const scene = (sceneId: string): QuestEffect => ({ type: 'play-scene', sceneId });
 
 /** Beside where Drogg lay on the dream's first rise; matches the `dream-rise-wake` anchor. */
-export const dreamRiseWake = { mapId: 'overworld', x: 6_960, y: 6_000, facing: 'up' } as const;
+export const dreamRiseWake = { mapId: 'overworld', x: 7_120, y: 6_160, facing: 'up' } as const;
 
 /** The far end of the old tunnel, where Grik comes to after it collapses behind him. */
 const tunnelEnd = { mapId: 'ruins-core', x: 5_376, y: 3_200, facing: 'left' } as const;
