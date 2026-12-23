@@ -18,8 +18,8 @@ const MARGIN = 64;
 const WISP_SCALE = { x: 2.5, y: 1.5 };
 /** Drift in world px a second. */
 const DRIFT = { x: 16, y: 5 };
-/** The least width of the haze around Grik in world px: it covers the view wherever he is in it. */
-const HAZE_SIZE = 3_072;
+/** Width of the haze around Grik in world px: wide enough to cover any view he is in. */
+const HAZE_SIZE = 6_144;
 /** Around Grik the haze is clear up to the first radius and closed from the second (world px). */
 const CLEARING = { clear: 180, closed: 580 };
 const FOG_ALPHA = { light: { wisps: 0.28, haze: 0 }, thick: { wisps: 0.3, haze: 0.9 } };
@@ -105,15 +105,11 @@ export class WorldFog {
 
 	private createHaze() {
 		ensureCanvasTexture(this.scene, HAZE_KEY, drawHaze);
-		const camera = this.scene.cameras.main;
-		const zoom = camera.zoomX > 0 ? camera.zoomX : 1;
-		const size = hazeSize(camera.width / zoom, camera.height / zoom);
-		return this.scene.add.image(0, 0, HAZE_KEY).setDisplaySize(size, size).setDepth(FOG_DEPTH);
+		return this.scene.add
+			.image(0, 0, HAZE_KEY)
+			.setDisplaySize(HAZE_SIZE, HAZE_SIZE)
+			.setDepth(FOG_DEPTH);
 	}
-}
-
-function hazeSize(viewWidth: number, viewHeight: number) {
-	return Math.max(HAZE_SIZE, 2 * Math.hypot(viewWidth, viewHeight));
 }
 
 /** Seamless value noise, thinned so the ground shows between the banks. */
@@ -160,7 +156,7 @@ function seededValues(count: number, seed: number): number[] {
 	});
 }
 
-/** A clear middle that closes to solid fog, drawn at the haze's least size. */
+/** A clear middle that closes to solid fog. */
 function drawHaze(context: CanvasRenderingContext2D, size: number) {
 	const middle = size / 2;
 	const texels = size / HAZE_SIZE;
