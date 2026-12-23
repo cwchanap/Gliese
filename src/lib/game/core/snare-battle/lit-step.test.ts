@@ -28,10 +28,20 @@ describe('currentSnareStep', () => {
 	it('asks for the throw while the target is snared, whatever the line', () => {
 		const { state, target } = fight();
 		target.snaredUntil = state.now + 1_000;
+		Object.assign(target, { x: state.hero.x + 100, y: state.hero.y });
 
 		expect(currentSnareStep(state)).toBe('throw');
 
 		state.now = target.snaredUntil;
+		expect(currentSnareStep(state)).toBe('run');
+	});
+
+	it('does not ask for the throw while the snared target is out of range', () => {
+		const { state, target } = fight();
+		target.snaredUntil = state.now + 1_000;
+		target.x = state.hero.x + snareTuning.hero.throwRange + 1;
+		target.y = state.hero.y;
+
 		expect(currentSnareStep(state)).toBe('run');
 	});
 
