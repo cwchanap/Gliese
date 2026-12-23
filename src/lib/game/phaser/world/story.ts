@@ -180,13 +180,14 @@ export class WorldStory {
 		return false;
 	}
 
-	/** The music, ambience and light for this map at this point of the story. */
+	/** The music, ambience, light and fog for this map at this point of the story. */
 	refreshFieldAudio() {
 		const { scene } = this;
 		const progress = getStagedProgress(scene.run.quests);
 		setMusic(scene, musicFor(scene.mapId, progress));
 		setAmbience(scene, ambienceFor(scene.mapId, progress));
 		scene.fieldCamera.applyLighting();
+		scene.fog.refresh();
 	}
 
 	/** Grants reward items through the shared auto-equip policy and returns

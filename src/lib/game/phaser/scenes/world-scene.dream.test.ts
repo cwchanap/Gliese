@@ -6,7 +6,7 @@ import { questStateAt } from '$lib/game/core/quests.fixtures';
 import type { SaveState } from '$lib/game/save/save-state';
 import type { HudCommand, HudState } from '$lib/game/ui-bridge/events';
 import { phaserState } from './test-harness/phaser-mock';
-import { storyClientMock } from './test-harness/module-mocks';
+import { localeState, storyClientMock } from './test-harness/module-mocks';
 import {
 	setUpWorldScene,
 	tearDownWorldScene,
@@ -102,6 +102,35 @@ describe('WorldScene in the dream hunt', () => {
 			.filter((marker) => marker.setAngle.mock.calls.length > 0)
 			.map((marker) => [marker.frame, ...marker.setAngle.mock.calls[0]!]);
 		expect(turned).toEqual([['droggNpc', -90]]);
+	});
+
+	const wisps = () => phaserState.tileSpriteMarkers;
+	const hazes = () => phaserState.imageMarkers.filter((marker) => marker.texture === 'fog-haze');
+
+	it('lays a light fog over the hunt and closes it round Grik once he is alone', async () => {
+		await dreamScene('face-the-wolf', anchorPoint('dream-start'));
+		expect(wisps()).toHaveLength(1);
+		expect(hazes()).toHaveLength(0);
+		const lightAlpha = wisps()[0]!.alpha!;
+
+		phaserState.reset();
+		await dreamScene('find-father-and-drogg', anchorPoint('dream-rise-wake'));
+		expect(wisps()[0]!.alpha).toBeGreaterThan(lightAlpha);
+		expect(hazes()).toHaveLength(1);
+	});
+
+	it.each([
+		['drifts the fog with the field clock', false],
+		['holds the fog still with reduced motion', true]
+	])('%s', async (_, reduced) => {
+		localeState.motionReduced = reduced;
+		const { scene } = await dreamScene('face-the-wolf', anchorPoint('dream-start'));
+		scene.update(0, 100);
+		const before = wisps()[0]!.tilePositionX;
+
+		scene.update(100, 100);
+
+		expect(wisps()[0]!.tilePositionX === before).toBe(reduced);
 	});
 
 	it('keeps the dream on screen when a run is continued before the white-out', async () => {

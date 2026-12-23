@@ -328,6 +328,8 @@ phaser/      Phaser integration
                                          map and sprite rendering (WorldTerrain is a class)
                       movement.ts        movePlayer, navigation, map-reveal
                       camera.ts          FieldCamera: zoom, bounds, lighting grade
+                      fog.ts             WorldFog: the dream's drifting fog and the haze round Grik
+                      canvas-texture.ts  textures drawn in code
                       interactions.ts    FieldInteractions: transitions, pickups, discoveries
                       encounters.ts      FieldEncounters: field enemies, contact, battle hand-off
                       dialogue.ts        NpcDialogue: proximity, prompts, sessions, shops
@@ -577,6 +579,8 @@ position so neighbours do not move in step. Caches draw `cache` art (`offering` 
 The field camera zooms in steps of 0.25 so a window bigger than 1280×720 frames about the same
 area (`core/field-camera.ts`). The overworld takes a colour grade from the story
 (`content/lighting.ts`): cold and dim for the dream, dusk for the evening, red smoke for the raid.
+The dream also lies under fog (`fogFor` there, made in code by `phaser/world/fog.ts`): light through
+the hunt, and closed in around Grik from `find-father-and-drogg` on.
 The camera draws its fades under that grade, so a white fade lifts the grade as it whitens
 (`FieldCamera.fadeStoryMove`). The Map screen and the
 minimap draw the terrain (`grid/map-image.ts`, one pixel per tile) under the fog, shown through

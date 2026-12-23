@@ -194,6 +194,7 @@ export const phaserState = (() => {
 		frame?: string;
 		alpha?: number;
 		setAlpha?: ReturnType<typeof vi.fn>;
+		tilePositionX?: number;
 	}> = [];
 	type RecordedGraphicsCommand =
 		| {
@@ -411,6 +412,11 @@ export const phaserState = (() => {
 				marker.frame = name;
 				return marker;
 			}),
+			setPosition: vi.fn((x: number, y: number) => {
+				marker.x = x;
+				marker.y = y;
+				return marker;
+			}),
 			destroy: vi.fn(() => marker)
 		};
 		imageMarkers.push(marker);
@@ -432,10 +438,24 @@ export const phaserState = (() => {
 			height,
 			frame,
 			alpha: 1,
+			tilePositionX: 0,
 			setAlpha: vi.fn((alpha: number) => {
 				marker.alpha = alpha;
 				return marker;
-			})
+			}),
+			setDepth: vi.fn(() => marker),
+			setPosition: vi.fn(() => marker),
+			setScrollFactor: vi.fn(() => marker),
+			setSize: vi.fn((width: number, height: number) => {
+				Object.assign(marker, { width, height });
+				return marker;
+			}),
+			setTilePosition: vi.fn((x: number) => {
+				marker.tilePositionX = x;
+				return marker;
+			}),
+			setTileScale: vi.fn(() => marker),
+			destroy: vi.fn(() => marker)
 		};
 		tileSpriteMarkers.push(marker);
 		return marker;

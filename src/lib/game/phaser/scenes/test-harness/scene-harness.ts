@@ -162,6 +162,7 @@ export function createSlotCaptureStorage() {
 /** Per-test reset shared by every WorldScene describe: `beforeEach(setUpWorldScene)`. */
 export function setUpWorldScene() {
 	localeState.activeLocale = 'en';
+	localeState.motionReduced = false;
 	localeState.preferenceListeners.clear();
 	vi.clearAllMocks();
 	// World tests start at the proving morning's first objective with the opening scene already
