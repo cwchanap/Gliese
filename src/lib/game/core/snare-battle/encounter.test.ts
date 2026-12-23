@@ -11,6 +11,7 @@ import { startFleeChannel } from '$lib/game/core/battle-presentation';
 import { resolveLootDrops } from '$lib/game/core/loot';
 import {
 	createSnareBattle,
+	isSnared,
 	stepSnareBattle,
 	type SnareBattleState,
 	type SnareEvent
@@ -21,8 +22,10 @@ import {
 	snareSetupFromPayload,
 	stepSnareFrame
 } from '$lib/game/core/snare-battle/encounter';
+import { direction, distance, type Vec } from '$lib/game/core/snare-battle/geometry';
 import { snareTuning } from '$lib/game/core/snare-battle/tuning';
-import { createMorningSaveState } from '$lib/game/save/save-state';
+import { questStateAt } from '$lib/game/core/quests.fixtures';
+import { createMorningSaveState, createNewSaveState } from '$lib/game/save/save-state';
 
 function payloadFor(overrides: Partial<BattleStartPayload> = {}): BattleStartPayload {
 	return {
@@ -207,6 +210,83 @@ describe('snare encounter: the flee deadline', () => {
 
 		expect(frameWith(snareTuning.maxStepMs + 1).fled).toBe(false);
 		expect(frameWith(snareTuning.maxStepMs).fled).toBe(true);
+	});
+});
+
+describe('snare encounter: the dream wolf', () => {
+	const still: Vec = { x: 0, y: 0 };
+
+	/** The dream's one fight, as the field hands it over to a new run. */
+	function dreamWolf() {
+		const save = createNewSaveState();
+		const payload = payloadFor({
+			saveState: { ...save, quests: questStateAt('face-the-wolf') },
+			sourceEncounterId: 'dream-wolf',
+			enemyCount: 1,
+			hero: { hp: save.player.hp, maxHp: save.player.hp, attack: save.player.attack, defense: 0 }
+		});
+		return createSnareBattle(snareSetupFromPayload(payload));
+	}
+
+	/** Runs round the wolf until the loop closes, then throws from behind it. */
+	function loopThenThrow(state: SnareBattleState): Vec {
+		const wolf = state.enemies[0]!;
+		if (isSnared(wolf, state.now)) {
+			const behind = { x: wolf.x - wolf.facing * 60, y: wolf.y };
+			return distance(state.hero, behind) < 10 ? still : direction(state.hero, behind);
+		}
+		const radius = 40;
+		const out = direction(wolf, state.hero, { x: -1, y: 0 });
+		const pull = ((radius - distance(wolf, state.hero)) / radius) * 2;
+		return direction(still, { x: out.x * pull - out.y, y: out.y * pull + out.x });
+	}
+
+	/** Plays the fight to its end, or two minutes. */
+	function play(move: (state: SnareBattleState) => Vec) {
+		const state = dreamWolf();
+		while (!state.outcome && state.now < 120_000) {
+			stepSnareBattle(state, { move: move(state) }, 16);
+		}
+		return { outcome: state.outcome, wolf: state.enemies[0]! };
+	}
+
+	it('is never won standing still: the unsnared wolf stays at half its HP', () => {
+		const { outcome, wolf } = play(() => still);
+
+		expect(outcome).toBe('defeat');
+		expect(wolf.hp).toBe(wolf.maxHp / 2);
+	});
+
+	it('is won by looping the wolf', () => {
+		expect(play(loopThenThrow).outcome).toBe('victory');
+	});
+
+	it('has no floor left once the wolf has been snared, even after the snare ends', () => {
+		const state = dreamWolf();
+		const wolf = state.enemies[0]!;
+		while (!isSnared(wolf, state.now) && !state.outcome) {
+			stepSnareBattle(state, { move: loopThenThrow(state) }, 16);
+		}
+		park(state);
+		wolf.snaredUntil = state.now;
+		wolf.hp = 3;
+		Object.assign(wolf, { x: state.hero.x + 100, y: state.hero.y });
+
+		runUntil(state, (event) => event.type === 'enemy-defeated');
+
+		expect(state.outcome).toBe('victory');
+	});
+
+	it('leaves every other fight alone: an unsnared wolf goes below half', () => {
+		const state = createSnareBattle(snareSetupFromPayload(payloadFor({ enemyCount: 1 })));
+		const wolf = state.enemies[0]!;
+		park(state);
+		wolf.hp = wolf.maxHp / 2;
+		Object.assign(wolf, { x: state.hero.x + 100, y: state.hero.y });
+
+		runUntil(state, (event) => event.type === 'enemy-hit');
+
+		expect(wolf.hp).toBeLessThan(wolf.maxHp / 2);
 	});
 });
 
