@@ -6,6 +6,7 @@
 		getVisibleText,
 		resolveDialogueConfirm
 	} from '$lib/game/core/text-reveal';
+	import { getNpcText } from '$lib/game/i18n/content';
 	import { locale, preferences } from '$lib/game/i18n/store';
 	import { t } from '$lib/game/i18n/translate';
 	import type { HudDialogueState } from '$lib/game/ui-bridge/events';
@@ -46,6 +47,10 @@
 		getVisibleText(dialogue.line, visibleCharacters, $preferences.textSpeed)
 	);
 	const bustPath = $derived(getDialogueBustPath(dialogue.npcId));
+	// The portrait stays on the NPC while others speak, so it is named after them, not the speaker.
+	const bustName = $derived(
+		(dialogue.npcId && getNpcText($locale, dialogue.npcId)?.name) || dialogue.speaker
+	);
 
 	// HUD publishes rebuild the dialogue object every frame, so the reveal keys on
 	// scalar identity — id + lineIndex (plus the derived line length, which only
@@ -234,7 +239,7 @@
 			<figure class="jrpg-dialogue-bust">
 				<img
 					src={bustPath}
-					alt={t($locale, 'ui.dialogueBustAlt', { npc: dialogue.speaker })}
+					alt={t($locale, 'ui.dialogueBustAlt', { npc: bustName })}
 					draggable="false"
 				/>
 			</figure>
