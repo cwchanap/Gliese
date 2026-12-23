@@ -670,6 +670,7 @@ describe('DialoguePanel.svelte', () => {
 		// three locales use (the setup sample covers far fewer characters).
 		const glyphUnion = [...new Set(morningLines.flatMap(({ text }) => [...text]))].join('');
 		await document.fonts.load('500 16px "Zen Maru Gothic"', glyphUnion);
+		await document.fonts.load('500 16px "Chiron GoRound TC Variable"', glyphUnion);
 
 		await updatePreferences({ textSpeed: 'instant' });
 		try {
