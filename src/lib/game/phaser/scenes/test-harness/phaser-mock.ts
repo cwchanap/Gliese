@@ -178,6 +178,7 @@ export const phaserState = (() => {
 		setDepth: ReturnType<typeof vi.fn>;
 		setDisplaySize: ReturnType<typeof vi.fn>;
 		setOrigin: ReturnType<typeof vi.fn>;
+		setAngle: ReturnType<typeof vi.fn>;
 		setCrop: ReturnType<typeof vi.fn>;
 		setVisible: ReturnType<typeof vi.fn>;
 		alpha: number;
@@ -395,6 +396,7 @@ export const phaserState = (() => {
 			}),
 			setDisplaySize: vi.fn(() => marker),
 			setOrigin: vi.fn(() => marker),
+			setAngle: vi.fn(() => marker),
 			setCrop: vi.fn(() => marker),
 			setVisible: vi.fn((visible: boolean) => {
 				marker.visible = visible;

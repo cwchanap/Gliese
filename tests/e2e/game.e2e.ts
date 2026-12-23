@@ -3043,12 +3043,12 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 
 	// Down the trail to Father.
 	await page.locator('canvas').click();
-	await walk('d', 'gte', 6_440);
+	await walk('d', 'gte', 6_120);
 	await expect(hint).toContainText('Talk');
 	await interact('npc:dream-borak-trail', 'read-the-land');
 
 	// The four signs round the clearing.
-	await walk('a', 'lte', 6_390);
+	await walk('d', 'gte', 6_330);
 	await expect(hint).toContainText('Examine');
 	await interact('scene:prologue.dream-sign-bedding', 'read-the-land');
 	await walk('d', 'gte', 6_410);
@@ -3071,6 +3071,8 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 
 	// Walk up the path until the wolf takes him, then flee.
 	await walk('d', 'gte', 6_965);
+	await walk('w', 'lte', 6_690);
+	await walk('d', 'gte', 7_064);
 	const battle = page.getByTestId('battle-hud');
 	await page.keyboard.down('w');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
@@ -3099,22 +3101,16 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 
 	// Up the stairs to the first rise.
 	await page.locator('canvas').click();
-	await walk('w', 'lte', 6_490);
-	await walk('d', 'gte', 7_076);
-	await walk('w', 'lte', 6_170);
-	await walk('a', 'lte', 7_045);
-	await walk('w', 'lte', 6_130);
+	await walk('w', 'lte', 6_270);
 	await interact('npc:dream-borak-rise', 'wake-drogg');
-	await walk('d', 'gte', 7_064);
-	await walk('w', 'lte', 6_030);
-	await walk('a', 'lte', 6_960);
+	await walk('d', 'gte', 7_130);
+	await walk('w', 'lte', 6_200);
 	await interact('npc:dream-drogg-rise', 'find-father-and-drogg');
 	// The white-out sets Grik down where Drogg lay.
-	expect((await readHudState(page))?.areaMap?.player).toMatchObject({ x: 6_960, y: 6_000 });
+	expect((await readHudState(page))?.areaMap?.player).toMatchObject({ x: 7_120, y: 6_160 });
 
 	// Into the fog: the footprints, then the end of the dream.
 	await page.locator('canvas').click();
-	await walk('d', 'gte', 7_120);
 	await walk('w', 'lte', 5_850);
 	await interact('scene:prologue.dream-footprints', 'follow-the-fog');
 	await walk('d', 'gte', 7_160);

@@ -5,6 +5,7 @@ import type {
 	MapDiscovery,
 	MapEncounter,
 	MapPickup,
+	MapRect,
 	StoryGated
 } from '$lib/game/content/maps/types';
 import { storyWindows } from '$lib/game/content/quests';
@@ -25,7 +26,14 @@ import { anchorPoint } from './world';
 
 type Pack = { encounter: MapEncounter; bounds: MapCombatBounds };
 
-function pack(id: string, anchor: string, enemyId: string, count: number, gate: StoryGated): Pack {
+function pack(
+	id: string,
+	anchor: string,
+	enemyId: string,
+	count: number,
+	gate: StoryGated,
+	pocket: Partial<Pick<MapRect, 'width' | 'height'>> = {}
+): Pack {
 	const at = anchorPoint(anchor);
 	return {
 		encounter: { id, ...at, enemyId, count, ...gate },
@@ -34,6 +42,7 @@ function pack(id: string, anchor: string, enemyId: string, count: number, gate: 
 			...at,
 			width: 576,
 			height: 448,
+			...pocket,
 			encounterIds: [id],
 			aggroRadius: 200,
 			leashRadius: 360
@@ -46,7 +55,7 @@ function storyNpc(
 	anchor: string,
 	nameId: string,
 	frameName: NpcFrameName,
-	gate: StoryGated
+	placement: StoryGated & Pick<MapNpcSource, 'lying'>
 ): MapNpcSource {
 	return {
 		id,
@@ -55,7 +64,7 @@ function storyNpc(
 		dialogueId: id,
 		role: 'villager',
 		frameName,
-		...gate
+		...placement
 	};
 }
 
@@ -91,8 +100,9 @@ const dreamEnding: MapDiscovery = {
 };
 
 const packs: Pack[] = [
-	// The dream: one wolf on the trail above the clearing.
-	pack('dream-wolf', 'dream-wolf', 'forest-wolf', 1, during('face-the-wolf')),
+	// The dream: one wolf on the trail below the stairs. Its pocket is shallow, so the fight breaks
+	// out close enough for Father and Drogg, up on the rise, to be on screen when it ends.
+	pack('dream-wolf', 'dream-wolf', 'forest-wolf', 1, during('face-the-wolf'), { height: 48 }),
 	// Trial one: the Wildwood climb from the mouth to the cave pocket.
 	pack('wildwood-wolves-mouth', 'wildwood-wolves-mouth', 'forest-wolf', 2, dayOne),
 	pack('wildwood-wolves-climb', 'wildwood-wolves-climb', 'forest-wolf', 2, dayOne),
@@ -155,7 +165,10 @@ export const prologuePlacements = {
 		storyNpc('dream-borak-clearing', 'dream-borak-clearing', 'borak', 'borakNpc', dreamClearing),
 		storyNpc('dream-drogg-clearing', 'dream-drogg-clearing', 'drogg', 'droggNpc', dreamClearing),
 		storyNpc('dream-borak-rise', 'dream-borak-rise', 'borak', 'borakNpc', dreamRise),
-		storyNpc('dream-drogg-rise', 'dream-drogg-rise', 'drogg', 'droggNpc', dreamRise),
+		storyNpc('dream-drogg-rise', 'dream-drogg-rise', 'drogg', 'droggNpc', {
+			...dreamRise,
+			lying: true
+		}),
 		storyNpc(
 			'drogg-door',
 			'sundrop-drogg-home-door',
