@@ -17,6 +17,7 @@ import { dreamStart, homeBedside, startingPlayer } from '$lib/game/content/playe
 import { PLAYER_COLLISION_RADIUS } from '$lib/game/core/collision';
 import { getXpForLevel } from '$lib/game/core/progression';
 import {
+	applyQuestEvent,
 	createInitialQuestState,
 	createMorningQuestState,
 	getStoryProgress
@@ -328,6 +329,20 @@ describe('save state', () => {
 			'resting-position'
 		);
 	}
+
+	it('normalizes against the dream until its white-out has arrived', () => {
+		// Flush against Father's rock on the rise, which stands only in the dream.
+		const rock = { x: 219 * 32 + 16, y: 192 * 32 + 16 };
+		const save = overworldSaveState();
+		save.player = { ...save.player, ...rock };
+		expect(parseSaveState(serializeSaveState(save))!.player).toMatchObject(rock);
+
+		save.quests = applyQuestEvent({
+			state: questStateAt('follow-the-fog'),
+			event: { type: 'inspect', discoveryId: 'dream-ending' }
+		}).state;
+		expect(parseSaveState(serializeSaveState(save))!.player).not.toMatchObject(rock);
+	});
 
 	it.each([
 		['guild-hall-master-desk', guildHallMap, { x: 792, y: 184 }],

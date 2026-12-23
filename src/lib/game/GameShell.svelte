@@ -862,7 +862,14 @@
 		}
 
 		// Grik has started walking: the Move hint has done its job.
-		if (activeHint?.id === 'move' && movementKeys.has(event.key.toLowerCase())) {
+		// A browser or OS shortcut on the same key moves nobody.
+		if (
+			activeHint?.id === 'move' &&
+			movementKeys.has(event.key.toLowerCase()) &&
+			!event.ctrlKey &&
+			!event.metaKey &&
+			!event.altKey
+		) {
 			completedHintId = 'move';
 		}
 
