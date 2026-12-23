@@ -338,7 +338,9 @@ export class SnareBattleScene extends Phaser.Scene {
 					if (enemy) {
 						this.popNumber(
 							enemy,
-							`-${event.damage}${multiplier > 1 ? ` ×${multiplier}` : ''}`,
+							event.damage === 0
+								? '0'
+								: `-${event.damage}${multiplier > 1 ? ` ×${multiplier}` : ''}`,
 							event.back ? '#ffd166' : '#f8fafc',
 							event.back || event.focus
 						);
