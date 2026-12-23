@@ -10,6 +10,9 @@ import '@fontsource/spectral/600.css';
 import '@fontsource/zen-maru-gothic/500.css';
 import '@fontsource/zen-maru-gothic/700.css';
 import '@fontsource/zen-maru-gothic/900.css';
+import '@fontsource-variable/chiron-goround-tc/wght.css';
+
+import { zhHant } from '$lib/game/i18n/messages/zh-Hant';
 
 // Zen Maru Gothic ships as ~120 unicode-range faces, so fonts.load() only
 // fetches the faces covering its sample text — the default ' ' loads just the
@@ -24,5 +27,7 @@ await Promise.all([
 	document.fonts.load('600 16px Spectral'),
 	document.fonts.load('500 16px "Zen Maru Gothic"', cjkSample),
 	document.fonts.load('700 16px "Zen Maru Gothic"', cjkSample),
-	document.fonts.load('900 16px "Zen Maru Gothic"', cjkSample)
+	document.fonts.load('900 16px "Zen Maru Gothic"', cjkSample),
+	// zh-Hant renders in its own face; one load covers every weight of the variable font.
+	document.fonts.load('500 16px "Chiron GoRound TC Variable"', JSON.stringify(zhHant))
 ]);

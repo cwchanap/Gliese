@@ -15,6 +15,13 @@ export const locale = {
 	subscribe: derived(preferencesStore, ($preferences) => $preferences.locale).subscribe
 };
 
+// The page's language follows the locale, so fonts and assistive tech can tell the scripts apart.
+if (typeof document !== 'undefined') {
+	preferencesStore.subscribe(($preferences) => {
+		document.documentElement.lang = $preferences.locale;
+	});
+}
+
 /** OS-level prefers-reduced-motion setting; stays false outside the browser. */
 const osReducedMotionStore = readable(false, (set) => {
 	if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
