@@ -270,6 +270,19 @@ describe('snare encounter: the dream wolf', () => {
 		expect(wolf.hp).toBe(wolf.maxHp / 2);
 	});
 
+	it('neither heals nor hurts an enemy already below its floor', () => {
+		const state = dreamWolf();
+		const wolf = state.enemies[0]!;
+		park(state);
+		wolf.hp = wolf.maxHp / 2 - 5;
+		Object.assign(wolf, { x: state.hero.x + 100, y: state.hero.y });
+
+		const hit = runUntil(state, (event) => event.type === 'enemy-hit');
+
+		expect(hit).toMatchObject({ damage: 0 });
+		expect(wolf.hp).toBe(wolf.maxHp / 2 - 5);
+	});
+
 	it('is won by looping the wolf', () => {
 		expect(play(loopThenThrow).outcome).toBe('victory');
 	});

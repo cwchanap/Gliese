@@ -26,6 +26,13 @@ function drawingScene() {
 	return { scene, canvases };
 }
 
+/** Lays the fog, then drops its reduced-motion subscription. */
+function drawFog(scene: WorldScene) {
+	const fog = new WorldFog(scene);
+	fog.refresh();
+	fog.detach();
+}
+
 /** The opacity, 0 to 255, at a spot given as fractions of the texture. */
 function alphaReader(canvas: HTMLCanvasElement) {
 	const { width, height } = canvas;
@@ -40,7 +47,7 @@ function alphaReader(canvas: HTMLCanvasElement) {
 describe('the textures the dream draws in code', () => {
 	it('leaves the haze clear on Grik and closes it at the edges', () => {
 		const { scene, canvases } = drawingScene();
-		new WorldFog(scene).refresh();
+		drawFog(scene);
 
 		const alpha = alphaReader(canvases.get('fog-haze')!);
 		expect(alpha(0.5, 0.5)).toBe(0);
@@ -49,7 +56,7 @@ describe('the textures the dream draws in code', () => {
 
 	it('draws wisps with gaps that repeat without a seam', () => {
 		const { scene, canvases } = drawingScene();
-		new WorldFog(scene).refresh();
+		drawFog(scene);
 
 		const alpha = alphaReader(canvases.get('fog-wisps')!);
 		const steps = Array.from({ length: 64 }, (_, index) => index / 64);

@@ -435,8 +435,7 @@ function landSpear(
 	// The raid's captain is a scripted loss: spears never take him below 1 HP.
 	const floor = Math.max(enemies[target.enemyId]?.unbeatable ? 1 : 0, target.hpFloor);
 	// A hit the floor holds back reports only the HP it took, so the number shows it did nothing.
-	const held = floor > 0 && target.hp - damage < floor;
-	const dealt = held ? target.hp - floor : damage;
+	const dealt = floor > 0 ? Math.min(damage, Math.max(0, target.hp - floor)) : damage;
 	target.hp = Math.max(0, target.hp - dealt);
 	events.push({
 		type: 'enemy-hit',

@@ -336,13 +336,13 @@ export class SnareBattleScene extends Phaser.Scene {
 						(event.back ? snareTuning.hero.backHitMultiplier : 1) *
 						(event.focus ? snareTuning.hero.focusMultiplier : 1);
 					if (enemy) {
+						// A hit the enemy shrugs off is a plain 0, however good the throw was.
+						const landed = event.damage > 0;
 						this.popNumber(
 							enemy,
-							event.damage === 0
-								? '0'
-								: `-${event.damage}${multiplier > 1 ? ` ×${multiplier}` : ''}`,
-							event.back ? '#ffd166' : '#f8fafc',
-							event.back || event.focus
+							landed ? `-${event.damage}${multiplier > 1 ? ` ×${multiplier}` : ''}` : '0',
+							landed && event.back ? '#ffd166' : '#f8fafc',
+							landed && (event.back || event.focus)
 						);
 					}
 					break;
