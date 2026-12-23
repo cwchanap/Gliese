@@ -56,6 +56,7 @@ import {
 } from '../world/content';
 import { NpcDialogue } from '../world/dialogue';
 import { FieldEncounters } from '../world/encounters';
+import { WorldFog } from '../world/fog';
 import { handleHudCommand as runHudCommand } from '../world/hud-commands';
 import { WorldHud } from '../world/hud';
 import { FieldInteractions } from '../world/interactions';
@@ -153,6 +154,7 @@ export class WorldScene extends Phaser.Scene {
 	interactions!: FieldInteractions;
 	terrain!: WorldTerrain;
 	fieldCamera!: FieldCamera;
+	fog!: WorldFog;
 
 	private cursorKeys?: Partial<Record<'left' | 'right' | 'up' | 'down', DirectionKey>>;
 	private wasdKeys?: Partial<Record<'left' | 'right' | 'up' | 'down', DirectionKey>>;
@@ -221,6 +223,7 @@ export class WorldScene extends Phaser.Scene {
 		this.interactions = new FieldInteractions(this);
 		this.terrain = new WorldTerrain(this);
 		this.fieldCamera = new FieldCamera(this);
+		this.fog = new WorldFog(this);
 
 		registerAssetFrames(this, starterPackAsset);
 		registerAssetFrames(this, npcPackAsset);
@@ -296,8 +299,8 @@ export class WorldScene extends Phaser.Scene {
 			}
 			this.hud.publish(this.hud.lastPublishedStatus);
 		});
-		// Each create() tears down its own camera listeners, even if it is re-created unshut.
-		const fieldCamera = this.fieldCamera;
+		// Each create() tears down its own camera and fog listeners, even if it is re-created unshut.
+		const { fieldCamera, fog } = this;
 		const cleanup = () => {
 			this.saves.invalidatePendingFrames();
 			// Fence deferred story work: the seq bump turns in-flight
@@ -310,6 +313,7 @@ export class WorldScene extends Phaser.Scene {
 			this.unsubscribePreferences?.();
 			this.unsubscribePreferences = null;
 			fieldCamera.detach();
+			fog.detach();
 			this.events?.off?.('shutdown', cleanup);
 			this.events?.off?.('destroy', cleanup);
 		};
@@ -382,6 +386,7 @@ export class WorldScene extends Phaser.Scene {
 		// The field's loops stop with the world while the game is paused or a dialogue is open.
 		this.fieldClock.advance(delta, this.simulationPaused || this.dialogue.session !== null);
 		this.terrain.animate(this.fieldClock.elapsedMs);
+		this.fog.update(this.fieldClock.elapsedMs);
 		this.interactions.animateDiscoveries(this.fieldClock.elapsedMs);
 
 		if (this.simulationPaused) {

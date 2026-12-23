@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 /** Shared state behind the module mocks. One instance per test file. */
 export const localeState = {
 	activeLocale: 'en' as 'en' | 'ja' | 'zh-Hant',
+	motionReduced: false,
 	preferenceListeners: new Set<(value: unknown) => void>()
 };
 
@@ -98,6 +99,12 @@ export const tauriFsModule = () => ({
 
 export const i18nStoreModule = () => ({
 	getActiveLocale: () => localeState.activeLocale,
+	motionReduced: {
+		subscribe: (listener: (value: boolean) => void) => {
+			listener(localeState.motionReduced);
+			return () => {};
+		}
+	},
 	preferences: {
 		subscribe: (listener: (value: unknown) => void) => {
 			// Svelte readable stores emit the current value on subscribe;

@@ -34,3 +34,13 @@ export function lightingFor(mapId: string, progress: StoryProgress): LightGrade 
 	if (isActiveInStory({ activeDuring: storyWindows.evening }, progress)) return eveningLight;
 	return null;
 }
+
+export type FogLevel = 'light' | 'thick';
+
+/** The dream's fog: light through the hunt, thick once Father and Drogg are gone into it. */
+export function fogFor(mapId: string, progress: StoryProgress): FogLevel | null {
+	if (mapId !== 'overworld') return null;
+	if (!isActiveInStory({ activeDuring: storyWindows.dream }, progress)) return null;
+	const lost = { objectives: ['find-father-and-drogg', 'follow-the-fog'] };
+	return isActiveInStory({ activeDuring: lost }, progress) ? 'thick' : 'light';
+}

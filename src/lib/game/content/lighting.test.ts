@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dreamLight, eveningLight, lightingFor, raidLight } from './lighting';
+import { dreamLight, eveningLight, fogFor, lightingFor, raidLight } from './lighting';
 
 describe('lightingFor', () => {
 	it('keeps the proving day in plain daylight', () => {
@@ -27,5 +27,27 @@ describe('lightingFor', () => {
 
 	it('leaves interiors as painted', () => {
 		expect(lightingFor('hero-house', { questId: 'prologue-raid', objectiveId: null })).toBe(null);
+	});
+});
+
+describe('fogFor', () => {
+	const dream = (objectiveId: string) => ({ questId: 'prologue-dream-hunt', objectiveId }) as const;
+
+	it('lies light through the dream hunt', () => {
+		for (const objectiveId of ['catch-up-with-father', 'face-the-wolf', 'wake-drogg']) {
+			expect(fogFor('overworld', dream(objectiveId))).toBe('light');
+		}
+	});
+
+	it('lies thick from the search for Father and Drogg on', () => {
+		expect(fogFor('overworld', dream('find-father-and-drogg'))).toBe('thick');
+		expect(fogFor('overworld', dream('follow-the-fog'))).toBe('thick');
+	});
+
+	it('is gone after the dream, and indoors', () => {
+		expect(
+			fogFor('overworld', { questId: 'prologue-proving-morning', objectiveId: 'talk-to-mott' })
+		).toBeNull();
+		expect(fogFor('hero-house', dream('follow-the-fog'))).toBeNull();
 	});
 });
