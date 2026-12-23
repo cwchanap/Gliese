@@ -8,7 +8,8 @@ import { phaserState } from './test-harness/phaser-mock';
 import {
 	setUpWorldScene,
 	tearDownWorldScene,
-	registerSceneSupportTestMap
+	registerSceneSupportTestMap,
+	createTrialSaveState
 } from './test-harness/scene-harness';
 
 // vitest hoists `vi.mock` only within the file that calls it, so every scene test file repeats
@@ -57,11 +58,10 @@ describe('WorldScene', () => {
 
 	it('starts SnareBattleScene when the hero engages an uncleared field encounter', async () => {
 		const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = createMorningSaveState();
+		const save = createTrialSaveState();
 
 		try {
 			scene.create({
@@ -105,11 +105,10 @@ describe('WorldScene', () => {
 	});
 
 	it('returns Grik to his own position and facing when a battle starts', async () => {
-		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { SnareBattleScene } = await import('./SnareBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = createMorningSaveState();
+		const save = createTrialSaveState();
 
 		scene.create({
 			saveState: {
@@ -134,9 +133,8 @@ describe('WorldScene', () => {
 	});
 
 	it('does not start SnareBattleScene for cleared or already defeated encounters', async () => {
-		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
-		const save = createMorningSaveState();
+		const save = createTrialSaveState();
 		const clearedScene = new WorldScene();
 		clearedScene.create({
 			saveState: {
@@ -161,7 +159,7 @@ describe('WorldScene', () => {
 				enemies: Array<{ defeated: boolean; hp: number }>;
 			};
 		};
-		defeatedScene.create({ mapId: 'overworld' });
+		defeatedScene.create({ saveState: createTrialSaveState() });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
 		Object.assign(defeatedState.encounters.enemies[0]!, { defeated: true, hp: 0 });
 
@@ -172,7 +170,6 @@ describe('WorldScene', () => {
 
 	it('applies a returned battle victory before rendering the source encounter', async () => {
 		const storage = await import('$lib/game/save/storage');
-		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const storedSaves: string[] = [];
 		const memoryStorage = {
@@ -185,10 +182,10 @@ describe('WorldScene', () => {
 		// The new contract: Grik returns to where he stood when the fight
 		// started (just east of the pack), not an enemy-home offset.
 		const saveState = {
-			...createMorningSaveState(),
+			...createTrialSaveState(),
 			mapId: 'overworld',
 			player: {
-				...createMorningSaveState().player,
+				...createTrialSaveState().player,
 				...wolvesMouthApproach,
 				facing: 'down' as const
 			},
@@ -528,7 +525,7 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
-		scene.create({ mapId: 'overworld' });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
 
 		scene.update(0, 16);
@@ -548,7 +545,7 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
-		scene.create({ mapId: 'overworld' });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
 		phaserState.enemyMarker.setTint.mockClear();
 		phaserState.enemyMarker.clearTint.mockClear();
@@ -579,7 +576,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'overworld' });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
 		sceneState.encounters.enemies[0]!.hp = 3;
 
@@ -703,10 +700,9 @@ describe('WorldScene', () => {
 	});
 
 	it('hides encounter art and health bars after a returned battle victory', async () => {
-		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const save = { ...createMorningSaveState(), mapId: 'overworld' };
+		const save = { ...createTrialSaveState(), mapId: 'overworld' };
 
 		scene.create({
 			saveState: save,
@@ -865,7 +861,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'overworld' });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(phaserState.playerMarker, wolvesMouthApproach);
 
 		scene.update(0, 16);
@@ -1035,7 +1031,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: overworldMap.id });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(phaserState.playerMarker, { x: wolvesMouth.x - 116, y: wolvesMouth.y });
 
 		scene.update(0, 1_000);
@@ -1064,7 +1060,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'overworld' });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(sceneState.encounters.enemies[0]!, {
 			x: wolvesMouth.x + 60,
 			y: wolvesMouth.y,
@@ -1094,7 +1090,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: overworldMap.id });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(phaserState.playerMarker, { x: wolvesMouth.x - 116, y: wolvesMouth.y });
 		scene.update(0, 1_000);
 
@@ -1122,7 +1118,7 @@ describe('WorldScene', () => {
 			};
 		};
 
-		scene.create({ mapId: 'overworld' });
+		scene.create({ saveState: createTrialSaveState() });
 		Object.assign(sceneState.encounters.enemies[0]!, {
 			x: wolvesMouth.x - 560,
 			y: wolvesMouth.y,

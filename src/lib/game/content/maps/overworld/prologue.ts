@@ -79,7 +79,12 @@ function sign(id: string, anchor: string, gate: StoryGated): MapDiscovery {
 	};
 }
 
-const dayOne: StoryGated = { activeDuring: storyWindows.dayOne };
+// The roaming packs are out for the three trials and after, not on the proving morning: until
+// Oren's spear Grik has nothing to fight them with.
+const huntingDays: StoryGated = {
+	activeDuring: storyWindows.dayOne,
+	hiddenDuring: { quests: ['prologue-proving-morning'] }
+};
 const during = (...objectives: string[]): StoryGated => ({ activeDuring: { objectives } });
 
 // Where Father and Drogg stand through the dream: ahead on the trail, in the clearing, and on
@@ -104,10 +109,10 @@ const packs: Pack[] = [
 	// out close enough for Father and Drogg, up on the rise, to be on screen when it ends.
 	pack('dream-wolf', 'dream-wolf', 'forest-wolf', 1, during('face-the-wolf'), { height: 48 }),
 	// Trial one: the Wildwood climb from the mouth to the cave pocket.
-	pack('wildwood-wolves-mouth', 'wildwood-wolves-mouth', 'forest-wolf', 2, dayOne),
-	pack('wildwood-wolves-climb', 'wildwood-wolves-climb', 'forest-wolf', 2, dayOne),
-	pack('wildwood-wolves-crossing', 'wildwood-wolves-crossing', 'forest-wolf', 2, dayOne),
-	pack('wildwood-wolves-cave', 'wildwood-wolves-cave', 'forest-wolf', 2, dayOne),
+	pack('wildwood-wolves-mouth', 'wildwood-wolves-mouth', 'forest-wolf', 2, huntingDays),
+	pack('wildwood-wolves-climb', 'wildwood-wolves-climb', 'forest-wolf', 2, huntingDays),
+	pack('wildwood-wolves-crossing', 'wildwood-wolves-crossing', 'forest-wolf', 2, huntingDays),
+	pack('wildwood-wolves-cave', 'wildwood-wolves-cave', 'forest-wolf', 2, huntingDays),
 	pack(
 		'thornback-boar',
 		'wildwood-thornback-boar',
@@ -116,16 +121,16 @@ const packs: Pack[] = [
 		during('defeat-thornback-boar')
 	),
 	// Trial two: toads across the Mistfen basin.
-	pack('mistfen-toads-entry', 'mistfen-toads-entry', 'mist-toad', 2, dayOne),
-	pack('mistfen-toads-curve', 'mistfen-toads-curve', 'mist-toad', 2, dayOne),
-	pack('mistfen-toads-reeds', 'mistfen-toads-reeds', 'mist-toad', 2, dayOne),
-	pack('mistfen-toads-pool', 'mistfen-toads-pool', 'mist-toad', 2, dayOne),
-	pack('mistfen-toads-gate', 'mistfen-toads-gate', 'mist-toad', 2, dayOne),
+	pack('mistfen-toads-entry', 'mistfen-toads-entry', 'mist-toad', 2, huntingDays),
+	pack('mistfen-toads-curve', 'mistfen-toads-curve', 'mist-toad', 2, huntingDays),
+	pack('mistfen-toads-reeds', 'mistfen-toads-reeds', 'mist-toad', 2, huntingDays),
+	pack('mistfen-toads-pool', 'mistfen-toads-pool', 'mist-toad', 2, huntingDays),
+	pack('mistfen-toads-gate', 'mistfen-toads-gate', 'mist-toad', 2, huntingDays),
 	// Trial three: wolves up the Silverpine tiers, the Boar King in his clearing.
-	pack('silverpine-wolves-corridor', 'silverpine-wolves-corridor', 'forest-wolf', 3, dayOne),
-	pack('silverpine-wolves-bridge', 'silverpine-wolves-bridge', 'forest-wolf', 3, dayOne),
-	pack('silverpine-wolves-falls', 'silverpine-wolves-falls', 'forest-wolf', 3, dayOne),
-	pack('silverpine-wolves-terrace', 'silverpine-wolves-terrace', 'forest-wolf', 3, dayOne),
+	pack('silverpine-wolves-corridor', 'silverpine-wolves-corridor', 'forest-wolf', 3, huntingDays),
+	pack('silverpine-wolves-bridge', 'silverpine-wolves-bridge', 'forest-wolf', 3, huntingDays),
+	pack('silverpine-wolves-falls', 'silverpine-wolves-falls', 'forest-wolf', 3, huntingDays),
+	pack('silverpine-wolves-terrace', 'silverpine-wolves-terrace', 'forest-wolf', 3, huntingDays),
 	pack('boar-king', 'silverpine-boar-king', 'boar-king', 1, during('defeat-boar-king')),
 	// The raid: soldiers between the house and the gate, the captain on the green.
 	pack(

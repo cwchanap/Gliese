@@ -1,10 +1,13 @@
 import { vi } from 'vitest';
 
 import { maps } from '$lib/game/content/maps';
+import { overworldMap } from '$lib/game/content/maps/overworld/map';
 import type { WorldMapDefinition } from '$lib/game/content/maps/types';
 import { applyStoryGates } from '$lib/game/core/story-gates';
 import { HUD_COMMAND_EVENT, type HudCommand } from '$lib/game/ui-bridge/events';
 import * as questRuntime from '$lib/game/core/quests';
+import { questStateAt } from '$lib/game/core/quests.fixtures';
+import { createMorningSaveState, type SaveState } from '$lib/game/save/save-state';
 import { localeState } from './module-mocks';
 import { phaserState } from './phaser-mock';
 
@@ -20,6 +23,20 @@ export const lodgeKeeperApproach = { x: 816, y: 568 };
 // World tests render each map as the proving morning gates it.
 const openingProgress = questRuntime.getStoryProgress(createQuestStateWithOpening());
 export const openingView = (map: WorldMapDefinition) => applyStoryGates(map, openingProgress);
+
+/**
+ * A run on the first trial, on the overworld at its spawn. The wolf and toad packs stay away on
+ * the proving morning, so anything that needs one out in the field starts here.
+ */
+export function createTrialSaveState(): SaveState {
+	const save = createMorningSaveState();
+	return {
+		...save,
+		mapId: 'overworld',
+		player: { ...save.player, ...overworldMap.spawn, facing: overworldMap.spawnDirection },
+		quests: questStateAt('meet-lirra-forest')
+	};
+}
 
 export function installHudCommandTarget() {
 	const globalWithWindow = globalThis as typeof globalThis & { window?: EventTarget };
