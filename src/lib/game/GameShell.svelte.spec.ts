@@ -8368,6 +8368,11 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			await vi.advanceTimersByTimeAsync(0);
 			expect(pill()?.querySelector('kbd')?.textContent).toBe('WASD');
 
+			// A shortcut such as Ctrl+D moves nobody.
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', ctrlKey: true }));
+			await vi.advanceTimersByTimeAsync(0);
+			expect(pill()?.classList.contains('hint-done')).toBe(false);
+
 			// The first step ticks it off for good.
 			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
 			await vi.advanceTimersByTimeAsync(0);
@@ -8375,6 +8380,8 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			await vi.advanceTimersByTimeAsync(600);
 			expect(pill()).toBeNull();
 
+			await show('catch-up-with-father', 'dream-drogg-trail');
+			expect(pill()?.textContent).toContain('Talk');
 			await show('catch-up-with-father', 'dream-borak-trail');
 			expect(pill()?.textContent).toContain('Talk');
 			expect(pill()?.querySelector('kbd')?.textContent).toBe('E');

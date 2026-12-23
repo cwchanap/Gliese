@@ -29,7 +29,7 @@ import { getXpForLevel } from '$lib/game/core/progression';
 import {
 	createInitialQuestState,
 	createMorningQuestState,
-	getStoryProgress,
+	getStagedProgress,
 	type QuestEntryState,
 	type QuestState
 } from '$lib/game/core/quests';
@@ -360,7 +360,7 @@ export function normalizePlayerPosition(
 	}
 
 	// Collide against the map as the saved story shows it, like the live world does.
-	const map = applyStoryGates(sourceMap, getStoryProgress(quests));
+	const map = applyStoryGates(sourceMap, getStagedProgress(quests));
 
 	const x = clamp(player.x, 0, map.width * 32);
 	const y = clamp(player.y, 0, map.height * 32);

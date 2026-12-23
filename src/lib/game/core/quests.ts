@@ -155,30 +155,27 @@ export function getStoryProgress(state: QuestState): StoryProgress {
 	return { questId: mainQuestIds[mainQuestIds.length - 1]!, objectiveId: null };
 }
 
-/** The quest before the current one completed silently and the current one has not moved yet:
- *  its queued effects still tell the end of the last quest. */
-export function followsSilentQuest(state: QuestState): boolean {
-	const { questId, objectiveId } = getStoryProgress(state);
-	const previousId = mainQuestIds[mainQuestIds.indexOf(questId) - 1];
-	return (
-		previousId !== undefined &&
-		quests[previousId].silentCompletion === true &&
-		quests[questId].objectives[0]!.id === objectiveId
-	);
-}
-
 /**
  * The story as the field still shows it. The dream's quest hands over to the morning before the
  * screen has whited out: until that move arrives, the map, light and sound stay the dream's.
  */
 export function getStagedProgress(state: QuestState): StoryProgress {
 	const progress = getStoryProgress(state);
-	const whiteOutAhead =
-		followsSilentQuest(state) &&
-		state.pendingEffects.some((effect) => effect.type === 'move-player' && effect.fade === 'white');
-	if (!whiteOutAhead) return progress;
-	const questId = mainQuestIds[mainQuestIds.indexOf(progress.questId) - 1]!;
-	return { questId, objectiveId: quests[questId].objectives.at(-1)!.id };
+	const previousId = mainQuestIds[mainQuestIds.indexOf(progress.questId) - 1];
+	if (
+		previousId === undefined ||
+		!quests[previousId].silentCompletion ||
+		quests[progress.questId].objectives[0]!.id !== progress.objectiveId ||
+		!state.pendingEffects.some((effect) => effect.type === 'move-player' && effect.fade === 'white')
+	) {
+		return progress;
+	}
+	return { questId: previousId, objectiveId: quests[previousId].objectives.at(-1)!.id };
+}
+
+/** True while the field still shows the end of the last quest, though the next one is current. */
+export function isStagingLastQuest(state: QuestState): boolean {
+	return getStagedProgress(state).questId !== getStoryProgress(state).questId;
 }
 
 /** The active main objective, or null once the prologue is complete. */

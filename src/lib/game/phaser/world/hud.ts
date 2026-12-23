@@ -6,7 +6,7 @@ import {
 	heroScreenPosition,
 	isHeroInHeroCardZone
 } from '$lib/game/core/hud-occlusion';
-import { buildHudQuestState, followsSilentQuest } from '$lib/game/core/quests';
+import { buildHudQuestState, isStagingLastQuest } from '$lib/game/core/quests';
 import { buildShopBuyEntries, buildShopSellEntries } from '$lib/game/core/shop';
 import { getHeroBaseStats } from '$lib/game/core/stats';
 import type { DialogueSession } from '$lib/game/core/dialogue';
@@ -55,9 +55,8 @@ export class WorldHud {
 		const map = scene.currentMap();
 		const revealedCells = run.mapExploration[scene.mapId] ?? [];
 		const quests = buildHudQuestState({ state: run.quests, locale: getActiveLocale() });
-		// After a silent completion the queued beats still tell the last quest: the next one
-		// stays off the tracker until they have played.
-		const questHeld = scene.story.effectPending && followsSilentQuest(run.quests);
+		// While the field still shows the end of the dream, the morning's quest stays off the tracker.
+		const questHeld = isStagingLastQuest(run.quests);
 		this.publishedInReach = scene.dialogue.inReachId();
 
 		emitHudState({

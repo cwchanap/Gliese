@@ -9,10 +9,10 @@ import {
 	cloneQuestState,
 	createInitialQuestState,
 	createMorningQuestState,
-	followsSilentQuest,
 	getCurrentObjective,
 	getStagedProgress,
 	getStoryProgress,
+	isStagingLastQuest,
 	questEventAdvanced,
 	takeNextQuestEffect,
 	type QuestEvent,
@@ -156,13 +156,16 @@ describe('the dream hunt', () => {
 		expect(state.pendingEffects).toEqual([{ type: 'play-scene', sceneId: 'prologue.opening' }]);
 	});
 
-	it('knows when the queued effects still tell the end of the silent quest', () => {
-		const morning = createMorningQuestState();
+	it('knows that the dream is still on stage only while its white-out is owed', () => {
+		const ending = applyQuestEvent({
+			state: questStateAt('follow-the-fog'),
+			event: { type: 'inspect', discoveryId: 'dream-ending' }
+		}).state;
 
-		expect(followsSilentQuest(createInitialQuestState())).toBe(false);
-		expect(followsSilentQuest(morning)).toBe(true);
-		expect(followsSilentQuest(questStateAt('read-father-desk'))).toBe(false);
-		expect(followsSilentQuest(questStateAt('meet-lirra-forest'))).toBe(false);
+		expect(isStagingLastQuest(ending)).toBe(true);
+		// The bedroom's opening scene, and anything else that plays before the gear hooks, is not held.
+		expect(isStagingLastQuest(createMorningQuestState())).toBe(false);
+		expect(isStagingLastQuest(createInitialQuestState())).toBe(false);
 	});
 });
 

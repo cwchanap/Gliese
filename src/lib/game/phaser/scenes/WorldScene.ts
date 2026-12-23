@@ -14,6 +14,7 @@ import {
 import type { MapBackgroundPackageSelection } from '$lib/game/content/backgrounds/map-background-package';
 import { openingMapId, type WorldMapDefinition } from '$lib/game/content/maps';
 import { GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
+import { getQuest } from '$lib/game/content/quests';
 import {
 	applyBattleResultToSaveState,
 	type BattleResult,
@@ -338,7 +339,7 @@ export class WorldScene extends Phaser.Scene {
 				() => void this.saves.writeAutosave(this.saves.buildSaveState())
 			);
 		}
-		if (battleApplication?.completedQuestIds.length) {
+		if (battleApplication?.completedQuestIds.some((id) => !getQuest(id)?.silentCompletion)) {
 			playSfx(this, 'quest-complete');
 		}
 		if (reason === 'story-move') {

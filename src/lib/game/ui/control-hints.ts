@@ -28,7 +28,7 @@ export const CONTROL_HINTS: readonly ControlHintSpec[] = [
 	{
 		id: 'talk',
 		objectiveId: 'catch-up-with-father',
-		near: ['dream-borak-trail'],
+		near: ['dream-borak-trail', 'dream-drogg-trail'],
 		keys: 'E',
 		pad: 'E',
 		labelKey: 'ui.hints.talk'
