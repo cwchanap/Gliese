@@ -608,6 +608,9 @@ export const phaserState = (() => {
 				return { pause: vi.fn(), resume: vi.fn() };
 			})
 		};
+		time = {
+			delayedCall: vi.fn((_delay: number, callback: () => void) => callback())
+		};
 		cameras = {
 			main: mainCamera
 		};

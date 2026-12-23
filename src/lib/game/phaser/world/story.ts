@@ -17,6 +17,7 @@ import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { getStoryScene } from '$lib/game/story/client';
 import { emitChapterTitle, emitPrologueEnd } from '$lib/game/ui-bridge/events';
+import { playDreamCharge } from './charge';
 import { effectiveStats } from './run-state';
 import { statusMessage, type WorldSceneStatus } from './status';
 
@@ -359,6 +360,8 @@ export class WorldStory {
 			scene.dialogue.show(session);
 			const cue = sceneSfx[sceneId];
 			if (cue) playSfx(scene, cue);
+			// The unseen charge is shown with its sound.
+			if (cue === 'dream-charge') playDreamCharge(scene);
 			const music = sceneMusic[sceneId];
 			if (music) setMusic(scene, music);
 			scene.hud.publish(statusMessage('status.dialogueUpdated'));

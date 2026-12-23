@@ -133,6 +133,31 @@ describe('WorldScene in the dream hunt', () => {
 		expect(wisps()[0]!.tilePositionX === before).toBe(reduced);
 	});
 
+	it.each([
+		['rushes a shadow at Grik and shakes the camera as the charge sounds', false],
+		['only fades the shadow in with reduced motion', true]
+	])('%s', async (_, reduced) => {
+		localeState.motionReduced = reduced;
+		const quests = questStateAt('follow-the-fog');
+		const { scene } = await dreamScene('follow-the-fog', anchorPoint('dream-start'), {
+			...quests,
+			pendingEffects: [{ type: 'play-scene', sceneId: 'prologue.dream-charge' }]
+		});
+		const tweens = (scene as unknown as { tweens: { add: ReturnType<typeof vi.fn> } }).tweens;
+
+		scene.update(0, 16);
+		await flushStoryDialogue();
+
+		const shadow = phaserState.imageMarkers.find((marker) => marker.texture === 'dream-shadow')!;
+		expect(shadow.y).toBeLessThan(anchorPoint('dream-start').y);
+		expect(shadow.destroy).toHaveBeenCalled();
+		const moved = tweens.add.mock.calls.some(
+			([config]) => config.targets === shadow && config.y !== undefined
+		);
+		expect(moved).toBe(!reduced);
+		expect(phaserState.mainCamera.shake.mock.calls).toHaveLength(reduced ? 0 : 1);
+	});
+
 	it('keeps the dream on screen when a run is continued before the white-out', async () => {
 		const audio = await import('$lib/game/phaser/audio');
 		const setMusic = vi.spyOn(audio, 'setMusic');
