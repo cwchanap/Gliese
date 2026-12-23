@@ -150,7 +150,7 @@ describe('WorldScene in the dream hunt', () => {
 
 		const shadow = phaserState.imageMarkers.find((marker) => marker.texture === 'dream-shadow')!;
 		expect(shadow.y).toBeLessThan(anchorPoint('dream-start').y);
-		expect(shadow.destroy).toHaveBeenCalled();
+		expect(shadow.destroy).not.toHaveBeenCalled();
 		const moved = tweens.add.mock.calls.some(
 			([config]) => config.targets === shadow && config.y !== undefined
 		);

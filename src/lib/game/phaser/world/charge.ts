@@ -13,7 +13,7 @@ const CHARGE_MS = 1_500;
 const SHAKE_AT_MS = 950;
 /** Where the shadow comes from and ends, as distances north of Grik and sizes in world px. */
 const FAR = { north: 470, width: 280, height: 220 };
-const NEAR = { north: 100, width: 640, height: 500 };
+const NEAR = { north: 20, width: 1100, height: 860 };
 /** The lumps of the shadow's mass: centre and radius as fractions of the texture. */
 const LUMPS = [
 	[0.5, 0.56, 0.42],
@@ -26,8 +26,9 @@ const LUMPS = [
 
 /**
  * The end of the dream: something huge and black comes out of the fog from the north. The story
- * does not say what it is, so it is only a soft mass, with no outline to read. It is gone when the
- * sound cuts. With reduced motion it only fades in where it would have arrived.
+ * does not say what it is, so it is only a soft mass, with no outline to read. It is on him when the
+ * sound cuts, and stays over him until the white-out moves the story home and restarts the scene.
+ * With reduced motion it only fades in where it would have arrived.
  */
 export function playDreamCharge(scene: WorldScene) {
 	const player = scene.player;
@@ -55,7 +56,6 @@ export function playDreamCharge(scene: WorldScene) {
 			scene.cameras.main.shake(CHARGE_MS - SHAKE_AT_MS, 0.01)
 		);
 	}
-	scene.time.delayedCall(CHARGE_MS, () => shadow.destroy());
 }
 
 function drawShadow(context: CanvasRenderingContext2D, size: number) {
