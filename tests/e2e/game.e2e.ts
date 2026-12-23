@@ -5472,9 +5472,10 @@ test('HPA-839 Oren reward equips the practice spear and shows it on the field HU
 
 test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async ({ page }) => {
 	test.setTimeout(testTimeout(120_000));
-	// The wildwood mouth pack is the proving day's first wolf fight: seeded at
-	// report-to-borak with the spear and amulet already worn exactly as Oren's
-	// and Mott's auto-equip left them, three potions in the bag.
+	// The wildwood mouth pack is the first wolf fight: seeded as the first trial
+	// opens (no packs are out on the proving morning) with the spear and amulet
+	// already worn exactly as Oren's and Mott's auto-equip left them, three
+	// potions in the bag.
 	const pack = anchorPoint('wildwood-wolves-mouth');
 	const save = createSaveFixture({
 		mapId: 'overworld',
@@ -5491,7 +5492,7 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 			accessory: 'ancestral-amulet'
 		},
 		wallet: { coins: 0 },
-		quests: questStateAt('report-to-borak')
+		quests: questStateAt('meet-lirra-forest')
 	});
 	await seedSaveSlots(page, [{ state: save }]);
 	await installHudStateListener(page);

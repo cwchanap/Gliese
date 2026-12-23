@@ -9,6 +9,8 @@ import {
 	villagerHouse3Map
 } from '$lib/game/content/maps';
 import { PLAYER_COLLISION_RADIUS } from '$lib/game/core/collision';
+import { getStoryProgress } from '$lib/game/core/quests';
+import { applyStoryGates } from '$lib/game/core/story-gates';
 import type { HudCommand } from '$lib/game/ui-bridge/events';
 import { buildGridTileLayers } from '$lib/game/content/maps/grid/layers';
 import { buildGridObjects, GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
@@ -23,7 +25,8 @@ import {
 	tearDownWorldScene,
 	openingView,
 	installLocationSearch,
-	registerSceneSupportTestMap
+	registerSceneSupportTestMap,
+	createTrialSaveState
 } from './test-harness/scene-harness';
 
 // vitest hoists `vi.mock` only within the file that calls it, so every scene test file repeats
@@ -720,7 +723,8 @@ describe('WorldScene', () => {
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
-		scene.create({ mapId: 'overworld' });
+		const saveState = createTrialSaveState();
+		scene.create({ saveState });
 
 		expect(scene.add.sprite).toHaveBeenCalledWith(
 			overworldMap.spawn.x,
@@ -728,16 +732,15 @@ describe('WorldScene', () => {
 			'animation-pack',
 			'heroIdle0'
 		);
-		const firstPack = openingView(overworldMap).encounters![0]!;
+		const trial = applyStoryGates(overworldMap, getStoryProgress(saveState.quests));
+		const firstPack = trial.encounters![0]!;
 		expect(scene.add.sprite).toHaveBeenCalledWith(
 			firstPack.x,
 			firstPack.y,
 			'animation-pack',
 			'forestWolfIdle0'
 		);
-		expect(phaserState.enemyMarkers).toHaveLength(
-			openingView(overworldMap).encounters?.length ?? 0
-		);
+		expect(phaserState.enemyMarkers).toHaveLength(trial.encounters!.length);
 		expect(phaserState.textureMock.add).toHaveBeenCalledWith(
 			'heroIdle0',
 			0,

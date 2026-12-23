@@ -267,6 +267,38 @@ describe('prologue placements', () => {
 		30_000
 	);
 
+	const trialQuests = [
+		'prologue-trial-tracks',
+		'prologue-trial-mistfen',
+		'prologue-trial-boar-king',
+		'prologue-hunters-name'
+	] as const;
+	const encountersAt = (objectiveId: string) =>
+		(
+			applyStoryGates(overworldMap, getStoryProgress(questStateAt(objectiveId))).encounters ?? []
+		).map((encounter) => encounter.id);
+	const roamingPacks = prologuePlacements.encounters
+		.filter(
+			({ id, enemyId }) =>
+				(enemyId === 'forest-wolf' || enemyId === 'mist-toad') && id !== 'dream-wolf'
+		)
+		.map(({ id }) => id);
+
+	// Grik leaves home with no spear: nothing on the overworld may pick a fight with him yet.
+	it.each(quests['prologue-proving-morning'].objectives.map((objective) => objective.id))(
+		'has no beast out on the proving morning at %s',
+		(objectiveId) => {
+			expect(encountersAt(objectiveId)).toEqual([]);
+		}
+	);
+
+	it.each(trialQuests.flatMap((questId) => quests[questId].objectives.map(({ id }) => id)))(
+		'has every wolf and toad pack out at %s',
+		(objectiveId) => {
+			expect(encountersAt(objectiveId)).toEqual(expect.arrayContaining(roamingPacks));
+		}
+	);
+
 	// A lost raid fight wakes Grik in the shrine (core/battle.ts): its door must lead back to
 	// the soldiers, Borak and the captain through the burning village.
 	it.each(quests['prologue-raid'].objectives.map((objective) => objective.id))(
