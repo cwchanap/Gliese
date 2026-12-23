@@ -4365,7 +4365,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "來了啊。全晴滴最晚起床的哥布林，偏偏挑在最要緊的這個早晨。".to_string(),
+                                    text: "全晴滴最晚起床的哥布林，偏偏挑在最要緊的這個早晨。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -7253,7 +7253,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "おお、来たか。サンドロップで一番遅く起きるゴブリンが、よりによって、この大事な朝にのう。".to_string(),
+                                    text: "サンドロップで一番遅く起きるゴブリンが、よりによって、この大事な朝にのう。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
