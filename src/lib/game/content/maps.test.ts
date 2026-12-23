@@ -2240,9 +2240,10 @@ describe('Proving morning staging contracts', () => {
 		| { key: 'w' | 'a' | 's' | 'd'; axis: 'x' | 'y'; direction: 'gte' | 'lte'; value: number }
 		| { key: 'w' | 'a' | 's' | 'd'; until: 'transition'; transitionId: string };
 
-	// The verified morning journey. These are the waypoints the E2E holds
-	// against — update both together (tests/e2e/game.e2e.ts, proving morning
-	// keyboard journey). Landing tolerances are ± one 16 ms frame step.
+	// The verified morning journey, from the bedside where Grik wakes. From the
+	// gear hooks on, the E2E holds against these waypoints — update both together
+	// (tests/e2e/game.e2e.ts, proving morning keyboard journey; its dev link
+	// starts at the door). Landing tolerances are ± one 16 ms frame step.
 	const BEDSIDE = { x: 160, y: 224 } as const;
 	const BED_TO_HOOKS: readonly MorningLeg[] = [
 		{ key: 'd', axis: 'x', direction: 'gte', value: 228 },

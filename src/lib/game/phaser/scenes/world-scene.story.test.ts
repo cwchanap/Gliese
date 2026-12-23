@@ -1517,7 +1517,7 @@ describe('WorldScene', () => {
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { homeBedside } = await import('$lib/game/content/player');
-		const { STORY_FADE_MS } = await import('$lib/game/phaser/world/story');
+		const { STORY_FADE_MS } = await import('$lib/game/phaser/world/camera');
 		const { effectiveStats } = await import('$lib/game/phaser/world/run-state');
 		const { WorldScene } = await import('./WorldScene');
 

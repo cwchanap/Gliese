@@ -5,9 +5,10 @@ import { fieldCameraZoom } from '$lib/game/core/field-camera';
 import { getStagedProgress } from '$lib/game/core/quests';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { emitWorldSceneCameraDiagnostic } from '$lib/game/phaser/world-scene-camera-diagnostic';
-import { STORY_FADE_MS } from './story';
 
 const CAMERA_FOLLOW_LERP = 0.14;
+/** Fade of the camera when a quest effect moves the hero somewhere else. */
+export const STORY_FADE_MS = 600;
 
 /** The colour matrix that changes nothing. */
 const UNGRADED: LightGrade = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];

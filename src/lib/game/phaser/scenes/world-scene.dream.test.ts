@@ -133,7 +133,7 @@ describe('WorldScene in the dream hunt', () => {
 				x: ending.x,
 				y: ending.y + 200
 			});
-			const { STORY_FADE_MS } = await import('$lib/game/phaser/world/story');
+			const { STORY_FADE_MS } = await import('$lib/game/phaser/world/camera');
 
 			scene.update(0, 16);
 			expect(lastHud().quests.main?.questId).toBe('prologue-dream-hunt');
