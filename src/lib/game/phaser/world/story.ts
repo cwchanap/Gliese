@@ -140,7 +140,9 @@ export class WorldStory {
 		if (!this.storySceneHold) {
 			const next = takeNextQuestEffect(run.quests);
 			if (next.effect) {
-				run.quests = next.state;
+				// A move stays queued until it arrives: a save made during its fade still owes it,
+				// and the field keeps showing the story it is leaving.
+				if (next.effect.type !== 'move-player') run.quests = next.state;
 				this.runQuestEffect(next.effect);
 				return true;
 			}
@@ -293,6 +295,7 @@ export class WorldStory {
 
 		// Sleep, or wake somewhere new: fade out, rest to full HP, and arrive.
 		const arrive = () => {
+			scene.run.quests = takeNextQuestEffect(scene.run.quests).state;
 			const saveState = scene.saves.buildSaveState();
 			scene.scene.restart({
 				saveState: {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anchorPoint } from '$lib/game/content/maps/overworld/world';
 import { homeBedside } from '$lib/game/content/player';
 import { questStateAt } from '$lib/game/core/quests.fixtures';
+import type { SaveState } from '$lib/game/save/save-state';
 import type { HudCommand, HudState } from '$lib/game/ui-bridge/events';
 import { phaserState } from './test-harness/phaser-mock';
 import { storyClientMock } from './test-harness/module-mocks';
@@ -143,6 +144,7 @@ describe('WorldScene in the dream hunt', () => {
 				y: ending.y + 200
 			});
 			const { STORY_FADE_MS } = await import('$lib/game/phaser/world/camera');
+			const { getStagedProgress } = await import('$lib/game/core/quests');
 
 			scene.update(0, 16);
 			expect(lastHud().quests.main?.questId).toBe('prologue-dream-hunt');
@@ -174,6 +176,11 @@ describe('WorldScene in the dream hunt', () => {
 				expect.any(Function)
 			);
 
+			// Mid-fade the move is still owed: a save keeps it, and the field is still the dream's.
+			const midFade = scene.saves.buildSaveState().quests;
+			expect(midFade.pendingEffects[0]).toMatchObject({ type: 'move-player', fade: 'white' });
+			expect(getStagedProgress(midFade).questId).toBe('prologue-dream-hunt');
+
 			onFadeComplete!();
 			const payload = vi.mocked(scene.scene.restart).mock.calls.at(-1)![0]!;
 			expect(payload).toMatchObject({
@@ -182,6 +189,10 @@ describe('WorldScene in the dream hunt', () => {
 				status: null,
 				saveState: { mapId: homeBedside.mapId, player: { x: homeBedside.x, y: homeBedside.y } }
 			});
+			const { saveState } = payload as { saveState: SaveState };
+			expect(saveState.quests.pendingEffects.map((effect) => effect.type)).not.toContain(
+				'move-player'
+			);
 
 			new WorldScene().create(payload);
 			expect(camera.fadeIn).toHaveBeenCalledWith(

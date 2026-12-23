@@ -169,7 +169,7 @@ export function followsSilentQuest(state: QuestState): boolean {
 
 /**
  * The story as the field still shows it. The dream's quest hands over to the morning before the
- * screen has whited out: until that move is taken, the map, light and sound stay the dream's.
+ * screen has whited out: until that move arrives, the map, light and sound stay the dream's.
  */
 export function getStagedProgress(state: QuestState): StoryProgress {
 	const progress = getStoryProgress(state);
