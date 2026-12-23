@@ -184,7 +184,7 @@
 
 <dialog
 	class="jrpg-dialogue-panel heroic-anim pointer-events-auto absolute right-[2.75rem] bottom-[2.5rem] left-[2.75rem] z-[70] m-0 font-display text-parchment"
-	aria-label={dialogue.speaker}
+	aria-label={dialogue.speaker || t($locale, 'ui.dialogueNarration')}
 	aria-modal="true"
 	bind:this={panel}
 	open
@@ -240,21 +240,23 @@
 			</figure>
 		{/if}
 		<div class="jrpg-dialogue-bar">
-			<p class="jrpg-dialogue-speaker">
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
-					<path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
-				</svg>
-				<span>{dialogue.speaker}</span>
-			</p>
+			{#if dialogue.speaker}
+				<p class="jrpg-dialogue-speaker">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
+						<path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
+					</svg>
+					<span>{dialogue.speaker}</span>
+				</p>
+			{/if}
 			<p class="jrpg-dialogue-line">{visibleText}</p>
 			<span class="sr-only" role="status">{dialogue.line}</span>
 			<div class="jrpg-dialogue-meta">

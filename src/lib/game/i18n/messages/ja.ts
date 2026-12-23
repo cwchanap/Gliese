@@ -201,6 +201,7 @@ export const ja = {
 		shopSelectHint: '商品を選ぶと詳しく見られます。',
 		shopBustAlt: '{{merchant}}の商人ポートレート',
 		dialogueBustAlt: '{{npc}}の会話ポートレート',
+		dialogueNarration: 'ナレーション',
 		shopSellMeta: '{{price}}コイン',
 		shopSellMetaWithQuantity: '{{price}}コイン / x{{quantity}}',
 		priceBadge: '{{price}}c',

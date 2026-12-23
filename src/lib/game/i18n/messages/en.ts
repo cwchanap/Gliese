@@ -198,6 +198,7 @@ export const en = {
 		shopSelectHint: 'Select an item to inspect.',
 		shopBustAlt: '{{merchant}}, merchant portrait',
 		dialogueBustAlt: '{{npc}}, dialogue portrait',
+		dialogueNarration: 'Narration',
 		shopSellMeta: '{{price}} coins',
 		shopSellMetaWithQuantity: '{{price}} coins / x{{quantity}}',
 		priceBadge: '{{price}}c',
