@@ -344,6 +344,12 @@ export class WorldScene extends Phaser.Scene {
 		}
 		if (reason === 'story-move') {
 			this.fieldCamera.fadeStoryMove('in', data.fade);
+			// The arrival save above lands under the fade, so it has no preview: save the run as it
+			// stands on the first clear frame.
+			this.cameras.main.once?.(
+				'camerafadeincomplete',
+				() => void this.saves.writeAutosave(this.saves.buildSaveState())
+			);
 		}
 
 		this.hud.updateHeroOcclusion(false);

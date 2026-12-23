@@ -603,6 +603,51 @@ describe('WorldScene', () => {
 		}
 	});
 
+	it('saves at once on a story move, and takes the preview when the fade has cleared', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storage = await import('$lib/game/save/storage');
+		const thumbnail = await import('$lib/game/save/thumbnail');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		const captureSpy = vi
+			.spyOn(thumbnail, 'captureSaveThumbnail')
+			.mockReturnValue('data:image/jpeg;base64,AAAA');
+		const camera = phaserState.mainCamera as unknown as Record<string, unknown>;
+		const original = { once: camera.once, fadeIn: camera.fadeIn, fadeEffect: camera.fadeEffect };
+		const fadeEffect = { isRunning: false };
+		let onFadeComplete: (() => void) | undefined;
+		Object.assign(camera, {
+			fadeEffect,
+			fadeIn: vi.fn(() => (fadeEffect.isRunning = true)),
+			once: (event: string, callback: () => void) => {
+				if (event === 'camerafadeincomplete') onFadeComplete = callback;
+			}
+		});
+		const autosave = () => slots.loadSaveSlots(memoryStorage).slots[0];
+
+		try {
+			scene.create({ reason: 'story-move', fade: 'white', saveState: createMorningSaveState() });
+			scene.events.emit('render');
+			expect(autosave()).not.toBeNull();
+			expect(autosave()?.thumbnail).toBeUndefined();
+			expect(captureSpy).not.toHaveBeenCalled();
+
+			// What happens during the fade is in the save that brings the preview.
+			scene.run.playerProgress.hp = 7;
+			fadeEffect.isRunning = false;
+			onFadeComplete!();
+			expect(autosave()?.thumbnail).toBe('data:image/jpeg;base64,AAAA');
+			expect(autosave()?.state.player.hp).toBe(7);
+		} finally {
+			Object.assign(camera, original);
+			captureSpy.mockRestore();
+			storage.setSaveStorage(undefined);
+		}
+	});
+
 	it('writes Slot 0 when a HUD command mutates inventory or equipment', async () => {
 		const slots = await import('$lib/game/save/slots');
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');

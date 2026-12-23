@@ -203,6 +203,8 @@ export class WorldSaves {
 			return this.lastThumbnail;
 		}
 		if (mapId !== this.lastThumbnailMapId) {
+			// A fade would leave a blank preview: the arrival saves again once it has cleared.
+			if (this.scene.fieldCamera.isFading) return undefined;
 			const captured = captureSaveThumbnail(this.scene.game?.canvas);
 			// Cache only a successful capture — a failed one (canvas not ready
 			// yet) must retry on the next save, not stay dropped until the map
