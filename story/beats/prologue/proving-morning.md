@@ -208,7 +208,7 @@ Borak carves it. He carves everyone's. A fair hand, even if he does have the poe
 
 I would carve yours myself. Would have done your father's too, if these knuckles had stayed steady. Letter by letter, on the proudest morning this family has had in years.
 
-Look at this hand. I tell it to hold still, and it shakes like a leaf in the wind.
+Look at these hands. I tell them to hold still, and they shake like leaves in the wind.
 
 Cowards, both of them. Stop staring, boy. It only makes them worse.
 

@@ -1517,7 +1517,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
-                                    text: "Look at this hand. I tell it to hold still, and it shakes like a leaf in the wind.".to_string(),
+                                    text: "Look at these hands. I tell them to hold still, and they shake like leaves in the wind.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Old Mott".to_string(),
@@ -4405,7 +4405,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "你看看這隻手。叫它別動，它偏要抖，抖得像風裡的葉子。".to_string(),
+                                    text: "你看看這雙手。叫它們別動，它們偏要抖，抖得像風裡的葉子。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
@@ -7293,7 +7293,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
-                                    text: "この手を見てみろ。じっとしろと言うても、風の中の葉みたいに震えよる。".to_string(),
+                                    text: "この両手を見てみろ。じっとしろと言うても、風の中の葉みたいに震えよる。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "モット爺".to_string(),
