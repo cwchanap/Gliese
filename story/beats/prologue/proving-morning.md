@@ -186,7 +186,7 @@ speaker: Old Mott
 
 Hm—hm—mmm. You hear it, boy? The old song — the one every goblin in Sundrop learns here, at this hearth, before they learn their own name.
 
-I let it run out slow, like the song has nowhere else to be today. There — now I can turn around.
+It is a slow song. You do not rush it, not even on a proving day. There. Now let me look at you.
 
 There he is. The last goblin in Sundrop to wake, on the one morning it matters.
 
@@ -208,29 +208,29 @@ Borak carves it. He carves everyone's. A fair hand, even if he does have the poe
 
 I would carve yours myself. Would have done your father's too, if these knuckles had stayed steady. Letter by letter, on the proudest morning this family has had in years.
 
-Look at this — my right hand, out flat, and it trembles like a leaf in the wind.
+Look at this hand. I tell it to hold still, and it shakes like a leaf in the wind.
 
-Cowards, both of them. Away they go — tucked in my belt before you can stare.
+Cowards, both of them. Stop staring, boy. It only makes them worse.
 
 [Grik] I have seen those hands skin a boar without a slip. They have never once shaken doing it.
 
-Now then. Back on my stool. Hm—hm—mmm, hm—hm. Quiet, and in no hurry.
+Flatterer. Let me sit down before my knees join in. Hm—hm—mmm, hm—hm.
 
 Hm—hm—hm—
 
 The birds went north this year. Before winter. North is the wrong way. Every hunter I knew said so, and every one is gone. Maybe the birds know what we have forgotten.
 
-Ha! Hear that? A bark like a stump splitting — and both hands waving, shooing the words out of the house like smoke.
+Ha! Look at your face! Forget it, boy. I said nothing.
 
 An old goblin's nonsense on a bright morning. Listen to me, boy, talking birds and weather. I have been alive so long the seasons confuse me.
 
-Where was I? Ah — the poker. Coals stirred, the song comes back, and you know better than to ask.
+Where was I? Ah, the fire. Hand me that poker. And do not ask me about the birds.
 
-[Grik] The amulet sits warm against my chest — warmer than the metal has any right to be. Or the room is simply warm. It is a warm room.
+[Grik] Grandfather, the amulet is warm. Is it always this warm?
 
-Off you go, boy. Spear, herbs, your father. Go and be proved.
+It is a warm room, boy. Off you go. Spear, herbs, your father. Go and be proved.
 
-Go on, then — the humming will follow you to the door, then stay behind, wrapped around the hearth where it lives.
+Go on, then. I will keep the song going until you are out the door. Hm—hm—mmm.
 
 ::: dialogue
 npc: drogg-door
@@ -245,7 +245,7 @@ speaker: Drogg
 
 [Drogg] Came back? Me? Don't flatter yourself. I came back for my whetstone. Left it behind. Precious tool, family heirloom, can't hunt without it.
 
-[Drogg] Where is it — don't tell me I lost the thing. Pat, pat. Oh. Off my belt, in plain view, where it has been the whole time.
+[Drogg] Where is it — don't tell me I lost the thing. ...Oh. It's on my belt. It's been on my belt the whole time.
 
 [Drogg] There it is. Safe. See? Responsible. That's the difference between us, little brother.
 
@@ -279,7 +279,7 @@ speaker: Drogg
 
 [Grik] Wait, that's not — Drogg—
 
-[Drogg] Too slow! I'm already gone — laughing down the lane, long legs going, whetstone bouncing on my belt, and nobody carrying anybody's pack yet!
+[Drogg] Too slow! You'll never catch me, little brother! Say goodbye to your shoulders, my pack weighs a ton!
 
 ::: dialogue
 npc: drogg-door
