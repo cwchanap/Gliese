@@ -20,9 +20,6 @@ import { emitChapterTitle, emitPrologueEnd } from '$lib/game/ui-bridge/events';
 import { effectiveStats } from './run-state';
 import { statusMessage, type WorldSceneStatus } from './status';
 
-/** Fade of the camera when a quest effect moves the hero somewhere else. */
-export const STORY_FADE_MS = 600;
-
 /**
  * The story as the field plays it: quest events and their rewards, the queue of quest
  * effects (scenes, fades, the prologue's end card), and the gate key that tells when the

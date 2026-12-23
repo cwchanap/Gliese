@@ -95,10 +95,10 @@ export const battleMusicFor = (enemyId: string): MusicKey =>
 	enemyId === 'boar-king' ? 'bgm-boss' : 'bgm-battle';
 
 /**
- * The loop for a map at this point of the story: the dream's birds until they
- * stop, the tunnel underground, the burning village everywhere else once the raid starts (Grik wakes to it
- * indoors), and a calm day outdoors; quiet indoors before the raid and on the
- * evening of the proving day.
+ * The loop for a map at this point of the story: the dream's birds until they stop, the tunnel
+ * underground, the burning village everywhere else once the raid starts (Grik wakes to it
+ * indoors), and a calm day outdoors; quiet indoors before the raid and on the evening of the
+ * proving day.
  */
 export function ambienceFor(mapId: string, progress: StoryProgress): AmbienceKey | null {
 	if (isActiveInStory({ activeDuring: storyWindows.dream }, progress)) {

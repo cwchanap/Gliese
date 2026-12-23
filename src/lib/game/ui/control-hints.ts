@@ -15,13 +15,14 @@ export interface ControlHintSpec {
 }
 
 /** Declarative field-control hints, keyed to the main-quest objective that
- *  should teach them. The first one that applies shows. */
+ *  should teach them. The first one that applies shows. The field reads no gamepad
+ *  beyond Start, so the other hints name the keys for pad prompts too. */
 export const CONTROL_HINTS: readonly ControlHintSpec[] = [
 	{
 		id: 'move',
 		objectiveId: 'catch-up-with-father',
 		keys: 'WASD',
-		pad: 'L-stick',
+		pad: 'WASD',
 		labelKey: 'ui.hints.move'
 	},
 	{
@@ -29,7 +30,7 @@ export const CONTROL_HINTS: readonly ControlHintSpec[] = [
 		objectiveId: 'catch-up-with-father',
 		near: ['dream-borak-trail'],
 		keys: 'E',
-		pad: 'A',
+		pad: 'E',
 		labelKey: 'ui.hints.talk'
 	},
 	{
@@ -38,7 +39,7 @@ export const CONTROL_HINTS: readonly ControlHintSpec[] = [
 		near: ['dream-sign-wind', 'dream-sign-web', 'dream-sign-bedding', 'dream-sign-silence'],
 		firstOnly: true,
 		keys: 'E',
-		pad: 'A',
+		pad: 'E',
 		labelKey: 'ui.hints.examine'
 	},
 	{

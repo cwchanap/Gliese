@@ -58,7 +58,7 @@ export function setAmbience(scene: Phaser.Scene, key: AmbienceKey | null) {
  * only fades the old one out.
  */
 export function setMusic(scene: Phaser.Scene, key: MusicKey | null) {
-	if (key !== null && music?.key === key) return;
+	if (music?.key === key) return;
 	if (music) fadingOut.push(music.sound);
 	music = null;
 	if (!key || !scene.sound || !scene.cache?.audio?.exists(key)) return;

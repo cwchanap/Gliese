@@ -8363,10 +8363,10 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			await show('catch-up-with-father');
 			expect(pill()?.textContent).toContain('Move');
 			expect(pill()?.querySelector('kbd')?.textContent).toBe('WASD');
+			// The field reads no gamepad, so pad prompts still name the keys that work.
 			updatePreferences({ promptMode: 'pad' });
 			await vi.advanceTimersByTimeAsync(0);
-			expect(pill()?.querySelector('kbd')?.textContent).toBe('L-stick');
-			updatePreferences({ promptMode: 'auto' });
+			expect(pill()?.querySelector('kbd')?.textContent).toBe('WASD');
 
 			// The first step ticks it off for good.
 			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }));
@@ -8377,10 +8377,12 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 
 			await show('catch-up-with-father', 'dream-borak-trail');
 			expect(pill()?.textContent).toContain('Talk');
+			expect(pill()?.querySelector('kbd')?.textContent).toBe('E');
 			await show('read-the-land');
 			expect(pill()).toBeNull();
 			await show('read-the-land', 'dream-sign-web');
 			expect(pill()?.textContent).toContain('Examine the sign');
+			expect(pill()?.querySelector('kbd')?.textContent).toBe('E');
 
 			// Once the first sign has been read, no other sign asks again.
 			emitHudState(
