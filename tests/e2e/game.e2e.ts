@@ -4883,37 +4883,34 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	await advanceConversationToEnd(page, 'enter');
 
 	// The card owns the screen: the field HUD unmounts beneath it and the
-	// card fades itself out after its hold. Interval polling: a locator wait's
-	// action prechecks can burn the card's short life before the hold probe starts.
-	await page.waitForFunction(
-		() => document.querySelector('[data-testid="chapter-title-card"]') !== null,
+	// card fades itself out after its hold. It lives only 4.2 s, so the poll that
+	// first sees it also reads the page under it and ends its fade-in: on CI the
+	// round trips between separate steps outlasted the hold (runs 50449648855 and
+	// 51452025663). Interval polling: a locator wait's action prechecks can burn
+	// that life before the probe starts.
+	const underCard = await page.waitForFunction(
+		() => {
+			const card = document.querySelector('[data-testid="chapter-title-card"]');
+			if (!card) return null;
+			for (const fade of card.getAnimations()) fade.finish();
+			return {
+				opacity: getComputedStyle(card).opacity,
+				hudTop: document.querySelectorAll('.heroic-hud-top').length,
+				fieldStatus: document.querySelectorAll('.heroic-field-status').length,
+				hint: document.querySelectorAll('[data-testid="control-hint-pill"]').length
+			};
+		},
 		undefined,
 		{ timeout: 10_000, polling: 50 }
 	);
-	// HUD hidden while the card is up — one round trip, checked before the grab so
-	// nothing but the grab sits between the hold check and the frame.
-	const underCard = await page.evaluate(() => ({
-		card: document.querySelector('[data-testid="chapter-title-card"]') !== null,
-		hudTop: document.querySelectorAll('.heroic-hud-top').length,
-		fieldStatus: document.querySelectorAll('.heroic-field-status').length,
-		hint: document.querySelectorAll('[data-testid="control-hint-pill"]').length
-	}));
-	expect(underCard).toEqual({ card: true, hudTop: 0, fieldStatus: 0, hint: 0 });
-	// Evidence frame over raw CDP as soon as the fade-in is done: page.screenshot()'s
-	// font/animation pre-steps plus round trips outlasted the card's 4.2 s life on CI
-	// (run 50449648855 — the shot showed the field after the card).
-	await page.waitForFunction(
-		() => {
-			const card = document.querySelector('[data-testid="chapter-title-card"]');
-			return (
-				card !== null &&
-				!card.classList.contains('chapter-title-out') &&
-				getComputedStyle(card).opacity === '1'
-			);
-		},
-		undefined,
-		{ timeout: 2_500, polling: 50 }
-	);
+	expect(await underCard.jsonValue()).toEqual({
+		opacity: '1',
+		hudTop: 0,
+		fieldStatus: 0,
+		hint: 0
+	});
+	// Evidence frame over raw CDP: page.screenshot()'s font and animation pre-steps
+	// take longer.
 	const titleCardFrame = await titleCardCdp.send('Page.captureScreenshot', { format: 'png' });
 	await titleCardCdp.detach();
 	await hpa1085Write('chapter-title-card.png', Buffer.from(titleCardFrame.data, 'base64'));
