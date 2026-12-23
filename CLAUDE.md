@@ -329,7 +329,8 @@ phaser/      Phaser integration
                       movement.ts        movePlayer, navigation, map-reveal
                       camera.ts          FieldCamera: zoom, bounds, lighting grade
                       fog.ts             WorldFog: the dream's drifting fog and the haze round Grik
-                      canvas-texture.ts  textures drawn in code
+                      charge.ts          the black shape that rushes Grik at the end of the dream
+                      canvas-texture.ts  textures drawn in code, for the two above
                       interactions.ts    FieldInteractions: transitions, pickups, discoveries
                       encounters.ts      FieldEncounters: field enemies, contact, battle hand-off
                       dialogue.ts        NpcDialogue: proximity, prompts, sessions, shops
