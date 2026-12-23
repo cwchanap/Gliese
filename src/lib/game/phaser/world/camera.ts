@@ -96,6 +96,11 @@ export class FieldCamera {
 		this.lightMatrix.set([...grade]);
 	}
 
+	/** True while a story move's fade covers the field. */
+	get isFading(): boolean {
+		return this.scene.cameras.main.fadeEffect?.isRunning ?? false;
+	}
+
 	/** The camera fade of a story move, out or in: black, or white for the dream. */
 	fadeStoryMove(direction: 'in' | 'out', fade: 'white' | undefined) {
 		const camera = this.scene.cameras.main;
