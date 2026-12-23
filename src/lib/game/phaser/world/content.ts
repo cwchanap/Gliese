@@ -135,7 +135,8 @@ export function renderNpcs(scene: WorldScene, map: WorldMapDefinition) {
 		);
 		const displaySize = usesNpcPack ? NPC_PACK_DISPLAY_SIZE : STARTER_NPC_DISPLAY_SIZE;
 		marker.setDisplaySize(displaySize.width, displaySize.height);
-		if (npc.lying) marker.setAngle(-90);
+		// Lying on the ground, so the hero stands over him.
+		if (npc.lying) marker.setAngle(-90).setDepth(-1);
 	}
 }
 
