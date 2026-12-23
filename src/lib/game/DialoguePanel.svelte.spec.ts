@@ -455,6 +455,16 @@ describe('DialoguePanel.svelte', () => {
 		);
 	});
 
+	it.each([
+		['Grik', 'Grik'],
+		['', 'Narration']
+	])('names the person in the portrait, not the speaker "%s"', async (speaker, label) => {
+		renderDialogue({ npcId: 'dream-drogg-rise', speaker });
+
+		await expect.element(page.getByRole('img', { name: 'Drogg, dialogue portrait' })).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: label })).toBeVisible();
+	});
+
 	it('renders no bust for NPCs outside the neutral bust map', async () => {
 		renderDialogue({ npcId: 'villager-lynn' });
 
