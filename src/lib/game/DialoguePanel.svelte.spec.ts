@@ -173,6 +173,14 @@ describe('DialoguePanel.svelte', () => {
 		await expect.element(page.getByRole('button', { name: 'Thin Village Slimes' })).toBeVisible();
 	});
 
+	it('draws no name tag over narration and still names the panel', async () => {
+		renderDialogue({ ...conversationDialogue, npcId: null, speaker: '', mode: 'system' });
+
+		const panel = page.getByRole('dialog', { name: 'Narration' });
+		await expect.element(panel).toBeVisible();
+		expect(panel.element().querySelector('.jrpg-dialogue-speaker')).toBeNull();
+	});
+
 	it('emits choose and close callbacks', async () => {
 		const { onchoose, onclose } = renderDialogue();
 
