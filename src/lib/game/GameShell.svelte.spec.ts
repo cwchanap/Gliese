@@ -8143,6 +8143,42 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 		});
 	}
 
+	it('takes the whole field HUD off for a story move, keeping its status region', async () => {
+		render(GameShell);
+		const hud = (fieldHidden: boolean) =>
+			hudWithObjective('put-on-hunting-gear', { status: 'Saved', fieldHidden });
+		emitHudState(hud(false));
+		const card = page.getByTestId('hud-party-panel');
+		const menu = () => document.querySelector('.jrpg-menu-anchor');
+		const pill = () => document.querySelector('[data-testid="control-hint-pill"]');
+		const status = () => document.querySelector<HTMLElement>('.heroic-field-status')!;
+		await expect.element(card).toBeVisible();
+		await vi.waitFor(() => expect(pill()).not.toBeNull());
+		expect(menu()).not.toBeNull();
+		const region = status();
+
+		emitHudState(hud(true));
+		await expect.element(card).not.toBeVisible();
+		expect(menu()).toBeNull();
+		expect(pill()).toBeNull();
+		// Same node, still in the accessibility tree: only its paint is gone.
+		expect(status()).toBe(region);
+		await expect.poll(() => getComputedStyle(status()).opacity).toBe('0');
+		expect(getComputedStyle(status()).visibility).toBe('visible');
+
+		emitHudState(hud(false));
+		await expect.element(card).toBeVisible();
+		expect(menu()).not.toBeNull();
+		expect(status()).toBe(region);
+		await expect.poll(() => getComputedStyle(status()).opacity).toBe('1');
+
+		// A menu the player opens during the move keeps its HUD and its own toggle.
+		await userEvent.keyboard('{Escape}');
+		emitHudState(hud(true));
+		await expect.element(card).toBeVisible();
+		expect(menu()).not.toBeNull();
+	});
+
 	it('holds the NEW badge and Menu hint behind storyEffectPending, then gives each its full window once control returns', async () => {
 		vi.useFakeTimers();
 		try {

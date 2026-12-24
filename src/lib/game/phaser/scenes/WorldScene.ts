@@ -217,7 +217,7 @@ export class WorldScene extends Phaser.Scene {
 		this.storySceneIncarnation += 1;
 		this.hud = new WorldHud(this);
 		this.dialogue = new NpcDialogue(this);
-		this.story = new WorldStory(this, data.storySceneHold ?? false);
+		this.story = new WorldStory(this, data.storySceneHold ?? false, reason === 'story-move');
 		this.encounters = new FieldEncounters(
 			this,
 			data.battleResult?.outcome === 'fled' ? (data.recentlyFled ?? null) : null

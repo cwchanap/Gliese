@@ -46,6 +46,8 @@ export class WorldStory {
 	 * request, so a response fenced by a shutdown/re-create is recognized as stale instead
 	 * of settling the live queue. `shown` once its dialogue is on screen. */
 	storySceneInFlight: { effect: QuestEffect; seq: number; shown?: true } | null = null;
+	/** A story move has landed, and its fade-in or the scene it opens onto is not over. */
+	private arriving: boolean;
 	/** The chapter title card is up: only `finishChapterTitle` (via the shell's
 	 * `chapter-title-done`) may clear the effect freeze. */
 	private chapterTitleRunning = false;
@@ -58,9 +60,11 @@ export class WorldStory {
 
 	constructor(
 		private readonly scene: WorldScene,
-		storySceneHold: boolean
+		storySceneHold: boolean,
+		landedFromMove = false
 	) {
 		this.storySceneHold = storySceneHold;
+		this.arriving = landedFromMove;
 		this.storyGateKey = this.computeStoryGateKey();
 	}
 
@@ -80,6 +84,20 @@ export class WorldStory {
 			this.storyEffectRunning ||
 			this.storySceneInFlight !== null
 		);
+	}
+
+	/** The field HUD stays off from the start of a story move until its fade-in has cleared and
+	 *  any scene it opens onto is up. A failed scene load keeps it, to show its notice. */
+	get hidesFieldHud(): boolean {
+		if (this.storySceneHold) return false;
+		return this.arriving || this.scene.run.quests.pendingEffects[0]?.type === 'move-player';
+	}
+
+	/** A queued or requested scene has yet to reach the screen. */
+	private get sceneComing(): boolean {
+		return this.storySceneInFlight
+			? !this.storySceneInFlight.shown
+			: this.scene.run.quests.pendingEffects[0]?.type === 'play-scene';
 	}
 
 	/** The field's dialogue ended: true when it was a story scene, which has now been read. */
@@ -153,6 +171,10 @@ export class WorldStory {
 	update(delta: number): boolean {
 		const { scene } = this;
 		const { run, hud, dialogue } = scene;
+		if (this.arriving && !scene.fieldCamera.isFading && !this.sceneComing) {
+			this.arriving = false;
+			hud.publish(hud.lastPublishedStatus);
+		}
 		if (this.storyEffectRunning || dialogue.session || dialogue.openShopId) {
 			return this.storyEffectRunning;
 		}
@@ -347,6 +369,8 @@ export class WorldStory {
 			});
 		};
 		const camera = scene.cameras.main;
+		// The move is still queued, so this publish takes the HUD off as the fade starts.
+		scene.hud.publish(scene.hud.lastPublishedStatus);
 		if (!camera.fadeOut) {
 			arrive();
 			return;

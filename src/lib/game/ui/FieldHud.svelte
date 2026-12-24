@@ -16,6 +16,8 @@
 		onCommand?: (command: FieldCommand) => void;
 		/** Shell-owned 2 s gold pulse on a freshly revealed objective. */
 		objectivePulse?: boolean;
+		/** Off the screen for a story move, while staying mounted: the status region must live. */
+		concealed?: boolean;
 	}
 
 	let {
@@ -23,7 +25,8 @@
 		commandOpen = false,
 		commandEnabled,
 		onCommand,
-		objectivePulse = false
+		objectivePulse = false,
+		concealed = false
 	}: Props = $props();
 
 	const hpPercent = $derived((hudState.hp / Math.max(hudState.maxHp, 1)) * 100);
@@ -105,7 +108,7 @@
 	);
 </script>
 
-<div class="heroic-hud-top">
+<div class="heroic-hud-top" class:heroic-hud-concealed={concealed}>
 	{#if hudState.ready}
 		<section
 			data-testid="hud-party-panel"
@@ -304,6 +307,7 @@
 	class="heroic-field-card heroic-field-status"
 	class:heroic-field-status-offscreen={commandOpen}
 	class:heroic-field-status-empty={!hudState.status}
+	class:heroic-field-status-concealed={concealed}
 	role="status"
 	aria-label={t($locale, 'ui.fieldStatus')}
 	aria-live="polite"
@@ -314,6 +318,16 @@
 </div>
 
 <style>
+	.heroic-hud-concealed {
+		visibility: hidden;
+	}
+
+	/* Invisible but still announced: `visibility` would drop it from the accessibility tree. */
+	.heroic-field-status.heroic-field-status-concealed {
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	.heroic-field-card {
 		border: 1px solid color-mix(in srgb, var(--color-gold) 85%, transparent);
 		border-radius: 1.5rem;
