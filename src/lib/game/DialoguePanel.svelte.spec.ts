@@ -114,6 +114,7 @@ function createReadyHudState(overrides: Partial<HudState> = {}): HudState {
 		status: 'Ready',
 		wallet: { coins: 30 },
 		heroOccluded: false,
+		questOccluded: false,
 		nearbyShop: null,
 		shop: null,
 		dialogue: null,

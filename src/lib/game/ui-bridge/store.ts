@@ -37,6 +37,7 @@ function createInitialHudState(): HudState {
 			coins: 20
 		},
 		heroOccluded: false,
+		questOccluded: false,
 		nearbyShop: null,
 		shop: null,
 		dialogue: null,

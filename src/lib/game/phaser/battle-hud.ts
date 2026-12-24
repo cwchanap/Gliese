@@ -163,6 +163,7 @@ export function buildBattleHudState(input: BattleHudInput): HudState {
 		}),
 		wallet: { coins: saveState.wallet.coins },
 		heroOccluded: false,
+		questOccluded: false,
 		nearbyShop: null,
 		shop: null,
 		dialogue: null,

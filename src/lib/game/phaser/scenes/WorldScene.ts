@@ -356,7 +356,7 @@ export class WorldScene extends Phaser.Scene {
 			);
 		}
 
-		this.hud.updateHeroOcclusion(false);
+		this.hud.updateOcclusion(false);
 
 		// The arrival publish names the arrival region; the update loop only
 		// republishes once the hero has actually left it.
@@ -382,7 +382,7 @@ export class WorldScene extends Phaser.Scene {
 		// defeat, story effects, or map transitions never fire on resume.
 		const interactPressed = this.hasInteractJustDown();
 
-		this.hud.updateHeroOcclusion();
+		this.hud.updateOcclusion();
 		// The field's loops stop with the world while the game is paused or a dialogue is open.
 		this.fieldClock.advance(delta, this.simulationPaused || this.dialogue.session !== null);
 		this.terrain.animate(this.fieldClock.elapsedMs);

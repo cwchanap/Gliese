@@ -254,6 +254,7 @@
 				{#if hudState.quests.main}
 					<aside
 						class={`heroic-field-card quest-banner${objectivePulse ? ' quest-banner-pulse' : ''}`}
+						class:quest-banner-occluded={hudState.questOccluded && !objectivePulse}
 						aria-label={t($locale, 'ui.questTracker')}
 					>
 						{#if objectivePulse}
@@ -274,7 +275,11 @@
 				{:else if hudState.quests.completed.length === hudState.quests.total}
 					<!-- The prologue is finished: the tracker reads the single total
 					     field instead of a duplicate counter (HPA-841). -->
-					<aside class="heroic-field-card quest-banner" aria-label={t($locale, 'ui.questTracker')}>
+					<aside
+						class="heroic-field-card quest-banner"
+						class:quest-banner-occluded={hudState.questOccluded}
+						aria-label={t($locale, 'ui.questTracker')}
+					>
 						<p class="heroic-eyebrow quest-banner-eyebrow">✦ {t($locale, 'ui.mainQuest')}</p>
 						<h2>{t($locale, 'ui.prologueComplete')}</h2>
 					</aside>
@@ -646,6 +651,12 @@
 		border-radius: 0.25rem 1.25rem 1.25rem 0.25rem;
 		border-left: 7px solid var(--color-gold);
 		padding: 1rem 1.25rem;
+		transition: opacity 180ms ease-out;
+	}
+
+	/* Someone stands behind the tracker; a fresh objective stays readable. */
+	.quest-banner-occluded {
+		opacity: 0.35;
 	}
 
 	.quest-banner-eyebrow {

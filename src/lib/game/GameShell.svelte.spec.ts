@@ -93,6 +93,7 @@ function baseHudState(overrides: Partial<HudState> = {}): HudState {
 		status: 'Battle victory',
 		wallet: { coins: 30 },
 		heroOccluded: false,
+		questOccluded: false,
 		nearbyShop: null,
 		shop: null,
 		dialogue: null,
@@ -419,6 +420,17 @@ describe('GameShell hero-card occlusion and readiness', () => {
 
 		emitHudState(baseHudState({ heroOccluded: false }));
 		await expect.element(party).not.toHaveClass(/hero-card-occluded/);
+	});
+
+	it('dims the quest tracker while someone stands behind it', async () => {
+		render(GameShell);
+		const quests: HudState['quests'] = { main: null, completed: [], total: 0 };
+		emitHudState(baseHudState({ quests, questOccluded: true }));
+		const tracker = page.getByRole('complementary', { name: 'Quest tracker' });
+		await expect.element(tracker).toHaveClass(/quest-banner-occluded/);
+
+		emitHudState(baseHudState({ quests, questOccluded: false }));
+		await expect.element(tracker).not.toHaveClass(/quest-banner-occluded/);
 	});
 
 	it('hides provisional numeric values until the first authoritative publish', async () => {
@@ -8178,6 +8190,40 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 			expect(expiringPill?.classList.contains('hint-expiring')).toBe(true);
 			await vi.advanceTimersByTimeAsync(1);
 			expect(document.querySelector('[data-testid="control-hint-pill"]')).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps a freshly pulsing tracker readable even with someone behind it', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(hudWithObjective('put-on-hunting-gear', { questOccluded: true }));
+			await vi.advanceTimersByTimeAsync(0);
+			const banner = () => document.querySelector('.quest-banner')!;
+			expect(banner().classList.contains('quest-banner-pulse')).toBe(true);
+			expect(banner().classList.contains('quest-banner-occluded')).toBe(false);
+
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(banner().classList.contains('quest-banner-occluded')).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps a freshly pulsing tracker readable even with someone behind it', async () => {
+		vi.useFakeTimers();
+		try {
+			render(GameShell);
+			emitHudState(hudWithObjective('put-on-hunting-gear', { questOccluded: true }));
+			await vi.advanceTimersByTimeAsync(0);
+			const banner = () => document.querySelector('.quest-banner')!;
+			expect(banner().classList.contains('quest-banner-pulse')).toBe(true);
+			expect(banner().classList.contains('quest-banner-occluded')).toBe(false);
+
+			await vi.advanceTimersByTimeAsync(2_000);
+			expect(banner().classList.contains('quest-banner-occluded')).toBe(true);
 		} finally {
 			vi.useRealTimers();
 		}

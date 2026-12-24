@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { heroCardZone, heroScreenPosition, isHeroInHeroCardZone } from './hud-occlusion';
+import {
+	heroCardZone,
+	heroScreenPosition,
+	isHeroInHeroCardZone,
+	isInQuestBannerZone,
+	questBannerZone
+} from './hud-occlusion';
 
 describe('heroCardZone', () => {
 	it('picks the compact-height zone for short viewports', () => {
@@ -147,5 +153,40 @@ describe('heroScreenPosition', () => {
 		const before = heroScreenPosition(camera, { x: 230, y: 120 });
 		const after = heroScreenPosition({ ...camera, width: 1280, height: 800 }, { x: 230, y: 120 });
 		expect(after).toEqual(before);
+	});
+});
+
+// Numbers measured from the rendered tracker at each of FieldHud's breakpoints.
+describe('questBannerZone', () => {
+	it('covers the tracker under the minimap on large viewports', () => {
+		expect(questBannerZone(1280, 720)).toEqual({ left: 918, right: 1246, top: 289, bottom: 401 });
+		expect(questBannerZone(1920, 1080)).toEqual({ left: 1558, right: 1886, top: 289, bottom: 401 });
+		expect(questBannerZone(833, 720).left).toBe(471);
+	});
+
+	it('follows the narrow column below the hero card on tall compact viewports', () => {
+		expect(questBannerZone(832, 900)).toEqual({ left: 644, right: 820, top: 352, bottom: 490 });
+		expect(questBannerZone(420, 760).left).toBe(232);
+	});
+
+	it('follows the compact column under the menu chip on short viewports', () => {
+		expect(questBannerZone(640, 360)).toEqual({ left: 452, right: 628, top: 56, bottom: 132 });
+		expect(questBannerZone(1280, 719).left).toBe(1092);
+		expect(questBannerZone(390, 650).left).toBe(228);
+		expect(questBannerZone(200, 360).left).toBe(188);
+	});
+});
+
+describe('isInQuestBannerZone', () => {
+	it('flags a sprite whose extents reach the tracker and leaves clear ones alone', () => {
+		expect(isInQuestBannerZone(1000, 340, 1280, 720)).toBe(true);
+		// Just left of, above, below, and right of the card, each within a half size.
+		expect(isInQuestBannerZone(874, 340, 1280, 720)).toBe(true);
+		expect(isInQuestBannerZone(873, 340, 1280, 720)).toBe(false);
+		expect(isInQuestBannerZone(1000, 244, 1280, 720)).toBe(false);
+		expect(isInQuestBannerZone(1000, 245, 1280, 720)).toBe(true);
+		expect(isInQuestBannerZone(1000, 446, 1280, 720)).toBe(false);
+		expect(isInQuestBannerZone(1291, 340, 1280, 720)).toBe(false);
+		expect(isInQuestBannerZone(640, 360, 1280, 720)).toBe(false);
 	});
 });

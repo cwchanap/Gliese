@@ -167,6 +167,8 @@ export type HudState = {
 	status: string;
 	wallet: { coins: number };
 	heroOccluded: boolean;
+	/** Grik or an NPC stands behind the quest tracker. */
+	questOccluded: boolean;
 	nearbyShop: HudNearbyShop | null;
 	shop: HudOpenShop | null;
 	dialogue: HudDialogueState | null;
