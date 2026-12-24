@@ -1475,7 +1475,7 @@ describe('DialoguePanel layout report', () => {
 
 		// Narration drops the speaker tag and the bust.
 		await screen.rerender({
-			dialogue: { ...conversationDialogue, npcId: undefined, speaker: '', line: 'Rain.' }
+			dialogue: { ...conversationDialogue, npcId: null, speaker: '', line: 'Rain.' }
 		});
 		await vi.waitFor(() => expect(reported()).toHaveLength(1));
 
