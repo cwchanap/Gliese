@@ -1592,6 +1592,19 @@ describe('WorldScene keeping Grik above the dialogue', () => {
 		expect(viewTop()).toBe(-72);
 	});
 
+	it('frames at once on a resize while still easing back from a closed dialogue', async () => {
+		const { scene, sceneState, viewTop } = await talkAtTheTable();
+		scene.update(0, 2000);
+		sceneState.dialogue.end();
+		scene.update(16, 16);
+		expect(viewTop()).toBeGreaterThan(-72);
+
+		const on = scene.scale.on as unknown as import('vitest').Mock;
+		on.mock.calls.find(([name]) => name === 'resize')![1]();
+
+		expect(viewTop()).toBe(-72);
+	});
+
 	it('moves at once when reduced motion is on', async () => {
 		const { localeState } = await import('./test-harness/module-mocks');
 		localeState.motionReduced = true;

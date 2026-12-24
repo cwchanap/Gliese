@@ -74,6 +74,8 @@ export class FieldCamera {
 		// Live viewport resize re-centers the camera bounds; a transition/restart
 		// swaps the closure via `detach`.
 		const onResize = () => {
+			// A resize re-frames at once: the ease back from a closed dialogue does not carry over.
+			if (!scene.dialogue.session) this.lift = 0;
 			this.applyZoom();
 			this.setCenteredBounds();
 			diagnosticPending = scene.renderOptions.movementDiagnostics;
