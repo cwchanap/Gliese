@@ -769,11 +769,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Speaking of jobs — RACE! Your door to the lodge, no garden shortcuts. Loser carries the winner's pack all day. Hunter's honour, no take-backs, best brother wins — me, obviously.".to_string(),
+                                    text: "Speaking of jobs — RACE! First to the lodge with a spear in his hand, no garden shortcuts. Loser carries the winner's pack all day. Hunter's honour, no take-backs, best brother wins — me, obviously.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Grik".to_string(),
-                                    text: "Wait, that's not — Drogg—".to_string(),
+                                    text: "Wait, my spear's still at Oren's — Drogg—".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
@@ -2609,7 +2609,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "Grik turns toward the lodge and runs.".to_string(),
+                            text: "Grik turns toward Oren's forge and runs.".to_string(),
                         },
                     ],
                 },
@@ -3691,11 +3691,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "說到職缺——賽跑！從你家門口到會所，不准抄花園近路。輸的人替贏家背一整天背包。獵人的榮譽，不許反悔，最強的哥哥獲勝——也就是我，廢話。".to_string(),
+                                    text: "說到職缺——賽跑！誰先拿著矛站進會所，誰就贏，不准抄花園近路。輸的人替贏家背一整天背包。獵人的榮譽，不許反悔，最強的哥哥獲勝——也就是我，廢話。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "格里克".to_string(),
-                                    text: "等等，這不對——德洛格——".to_string(),
+                                    text: "等等，我的矛還在歐倫那裡——德洛格——".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
@@ -5531,7 +5531,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "格里克轉身朝會所跑去。".to_string(),
+                            text: "格里克轉身朝歐倫的鐵匠鋪跑去。".to_string(),
                         },
                     ],
                 },
@@ -6613,11 +6613,11 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "職の話なら——駆けっこだ！ 戸口から集会所まで、庭の近道は禁止。負けたほうが勝者の背負い袋を一日担ぐ。猟人の名誉、撤回なし。勝つのは最強の兄——わしだ。".to_string(),
+                                    text: "職の話なら——駆けっこだ！ 槍を手に、先に集会所へ着いたほうが勝ち。庭の近道は禁止。負けたほうが勝者の背負い袋を一日担ぐ。猟人の名誉、撤回なし。勝つのは最強の兄——わしだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
-                                    text: "待て、それは——ドロッグ——".to_string(),
+                                    text: "待て、俺の槍はまだオレンのところ——ドロッグ——".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
@@ -8453,7 +8453,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "".to_string(),
-                            text: "グリクは集会所のほうへ向き直って、走り出す。".to_string(),
+                            text: "グリクはオレンの鍛冶場のほうへ向き直って、走り出す。".to_string(),
                         },
                     ],
                 },
