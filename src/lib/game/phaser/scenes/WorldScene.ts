@@ -227,7 +227,10 @@ export class WorldScene extends Phaser.Scene {
 		);
 		this.interactions = new FieldInteractions(this);
 		this.terrain = new WorldTerrain(this);
-		this.fieldCamera = new FieldCamera(this);
+		this.fieldCamera = new FieldCamera(
+			this,
+			reason === 'story' ? this.fieldCamera?.lift : undefined
+		);
 		this.fog = new WorldFog(this);
 		this.bed = new BedPose(this);
 

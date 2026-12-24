@@ -327,12 +327,13 @@ phaser/      Phaser integration
                       backgrounds.ts, terrain.ts, content.ts, actors.ts, collision-debug.ts
                                          map and sprite rendering (WorldTerrain is a class)
                       movement.ts        movePlayer, navigation, map-reveal
-                      camera.ts          FieldCamera: zoom, bounds, lighting grade
+                      camera.ts          FieldCamera: zoom, bounds, lighting grade, and the lift that
+                                         keeps Grik above an open dialogue
                       fog.ts             WorldFog: the dream's drifting fog and the haze round Grik
                       charge.ts          the black shape that rushes Grik at the end of the dream
+                      canvas-texture.ts  textures drawn in code, for the two above
                       bed.ts             BedPose: Grik drawn in his bed while a scene that wakes
                                          him there is owed or playing (picture only)
-                      canvas-texture.ts  textures drawn in code, for the two above
                       interactions.ts    FieldInteractions: transitions, pickups, discoveries
                       encounters.ts      FieldEncounters: field enemies, contact, battle hand-off
                       dialogue.ts        NpcDialogue: proximity, prompts, sessions, shops
@@ -386,7 +387,7 @@ a walkable graybox first.
 - **i18n**: Locales are `en` (default), `ja`, `zh-Hant`. `initializePreferences()` resolves preference order: persisted preference (key `gliese.preferences.v1` via `SaveStorage`) → first supported `navigator.languages` match → `defaultLocale`. Use `translate(...)` for UI strings and `content(...)` for content-derived text; new UI strings must be added to every locale file under `i18n/messages/`. The store also sets `<html lang>`; `app.css` gives `:lang(zh-Hant)` its own display face (Chiron GoRound TC), since Zen Maru Gothic lacks many Traditional Chinese characters.
 - **Audio**: Sound effects, ambience loops, and background music are MP3s in `public/game/audio/` (a DVC-managed directory — see [DVC-managed assets](#dvc-managed-assets)), generated with ElevenLabs (prompts in `docs/audio/sfx-sources.md` and `docs/audio/bgm-sources.md`). Keys, the story-scene cues (`sceneSfx`, `sceneMusic`), the per-map ambience rule (`ambienceFor`), and the music rules (`musicFor` for the field, `battleMusicFor` for fights) live in `content/audio.ts`; `phaser/audio.ts` preloads them in `BootScene` and exposes `playSfx` / `setAmbience` / `setMusic`, which no-op when a sound is not loaded. `setMusic` crossfades on the game's step event, so a fade survives scene restarts; `setMusic(null)` fades to silence. The dream has no field music, and `amb-dream` plays only until Grik goes looking for Father and Drogg. Phaser is not loaded on the Title screen, so `ui/title-music.ts` loops `bgm-title` there with its own Web Audio context. The `sound` preference (System → Audio) mutes the game-wide Phaser sound manager from `createGame` and the title theme.
 - **Control hints**: the field's hint pill comes from the table in `ui/control-hints.ts`, keyed by the current objective; an entry with `near` shows only while `HudState.inReach` (the NPC or discovery the interact key would reach) is one of its ids.
-- **Field HUD**: the hero card and the quest tracker fade while someone stands behind them (`core/hud-occlusion.ts`, zones mirroring FieldHud's breakpoints). The tracker also counts the map's NPCs, and stays readable while a new objective pulses. The whole field HUD is off (`HudState.fieldHidden`) from the start of a story move until its fade-in has cleared and any scene it opens onto is up; FieldHud stays mounted so its status region survives, and a failed scene load keeps it on screen. The "Save resumed" status clears itself after a few seconds of clear field.
+- **Field HUD**: the hero card and the quest tracker fade while someone stands behind them (`core/hud-occlusion.ts`, zones mirroring FieldHud's breakpoints). The tracker also counts the map's NPCs, and stays readable while a new objective pulses. The whole field HUD is off (`HudState.fieldHidden`) while a story scene is on its way, and from the start of a story move until its fade-in has cleared; FieldHud stays mounted so its status region survives, and a failed scene load keeps it on screen. The "Save resumed" status clears itself after a few seconds of clear field.
 - **Sprites**: Sprite sheets are the DVC-managed top-level PNGs in `public/game/assets/` (see
   [DVC-managed assets](#dvc-managed-assets)): `starter-pack.png` for the base sprites,
   `animation-pack.png` for the actor clips, `hero-facings.png` for Grik walking up and down, plus the

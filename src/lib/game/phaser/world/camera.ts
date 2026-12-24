@@ -26,11 +26,14 @@ export class FieldCamera {
 	private lightMatrix: Phaser.Display.ColorMatrix | null = null;
 	private removeListeners = () => {};
 	private world = { width: 0, height: 0 };
-	/** How far, in world px, the view looks below its natural place. */
-	private lift = 0;
 	private dialogueCovers: ScreenCover[] = [];
 
-	constructor(private readonly scene: WorldScene) {}
+	/** `lift` is how far, in world px, the view looks below its natural place. A map re-rendered in
+	 * place takes over the last camera's, so the view eases back from a closed dialogue. */
+	constructor(
+		private readonly scene: WorldScene,
+		public lift = 0
+	) {}
 
 	/** Points the camera at the hero over a world of `width` × `height` px. */
 	attach(width: number, height: number) {
@@ -42,9 +45,9 @@ export class FieldCamera {
 		this.lightGrade = undefined;
 		this.applyLighting();
 		this.world = { width, height };
-		this.lift = 0;
-		this.setCenteredBounds();
 		camera.startFollow(scene.player!, true, CAMERA_FOLLOW_LERP, CAMERA_FOLLOW_LERP);
+		// After startFollow, which resets the follow offset.
+		this.setCenteredBounds();
 
 		// The camera diagnostic publishes a typed snapshot only — never the live
 		// camera — and only once Phaser has applied the bounds and refreshed
@@ -74,8 +77,8 @@ export class FieldCamera {
 		// Live viewport resize re-centers the camera bounds; a transition/restart
 		// swaps the closure via `detach`.
 		const onResize = () => {
-			// A resize re-frames at once: the ease back from a closed dialogue does not carry over.
-			if (!scene.dialogue.session) this.lift = 0;
+			// A resize re-frames at once; an open dialogue moves the view down again from there.
+			this.lift = 0;
 			this.applyZoom();
 			this.setCenteredBounds();
 			diagnosticPending = scene.renderOptions.movementDiagnostics;
@@ -121,7 +124,8 @@ export class FieldCamera {
 			halfSize: DEFAULT_HERO_HALF_SIZE,
 			covers: this.dialogueCovers
 		});
-		return lift / zoom;
+		// The panel grows and shrinks with each line; the view only ever moves further down for it.
+		return Math.max(this.lift, lift / zoom);
 	}
 
 	/** The story's colour grade over the field (`lightingFor`): dusk in the evening, smoke in the raid. */

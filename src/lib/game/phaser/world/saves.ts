@@ -49,11 +49,11 @@ export class WorldSaves {
 		const { scene } = this;
 		const { run } = scene;
 		const quests = cloneQuestState(run.quests);
-		// The in-flight scene was already popped; re-add it at the head so
-		// snapshots taken during its request keep the unseen cue. The success
-		// path clears the field before snapshotting, so it is consumed exactly
-		// once, and a re-created scene's fresh story makes a stale response
-		// settle as foreign instead of re-adding a duplicate.
+		// The in-flight scene was already popped; re-add it at the head so every
+		// snapshot still owes it until its last line is read. Its dialogue's end
+		// clears the field before saving, so it is consumed exactly once, and a
+		// re-created scene's fresh story makes a stale response settle as foreign
+		// instead of re-adding a duplicate.
 		if (scene.story.storySceneInFlight) {
 			quests.pendingEffects.unshift({ ...scene.story.storySceneInFlight.effect });
 		}

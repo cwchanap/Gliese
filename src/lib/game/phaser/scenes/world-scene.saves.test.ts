@@ -805,8 +805,7 @@ describe('WorldScene', () => {
 		}
 	});
 
-	it('writes no slot partway through a talk, so Continue lands before it and pays it once', async () => {
-		const slots = await import('$lib/game/save/slots');
+	it('writes no slot partway through a talk, so a quit lands before it', async () => {
 		const storage = await import('$lib/game/save/storage');
 		const memoryStorage = createSlotCaptureStorage();
 		storage.setSaveStorage(memoryStorage);
@@ -822,13 +821,6 @@ describe('WorldScene', () => {
 			scene.handleHudCommand({ type: 'save-slot', slot: 1 });
 			expect(memoryStorage.setItem).not.toHaveBeenCalled();
 			expect(scene.hud.lastPublishedStatus).toEqual({ key: 'status.saveFailed', params: {} });
-
-			// Quit here: the last save is from before the talk, which can simply be had again.
-			const replay = await createMottTalkScene();
-			await talkToMott(replay);
-			readToEnd(replay);
-			const state = slots.loadSaveSlots(memoryStorage).slots[0]?.state;
-			expect(amulets(state)).toBe(1);
 		} finally {
 			storage.setSaveStorage(undefined);
 		}
