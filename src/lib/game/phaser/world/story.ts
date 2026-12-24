@@ -1,3 +1,5 @@
+import type * as Phaser from 'phaser';
+
 import { ambienceFor, musicFor, sceneMusic, sceneSfx } from '$lib/game/content/audio';
 import { maps, openingMapId } from '$lib/game/content/maps';
 import { getQuest, type QuestEffect } from '$lib/game/content/quests';
@@ -18,6 +20,7 @@ import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { getStoryScene } from '$lib/game/story/client';
 import { emitChapterTitle, emitPrologueEnd } from '$lib/game/ui-bridge/events';
 import { playDreamCharge } from './charge';
+import { poseLyingNpcs } from './content';
 import { effectiveStats } from './run-state';
 import { statusMessage, type WorldSceneStatus } from './status';
 
@@ -48,6 +51,9 @@ export class WorldStory {
 	/** The story moved on; re-render once the current dialogue and effects finish. */
 	private storyRefreshPending = false;
 	private storyGateKey: string;
+	/** The map's `lying` NPCs: up while a story scene is queued or playing, down on a clear field. */
+	private lyingNpcs: readonly Phaser.GameObjects.Image[] = [];
+	private lyingNpcsDown = true;
 
 	constructor(
 		private readonly scene: WorldScene,
@@ -55,6 +61,15 @@ export class WorldStory {
 	) {
 		this.storySceneHold = storySceneHold;
 		this.storyGateKey = this.computeStoryGateKey();
+	}
+
+	/** Takes the NPCs the freshly drawn map lays down, and poses them for the queue it opens with. */
+	adoptLyingNpcs(markers: readonly Phaser.GameObjects.Image[]) {
+		this.lyingNpcs = markers;
+		this.lyingNpcsDown = !this.scene.run.quests.pendingEffects.some(
+			(effect) => effect.type === 'play-scene'
+		);
+		poseLyingNpcs(markers, this.lyingNpcsDown);
 	}
 
 	/** A quest effect is queued, playing, or waiting on its scene: it would overwrite a held status. */
@@ -147,6 +162,7 @@ export class WorldStory {
 				this.runQuestEffect(next.effect);
 				return true;
 			}
+			this.setLyingNpcsDown(true);
 		}
 
 		if (this.storyRefreshPending) {
@@ -191,6 +207,12 @@ export class WorldStory {
 		scene.fog.refresh();
 	}
 
+	private setLyingNpcsDown(down: boolean) {
+		if (this.lyingNpcsDown === down) return;
+		this.lyingNpcsDown = down;
+		poseLyingNpcs(this.lyingNpcs, down);
+	}
+
 	/** Grants reward items through the shared auto-equip policy and returns
 	 *  the named status for the last auto-equipped item, if any. */
 	private applyQuestRewards(rewards: QuestRewardGrant[]): WorldSceneStatus | null {
@@ -222,6 +244,7 @@ export class WorldStory {
 		this.storyEffectRunning = true;
 
 		if (effect.type === 'play-scene') {
+			this.setLyingNpcsDown(false);
 			const requestSeq = ++scene.storyDialogueSeq;
 			const requestIncarnation = scene.storySceneIncarnation;
 			// Popped but not yet shown: keep it in every save snapshot until the

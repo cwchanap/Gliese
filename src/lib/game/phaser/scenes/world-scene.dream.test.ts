@@ -104,6 +104,52 @@ describe('WorldScene in the dream hunt', () => {
 		expect(turned).toEqual([['droggNpc', -90]]);
 	});
 
+	const droggAngle = () =>
+		phaserState.imageMarkers
+			.find((marker) => marker.frame === 'droggNpc')!
+			.setAngle.mock.calls.at(-1)![0];
+
+	it('stands Drogg up while a queued scene plays and lays him down once the field is clear', async () => {
+		const quests = {
+			...questStateAt('rest-on-the-rise'),
+			pendingEffects: [{ type: 'play-scene' as const, sceneId: 'prologue.dream-after-wolf' }]
+		};
+		const { scene, closeDialogue } = await dreamScene(
+			'rest-on-the-rise',
+			anchorPoint('dream-rise-wake'),
+			quests
+		);
+		expect(droggAngle()).toBe(0);
+
+		scene.update(0, 16);
+		await flushStoryDialogue();
+		scene.update(16, 16);
+		expect(droggAngle()).toBe(0);
+
+		closeDialogue();
+		scene.update(32, 16);
+		expect(droggAngle()).toBe(-90);
+	});
+
+	it('leaves Drogg asleep when his own talk opens, until the scene after it', async () => {
+		const drogg = anchorPoint('dream-drogg-rise');
+		const { scene, sceneState, closeDialogue } = await dreamScene('wake-drogg', {
+			x: drogg.x,
+			y: drogg.y + 24
+		});
+
+		phaserState.interactKeys.e.justDown = true;
+		scene.update(0, 16);
+		await flushStoryDialogue();
+		scene.update(16, 16);
+		expect(sceneState.dialogue.session).not.toBeNull();
+		expect(droggAngle()).toBe(-90);
+
+		closeDialogue();
+		scene.update(32, 16);
+		expect(droggAngle()).toBe(0);
+	});
+
 	const wisps = () => phaserState.tileSpriteMarkers;
 	const hazes = () => phaserState.imageMarkers.filter((marker) => marker.texture === 'fog-haze');
 

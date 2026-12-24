@@ -263,7 +263,7 @@ export class WorldScene extends Phaser.Scene {
 		renderTransitions(this, map);
 		this.interactions.pickupMarkers = renderPickups(this, map);
 		this.interactions.discoveryMarkers = renderDiscoveries(this, map);
-		renderNpcs(this, map);
+		this.story.adoptLyingNpcs(renderNpcs(this, map));
 		renderAmbientNpcs(this, map);
 		renderInteriorProps(this, map, ['foreground'], packageRender);
 		renderCollisionDebugOverlay(this, map);
