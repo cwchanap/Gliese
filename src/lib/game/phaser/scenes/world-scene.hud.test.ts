@@ -161,6 +161,42 @@ describe('WorldScene', () => {
 		);
 	});
 
+	it('clears "Save resumed" after a few seconds of clear field', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitted = vi.spyOn(events, 'emitHudState');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		scene.create({ saveState: createMorningSaveState() });
+		const status = () => emitted.mock.calls.at(-1)![0].status;
+
+		for (let frame = 0; frame < 15; frame += 1) scene.update(frame * 250, 250);
+		expect(status()).toBe('Save resumed');
+
+		scene.update(3750, 250);
+		expect(status()).toBe('');
+	});
+
+	it('leaves a line that replaced "Save resumed" alone', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitted = vi.spyOn(events, 'emitHudState');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const save = createMorningSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'guild-hall',
+				player: { ...save.player, ...lodgeKeeperApproach }
+			}
+		});
+
+		for (let frame = 0; frame < 20; frame += 1) scene.update(frame * 250, 250);
+
+		expect(emitted.mock.calls.at(-1)![0].status).toBe('Lodge Keeper nearby');
+	});
+
 	it('publishes nearby NPC status once while the hero remains in proximity', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');

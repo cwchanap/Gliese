@@ -22,6 +22,8 @@ import { resolveStatusText, statusMessage, type WorldSceneStatus } from './statu
 /** Game-ms a held reward status waits once the field stays visible: the
  *  claiming toast keeps a readable window before the held line lands. */
 const HELD_FIELD_STATUS_RELEASE_DELAY_MS = 2_000;
+/** Game-ms "Save resumed" stays on a clear field before it clears itself. */
+const RESUMED_STATUS_MS = 4_000;
 
 /**
  * What the Svelte HUD sees: builds and publishes `HudState`, and owns the field status line
@@ -38,6 +40,7 @@ export class WorldHud {
 	/** Remaining delay before a held status may publish while the field
 	 *  stays visible; ticked only on clear story ticks. */
 	private heldFieldStatusReleaseMs = 0;
+	private resumedStatusMs = RESUMED_STATUS_MS;
 	private heroOccluded = false;
 	private questOccluded = false;
 	/** What was in the interact key's reach at the last publish. */
@@ -122,6 +125,15 @@ export class WorldHud {
 		if (this.heldFieldStatusReleaseMs <= 0) {
 			this.flushFieldStatus(null);
 		}
+	}
+
+	/** Runs down the "Save resumed" line on a clear tick; nothing else would ever replace it
+	 *  for a player who stands still. */
+	tickResumedStatus(delta: number) {
+		const status = this.lastPublishedStatus;
+		if (!status || !('key' in status) || status.key !== 'status.saveResumed') return;
+		this.resumedStatusMs -= Math.min(Math.max(delta, 0), MAX_FRAME_DELTA_MS);
+		if (this.resumedStatusMs <= 0) this.publish(null);
 	}
 
 	/** Publishes the held reward status once the field is visible, or keeps

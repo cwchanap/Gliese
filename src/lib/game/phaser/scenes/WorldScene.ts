@@ -130,6 +130,9 @@ export class WorldScene extends Phaser.Scene {
 	saveWritesDisabled = false;
 	/** Drives the field's loops: fire, river water, waterfalls and the discovery glint. */
 	private fieldClock = new FieldAnimationClock();
+	/** Game-ms the interact key stays dead after a dialogue ends. Outlives create(): ending a
+	 *  talk can restart the scene. */
+	interactCooldownMs = 0;
 	private removeHudCommandListener = () => {};
 	private unsubscribePreferences: (() => void) | null = null;
 
@@ -383,8 +386,10 @@ export class WorldScene extends Phaser.Scene {
 		}
 
 		// Drain pending interact presses every frame so presses during pause,
-		// defeat, story effects, or map transitions never fire on resume.
-		const interactPressed = this.hasInteractJustDown();
+		// defeat, story effects, or map transitions never fire on resume. A press just after a
+		// dialogue ends is dropped too.
+		const interactPressed = this.hasInteractJustDown() && this.interactCooldownMs <= 0;
+		this.interactCooldownMs -= delta;
 
 		this.hud.updateOcclusion();
 		this.bed.sync();

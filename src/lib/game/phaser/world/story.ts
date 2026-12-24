@@ -223,6 +223,7 @@ export class WorldStory {
 		if (hud.pendingFieldStatus !== null && !this.storySceneHold) {
 			hud.tickHeldFieldStatus(delta);
 		}
+		hud.tickResumedStatus(delta);
 
 		return false;
 	}
