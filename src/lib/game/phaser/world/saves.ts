@@ -110,12 +110,13 @@ export class WorldSaves {
 	 * Persists the autosave slot after this scene's next rendered frame, so the
 	 * thumbnail captures the completed canvas. Resolves only once the attempt
 	 * settled: `confirmed` when the write was confirmed on storage, including the
-	 * adapter's asynchronous flush; `skipped` when a non-saving tooling run
-	 * deliberately writes nothing. Ordinary callers may ignore the result; the
-	 * prologue-end card awaits it.
+	 * adapter's asynchronous flush; `skipped` when nothing is written: a
+	 * non-saving tooling run, or a dialogue still being read, whose end writes
+	 * it. Ordinary callers may ignore the result; the prologue-end card awaits
+	 * it.
 	 */
 	writeAutosave(state: SaveState): Promise<'confirmed' | 'failed' | 'skipped'> {
-		if (this.isNonSavingRun) return Promise.resolve('skipped');
+		if (this.isNonSavingRun || this.scene.dialogue.saveOwed) return Promise.resolve('skipped');
 		return new Promise((resolve) => {
 			this.afterNextRenderedFrame((canvasOwned) => {
 				void this.persistAutosaveSlot(state, canvasOwned).then((saved) => {
@@ -127,7 +128,7 @@ export class WorldSaves {
 
 	writeManualSlot(slot: 1 | 2) {
 		const { scene } = this;
-		if (this.isNonSavingRun) {
+		if (this.isNonSavingRun || scene.dialogue.saveOwed) {
 			scene.hud.publish(statusMessage('status.saveFailed'));
 			return;
 		}

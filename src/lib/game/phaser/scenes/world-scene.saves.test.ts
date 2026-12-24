@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { maps } from '$lib/game/content/maps';
+import type { SaveState } from '$lib/game/save/save-state';
 import type { HudCommand } from '$lib/game/ui-bridge/events';
 import { overworldMap } from '$lib/game/content/maps/overworld/map';
 import { phaserState } from './test-harness/phaser-mock';
@@ -8,6 +9,7 @@ import {
 	setUpWorldScene,
 	tearDownWorldScene,
 	mottApproach,
+	lodgeKeeperApproach,
 	installLocationSearch,
 	flushStoryDialogue,
 	registerSceneSupportTestMap,
@@ -729,6 +731,10 @@ describe('WorldScene', () => {
 			Object.assign(phaserState.playerMarker, { x: discovery!.x, y: discovery!.y });
 			phaserState.interactKeys.e.justDown = true;
 			scene.update(0, 16);
+			// Its description is on screen and unread: nothing is saved yet.
+			expect(memoryStorage.setItem).not.toHaveBeenCalled();
+
+			scene.handleHudCommand({ type: 'dialogue-close' });
 
 			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
 			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
@@ -738,58 +744,128 @@ describe('WorldScene', () => {
 		}
 	});
 
-	it('writes Slot 0 when talking completes an objective, but not during pure navigation', async () => {
-		const slots = await import('$lib/game/save/slots');
+	/** Grik beside Mott at the hearth, about to talk for the `talk-to-mott` objective and amulet. */
+	async function createMottTalkScene() {
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
-		const scene = new WorldScene();
-		const sceneState = scene as unknown as {
-			handleHudCommand: (command: HudCommand) => void;
-		};
-		const memoryStorage = createSlotCaptureStorage();
-
-		const storage = await import('$lib/game/save/storage');
-		storage.setSaveStorage(memoryStorage);
 		const save = createMorningSaveState();
+		const scene = new WorldScene();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'hero-house',
+				player: { ...save.player, facing: 'up' },
+				quests: questStateAt('talk-to-mott')
+			}
+		});
+		Object.assign(phaserState.playerMarker, mottApproach);
+		return scene;
+	}
+
+	async function talkToMott(scene: Awaited<ReturnType<typeof createMottTalkScene>>) {
+		phaserState.interactKeys.e.justDown = true;
+		scene.update(16, 16);
+		await flushStoryDialogue();
+		expect(scene.dialogue.session).not.toBeNull();
+	}
+
+	function readToEnd(scene: Awaited<ReturnType<typeof createMottTalkScene>>) {
+		for (let line = 0; scene.dialogue.session && line < 64; line += 1) {
+			scene.handleHudCommand({ type: 'dialogue-advance' });
+		}
+		expect(scene.dialogue.session).toBeNull();
+	}
+
+	const completedObjectives = (state: SaveState | undefined) =>
+		state?.quests.completedObjectives['prologue-proving-morning'] ?? [];
+	const amulets = (state: SaveState | undefined) =>
+		state?.inventory.equipment.filter((itemId) => itemId === 'ancestral-amulet').length;
+
+	it('writes a talk to Slot 0 when the conversation ends, not when it opens', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
 		try {
-			scene.create({
-				saveState: {
-					...save,
-					mapId: 'hero-house',
-					player: { ...save.player, facing: 'up' },
-					quests: questStateAt('talk-to-mott')
-				}
-			});
+			const scene = await createMottTalkScene();
 			memoryStorage.setItem.mockClear();
 
-			// Opening Mott's lines is what counts the talk objective: write once.
-			Object.assign(phaserState.playerMarker, mottApproach);
-			phaserState.interactKeys.e.justDown = true;
-			scene.update(16, 16);
-			await flushStoryDialogue();
-			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
-			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
-			expect(autosave?.state.quests.completedObjectives['prologue-proving-morning']).toContain(
-				'talk-to-mott'
-			);
-			memoryStorage.setItem.mockClear();
-
-			// Advancing through the lines is pure navigation: no write.
-			sceneState.handleHudCommand({ type: 'dialogue-advance' });
+			await talkToMott(scene);
+			scene.handleHudCommand({ type: 'dialogue-advance' });
 			expect(memoryStorage.setItem).not.toHaveBeenCalled();
+
+			readToEnd(scene);
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
+			const state = slots.loadSaveSlots(memoryStorage).slots[0]?.state;
+			expect(completedObjectives(state)).toContain('talk-to-mott');
+			expect(amulets(state)).toBe(1);
 		} finally {
 			storage.setSaveStorage(undefined);
 		}
 	});
 
-	it('writes Slot 0 once a queued story scene is shown, so a reload does not replay it', async () => {
+	it('writes no slot partway through a talk, so Continue lands before it and pays it once', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		try {
+			const scene = await createMottTalkScene();
+			await talkToMott(scene);
+			memoryStorage.setItem.mockClear();
+
+			// Everything that saves while a talk is open: an autosave and a manual slot.
+			await expect(scene.saves.writeAutosave(scene.saves.buildSaveState())).resolves.toBe(
+				'skipped'
+			);
+			scene.handleHudCommand({ type: 'save-slot', slot: 1 });
+			expect(memoryStorage.setItem).not.toHaveBeenCalled();
+			expect(scene.hud.lastPublishedStatus).toEqual({ key: 'status.saveFailed', params: {} });
+
+			// Quit here: the last save is from before the talk, which can simply be had again.
+			const replay = await createMottTalkScene();
+			await talkToMott(replay);
+			readToEnd(replay);
+			const state = slots.loadSaveSlots(memoryStorage).slots[0]?.state;
+			expect(amulets(state)).toBe(1);
+		} finally {
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('writes a talk that ends through a shop when the shop opens', async () => {
+		const slots = await import('$lib/game/save/slots');
+		const storage = await import('$lib/game/save/storage');
+		const memoryStorage = createSlotCaptureStorage();
+		storage.setSaveStorage(memoryStorage);
+		try {
+			const { WorldScene } = await import('./WorldScene');
+			const scene = new WorldScene();
+			scene.create({ mapId: 'guild-hall' });
+			Object.assign(phaserState.playerMarker, lodgeKeeperApproach);
+			memoryStorage.setItem.mockClear();
+			phaserState.interactKeys.e.justDown = true;
+			scene.update(16, 16);
+			await flushStoryDialogue();
+			expect(memoryStorage.setItem).not.toHaveBeenCalled();
+
+			scene.handleHudCommand({ type: 'dialogue-choose', choiceId: 'shop' });
+
+			expect(scene.dialogue.openShopId).toBe('guild-quartermaster');
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
+			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.mapId).toBe('guild-hall');
+		} finally {
+			storage.setSaveStorage(undefined);
+		}
+	});
+
+	it('keeps a story scene owed until it is read, then saves it as consumed', async () => {
 		const slots = await import('$lib/game/save/slots');
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
-		const sceneState = scene as unknown as { dialogue: { session: unknown } };
 		const memoryStorage = createSlotCaptureStorage();
 
 		const storage = await import('$lib/game/save/storage');
@@ -806,13 +882,25 @@ describe('WorldScene', () => {
 				}
 			});
 			memoryStorage.setItem.mockClear();
+			const scenes = [{ type: 'play-scene', sceneId: 'prologue.boar-king-felled' }];
+			const savedScenes = () =>
+				slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects;
 
 			scene.update(0, 16);
-			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(1));
+			await flushStoryDialogue();
+			expect(scene.dialogue.session).not.toBeNull();
+			// On screen but unread: nothing written, and a snapshot still owes it.
+			expect(memoryStorage.setItem).not.toHaveBeenCalled();
+			expect(scene.saves.buildSaveState().quests.pendingEffects).toEqual(scenes);
+			scene.handleHudCommand({ type: 'save-slot', slot: 1 });
+			expect(slots.loadSaveSlots(memoryStorage).slots[1]?.state.quests.pendingEffects).toEqual(
+				scenes
+			);
+			memoryStorage.setItem.mockClear();
 
-			expect(sceneState.dialogue.session).toBeTruthy();
-			const autosave = slots.loadSaveSlots(memoryStorage).slots[0];
-			expect(autosave?.state.quests.pendingEffects).toEqual([]);
+			while (scene.dialogue.session) scene.handleHudCommand({ type: 'dialogue-advance' });
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
+			expect(savedScenes()).toEqual([]);
 		} finally {
 			storage.setSaveStorage(undefined);
 		}

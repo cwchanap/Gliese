@@ -408,6 +408,10 @@ a walkable graybox first.
   `gliese.save.v8` keys, or a bare `SaveState` written to `gliese-save.json` by older desktop
   builds) migrates into the autosave slot. Manual saves additionally await the Tauri disk
   flush and report `status.saveFailed` when the file write fails.
+  What the player has not finished reading is still owed: a talk or description writes slot 0
+  when it ends (`NpcDialogue.saveOwed` blocks every write until then), and a story scene stays
+  at the head of the snapshot's `pendingEffects` until its dialogue ends, so Continue replays
+  it from its first line.
   Each slot's `state` payload is a `SaveState` whose `version` field
   (currently `13`) tracks the schema; bump it and update `isSaveState` in
   `save/save-state.ts` whenever `SaveState` changes shape.
