@@ -176,6 +176,9 @@ export type HudState = {
 	/** A queued story effect would claim the screen; the shell withholds field
 	 * control while it is up. Omitted by battle publishes — defaulted false. */
 	storyEffectPending?: boolean;
+	/** A story move covers the field or has just landed: the field HUD stays off. Omitted by
+	 * battle publishes — defaulted false. */
+	fieldHidden?: boolean;
 	/** The NPC or discovery the interact key would reach, for the control hints. Omitted by
 	 * battle publishes — defaulted null. */
 	inReach?: string | null;
@@ -246,6 +249,7 @@ export function emitHudState(state: HudStatePayload) {
 		...state,
 		dialogue: state.dialogue ?? null,
 		storyEffectPending: state.storyEffectPending ?? false,
+		fieldHidden: state.fieldHidden ?? false,
 		inReach: state.inReach ?? null
 	};
 	getEventTarget()?.dispatchEvent(new CustomEvent(HUD_STATE_EVENT, { detail }));

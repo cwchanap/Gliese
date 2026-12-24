@@ -90,6 +90,7 @@ export class WorldHud {
 			shop: buildOpenShop(run, scene.dialogue.openShopId, scene.dialogue.nearbyShopId),
 			dialogue: buildHudDialogue(scene.dialogue.session),
 			storyEffectPending: scene.story.effectPending,
+			fieldHidden: scene.story.hidesFieldHud,
 			inReach: this.publishedInReach,
 			battle: {
 				phase: 'none',

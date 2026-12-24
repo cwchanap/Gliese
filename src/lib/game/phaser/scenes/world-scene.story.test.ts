@@ -1725,3 +1725,105 @@ describe('WorldScene waking in bed', () => {
 		expect(headsDrawn()).toHaveLength(0);
 	});
 });
+
+describe('WorldScene field HUD through a story move', () => {
+	beforeEach(setUpWorldScene);
+	afterEach(tearDownWorldScene);
+
+	async function createMovingScene(sceneData: Record<string, unknown>, pendingEffects: unknown[]) {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitted = vi.spyOn(events, 'emitHudState');
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const save = createMorningSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: 'hero-house',
+				quests: { ...save.quests, pendingEffects: pendingEffects as never }
+			},
+			...sceneData
+		});
+		const hidden = () => emitted.mock.calls.at(-1)![0].fieldHidden;
+		return { scene, hidden };
+	}
+
+	it('takes the HUD off as the fade starts', async () => {
+		const { homeBedside } = await import('$lib/game/content/player');
+		const camera = phaserState.mainCamera as unknown as {
+			once?: () => void;
+			fadeOut?: () => void;
+		};
+		camera.once = vi.fn();
+		camera.fadeOut = vi.fn();
+		try {
+			const { scene, hidden } = await createMovingScene({}, [
+				{ type: 'move-player', ...homeBedside }
+			]);
+
+			scene.update(0, 16);
+
+			expect(camera.fadeOut).toHaveBeenCalled();
+			expect(hidden()).toBe(true);
+		} finally {
+			delete camera.once;
+			delete camera.fadeOut;
+		}
+	});
+
+	it('keeps it off until the fade-in has cleared, then puts it back', async () => {
+		const camera = phaserState.mainCamera as unknown as { fadeEffect?: { isRunning: boolean } };
+		camera.fadeEffect = { isRunning: true };
+		try {
+			const { scene, hidden } = await createMovingScene({ reason: 'story-move' }, []);
+			expect(hidden()).toBe(true);
+
+			scene.update(0, 16);
+			expect(hidden()).toBe(true);
+
+			camera.fadeEffect.isRunning = false;
+			scene.update(16, 16);
+			expect(hidden()).toBe(false);
+		} finally {
+			delete camera.fadeEffect;
+		}
+	});
+
+	it('does not flash it between the fade and the scene that follows', async () => {
+		let resolveScene!: (session: unknown) => void;
+		storyClientMock.getStoryScene.mockImplementationOnce(
+			() => new Promise((resolve) => (resolveScene = resolve))
+		);
+		const { createDialogueSession } = await import('$lib/game/core/dialogue');
+		const { scene, hidden } = await createMovingScene({ reason: 'story-move' }, [
+			{ type: 'play-scene', sceneId: 'prologue.opening' }
+		]);
+
+		scene.update(0, 16);
+		await flushStoryDialogue();
+		scene.update(16, 16);
+		expect(hidden()).toBe(true);
+
+		resolveScene(
+			createDialogueSession({ id: 'late', lines: [{ speaker: 'Narrator', text: 'Morning.' }] })
+		);
+		await flushStoryDialogue();
+		scene.update(32, 16);
+
+		expect(hidden()).toBe(false);
+	});
+
+	it('shows the HUD with the notice when the scene fails to load', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		storyClientMock.getStoryScene.mockImplementationOnce(() => Promise.reject(new Error('no')));
+		const { scene, hidden } = await createMovingScene({ reason: 'story-move' }, [
+			{ type: 'play-scene', sceneId: 'prologue.opening' }
+		]);
+
+		scene.update(0, 16);
+		await flushStoryDialogue();
+
+		expect(hidden()).toBe(false);
+	});
+});

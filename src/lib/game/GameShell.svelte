@@ -335,7 +335,8 @@
 			!$hudState.dialogue &&
 			!prologueEnd &&
 			!chapterTitleVisible &&
-			!$hudState.storyEffectPending
+			!$hudState.storyEffectPending &&
+			!$hudState.fieldHidden
 	);
 
 	// Quest tracker pulse: the first clear sight of a new objective pulses
@@ -1462,23 +1463,25 @@
 		></div>
 
 		{#if !battleLocked && !$hudState.dialogue && !prologueEnd && !chapterTitleVisible}
-			<div class="jrpg-menu-anchor pointer-events-auto">
-				<button
-					bind:this={menuButton}
-					type="button"
-					class="heroic-chip-button jrpg-command-toggle"
-					onclick={(event) =>
-						commandOpen ? closeCommand() : openCommand(event.detail === 0 && !padConfirmClick)}
-					aria-expanded={commandOpen}
-					aria-controls="game-command-panel"
-					aria-keyshortcuts="Escape"
-				>
-					<span class="menu-glyph" aria-hidden="true">
-						<PromptGlyph mode={$preferences.promptMode} keys="Esc" pad="Start" />
-					</span>
-					{t($locale, 'ui.menu')}
-				</button>
-			</div>
+			{#if !$hudState.fieldHidden || commandOpen}
+				<div class="jrpg-menu-anchor pointer-events-auto">
+					<button
+						bind:this={menuButton}
+						type="button"
+						class="heroic-chip-button jrpg-command-toggle"
+						onclick={(event) =>
+							commandOpen ? closeCommand() : openCommand(event.detail === 0 && !padConfirmClick)}
+						aria-expanded={commandOpen}
+						aria-controls="game-command-panel"
+						aria-keyshortcuts="Escape"
+					>
+						<span class="menu-glyph" aria-hidden="true">
+							<PromptGlyph mode={$preferences.promptMode} keys="Esc" pad="Start" />
+						</span>
+						{t($locale, 'ui.menu')}
+					</button>
+				</div>
+			{/if}
 
 			<FieldHud
 				hudState={$hudState}
@@ -1486,6 +1489,7 @@
 				commandEnabled={fieldCommandEnabled}
 				onCommand={handleFieldCommand}
 				objectivePulse={renderedObjectivePulse}
+				concealed={$hudState.fieldHidden && !commandOpen}
 			/>
 
 			{#if activeHint}
