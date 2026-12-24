@@ -124,7 +124,9 @@ export function renderDiscoveries(scene: WorldScene, map: WorldMapDefinition) {
 	return markers;
 }
 
-export function renderNpcs(scene: WorldScene, map: WorldMapDefinition) {
+/** Draws the map's NPCs and returns the ones authored as `lying`, for `poseLyingNpcs`. */
+export function renderNpcs(scene: WorldScene, map: WorldMapDefinition): Phaser.GameObjects.Image[] {
+	const lying: Phaser.GameObjects.Image[] = [];
 	for (const npc of map.npcs ?? []) {
 		const usesNpcPack = isNpcPackFrameName(npc.frameName);
 		const marker = scene.add.image(
@@ -135,9 +137,14 @@ export function renderNpcs(scene: WorldScene, map: WorldMapDefinition) {
 		);
 		const displaySize = usesNpcPack ? NPC_PACK_DISPLAY_SIZE : STARTER_NPC_DISPLAY_SIZE;
 		marker.setDisplaySize(displaySize.width, displaySize.height);
-		// Lying on the ground, so the hero stands over him.
-		if (npc.lying) marker.setAngle(-90).setDepth(-1);
+		if (npc.lying) lying.push(marker);
 	}
+	return lying;
+}
+
+/** Lays NPCs on the ground, so the hero stands over them, or stands them up. */
+export function poseLyingNpcs(markers: readonly Phaser.GameObjects.Image[], down: boolean) {
+	for (const marker of markers) marker.setAngle(down ? -90 : 0).setDepth(down ? -1 : 0);
 }
 
 export function renderAmbientNpcs(scene: WorldScene, map: WorldMapDefinition) {
