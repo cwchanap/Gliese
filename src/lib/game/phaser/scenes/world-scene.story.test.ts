@@ -1662,3 +1662,66 @@ describe('WorldScene', () => {
 		}
 	});
 });
+
+describe('WorldScene waking in bed', () => {
+	beforeEach(setUpWorldScene);
+	afterEach(tearDownWorldScene);
+
+	async function createBedsideScene(sceneId: string) {
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
+		const { homeBedside } = await import('$lib/game/content/player');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const save = createMorningSaveState();
+		scene.create({
+			saveState: {
+				...save,
+				mapId: homeBedside.mapId,
+				player: { ...save.player, x: homeBedside.x, y: homeBedside.y },
+				quests: { ...save.quests, pendingEffects: [{ type: 'play-scene', sceneId }] }
+			}
+		});
+		const sceneState = scene as unknown as {
+			dialogue: { session: unknown };
+			handleHudCommand: (command: HudCommand) => void;
+		};
+		const headsDrawn = () =>
+			phaserState.imageMarkers.filter((marker) => marker.frame === 'heroHeadAbed');
+		return { scene, sceneState, homeBedside, headsDrawn };
+	}
+
+	it.each(['prologue.opening', 'prologue.raid-wakes'])(
+		'draws Grik in his bed until %s is read, then stands him at the bedside',
+		async (sceneId) => {
+			const { scene, sceneState, homeBedside, headsDrawn } = await createBedsideScene(sceneId);
+
+			// Queued: already abed on the first frame.
+			expect(phaserState.playerMarker.visible).toBe(false);
+			expect(headsDrawn()).toHaveLength(1);
+
+			scene.update(0, 16);
+			await flushStoryDialogue();
+			scene.update(16, 16);
+			expect(sceneState.dialogue.session).toBeTruthy();
+			expect(phaserState.playerMarker.visible).toBe(false);
+			expect(headsDrawn()).toHaveLength(1);
+			// Only the picture is in bed.
+			expect(phaserState.playerMarker).toMatchObject({ x: homeBedside.x, y: homeBedside.y });
+
+			for (let line = 0; sceneState.dialogue.session && line < 64; line += 1) {
+				sceneState.handleHudCommand({ type: 'dialogue-advance' });
+			}
+			scene.update(32, 16);
+
+			expect(phaserState.playerMarker.visible).toBe(true);
+			expect(headsDrawn()[0]!.destroy).toHaveBeenCalled();
+		}
+	);
+
+	it('leaves him standing for any other scene', async () => {
+		const { headsDrawn } = await createBedsideScene('prologue.nightfall');
+
+		expect(phaserState.playerMarker.visible).not.toBe(false);
+		expect(headsDrawn()).toHaveLength(0);
+	});
+});
