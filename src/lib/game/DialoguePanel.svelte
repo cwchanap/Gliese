@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { getDialogueBustPath } from '$lib/game/content/heroic-ui';
+	import { getDialoguePortrait } from '$lib/game/content/heroic-ui';
 	import {
 		getTextSpeedMs,
 		getVisibleText,
 		resolveDialogueConfirm
 	} from '$lib/game/core/text-reveal';
-	import { getNpcText } from '$lib/game/i18n/content';
 	import { locale, preferences } from '$lib/game/i18n/store';
 	import { t } from '$lib/game/i18n/translate';
 	import type { HudDialogueState } from '$lib/game/ui-bridge/events';
@@ -46,11 +45,7 @@
 	const visibleText = $derived(
 		getVisibleText(dialogue.line, visibleCharacters, $preferences.textSpeed)
 	);
-	const bustPath = $derived(getDialogueBustPath(dialogue.npcId));
-	// The portrait stays on the NPC while others speak, so it is named after them, not the speaker.
-	const bustName = $derived(
-		(dialogue.npcId && getNpcText($locale, dialogue.npcId)?.name) || dialogue.speaker
-	);
+	const portrait = $derived(getDialoguePortrait($locale, dialogue.npcId, dialogue.speaker));
 
 	// HUD publishes rebuild the dialogue object every frame, so the reveal keys on
 	// scalar identity — id + lineIndex (plus the derived line length, which only
@@ -235,11 +230,12 @@
 		</div>
 	{/if}
 	<div class="jrpg-dialogue-row">
-		{#if bustPath}
+		{#if portrait}
 			<figure class="jrpg-dialogue-bust">
 				<img
-					src={bustPath}
-					alt={t($locale, 'ui.dialogueBustAlt', { npc: bustName })}
+					class:jrpg-dialogue-bust-hero={portrait.hero}
+					src={portrait.src}
+					alt={t($locale, 'ui.dialogueBustAlt', { npc: portrait.name })}
 					draggable="false"
 				/>
 			</figure>
@@ -446,6 +442,13 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+
+	/* Grik's art is a square close-up: fitted whole on the card's floor, his head is the size of
+	   the taller busts'. */
+	.jrpg-dialogue-bust img.jrpg-dialogue-bust-hero {
+		object-fit: contain;
+		object-position: center bottom;
 	}
 
 	/* ---- Text box (mockup window: indigo-blue gradient, gold inlay border) -- */

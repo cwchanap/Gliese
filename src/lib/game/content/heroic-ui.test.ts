@@ -1,7 +1,10 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { supportedLocales, type Locale } from '$lib/game/i18n/locales';
+import { t, type MessageKey } from '$lib/game/i18n/translate';
+import { browserStoryCatalogs } from '$lib/game/story/browser-fixture';
 import { overworldMap } from './maps/overworld/map';
-import { getDialogueBustPath } from './heroic-ui';
+import { getDialogueBustPath, getDialoguePortrait } from './heroic-ui';
 
 describe('getDialogueBustPath', () => {
 	it('maps every placement of a family member to that member’s bust', () => {
@@ -33,5 +36,47 @@ describe('getDialogueBustPath', () => {
 		expect(getDialogueBustPath('villager-lynn')).toBeNull();
 		expect(getDialogueBustPath('Borak')).toBeNull();
 		expect(getDialogueBustPath(null)).toBeNull();
+	});
+});
+
+describe('getDialoguePortrait', () => {
+	const speakerKeys: MessageKey[] = [
+		'ui.heroName',
+		...['borak', 'drogg', 'mott', 'tikka', 'lirra', 'mira', 'lodge-keeper', 'oren'].map(
+			(who) => `content.maps.npcs.${who}.name` as MessageKey
+		)
+	];
+	const linesOf = (locale: Locale) =>
+		browserStoryCatalogs
+			.find((catalog) => catalog.locale === locale)!
+			.npcDialogues.flatMap(({ npcId, branches }) =>
+				branches.flatMap(({ lines }) => lines.map(({ speaker }) => ({ npcId, speaker })))
+			);
+
+	it('gives a story scene and an NPC without a bust no portrait, whoever speaks', () => {
+		expect(getDialoguePortrait('en', null, 'Grik')).toBeNull();
+		expect(getDialoguePortrait('en', 'villager-lynn', 'Grik')).toBeNull();
+	});
+
+	// The beats sign lines with their own copy of each name; the portrait is found by the UI's.
+	it('finds every signed character by name in each locale’s beats', () => {
+		const english = linesOf('en');
+		const signed = english.flatMap(({ speaker }, index) => {
+			const nameKey = speakerKeys.find((key) => t('en', key) === speaker);
+			return nameKey ? [{ index, nameKey }] : [];
+		});
+		expect(signed.length).toBeGreaterThan(50);
+
+		for (const locale of supportedLocales) {
+			const lines = linesOf(locale);
+			for (const { index, nameKey } of signed) {
+				const { npcId, speaker } = lines[index]!;
+				expect(speaker, `${locale} ${npcId} line ${index}`).toBe(t(locale, nameKey));
+				if (getDialogueBustPath(npcId) === null) continue;
+				expect(getDialoguePortrait(locale, npcId, speaker)?.name, `${locale} ${npcId}`).toBe(
+					speaker
+				);
+			}
+		}
 	});
 });

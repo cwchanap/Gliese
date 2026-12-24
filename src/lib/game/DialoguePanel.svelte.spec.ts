@@ -456,13 +456,29 @@ describe('DialoguePanel.svelte', () => {
 	});
 
 	it.each([
-		['Grik', 'Grik'],
-		['', 'Narration']
-	])('names the person in the portrait, not the speaker "%s"', async (speaker, label) => {
+		['Grik', 'Grik', '/game/assets/heroic-ui/grik-portrait.png'],
+		['Borak', 'Borak', '/game/assets/heroic-ui/busts/borak.png'],
+		['', 'Drogg', '/game/assets/heroic-ui/busts/drogg.png'],
+		['A voice', 'Drogg', '/game/assets/heroic-ui/busts/drogg.png']
+	])('shows who is speaking, or the NPC, for the speaker "%s"', async (speaker, name, src) => {
 		renderDialogue({ npcId: 'dream-drogg-rise', speaker });
 
-		await expect.element(page.getByRole('img', { name: 'Drogg, dialogue portrait' })).toBeVisible();
-		await expect.element(page.getByRole('dialog', { name: label })).toBeVisible();
+		const image = page.getByRole('img', { name: `${name}, dialogue portrait` });
+		await expect.element(image).toBeVisible();
+		expect(image.element().getAttribute('src')).toBe(src);
+		await expect.element(page.getByRole('dialog', { name: speaker || 'Narration' })).toBeVisible();
+	});
+
+	it('seats Grik on the same card as the busts, fitted whole on its floor', async () => {
+		renderDialogue({ npcId: 'dream-drogg-rise', speaker: 'Grik' });
+
+		const image = page.getByRole('img', { name: 'Grik, dialogue portrait' });
+		await expect.element(image).toBeVisible();
+		const style = getComputedStyle(image.element());
+		expect(style.objectFit).toBe('contain');
+		expect(style.objectPosition).toBe('50% 100%');
+		const card = image.element().parentElement!.getBoundingClientRect();
+		expect(card.width / card.height).toBeCloseTo(15 / 18, 1);
 	});
 
 	it('renders no bust for NPCs outside the neutral bust map', async () => {
