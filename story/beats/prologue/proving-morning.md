@@ -275,7 +275,9 @@ speaker: Drogg
 
 [Drogg] Advice? From me? Borak gives advice. Mott gives advice. I'm the fun one — every family needs one, and Father already filled every other job.
 
-[Drogg] Speaking of jobs — RACE! First to the lodge with a spear in his hand, no garden shortcuts. Loser carries the winner's pack all day. Hunter's honour, no take-backs, best brother wins — me, obviously.
+[Drogg] Speaking of jobs — RACE! First to the lodge with a spear in his hand, no garden shortcuts.
+
+[Drogg] Loser carries the winner's pack all day. Hunter's honour, no take-backs, best brother wins — me, obviously.
 
 [Grik] Wait, my spear's still at Oren's — Drogg—
 
