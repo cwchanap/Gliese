@@ -4,7 +4,8 @@ import { buildAreaMapState, getRegionId } from '$lib/game/core/area-map';
 import {
 	DEFAULT_HERO_HALF_SIZE,
 	heroScreenPosition,
-	isHeroInHeroCardZone
+	isHeroInHeroCardZone,
+	isInQuestBannerZone
 } from '$lib/game/core/hud-occlusion';
 import { buildHudQuestState, isStagingLastQuest } from '$lib/game/core/quests';
 import { buildShopBuyEntries, buildShopSellEntries } from '$lib/game/core/shop';
@@ -38,6 +39,7 @@ export class WorldHud {
 	 *  stays visible; ticked only on clear story ticks. */
 	private heldFieldStatusReleaseMs = 0;
 	private heroOccluded = false;
+	private questOccluded = false;
 	/** What was in the interact key's reach at the last publish. */
 	private publishedInReach: string | null = null;
 	/** The region the HUD last named; crossing an already-revealed border must
@@ -83,6 +85,7 @@ export class WorldHud {
 			}),
 			wallet: { ...run.wallet },
 			heroOccluded: this.heroOccluded,
+			questOccluded: this.questOccluded,
 			nearbyShop: buildNearbyShop(scene.dialogue.nearbyShopId),
 			shop: buildOpenShop(run, scene.dialogue.openShopId, scene.dialogue.nearbyShopId),
 			dialogue: buildHudDialogue(scene.dialogue.session),
@@ -140,26 +143,32 @@ export class WorldHud {
 		this.publish(pending ?? fallback);
 	}
 
-	updateHeroOcclusion(publish = true) {
+	/**
+	 * Fades the HUD cards that stand over someone: the hero card over Grik, the quest tracker over
+	 * Grik or one of the map's NPCs. Republishes only when a flag changes.
+	 */
+	updateOcclusion(publish = true) {
 		const camera = this.scene.cameras?.main;
 		const { player } = this.scene;
 		if (!camera || !player) {
 			return;
 		}
-		const screen = heroScreenPosition(camera, player);
-		// The hero sprite scales with the field zoom; the HUD card stays screen-sized.
-		const occluded = isHeroInHeroCardZone(
-			screen.x,
-			screen.y,
-			camera.width,
-			camera.height,
-			DEFAULT_HERO_HALF_SIZE * camera.zoomX
-		);
-		if (occluded !== this.heroOccluded) {
-			this.heroOccluded = occluded;
-			if (publish) {
-				this.publish(this.lastPublishedStatus);
-			}
+		// Sprites scale with the field zoom; the HUD cards stay screen-sized.
+		const half = DEFAULT_HERO_HALF_SIZE * camera.zoomX;
+		const hero = heroScreenPosition(camera, player);
+		const heroOccluded = isHeroInHeroCardZone(hero.x, hero.y, camera.width, camera.height, half);
+		const { npcs = [], ambientNpcs = [] } = this.scene.currentMap();
+		const questOccluded = [player, ...npcs, ...ambientNpcs].some((actor) => {
+			const screen = heroScreenPosition(camera, actor);
+			return isInQuestBannerZone(screen.x, screen.y, camera.width, camera.height, half);
+		});
+		if (heroOccluded === this.heroOccluded && questOccluded === this.questOccluded) {
+			return;
+		}
+		this.heroOccluded = heroOccluded;
+		this.questOccluded = questOccluded;
+		if (publish) {
+			this.publish(this.lastPublishedStatus);
 		}
 	}
 

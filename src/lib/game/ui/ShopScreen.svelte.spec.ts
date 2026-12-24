@@ -42,6 +42,7 @@ function baseHudState(overrides: Partial<HudState> = {}): HudState {
 		status: 'Ready',
 		wallet: { coins: 500 },
 		heroOccluded: false,
+		questOccluded: false,
 		nearbyShop: null,
 		shop: null,
 		dialogue: null,

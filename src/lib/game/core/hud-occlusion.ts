@@ -33,6 +33,20 @@ export function heroCardZone(viewWidth: number, viewHeight: number) {
 	return DESKTOP_CARD_ZONE;
 }
 
+// The rendered quest tracker at FieldHud's three breakpoints, tall enough for the longest
+// objective in any locale.
+export function questBannerZone(viewWidth: number, viewHeight: number) {
+	if (viewHeight < 720) {
+		// The short HUD's column narrows below 416px wide (11rem → 100vw-15rem).
+		const width = Math.min(176, Math.max(0, viewWidth - 240));
+		return { left: viewWidth - 12 - width, right: viewWidth - 12, top: 56, bottom: 132 };
+	}
+	if (viewWidth <= 832) {
+		return { left: viewWidth - 188, right: viewWidth - 12, top: 352, bottom: 490 };
+	}
+	return { left: viewWidth - 362, right: viewWidth - 34, top: 289, bottom: 401 };
+}
+
 export function heroScreenPosition(
 	camera: HeroScreenCamera,
 	point: { x: number; y: number }
@@ -60,5 +74,21 @@ export function isHeroInHeroCardZone(
 		screenX - heroHalfSize < zone.width &&
 		screenY + heroHalfSize > 0 &&
 		screenY - heroHalfSize < zone.height
+	);
+}
+
+export function isInQuestBannerZone(
+	screenX: number,
+	screenY: number,
+	viewWidth: number,
+	viewHeight: number,
+	halfSize = DEFAULT_HERO_HALF_SIZE
+): boolean {
+	const zone = questBannerZone(viewWidth, viewHeight);
+	return (
+		screenX + halfSize > zone.left &&
+		screenX - halfSize < zone.right &&
+		screenY + halfSize > zone.top &&
+		screenY - halfSize < zone.bottom
 	);
 }

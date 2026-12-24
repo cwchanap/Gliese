@@ -1091,6 +1091,43 @@ describe('WorldScene', () => {
 		);
 	});
 
+	it('flags questOccluded while Grik or an NPC of the map projects behind the tracker', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const { WorldScene } = await import('./WorldScene');
+		const { maps } = await import('$lib/game/content/maps');
+		const scene = new WorldScene();
+
+		scene.create({ mapId: 'item-shop' });
+		// The mock view is 640x360, so the compact tracker zone applies.
+		Object.assign(phaserState.playerMarker, { x: 540, y: 90 });
+		scene.update(0, 16);
+		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
+			expect.objectContaining({ questOccluded: true })
+		);
+
+		Object.assign(phaserState.playerMarker, { x: 540, y: 400 });
+		scene.update(16, 16);
+		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
+			expect.objectContaining({ questOccluded: false })
+		);
+
+		// Scroll until the shopkeeper projects behind the card; Grik stays clear of it.
+		const [shopkeeper] = maps['item-shop']!.npcs!;
+		Object.assign(phaserState.mainCamera, {
+			scrollX: shopkeeper!.x - 540,
+			scrollY: shopkeeper!.y - 90
+		});
+		Object.assign(phaserState.playerMarker, {
+			x: shopkeeper!.x - 400,
+			y: shopkeeper!.y + 200
+		});
+		scene.update(32, 16);
+		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
+			expect.objectContaining({ questOccluded: true })
+		);
+	});
+
 	it('carries the occluded flag on unrelated field publishes while inside the zone', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
