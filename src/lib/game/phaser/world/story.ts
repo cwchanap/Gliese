@@ -86,11 +86,15 @@ export class WorldStory {
 		);
 	}
 
-	/** The field HUD stays off from the start of a story move until its fade-in has cleared and
-	 *  any scene it opens onto is up. A failed scene load keeps it, to show its notice. */
+	/** The field HUD stays off while a scene is on its way, and from the start of a story move until
+	 *  its fade-in has cleared. A failed scene load keeps it, to show its notice. */
 	get hidesFieldHud(): boolean {
 		if (this.storySceneHold) return false;
-		return this.arriving || this.scene.run.quests.pendingEffects[0]?.type === 'move-player';
+		return (
+			this.arriving ||
+			this.sceneComing ||
+			this.scene.run.quests.pendingEffects[0]?.type === 'move-player'
+		);
 	}
 
 	/** A queued or requested scene has yet to reach the screen. */
@@ -370,8 +374,6 @@ export class WorldStory {
 			});
 		};
 		const camera = scene.cameras.main;
-		// The move is still queued, so this publish takes the HUD off as the fade starts.
-		scene.hud.publish(scene.hud.lastPublishedStatus);
 		if (!camera.fadeOut) {
 			arrive();
 			return;

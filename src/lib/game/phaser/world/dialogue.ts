@@ -211,7 +211,6 @@ export class NpcDialogue {
 				shopSpeaker(),
 				uiText('content.dialogue.system.shopOutOfReach')
 			);
-			this.settle();
 			scene.hud.publish(statusMessage('status.noShopNearby'));
 			return false;
 		}

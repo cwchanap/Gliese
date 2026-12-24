@@ -1758,10 +1758,15 @@ describe('WorldScene field HUD through a story move', () => {
 		camera.once = vi.fn();
 		camera.fadeOut = vi.fn();
 		try {
-			const { scene, hidden } = await createMovingScene({}, [
-				{ type: 'move-player', ...homeBedside }
-			]);
+			const { scene, hidden } = await createMovingScene({}, []);
+			expect(hidden()).toBe(false);
+			const { createDialogueSession } = await import('$lib/game/core/dialogue');
+			scene.dialogue.show(
+				createDialogueSession({ id: 'last', lines: [{ speaker: 'Tikka', text: 'Go.' }] })
+			);
+			scene.run.quests.pendingEffects.push({ type: 'move-player', ...homeBedside });
 
+			scene.dialogue.end();
 			scene.update(0, 16);
 
 			expect(camera.fadeOut).toHaveBeenCalled();
@@ -1814,6 +1819,20 @@ describe('WorldScene field HUD through a story move', () => {
 		expect(hidden()).toBe(false);
 	});
 
+	it('does not flash it between two scenes', async () => {
+		const { scene, hidden } = await createMovingScene({}, [
+			{ type: 'play-scene', sceneId: 'prologue.dream-silence' },
+			{ type: 'play-scene', sceneId: 'prologue.dream-horn' }
+		]);
+		scene.update(0, 16);
+		await flushStoryDialogue();
+		expect(scene.dialogue.session).not.toBeNull();
+
+		scene.dialogue.end();
+
+		expect(hidden()).toBe(true);
+	});
+
 	it('shows the HUD with the notice when the scene fails to load', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		storyClientMock.getStoryScene.mockImplementationOnce(() => Promise.reject(new Error('no')));
@@ -1825,5 +1844,6 @@ describe('WorldScene field HUD through a story move', () => {
 		await flushStoryDialogue();
 
 		expect(hidden()).toBe(false);
+		expect(scene.hud.lastPublishedStatus).toEqual({ key: 'status.storySceneFailed', params: {} });
 	});
 });

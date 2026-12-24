@@ -1592,6 +1592,31 @@ describe('WorldScene keeping Grik above the dialogue', () => {
 		expect(viewTop()).toBe(-72);
 	});
 
+	it('does not move back up when a later line makes the panel shorter', async () => {
+		const { scene, sceneState, viewTop } = await talkAtTheTable();
+		scene.update(0, 2000);
+
+		sceneState.handleHudCommand({
+			type: 'dialogue-layout',
+			covers: [{ ...bar, top: bar.top + 20 }]
+		});
+		scene.update(16, 2000);
+
+		expect(viewTop()).toBe(-39);
+	});
+
+	it('eases back across the re-render that a talk which moves the story on ends with', async () => {
+		const { scene, viewTop } = await talkAtTheTable();
+		scene.update(0, 2000);
+
+		scene.create({ saveState: scene.saves.buildSaveState(), reason: 'story' });
+		expect(viewTop()).toBe(-39);
+		expect(phaserState.mainCamera.setFollowOffset).toHaveBeenLastCalledWith(0, -33);
+
+		scene.update(16, 2000);
+		expect(viewTop()).toBe(-72);
+	});
+
 	it('frames at once on a resize while still easing back from a closed dialogue', async () => {
 		const { scene, sceneState, viewTop } = await talkAtTheTable();
 		scene.update(0, 2000);
