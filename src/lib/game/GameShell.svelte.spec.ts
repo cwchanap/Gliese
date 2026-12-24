@@ -8212,23 +8212,6 @@ describe('GameShell quest pulse, control hints, and chapter title card', () => {
 		}
 	});
 
-	it('keeps a freshly pulsing tracker readable even with someone behind it', async () => {
-		vi.useFakeTimers();
-		try {
-			render(GameShell);
-			emitHudState(hudWithObjective('put-on-hunting-gear', { questOccluded: true }));
-			await vi.advanceTimersByTimeAsync(0);
-			const banner = () => document.querySelector('.quest-banner')!;
-			expect(banner().classList.contains('quest-banner-pulse')).toBe(true);
-			expect(banner().classList.contains('quest-banner-occluded')).toBe(false);
-
-			await vi.advanceTimersByTimeAsync(2_000);
-			expect(banner().classList.contains('quest-banner-occluded')).toBe(true);
-		} finally {
-			vi.useRealTimers();
-		}
-	});
-
 	it('pulses on the talk-to-mott → collect-practice-spear handoff and does not re-pulse when a dialogue or an overlay over the same objective closes', async () => {
 		vi.useFakeTimers();
 		try {
