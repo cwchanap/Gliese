@@ -47,7 +47,7 @@ import {
 	type QuestEffect
 } from '$lib/game/content/quests';
 
-export const SAVE_STATE_VERSION = 13 as const;
+export const SAVE_STATE_VERSION = 14 as const;
 
 export type SaveState = {
 	version: typeof SAVE_STATE_VERSION;
