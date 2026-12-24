@@ -417,7 +417,7 @@ a walkable graybox first.
   at the head of the snapshot's `pendingEffects` until its dialogue ends, so Continue replays
   it from its first line.
   Each slot's `state` payload is a `SaveState` whose `version` field
-  (currently `13`) tracks the schema; bump it and update `isSaveState` in
+  (currently `14`) tracks the schema; bump it and update `isSaveState` in
   `save/save-state.ts` whenever `SaveState` changes shape.
 
 ### Overworld grid maps

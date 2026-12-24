@@ -63,7 +63,7 @@ function buildingCentre(type: string) {
 describe('save state', () => {
 	it('creates a level 1 starting save', () => {
 		expect(createNewSaveState()).toEqual({
-			version: 13,
+			version: 14,
 			mapId: dreamStart.mapId,
 			player: {
 				level: 1,
