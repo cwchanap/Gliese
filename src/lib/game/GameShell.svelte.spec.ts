@@ -11,6 +11,7 @@ import {
 	emitPrologueEnd,
 	type HudBattleActive,
 	type HudBattleEnemyPlate,
+	type HudCommand,
 	type HudState
 } from '$lib/game/ui-bridge/events';
 import { battleHudBands } from '$lib/game/core/battle-presentation';
@@ -5072,7 +5073,9 @@ describe('GameShell pad layer', () => {
 			await press(9);
 
 			// The panel's own layout report is not something Start asked for.
-			expect(commands.filter((command) => command.type !== 'dialogue-layout')).toEqual([]);
+			expect(
+				commands.filter((command) => (command as HudCommand).type !== 'dialogue-layout')
+			).toEqual([]);
 			expect(page.getByRole('button', { name: 'Bag' }).elements()).toHaveLength(0);
 			await expect.element(panel).toBeVisible();
 		});
