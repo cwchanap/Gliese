@@ -104,7 +104,12 @@ export type InspectObjective = ObjectiveBase & { kind: 'inspect'; discoveryIds: 
 export type LoseBattleObjective = ObjectiveBase & { kind: 'lose-battle'; enemyId: string };
 
 /** The fight against this encounter, which completes however it ends: win, fall or flee. */
-export type FaceEnemyObjective = ObjectiveBase & { kind: 'face-enemy'; encounterId: string };
+export type FaceEnemyObjective = ObjectiveBase & {
+	kind: 'face-enemy';
+	encounterId: string;
+	/** Played instead of `onComplete` when the hero won the fight. */
+	onWin?: QuestEffect[];
+};
 
 export type QuestObjective =
 	| TalkToNpcObjective
@@ -180,7 +185,8 @@ const questDefinitions: Record<QuestId, QuestDefinitionSource> = {
 				id: 'face-the-wolf',
 				kind: 'face-enemy',
 				encounterId: 'dream-wolf',
-				onComplete: [scene('prologue.dream-after-wolf')]
+				onComplete: [scene('prologue.dream-after-wolf')],
+				onWin: [scene('prologue.dream-after-wolf-won')]
 			},
 			{ id: 'rest-on-the-rise', kind: 'talk-to-npc', npcIds: ['dream-borak-rise'] },
 			{
@@ -423,7 +429,10 @@ export function collectQuestSceneIds(
 	return definitions.flatMap((quest) =>
 		[
 			...(quest.onStart ?? []),
-			...quest.objectives.flatMap((objective) => objective.onComplete ?? [])
+			...quest.objectives.flatMap((objective) => [
+				...(objective.onComplete ?? []),
+				...(objective.kind === 'face-enemy' ? (objective.onWin ?? []) : [])
+			])
 		]
 			.filter((effect) => effect.type === 'play-scene')
 			.map((effect) => effect.sceneId)

@@ -22,7 +22,7 @@ export function eventsFor(objective: QuestObjective): QuestEvent[] {
 		case 'lose-battle':
 			return [{ type: 'lose-battle', enemyId: objective.enemyId }];
 		case 'face-enemy':
-			return [{ type: 'face-enemy', encounterId: objective.encounterId }];
+			return [{ type: 'face-enemy', encounterId: objective.encounterId, won: false }];
 		case 'collect-item':
 			return objective.sources.map((source) => ({
 				type: 'collect-item',

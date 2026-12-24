@@ -298,7 +298,11 @@ export function isFacedFight(saveState: Pick<SaveState, 'quests'>, encounterId: 
 function applyBattleFaced(saveState: SaveState, result: BattleResult): BattleApplication {
 	const questResult = applyQuestEvent({
 		state: saveState.quests,
-		event: { type: 'face-enemy', encounterId: result.sourceEncounterId }
+		event: {
+			type: 'face-enemy',
+			encounterId: result.sourceEncounterId,
+			won: result.outcome === 'victory'
+		}
 	});
 
 	return {

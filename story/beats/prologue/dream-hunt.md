@@ -201,6 +201,24 @@ id: prologue.dream-after-wolf
 
 [Drogg] All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.
 
+::: scene
+id: prologue.dream-after-wolf-won
+:::
+
+[Borak] One wolf, one spear, and you're still on your feet. Good.
+
+[Grik] Hah... hah... Did you see that? The loop pulled tight! It really pulled tight!
+
+[Drogg] I saw a wolf die of embarrassment. Beaten by someone whose knees were knocking.
+
+[Grik] They were not! It's the fog! You're seeing things!
+
+[Borak] Enough, Drogg. He circled, he closed, he threw. That's all there is to it.
+
+[Borak] Remember how that felt. Next time your breath will be steadier.
+
+[Drogg] All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.
+
 ::: dialogue
 npc: dream-borak-rise
 branch: objective:rest-on-the-rise

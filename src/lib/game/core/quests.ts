@@ -45,7 +45,7 @@ export type QuestEvent =
 	| { type: 'collect-item'; mapId: string; pickupId: string; itemId: string; quantity: number }
 	| { type: 'inspect'; discoveryId: string }
 	| { type: 'lose-battle'; enemyId: string }
-	| { type: 'face-enemy'; encounterId: string };
+	| { type: 'face-enemy'; encounterId: string; won: boolean };
 
 export type QuestRewardGrant = {
 	questId: QuestId;
@@ -244,7 +244,10 @@ export function applyQuestEvent({
 		...(nextState.completedObjectives[quest.id] ?? []),
 		objective.id
 	];
-	nextState.pendingEffects.push(...(objective.onComplete ?? []));
+	const won = event.type === 'face-enemy' && event.won;
+	const effects =
+		(won && objective.kind === 'face-enemy' && objective.onWin) || objective.onComplete;
+	nextState.pendingEffects.push(...(effects ?? []));
 	if (objective.reward) {
 		result.rewards.push({ questId: quest.id, title: quest.title, reward: objective.reward });
 	}
