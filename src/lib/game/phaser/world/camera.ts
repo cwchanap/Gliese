@@ -1,25 +1,34 @@
 import type * as Phaser from 'phaser';
+import { get } from 'svelte/store';
 
 import { lightingFor, type LightGrade } from '$lib/game/content/lighting';
-import { fieldCameraZoom } from '$lib/game/core/field-camera';
+import { coveredHeroLift, fieldCameraZoom, type ScreenCover } from '$lib/game/core/field-camera';
+import { DEFAULT_HERO_HALF_SIZE } from '$lib/game/core/hud-occlusion';
 import { getStagedProgress } from '$lib/game/core/quests';
+import { motionReduced } from '$lib/game/i18n/store';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { emitWorldSceneCameraDiagnostic } from '$lib/game/phaser/world-scene-camera-diagnostic';
 
 const CAMERA_FOLLOW_LERP = 0.14;
 /** Fade of the camera when a quest effect moves the hero somewhere else. */
 export const STORY_FADE_MS = 600;
+/** Time constant of the ease that moves the view off the dialogue and back. */
+const LIFT_EASE_MS = 120;
 
 /** The colour matrix that changes nothing. */
 const UNGRADED: LightGrade = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
 
-/** Frames the world: follow, zoom, centred bounds, the story's colour grade and fades, and the resize
- * handler. */
+/** Frames the world: follow, zoom, centred bounds, the story's colour grade and fades, the lift
+ * that keeps the hero above the dialogue, and the resize handler. */
 export class FieldCamera {
 	/** The grade on the current camera; a restart makes a new camera, so each `create` starts over. */
 	private lightGrade: LightGrade | null | undefined;
 	private lightMatrix: Phaser.Display.ColorMatrix | null = null;
 	private removeListeners = () => {};
+	private world = { width: 0, height: 0 };
+	/** How far, in world px, the view looks below its natural place. */
+	private lift = 0;
+	private dialogueCovers: ScreenCover[] = [];
 
 	constructor(private readonly scene: WorldScene) {}
 
@@ -32,7 +41,9 @@ export class FieldCamera {
 		this.applyZoom();
 		this.lightGrade = undefined;
 		this.applyLighting();
-		this.setCenteredBounds(width, height);
+		this.world = { width, height };
+		this.lift = 0;
+		this.setCenteredBounds();
 		camera.startFollow(scene.player!, true, CAMERA_FOLLOW_LERP, CAMERA_FOLLOW_LERP);
 
 		// The camera diagnostic publishes a typed snapshot only — never the live
@@ -60,12 +71,11 @@ export class FieldCamera {
 			scene.events.on('render', publishCameraDiagnostic);
 		}
 
-		// Live viewport resize re-centers the camera bounds; the captured map
-		// dimensions belong to this create() so a transition/restart swaps the
-		// closure via `detach`.
+		// Live viewport resize re-centers the camera bounds; a transition/restart
+		// swaps the closure via `detach`.
 		const onResize = () => {
 			this.applyZoom();
-			this.setCenteredBounds(width, height);
+			this.setCenteredBounds();
 			diagnosticPending = scene.renderOptions.movementDiagnostics;
 		};
 		scene.scale.on('resize', onResize);
@@ -79,6 +89,37 @@ export class FieldCamera {
 	detach() {
 		this.removeListeners();
 		this.removeListeners = () => {};
+	}
+
+	/** Where the shell drew the dialogue UI, in canvas px. */
+	setDialogueCovers(covers: ScreenCover[]) {
+		this.dialogueCovers = covers;
+	}
+
+	/** While a dialogue is open, looks down far enough that the hero stands above it. */
+	keepAboveDialogue(delta: number) {
+		const goal = this.liftGoal();
+		if (goal === this.lift) return;
+		const step = get(motionReduced) ? 1 : 1 - Math.exp(-delta / LIFT_EASE_MS);
+		const next = this.lift + (goal - this.lift) * step;
+		this.lift = Math.abs(goal - next) < 0.5 ? goal : next;
+		this.setCenteredBounds();
+	}
+
+	private liftGoal(): number {
+		const { scene } = this;
+		if (!scene.dialogue.session || !scene.player) return 0;
+		const camera = scene.cameras.main;
+		const zoom = camera.zoomX > 0 ? camera.zoomX : 1;
+		const lift = coveredHeroLift({
+			view: camera,
+			world: this.world,
+			zoom,
+			hero: scene.player,
+			halfSize: DEFAULT_HERO_HALF_SIZE,
+			covers: this.dialogueCovers
+		});
+		return lift / zoom;
 	}
 
 	/** The story's colour grade over the field (`lightingFor`): dusk in the evening, smoke in the raid. */
@@ -133,7 +174,8 @@ export class FieldCamera {
 		camera.setZoom?.(fieldCameraZoom(camera.width, camera.height));
 	}
 
-	private setCenteredBounds(width: number, height: number) {
+	private setCenteredBounds() {
+		const { width, height } = this.world;
 		const camera = this.scene.cameras.main;
 		// Bounds are in world px: a zoomed camera's view covers its size divided by the zoom.
 		const zoom = camera.zoomX > 0 ? camera.zoomX : 1;
@@ -142,11 +184,14 @@ export class FieldCamera {
 		const xPadding = Math.max(0, (viewportWidth - width) / 2);
 		const yPadding = Math.max(0, (viewportHeight - height) / 2);
 
+		// The lift moves the bounds and the follow point together, so it reads the same
+		// whether the camera is pinned (a small map) or scrolling.
 		camera.setBounds(
 			xPadding === 0 ? 0 : -xPadding,
-			yPadding === 0 ? 0 : -yPadding,
+			(yPadding === 0 ? 0 : -yPadding) + this.lift,
 			width + xPadding * 2,
 			height + yPadding * 2
 		);
+		camera.setFollowOffset?.(0, -this.lift);
 	}
 }

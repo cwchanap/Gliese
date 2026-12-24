@@ -1547,3 +1547,58 @@ describe('WorldScene', () => {
 		).toBe(false);
 	});
 });
+
+describe('WorldScene keeping Grik above the dialogue', () => {
+	beforeEach(setUpWorldScene);
+	afterEach(tearDownWorldScene);
+
+	/** The bar of the dialogue panel in a 1280×720 window. */
+	const bar = { left: 44, right: 1236, top: 516 };
+
+	/** The house is smaller than the window: centred, with Grik at the breakfast table. */
+	async function talkAtTheTable() {
+		Object.assign(phaserState.mainCamera, { width: 1280, height: 720 });
+		const { createDialogueSession } = await import('$lib/game/core/dialogue');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		scene.create({ mapId: heroHouseMap.id });
+		Object.assign(phaserState.playerMarker, { x: 280, y: 432 });
+		const sceneState = scene as unknown as {
+			dialogue: { show: (session: unknown) => void; end: () => void };
+			handleHudCommand: (command: HudCommand) => void;
+		};
+		sceneState.dialogue.show(
+			createDialogueSession({ id: 'table', lines: [{ speaker: 'Grik', text: 'Cold stew.' }] })
+		);
+		sceneState.handleHudCommand({ type: 'dialogue-layout', covers: [bar] });
+		const viewTop = () => phaserState.mainCamera.setBounds.mock.calls.at(-1)![1] as number;
+		return { scene, sceneState, viewTop };
+	}
+
+	it('eases the camera down while the dialogue would hide him, and back afterwards', async () => {
+		const { scene, sceneState, viewTop } = await talkAtTheTable();
+		expect(viewTop()).toBe(-72);
+
+		scene.update(0, 16);
+		expect(viewTop()).toBeGreaterThan(-72);
+		expect(viewTop()).toBeLessThan(-39);
+
+		scene.update(16, 2000);
+		expect(viewTop()).toBe(-39);
+		expect(phaserState.mainCamera.setFollowOffset).toHaveBeenLastCalledWith(0, -33);
+
+		sceneState.dialogue.end();
+		scene.update(32, 2000);
+		expect(viewTop()).toBe(-72);
+	});
+
+	it('moves at once when reduced motion is on', async () => {
+		const { localeState } = await import('./test-harness/module-mocks');
+		localeState.motionReduced = true;
+		const { scene, viewTop } = await talkAtTheTable();
+
+		scene.update(0, 16);
+
+		expect(viewTop()).toBe(-39);
+	});
+});

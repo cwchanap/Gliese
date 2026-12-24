@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import '../../app.css';
+import type { ScreenCover } from '$lib/game/core/field-camera';
 import DialoguePanel from '$lib/game/DialoguePanel.svelte';
 import GameShell from '$lib/game/GameShell.svelte';
 import { en } from '$lib/game/i18n/messages/en';
@@ -1456,5 +1457,31 @@ describe('DialoguePanel.svelte', () => {
 		expect(questDialog.classList.contains('quest-screen')).toBe(true);
 		expect(questDialog.querySelector('.quest-rail')).not.toBeNull();
 		expect(questDialog.querySelector('[data-testid="quest-detail"]')).not.toBeNull();
+	});
+});
+
+describe('DialoguePanel layout report', () => {
+	it('reports the boxes it draws over the field, and follows them as they change', async () => {
+		const onlayout = vi.fn<(covers: ScreenCover[]) => void>();
+		const props = { onadvance: vi.fn(), onclose: vi.fn(), onchoose: vi.fn(), onlayout };
+		const talk = { ...conversationDialogue, npcId: 'borak', speaker: 'Borak' };
+		const screen = render(DialoguePanel, { props: { ...props, dialogue: talk } });
+		const reported = () => onlayout.mock.calls.at(-1)?.[0] ?? [];
+		const barTop = () => document.querySelector('.jrpg-dialogue-bar')!.getBoundingClientRect().top;
+
+		// Bar, speaker tag and bust; the offsets already skip the entrance slide.
+		await vi.waitFor(() => expect(reported()).toHaveLength(3));
+		await expect.poll(barTop).toBeCloseTo(reported()[0]!.top, 0);
+
+		// Narration drops the speaker tag and the bust.
+		await screen.rerender({
+			dialogue: { ...conversationDialogue, npcId: undefined, speaker: '', line: 'Rain.' }
+		});
+		await vi.waitFor(() => expect(reported()).toHaveLength(1));
+
+		// Choices stack above the bar and are reported too.
+		await screen.rerender({ dialogue: { ...talk, mode: 'choice', choices: dialogue.choices } });
+		await vi.waitFor(() => expect(reported()).toHaveLength(4));
+		expect(reported()[3]!.top).toBeLessThan(reported()[0]!.top);
 	});
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getDialoguePortrait } from '$lib/game/content/heroic-ui';
+	import type { ScreenCover } from '$lib/game/core/field-camera';
 	import {
 		getTextSpeedMs,
 		getVisibleText,
@@ -16,10 +17,40 @@
 		onadvance: () => void;
 		onclose: () => void;
 		onchoose: (choiceId: string) => void;
+		/** Called with the boxes drawn over the field whenever they change size or place. */
+		onlayout?: (covers: ScreenCover[]) => void;
 	};
 
-	let { dialogue, onadvance, onclose, onchoose }: Props = $props();
+	let { dialogue, onadvance, onclose, onchoose, onlayout }: Props = $props();
 	let panel = $state<HTMLDialogElement>();
+	let bar = $state<HTMLDivElement>();
+	let speakerTag = $state<HTMLParagraphElement>();
+	let bust = $state<HTMLElement>();
+	let choiceList = $state<HTMLDivElement>();
+
+	/** Where a box sits in the shell. Offsets, not client rects: the entrance slide must not count. */
+	function coverOf(box: HTMLElement): ScreenCover {
+		let left = 0;
+		let top = 0;
+		for (let node: HTMLElement | null = box; node && node !== panel?.offsetParent; ) {
+			left += node.offsetLeft;
+			top += node.offsetTop;
+			node = node.offsetParent as HTMLElement | null;
+		}
+		return { left, right: left + box.offsetWidth, top };
+	}
+
+	$effect(() => {
+		const report = onlayout;
+		if (!report || !panel) return;
+		// Svelte nulls a binding when its element leaves (a narration line has no speaker).
+		const boxes = [bar, speakerTag, bust, choiceList].filter((box) => box != null);
+		// A bottom-anchored box moves without resizing when the window's height changes.
+		const watched = [panel.offsetParent, ...boxes].filter((box) => box != null);
+		const observer = new ResizeObserver(() => report(boxes.map(coverOf)));
+		for (const box of watched) observer.observe(box);
+		return () => observer.disconnect();
+	});
 
 	// Mockup gilded-choice glyphs, derived from the choice intent kind.
 	const CHOICE_GLYPHS: Record<
@@ -192,7 +223,7 @@
 	onkeydown={handleKeydown}
 >
 	{#if dialogue.mode === 'choice'}
-		<div class="jrpg-dialogue-choices">
+		<div class="jrpg-dialogue-choices" bind:this={choiceList}>
 			{#each dialogue.choices as choice, index (choice.id)}
 				{@const glyphs = CHOICE_GLYPHS[choice.kind ?? 'ask']}
 				<!-- Hover must move DOM focus too: the shared arrow/pad grid resolves
@@ -231,7 +262,7 @@
 	{/if}
 	<div class="jrpg-dialogue-row">
 		{#if portrait}
-			<figure class="jrpg-dialogue-bust">
+			<figure class="jrpg-dialogue-bust" bind:this={bust}>
 				<img
 					class:jrpg-dialogue-bust-hero={portrait.hero}
 					src={portrait.src}
@@ -240,9 +271,9 @@
 				/>
 			</figure>
 		{/if}
-		<div class="jrpg-dialogue-bar">
+		<div class="jrpg-dialogue-bar" bind:this={bar}>
 			{#if dialogue.speaker}
-				<p class="jrpg-dialogue-speaker">
+				<p class="jrpg-dialogue-speaker" bind:this={speakerTag}>
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"

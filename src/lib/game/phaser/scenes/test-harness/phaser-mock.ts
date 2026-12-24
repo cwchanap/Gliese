@@ -167,7 +167,8 @@ export const phaserState = (() => {
 			this.zoomX = value;
 			this.zoomY = value;
 		}),
-		startFollow: vi.fn()
+		startFollow: vi.fn(),
+		setFollowOffset: vi.fn()
 	});
 	const imageMarkers: Array<{
 		x: number;
@@ -682,6 +683,7 @@ export const phaserState = (() => {
 			mainCamera.setBounds.mockClear();
 			mainCamera.setZoom.mockClear();
 			mainCamera.startFollow.mockClear();
+			mainCamera.setFollowOffset.mockClear();
 			Object.assign(playerMarker, {
 				x: 0,
 				y: 0,
