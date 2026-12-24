@@ -62,6 +62,7 @@
 		requestBuyShopItem,
 		requestCloseShop,
 		requestDialogueAdvance,
+		reportDialogueLayout,
 		requestDialogueChoice,
 		requestDialogueClose,
 		requestDismissBattleSummary,
@@ -1512,6 +1513,7 @@
 			<DialoguePanel
 				dialogue={$hudState.dialogue}
 				onadvance={requestDialogueAdvance}
+				onlayout={reportDialogueLayout}
 				onclose={requestDialogueClose}
 				onchoose={requestDialogueChoice}
 			/>

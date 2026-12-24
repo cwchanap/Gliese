@@ -364,7 +364,7 @@ Phaser and Svelte communicate exclusively through custom `window` events (define
 
 - `WorldScene` publishes after every meaningful state change through `WorldHud.publish` (`world/hud.ts`), which calls `emitHudState(...)`
 - The Svelte HUD reads `$hudState` (a readable store backed by `onHudState`)
-- The Svelte HUD dispatches commands via `emitHudCommand(...)`, which `WorldScene` receives via `onHudCommand`. The `HudCommand` union currently covers: `heal`, `save-slot`, `pause-game`, `resume-game`, `use-item`, `equip-item`, `unequip-slot`, `open-shop`, `close-shop`, `buy-shop-item`, `sell-inventory-item`, `dialogue-advance`, `dialogue-close`, `dialogue-choose`, `chapter-title-done`, `battle-cycle-target`, `battle-select-target`, `battle-flee`, `dismiss-battle-summary`. When adding a new command, add it to the `HudCommand` union in `ui-bridge/events.ts` and dispatch it from the Svelte HUD either way: a field command is handled in `world/hud-commands.ts` (`WorldScene`), a battle command in `SnareBattleScene`. The battle-scoped ones (`battle-cycle-target` / `battle-select-target` / `battle-flee` / `dismiss-battle-summary`) are ignored by `WorldScene`.
+- The Svelte HUD dispatches commands via `emitHudCommand(...)`, which `WorldScene` receives via `onHudCommand`. The `HudCommand` union currently covers: `heal`, `save-slot`, `pause-game`, `resume-game`, `use-item`, `equip-item`, `unequip-slot`, `open-shop`, `close-shop`, `buy-shop-item`, `sell-inventory-item`, `dialogue-advance`, `dialogue-close`, `dialogue-choose`, `dialogue-layout` (where the dialogue UI sits, so the camera can look past it), `chapter-title-done`, `battle-cycle-target`, `battle-select-target`, `battle-flee`, `dismiss-battle-summary`. When adding a new command, add it to the `HudCommand` union in `ui-bridge/events.ts` and dispatch it from the Svelte HUD either way: a field command is handled in `world/hud-commands.ts` (`WorldScene`), a battle command in `SnareBattleScene`. The battle-scoped ones (`battle-cycle-target` / `battle-select-target` / `battle-flee` / `dismiss-battle-summary`) are ignored by `WorldScene`.
 
 ### Content / Data Model
 
@@ -585,7 +585,9 @@ position so neighbours do not move in step. Caches draw `cache` art (`offering` 
 (`content/maps/markers.ts`).
 
 The field camera zooms in steps of 0.25 so a window bigger than 1280×720 frames about the same
-area (`core/field-camera.ts`). The overworld takes a colour grade from the story
+area (`core/field-camera.ts`). While a dialogue is open and Grik stands low enough to be hidden by
+it (a house smaller than the window, or a map's foot), the camera eases down until he is above it
+(`coveredHeroLift`); a Grik in the middle of the screen never moves it. The overworld takes a colour grade from the story
 (`content/lighting.ts`): cold and dim for the dream, dusk for the evening, red smoke for the raid.
 The dream also lies under fog (`fogFor` there, made in code by `phaser/world/fog.ts`): light through
 the hunt, and closed in around Grik from `find-father-and-drogg` on.

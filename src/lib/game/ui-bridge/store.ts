@@ -3,6 +3,7 @@ import { readable } from 'svelte/store';
 import { equipmentSlots, type EquipmentSlot } from '$lib/game/content/items';
 import { startingPlayer } from '$lib/game/content/player';
 import { buildInitialAreaMapState } from '$lib/game/core/area-map';
+import type { ScreenCover } from '$lib/game/core/field-camera';
 import { buildHudQuestState, createInitialQuestState } from '$lib/game/core/quests';
 import { getActiveLocale } from '$lib/game/i18n/store';
 import { t } from '$lib/game/i18n/translate';
@@ -115,6 +116,11 @@ export function requestSellInventoryItem(itemId: string) {
 
 export function requestDialogueAdvance() {
 	emitHudCommand({ type: 'dialogue-advance' });
+}
+
+/** Tells the field where the dialogue UI sits, so the camera can keep the hero clear of it. */
+export function reportDialogueLayout(covers: ScreenCover[]) {
+	emitHudCommand({ type: 'dialogue-layout', covers });
 }
 
 export function requestDialogueClose() {

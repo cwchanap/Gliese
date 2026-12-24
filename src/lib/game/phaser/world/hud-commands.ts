@@ -35,6 +35,7 @@ const NON_MUTATING_HUD_COMMANDS: ReadonlySet<HudCommand['type']> = new Set([
 	'dialogue-advance',
 	'dialogue-choose',
 	'dialogue-close',
+	'dialogue-layout',
 	'chapter-title-done'
 ]);
 
@@ -128,6 +129,9 @@ function applyHudCommand(scene: WorldScene, command: HudCommand) {
 			return;
 		case 'dialogue-choose':
 			dialogue.choose(command.choiceId);
+			return;
+		case 'dialogue-layout':
+			scene.fieldCamera.setDialogueCovers(command.covers);
 			return;
 		case 'chapter-title-done':
 			scene.story.finishChapterTitle();

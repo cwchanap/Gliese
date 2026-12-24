@@ -5071,7 +5071,8 @@ describe('GameShell pad layer', () => {
 
 			await press(9);
 
-			expect(commands).toEqual([]);
+			// The panel's own layout report is not something Start asked for.
+			expect(commands.filter((command) => command.type !== 'dialogue-layout')).toEqual([]);
 			expect(page.getByRole('button', { name: 'Bag' }).elements()).toHaveLength(0);
 			await expect.element(panel).toBeVisible();
 		});

@@ -388,6 +388,7 @@ export class WorldScene extends Phaser.Scene {
 
 		this.hud.updateOcclusion();
 		this.bed.sync();
+		this.fieldCamera.keepAboveDialogue(delta);
 		// The field's loops stop with the world while the game is paused or a dialogue is open.
 		this.fieldClock.advance(delta, this.simulationPaused || this.dialogue.session !== null);
 		this.terrain.animate(this.fieldClock.elapsedMs);

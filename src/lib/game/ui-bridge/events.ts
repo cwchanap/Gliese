@@ -1,5 +1,6 @@
 import type { EquipmentSlot, StatModifiers } from '$lib/game/content/items';
 import type { HudAreaMapState } from '$lib/game/core/area-map';
+import type { ScreenCover } from '$lib/game/core/field-camera';
 import type { HudQuestState } from '$lib/game/core/quests';
 import type { SnareStep } from '$lib/game/core/snare-battle/lit-step';
 import type { HudShopBuyEntry, HudShopSellEntry } from '$lib/game/core/shop';
@@ -216,6 +217,7 @@ export type HudCommand =
 	| { type: 'dialogue-advance' }
 	| { type: 'dialogue-close' }
 	| { type: 'dialogue-choose'; choiceId: string }
+	| { type: 'dialogue-layout'; covers: ScreenCover[] }
 	| { type: 'battle-cycle-target'; direction: -1 | 1 }
 	| { type: 'battle-select-target'; unitId: string }
 	| { type: 'battle-flee' }
