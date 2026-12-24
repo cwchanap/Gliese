@@ -4,6 +4,7 @@ import { ambienceFor, musicFor, sceneMusic, sceneSfx } from '$lib/game/content/a
 import { maps, openingMapId } from '$lib/game/content/maps';
 import { getQuest, type QuestEffect } from '$lib/game/content/quests';
 import { grantItems } from '$lib/game/core/equipment';
+import { createEmptyMapExploration } from '$lib/game/core/map-exploration';
 import { applyExperienceGain } from '$lib/game/core/progression';
 import {
 	applyQuestEvent,
@@ -323,6 +324,7 @@ export class WorldStory {
 		// Sleep, or wake somewhere new: fade out, rest to full HP, and arrive.
 		const arrive = () => {
 			scene.run.quests = takeNextQuestEffect(scene.run.quests).state;
+			if (effect.forgetMap) scene.run.mapExploration = createEmptyMapExploration();
 			const saveState = scene.saves.buildSaveState();
 			scene.scene.restart({
 				saveState: {

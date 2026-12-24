@@ -157,6 +157,7 @@ export const ja = {
 		questDone: '完了',
 		questRewards: '報酬',
 		questChapterProgress: '章の進行状況',
+		questChapterUnknown: '未到達の章',
 		questMapContext: 'マップ情報',
 		questJournalEmpty: 'まだ依頼はありません。',
 		rewardCoins: 'コイン',

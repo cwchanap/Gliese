@@ -123,7 +123,8 @@ describe('the dream hunt', () => {
 		expect(result!.state.pendingEffects).toContainEqual({
 			type: 'move-player',
 			...homeBedside,
-			fade: 'white'
+			fade: 'white',
+			forgetMap: true
 		});
 	});
 

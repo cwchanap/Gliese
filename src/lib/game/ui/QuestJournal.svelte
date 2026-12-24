@@ -154,10 +154,11 @@
 	});
 
 	/**
-	 * Chapter-progress panel: the whole main chain at quest level, titled from the
-	 * localized quest content. Completion is the HUD's completed/total quest
-	 * counts, so the panel stays visible when every quest is done even though
-	 * quests.main has cleared.
+	 * Chapter-progress panel: the whole main chain at quest level. Only a reached
+	 * chapter (done or current) carries its title; the rest stay unnamed, so the
+	 * journal does not spoil the story. Completion is the HUD's completed/total
+	 * quest counts, so the panel stays visible when every quest is done even
+	 * though quests.main has cleared.
 	 */
 	const chapterProgress = $derived.by(() => {
 		const main = quests.main;
@@ -169,19 +170,22 @@
 		const completedIds = new Set(quests.completed.map((entry) => entry.questId));
 		return {
 			percent: total > 0 ? Math.round((quests.completed.length / total) * 100) : 0,
-			rows: mainQuestIds.map((questId, index) => ({
-				id: questId,
-				label: getQuestText($locale, questId)?.title ?? questId,
-				state: completedIds.has(questId)
+			rows: mainQuestIds.map((questId, index) => {
+				const state = completedIds.has(questId)
 					? ('done' as const)
 					: index === currentIndex
 						? ('current' as const)
-						: ('pending' as const),
-				count:
-					main && index === currentIndex && main.status !== 'completed'
-						? (`${main.progress.current} / ${main.progress.target}` as const)
-						: null
-			}))
+						: ('pending' as const);
+				return {
+					id: questId,
+					title: state === 'pending' ? null : (getQuestText($locale, questId)?.title ?? questId),
+					state,
+					count:
+						main && index === currentIndex && main.status !== 'completed'
+							? (`${main.progress.current} / ${main.progress.target}` as const)
+							: null
+				};
+			})
 		};
 	});
 
@@ -287,7 +291,14 @@
 								data-testid="quest-progress-row"
 							>
 								<span class="quest-chapter-dot" aria-hidden="true"></span>
-								<span class="quest-chapter-row-label font-display">{row.label}</span>
+								<span class="quest-chapter-row-label font-display">
+									{#if row.title === null}
+										<span aria-hidden="true">???</span>
+										<span class="sr-only">{t($locale, 'ui.questChapterUnknown')}</span>
+									{:else}
+										{row.title}
+									{/if}
+								</span>
 								<span class="quest-chapter-row-count font-display">
 									{#if row.state === 'done'}✓{:else if row.count}{row.count}{/if}
 								</span>

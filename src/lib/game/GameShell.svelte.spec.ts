@@ -33,6 +33,7 @@ import { AREA_MAP_MARKER_FONT_PX, getAreaName } from '$lib/game/core/area-map';
 import { heroCardZone } from '$lib/game/core/hud-occlusion';
 import { anchorPoint } from '$lib/game/content/maps/overworld/world';
 import { buildHudQuestState, type HudQuestEntry } from '$lib/game/core/quests';
+import { mainQuestIds } from '$lib/game/content/quests';
 import { questStateAt } from '$lib/game/core/quests.fixtures';
 import { get } from 'svelte/store';
 import { hudState } from '$lib/game/ui-bridge/store';
@@ -2763,7 +2764,7 @@ describe('GameShell heroic quest journal', () => {
 				false
 			]);
 			// Quest titles localize with the active locale.
-			await expect.element(jaPanel.getByText('第一の試練：足跡')).toBeVisible();
+			await expect.element(jaPanel.getByText('試練の朝')).toBeVisible();
 			// Chain labels in the detail view localize with the active locale
 			// (the chain list, not the giver-name paragraph below it).
 			const jaDetail = page.getByTestId('quest-detail');
@@ -6931,14 +6932,16 @@ describe('HPA-841 visual geometry at three viewports', () => {
 
 	it('keeps the localized eight-quest journal unclipped at every viewport', async () => {
 		render(GameShell);
+		// The last chapter, so all eight rows carry their titles.
 		emitHudState(
 			baseHudState({
 				quests: {
 					main: mockMainQuest({
-						objectiveId: 'collect-herb-pouch',
-						objective: 'Collect the herb pouch from Mira.'
+						questId: 'prologue-escape',
+						objectiveId: 'climb-to-the-ridge',
+						objective: 'Climb to the ridge.'
 					}),
-					completed: [],
+					completed: mainQuestIds.slice(0, -1).map((questId) => mockCompletedQuest({ questId })),
 					total: 8
 				}
 			})
@@ -7004,8 +7007,8 @@ describe('HPA-841 visual geometry at three viewports', () => {
 					`close reachable at ${width}×${height} (${locale}): ${JSON.stringify(close.getBoundingClientRect().toJSON())}`
 				).toBe(true);
 
-				// The panel shows the chain progress (0% on a fresh run).
-				await expect.element(panel.getByText('0%')).toBeVisible();
+				// The panel shows the chain progress (seven of eight chapters).
+				await expect.element(panel.getByText('88%')).toBeVisible();
 			}
 		}
 

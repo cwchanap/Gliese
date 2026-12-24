@@ -317,7 +317,8 @@ function isQuestEffect(value: unknown): value is QuestEffect {
 		isNumber(value.x) &&
 		isNumber(value.y) &&
 		isFacingDirection(value.facing) &&
-		(value.fade === undefined || value.fade === 'white')
+		(value.fade === undefined || value.fade === 'white') &&
+		(value.forgetMap === undefined || value.forgetMap === true)
 	);
 }
 
