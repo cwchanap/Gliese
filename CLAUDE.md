@@ -330,6 +330,8 @@ phaser/      Phaser integration
                       camera.ts          FieldCamera: zoom, bounds, lighting grade
                       fog.ts             WorldFog: the dream's drifting fog and the haze round Grik
                       charge.ts          the black shape that rushes Grik at the end of the dream
+                      bed.ts             BedPose: Grik drawn in his bed while a scene that wakes
+                                         him there is owed or playing (picture only)
                       canvas-texture.ts  textures drawn in code, for the two above
                       interactions.ts    FieldInteractions: transitions, pickups, discoveries
                       encounters.ts      FieldEncounters: field enemies, contact, battle hand-off

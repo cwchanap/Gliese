@@ -42,6 +42,7 @@ import {
 	resolveMapBackgroundPackageSelection,
 	resolveWorldMap
 } from '../world/backgrounds';
+import { BedPose } from '../world/bed';
 import { FieldCamera } from '../world/camera';
 import { renderCollisionDebugOverlay } from '../world/collision-debug';
 import { TILE_SIZE } from '../world/constants';
@@ -155,6 +156,7 @@ export class WorldScene extends Phaser.Scene {
 	terrain!: WorldTerrain;
 	fieldCamera!: FieldCamera;
 	fog!: WorldFog;
+	private bed!: BedPose;
 
 	private cursorKeys?: Partial<Record<'left' | 'right' | 'up' | 'down', DirectionKey>>;
 	private wasdKeys?: Partial<Record<'left' | 'right' | 'up' | 'down', DirectionKey>>;
@@ -224,6 +226,7 @@ export class WorldScene extends Phaser.Scene {
 		this.terrain = new WorldTerrain(this);
 		this.fieldCamera = new FieldCamera(this);
 		this.fog = new WorldFog(this);
+		this.bed = new BedPose(this);
 
 		registerAssetFrames(this, starterPackAsset);
 		registerAssetFrames(this, npcPackAsset);
@@ -356,6 +359,7 @@ export class WorldScene extends Phaser.Scene {
 			);
 		}
 
+		this.bed.sync();
 		this.hud.updateOcclusion(false);
 
 		// The arrival publish names the arrival region; the update loop only
@@ -383,6 +387,7 @@ export class WorldScene extends Phaser.Scene {
 		const interactPressed = this.hasInteractJustDown();
 
 		this.hud.updateOcclusion();
+		this.bed.sync();
 		// The field's loops stop with the world while the game is paused or a dialogue is open.
 		this.fieldClock.advance(delta, this.simulationPaused || this.dialogue.session !== null);
 		this.terrain.animate(this.fieldClock.elapsedMs);
