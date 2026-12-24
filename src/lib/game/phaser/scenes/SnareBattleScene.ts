@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 
 import { battleMusicFor } from '$lib/game/content/audio';
 import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
+import { gradeBattleBackdrop } from '$lib/game/phaser/battle-backdrop';
 import { buildBattleHudState, buildSnareHudActive } from '$lib/game/phaser/battle-hud';
 import {
 	actorAnimationAssets,
@@ -172,7 +173,7 @@ export class SnareBattleScene extends Phaser.Scene {
 		this.lastHudPublishAt = 0;
 
 		this.cameras.main.setBackgroundColor('#0b0d22');
-		this.createBackdrop(data.payload.sourceMapId);
+		this.createBackdrop(data.payload);
 		this.removeResizeListener();
 		this.centerArena();
 		this.scale.on('resize', this.centerArena);
@@ -926,11 +927,12 @@ export class SnareBattleScene extends Phaser.Scene {
 		}
 	}
 
-	private createBackdrop(mapId: string) {
+	private createBackdrop({ sourceMapId, saveState }: BattleStartPayload) {
 		const { width, height } = snareTuning.arena;
-		const background = getBattleBackgroundAsset(mapId);
+		const background = getBattleBackgroundAsset(sourceMapId);
 		// Sized in centerArena, which grows it when the window outruns it.
 		this.backdrop = this.add.image(width / 2, height / 2, background.key).setDepth(-10);
+		gradeBattleBackdrop(this.backdrop, sourceMapId, saveState.quests);
 		this.add.rectangle(width / 2, height / 2, width, height, 0x07130f, 0.35).setDepth(-9);
 		const box = snareTuning.arena.padding;
 		this.add
