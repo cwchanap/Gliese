@@ -18,6 +18,7 @@ import { getActiveLocale } from '$lib/game/i18n/store';
 import { playSfx } from '$lib/game/phaser/audio';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { getNpcStoryDialogue } from '$lib/game/story/client';
+import { INTERACT_COOLDOWN_MS } from './constants';
 import { getNpcCollisionRadius } from './movement';
 import {
 	shopSpeaker,
@@ -197,6 +198,7 @@ export class NpcDialogue {
 			this.scene.storyDialogueSeq++;
 		}
 		this.session = null;
+		this.scene.interactCooldownMs = INTERACT_COOLDOWN_MS;
 		this.settle();
 		this.scene.hud.flushFieldStatus(null);
 	}

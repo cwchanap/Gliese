@@ -136,6 +136,33 @@ describe('WorldScene', () => {
 		);
 	});
 
+	it('ignores the interact key for a moment after a talk ends', async () => {
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			handleHudCommand: (command: HudCommand) => void;
+			dialogue: { session: unknown };
+		};
+		scene.create({ mapId: 'item-shop' });
+		Object.assign(phaserState.playerMarker, { x: 416, y: 320 });
+		const press = async () => {
+			phaserState.interactKeys.e.justDown = true;
+			scene.update(0, 16);
+			await flushStoryDialogue();
+		};
+		await press();
+		expect(sceneState.dialogue.session).not.toBeNull();
+		sceneState.handleHudCommand({ type: 'dialogue-close' });
+
+		// The press that closed it, or a quick one after it, must not open it again.
+		await press();
+		expect(sceneState.dialogue.session).toBeNull();
+
+		scene.update(0, 300);
+		await press();
+		expect(sceneState.dialogue.session).not.toBeNull();
+	});
+
 	it('leaves an ambient NPC conversation closeable', async () => {
 		const events = await import('$lib/game/ui-bridge/events');
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
@@ -839,8 +866,10 @@ describe('WorldScene', () => {
 		for (let line = 0; line < 5; line += 1) {
 			sceneState.handleHudCommand({ type: 'dialogue-advance' });
 		}
+		// The interact key is dead for a moment after a talk ends.
+		scene.update(elapsed + 332, 300);
 		phaserState.interactKeys.e.justDown = true;
-		scene.update(elapsed + 32, 16);
+		scene.update(elapsed + 348, 16);
 		await flushStoryDialogue();
 
 		expect(emitHudStateSpy).toHaveBeenLastCalledWith(
