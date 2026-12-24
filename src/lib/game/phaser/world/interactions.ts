@@ -226,6 +226,7 @@ export class FieldInteractions {
 			scene.dialogue.show(
 				buildDialogueFallback(t(locale, discovery.labelKey), t(locale, discovery.descriptionKey))
 			);
+			scene.dialogue.saveOwed = true;
 		}
 
 		run.seenDiscoveryIds.add(discovery.id);
@@ -233,7 +234,8 @@ export class FieldInteractions {
 			{ type: 'inspect', discoveryId: discovery.id },
 			statusMessage('status.dialogueUpdated')
 		);
-		// Discovery is a durable point: persist the seen id and any quest progress.
+		// Discovery is a durable point: persist the seen id and any quest progress. A scene it
+		// queued is in the snapshot; a description still open holds the write until it closes.
 		void scene.saves.writeAutosave(scene.saves.buildSaveState());
 	}
 }

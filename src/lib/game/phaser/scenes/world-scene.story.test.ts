@@ -1182,9 +1182,8 @@ describe('WorldScene', () => {
 				{ type: 'show-prologue-end' }
 			]);
 
-			// The request succeeds: the scene is shown and its consumption is
-			// persisted exactly once — the scene must not reappear in the
-			// snapshot that records it as shown.
+			// The request succeeds: the scene is on screen but unread, so it is still
+			// owed and nothing new is written.
 			resolveScene(
 				createDialogueSession({
 					id: 'prologue.chapter-one',
@@ -1193,6 +1192,11 @@ describe('WorldScene', () => {
 			);
 			await flushStoryDialogue();
 			expect(sceneState.dialogue.session).toBeTruthy();
+			expect(memoryStorage.setItem).toHaveBeenCalledTimes(1);
+
+			// Read: consumption is persisted exactly once — the scene must not
+			// reappear in the snapshot that records it as read.
+			closeStoryDialogue(sceneState);
 			await vi.waitFor(() => expect(memoryStorage.setItem).toHaveBeenCalledTimes(2));
 			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
 				{ type: 'show-prologue-end' }
@@ -1203,6 +1207,36 @@ describe('WorldScene', () => {
 			vi.mocked(storyClient.getStoryScene).mockClear();
 			storage.setSaveStorage(undefined);
 		}
+	});
+
+	it('replays a scene quit partway through from its first line on Continue', async () => {
+		const { createMorningSaveState } = await import('$lib/game/save/save-state');
+		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
+		const { WorldScene } = await import('./WorldScene');
+		const create = (saveState: ReturnType<typeof createMorningSaveState>) => {
+			const scene = new WorldScene();
+			scene.create({ saveState });
+			return scene;
+		};
+		const scene = create({
+			...createMorningSaveState(),
+			mapId: 'overworld',
+			quests: {
+				...questStateAt('report-boar-king'),
+				pendingEffects: [{ type: 'play-scene', sceneId: 'prologue.boar-king-felled' }]
+			}
+		});
+
+		scene.update(0, 16);
+		await flushStoryDialogue();
+		const firstLine = scene.dialogue.session!.line;
+		scene.handleHudCommand({ type: 'dialogue-advance' });
+		expect(scene.dialogue.session!.lineIndex).toBe(1);
+
+		const replay = create(scene.saves.buildSaveState());
+		replay.update(0, 16);
+		await flushStoryDialogue();
+		expect(replay.dialogue.session).toMatchObject({ lineIndex: 0, line: firstLine });
 	});
 
 	it('carries an in-flight scene through a re-create and drops its stale response without duplicating the restored cue', async () => {
@@ -1331,10 +1365,11 @@ describe('WorldScene', () => {
 			);
 			await flushStoryDialogue();
 			expect(sceneState.dialogue.session).toBeTruthy();
+			closeStoryDialogue(sceneState);
+			// Read to the end: only now is the scene consumed in the slot.
 			expect(slots.loadSaveSlots(memoryStorage).slots[0]?.state.quests.pendingEffects).toEqual([
 				{ type: 'show-prologue-end' }
 			]);
-			closeStoryDialogue(sceneState);
 			scene.update(16, 16);
 			await vi.waitFor(() => expect(emitPrologueEndSpy).toHaveBeenCalledWith({ success: true }));
 			expect(sceneState.story.storyEffectRunning).toBe(true);

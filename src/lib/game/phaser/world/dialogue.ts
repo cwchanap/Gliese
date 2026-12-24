@@ -49,6 +49,9 @@ export class NpcDialogue {
 	openShopId: string | null = null;
 	currentNearbyNpcId: string | null = null;
 	currentNearbyNpcStatus: WorldSceneStatus | null = null;
+	/** The open talk or description is not saved yet: no slot is written until it has been
+	 *  read, so Continue never lands past lines the player has not seen. */
+	saveOwed = false;
 
 	constructor(private readonly scene: WorldScene) {}
 
@@ -194,6 +197,7 @@ export class NpcDialogue {
 			this.scene.storyDialogueSeq++;
 		}
 		this.session = null;
+		this.settle();
 		this.scene.hud.flushFieldStatus(null);
 	}
 
@@ -205,6 +209,7 @@ export class NpcDialogue {
 				shopSpeaker(),
 				uiText('content.dialogue.system.shopOutOfReach')
 			);
+			this.settle();
 			scene.hud.publish(statusMessage('status.noShopNearby'));
 			return false;
 		}
@@ -212,6 +217,7 @@ export class NpcDialogue {
 		scene.storyDialogueSeq++;
 		this.openShopId = shopId;
 		this.session = null;
+		this.settle();
 		// A shop intent supersedes the session without a field-visible close:
 		// a held reward status stays held and flushes when the shop closes.
 		scene.hud.publish(statusMessage('status.shopOpened'));
@@ -221,6 +227,14 @@ export class NpcDialogue {
 	closeShop() {
 		this.openShopId = null;
 		this.scene.hud.flushFieldStatus(statusMessage('status.shopClosed'));
+	}
+
+	/** The dialogue on screen is over, however it ended: writes the autosave it owed. */
+	private settle() {
+		const sceneRead = this.scene.story.finishStoryScene();
+		if (!sceneRead && !this.saveOwed) return;
+		this.saveOwed = false;
+		void this.scene.saves.writeAutosave(this.scene.saves.buildSaveState());
 	}
 
 	private findNearbyNpc(): MapNpc | undefined {
@@ -298,6 +312,8 @@ export class NpcDialogue {
 			}
 
 			this.session = session;
+			// The talk is saved when it ends: until then Continue lands before it.
+			this.saveOwed = true;
 			// Talking is what a talk objective counts, so the line the player reads
 			// is the one written for the objective it completes. A talk that
 			// advances the quest is a story beat: it cannot be closed or skipped.
@@ -310,7 +326,6 @@ export class NpcDialogue {
 					}
 				}
 			);
-			void scene.saves.writeAutosave(scene.saves.buildSaveState());
 		} catch (error) {
 			console.error(
 				'[story] story dialogue failed for npc=%s map=%s locale=%s:',

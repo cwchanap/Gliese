@@ -18,9 +18,10 @@ import { statusMessage, type WorldSceneStatus } from './status';
 
 // HUD commands that can never change the save payload — battle-scoped ones
 // return before mutating, pause/resume and shop open/close only touch
-// runtime flags, save-slot writes its own slot, and dialogue-close just
-// ends the session. Anything not listed keeps the before/after compare so a
-// new command can't silently skip the durable-mutation autosave.
+// runtime flags, save-slot writes its own slot, and the dialogue commands
+// write their own autosave when a conversation ends. Anything not listed
+// keeps the before/after compare so a new command can't silently skip the
+// durable-mutation autosave.
 const NON_MUTATING_HUD_COMMANDS: ReadonlySet<HudCommand['type']> = new Set([
 	'dismiss-battle-summary',
 	'battle-cycle-target',
@@ -31,6 +32,8 @@ const NON_MUTATING_HUD_COMMANDS: ReadonlySet<HudCommand['type']> = new Set([
 	'save-slot',
 	'open-shop',
 	'close-shop',
+	'dialogue-advance',
+	'dialogue-choose',
 	'dialogue-close',
 	'chapter-title-done'
 ]);

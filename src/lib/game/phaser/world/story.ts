@@ -39,12 +39,12 @@ export class WorldStory {
 	/** A queued scene failed to load: the queue holds (no later effect, no
 	 * terminal card) until a reload replays the preserved checkpoint. */
 	storySceneHold: boolean;
-	/** The play-scene effect popped for its in-flight request: kept in every
-	 * save snapshot (see `WorldSaves.buildSaveState`) so an autosave during the request
-	 * cannot persist a queue missing the unseen cue. The seq identifies the
-	 * request, so a response fenced by a shutdown/re-create is recognized as
-	 * stale instead of settling the live queue. */
-	storySceneInFlight: { effect: QuestEffect; seq: number } | null = null;
+	/** The popped play-scene effect until its dialogue has been read to the end: kept in
+	 * every save snapshot (see `WorldSaves.buildSaveState`), so a save made meanwhile still
+	 * owes the scene and Continue replays it from its first line. The seq identifies the
+	 * request, so a response fenced by a shutdown/re-create is recognized as stale instead
+	 * of settling the live queue. `shown` once its dialogue is on screen. */
+	storySceneInFlight: { effect: QuestEffect; seq: number; shown?: true } | null = null;
 	/** The chapter title card is up: only `finishChapterTitle` (via the shell's
 	 * `chapter-title-done`) may clear the effect freeze. */
 	private chapterTitleRunning = false;
@@ -72,13 +72,20 @@ export class WorldStory {
 		poseLyingNpcs(markers, this.lyingNpcsDown);
 	}
 
-	/** A quest effect is queued, playing, or waiting on its scene: it would overwrite a held status. */
+	/** A quest effect is queued, playing, or a scene not yet read: it would overwrite a held status. */
 	get effectPending(): boolean {
 		return (
 			this.scene.run.quests.pendingEffects.length > 0 ||
 			this.storyEffectRunning ||
 			this.storySceneInFlight !== null
 		);
+	}
+
+	/** The field's dialogue ended: true when it was a story scene, which has now been read. */
+	finishStoryScene(): boolean {
+		if (!this.storySceneInFlight?.shown) return false;
+		this.storySceneInFlight = null;
+		return true;
 	}
 
 	/** The shell dismissed the chapter title card: release the freeze and
@@ -247,9 +254,7 @@ export class WorldStory {
 			this.setLyingNpcsDown(false);
 			const requestSeq = ++scene.storyDialogueSeq;
 			const requestIncarnation = scene.storySceneIncarnation;
-			// Popped but not yet shown: keep it in every save snapshot until the
-			// request settles, so an autosave during the request cannot persist
-			// a queue missing the unseen cue.
+			// Popped but not yet read: keep it in every save snapshot.
 			this.storySceneInFlight = { effect, seq: requestSeq };
 			void this.playStoryScene(effect.sceneId, requestSeq)
 				.then((outcome) => {
@@ -258,6 +263,8 @@ export class WorldStory {
 					// its snapshot, so settling would duplicate the cue.
 					if (scene.storySceneIncarnation !== requestIncarnation) return;
 					if (this.storySceneInFlight?.seq !== requestSeq) return;
+					// On screen: still owed until read to the end (`finishStoryScene`).
+					if (outcome === 'shown') return;
 					this.storySceneInFlight = null;
 					if (outcome === 'cancelled') {
 						// Superseded before the prose arrived (for example, the player
@@ -276,12 +283,7 @@ export class WorldStory {
 						// so the player knows why later beats stopped. No retry here —
 						// a reload replays the preserved checkpoint.
 						scene.hud.publish(statusMessage('status.storySceneFailed'));
-						return;
 					}
-					// The scene is on screen: persist its consumption so a reload
-					// doesn't replay it. The in-flight hold is cleared above, so the
-					// snapshot records the cue as consumed exactly once.
-					void scene.saves.writeAutosave(scene.saves.buildSaveState());
 				})
 				.finally(() => {
 					// A stale response must not clear a newer request's hold, and a
@@ -381,6 +383,7 @@ export class WorldStory {
 			const session = await getStoryScene({ sceneId, locale: getActiveLocale() });
 			if (scene.storyDialogueSeq !== requestSeq) return 'cancelled';
 			scene.dialogue.show(session);
+			if (this.storySceneInFlight) this.storySceneInFlight.shown = true;
 			const cue = sceneSfx[sceneId];
 			if (cue) playSfx(scene, cue);
 			// The unseen charge is shown with its sound.
