@@ -154,6 +154,7 @@ export const en = {
 		questDone: 'Done',
 		questRewards: 'Reward',
 		questChapterProgress: 'Chapter Progress',
+		questChapterUnknown: 'Chapter not reached yet',
 		questMapContext: 'Map Context',
 		questJournalEmpty: 'No quests in the journal yet.',
 		rewardCoins: 'Coins',

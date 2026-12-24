@@ -157,6 +157,7 @@ export const zhHant = {
 		questDone: '已完成',
 		questRewards: '獎勵',
 		questChapterProgress: '章節進度',
+		questChapterUnknown: '尚未到達的章節',
 		questMapContext: '地圖資訊',
 		questJournalEmpty: '日誌中尚無任務。',
 		rewardCoins: '金幣',

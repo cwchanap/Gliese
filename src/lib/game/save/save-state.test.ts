@@ -769,6 +769,20 @@ describe('save state', () => {
 		expect(parseSaveState(JSON.stringify(withFade('black')))).toBeNull();
 	});
 
+	it('keeps a queued move that forgets the explored map', () => {
+		const save = overworldSaveState();
+		const withFlag = (forgetMap: unknown) => ({
+			...save,
+			quests: {
+				...save.quests,
+				pendingEffects: [{ type: 'move-player', ...homeBedside, forgetMap }]
+			}
+		});
+
+		expect(parseSaveState(JSON.stringify(withFlag(true)))).toEqual(withFlag(true));
+		expect(parseSaveState(JSON.stringify(withFlag('yes')))).toBeNull();
+	});
+
 	it('rejects invalid quest state entries', () => {
 		const save = overworldSaveState();
 		const mainQuestId = 'prologue-proving-morning';

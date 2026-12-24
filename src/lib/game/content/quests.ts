@@ -53,8 +53,9 @@ export type QuestReward = {
  * world plays effects in order between interactions: a scene is a system
  * dialogue whose prose lives in `story/`, and a move fades the hero to a map
  * position and rests them to full HP (sleeping, entering the tunnel); the fade
- * is black, or white for the dream. The terminal marker ends the prologue: the
- * world shows the completion card after the final scene.
+ * is black, or white for the dream. `forgetMap` clears the explored map on
+ * arrival: what Grik walked in the dream he never walked. The terminal marker ends
+ * the prologue: the world shows the completion card after the final scene.
  */
 export type QuestEffect =
 	| { type: 'play-scene'; sceneId: string }
@@ -65,6 +66,7 @@ export type QuestEffect =
 			y: number;
 			facing: Direction;
 			fade?: 'white';
+			forgetMap?: true;
 	  }
 	| { type: 'show-prologue-end' }
 	| { type: 'show-chapter-title' };
@@ -208,7 +210,7 @@ const questDefinitions: Record<QuestId, QuestDefinitionSource> = {
 					scene('prologue.dream-silence'),
 					scene('prologue.dream-horn'),
 					scene('prologue.dream-charge'),
-					{ type: 'move-player', ...homeBedside, fade: 'white' }
+					{ type: 'move-player', ...homeBedside, fade: 'white', forgetMap: true }
 				]
 			}
 		],

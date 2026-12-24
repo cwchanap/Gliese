@@ -280,6 +280,7 @@ describe('WorldScene in the dream hunt', () => {
 			const midFade = scene.saves.buildSaveState().quests;
 			expect(midFade.pendingEffects[0]).toMatchObject({ type: 'move-player', fade: 'white' });
 			expect(getStagedProgress(midFade).questId).toBe('prologue-dream-hunt');
+			expect(scene.saves.buildSaveState().mapExploration).toHaveProperty('overworld');
 
 			onFadeComplete!();
 			const payload = vi.mocked(scene.scene.restart).mock.calls.at(-1)![0]!;
@@ -293,6 +294,8 @@ describe('WorldScene in the dream hunt', () => {
 			expect(saveState.quests.pendingEffects.map((effect) => effect.type)).not.toContain(
 				'move-player'
 			);
+			// Waking forgets what was walked in the dream.
+			expect(saveState.mapExploration).toEqual({});
 
 			new WorldScene().create(payload);
 			expect(camera.fadeIn).toHaveBeenCalledWith(
