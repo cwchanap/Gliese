@@ -132,15 +132,27 @@ describe('the dream hunt', () => {
 
 		const other = applyQuestEvent({
 			state,
-			event: { type: 'face-enemy', encounterId: 'wildwood-wolves' }
+			event: { type: 'face-enemy', encounterId: 'wildwood-wolves', won: true }
 		});
 		const faced = applyQuestEvent({
 			state,
-			event: { type: 'face-enemy', encounterId: 'dream-wolf' }
+			event: { type: 'face-enemy', encounterId: 'dream-wolf', won: false }
 		});
 
 		expect(other.state).toBe(state);
 		expect(getStoryProgress(faced.state).objectiveId).toBe('rest-on-the-rise');
+	});
+
+	it.each([
+		[true, 'prologue.dream-after-wolf-won'],
+		[false, 'prologue.dream-after-wolf']
+	])('plays the scene for how the wolf fight ended (won: %s)', (won, sceneId) => {
+		const faced = applyQuestEvent({
+			state: questStateAt('face-the-wolf'),
+			event: { type: 'face-enemy', encounterId: 'dream-wolf', won }
+		});
+
+		expect(faced.state.pendingEffects).toEqual([{ type: 'play-scene', sceneId }]);
 	});
 
 	it('records the dream as done for a run that starts at the morning', () => {

@@ -66,6 +66,7 @@ pub const SCENE_IDS: &[&str] = &[
     "prologue.captain-sneers",
     "prologue.chapter-one",
     "prologue.dream-after-wolf",
+    "prologue.dream-after-wolf-won",
     "prologue.dream-charge",
     "prologue.dream-footprints",
     "prologue.dream-horn",

@@ -2291,6 +2291,40 @@
         ]
       },
       {
+        "id": "prologue.dream-after-wolf-won",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "Borak",
+            "text": "One wolf, one spear, and you're still on your feet. Good."
+          },
+          {
+            "speaker": "Grik",
+            "text": "Hah... hah... Did you see that? The loop pulled tight! It really pulled tight!"
+          },
+          {
+            "speaker": "Drogg",
+            "text": "I saw a wolf die of embarrassment. Beaten by someone whose knees were knocking."
+          },
+          {
+            "speaker": "Grik",
+            "text": "They were not! It's the fog! You're seeing things!"
+          },
+          {
+            "speaker": "Borak",
+            "text": "Enough, Drogg. He circled, he closed, he threw. That's all there is to it."
+          },
+          {
+            "speaker": "Borak",
+            "text": "Remember how that felt. Next time your breath will be steadier."
+          },
+          {
+            "speaker": "Drogg",
+            "text": "All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you."
+          }
+        ]
+      },
+      {
         "id": "prologue.dream-into-the-fog",
         "beatId": "prologue.dream-hunt",
         "lines": [
@@ -5324,6 +5358,40 @@
         ]
       },
       {
+        "id": "prologue.dream-after-wolf-won",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "波拉克",
+            "text": "一匹狼，一支矛，你還站著。很好。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "呼……呼……你們看到了嗎？繩圈收緊了！真的收緊了！"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "我只看到一匹狼活活羞死。輸給一個膝蓋抖成那樣的傢伙。"
+          },
+          {
+            "speaker": "格里克",
+            "text": "我才沒有抖！是霧太大，你看錯了！"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "夠了，德洛格。繞圈、收線、丟矛，他都做到了。就這麼簡單。"
+          },
+          {
+            "speaker": "波拉克",
+            "text": "記住剛才的感覺，下回氣會穩得多。"
+          },
+          {
+            "speaker": "德洛格",
+            "text": "行啦，大獵人，前面就是山坡了。別還沒爬上去就腿軟，我可不揹你。"
+          }
+        ]
+      },
+      {
         "id": "prologue.dream-into-the-fog",
         "beatId": "prologue.dream-hunt",
         "lines": [
@@ -8345,6 +8413,40 @@
           {
             "speaker": "ボラク",
             "text": "そこまでだ、ドロッグ。最初から上手くやれる狩人はいない。"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "今の感覚を覚えておけ。次は息がずっと落ち着く。"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "さて、大狩人。丘はすぐそこだ。登る前から腰を抜かすなよ。おぶってはやらんからな。"
+          }
+        ]
+      },
+      {
+        "id": "prologue.dream-after-wolf-won",
+        "beatId": "prologue.dream-hunt",
+        "lines": [
+          {
+            "speaker": "ボラク",
+            "text": "狼一頭に、槍一本。お前はまだ立っている。よし。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "はあ……はあ……見たか？輪が締まったんだ！本当に締まった！"
+          },
+          {
+            "speaker": "ドロッグ",
+            "text": "わしが見たのは、恥ずかしさで死んだ狼だ。膝ががくがくのやつに負けたんだからな。"
+          },
+          {
+            "speaker": "グリク",
+            "text": "震えてない！霧が濃いから見間違えたんだ！"
+          },
+          {
+            "speaker": "ボラク",
+            "text": "そこまでだ、ドロッグ。回って、締めて、投げた。それだけのことだ。"
           },
           {
             "speaker": "ボラク",

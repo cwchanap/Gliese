@@ -621,24 +621,25 @@ describe('the dream fight', () => {
 	}
 
 	it.each([
-		['victory', 8],
-		['defeat', 0],
-		['fled', 5]
-	] as const)('moves the story on after a %s and costs and pays nothing', (outcome, hp) => {
-		const { saveState, application } = dreamFight(outcome, hp);
-		const after = application.saveState;
+		['victory', 8, 'prologue.dream-after-wolf-won'],
+		['defeat', 0, 'prologue.dream-after-wolf'],
+		['fled', 5, 'prologue.dream-after-wolf']
+	] as const)(
+		'moves the story on after a %s and costs and pays nothing',
+		(outcome, hp, sceneId) => {
+			const { saveState, application } = dreamFight(outcome, hp);
+			const after = application.saveState;
 
-		expect(getStoryProgress(after.quests).objectiveId).toBe('rest-on-the-rise');
-		expect(after.quests.pendingEffects).toEqual([
-			{ type: 'play-scene', sceneId: 'prologue.dream-after-wolf' }
-		]);
-		expect(application.summary).toBeNull();
-		expect(after.mapId).toBe(saveState.mapId);
-		expect(after.player).toEqual({ ...saveState.player, hp: startingPlayer.baseHp });
-		expect(after.inventory).toEqual(saveState.inventory);
-		expect(after.wallet).toEqual(saveState.wallet);
-		expect(after.flags).toEqual(saveState.flags);
-	});
+			expect(getStoryProgress(after.quests).objectiveId).toBe('rest-on-the-rise');
+			expect(after.quests.pendingEffects).toEqual([{ type: 'play-scene', sceneId }]);
+			expect(application.summary).toBeNull();
+			expect(after.mapId).toBe(saveState.mapId);
+			expect(after.player).toEqual({ ...saveState.player, hp: startingPlayer.baseHp });
+			expect(after.inventory).toEqual(saveState.inventory);
+			expect(after.wallet).toEqual(saveState.wallet);
+			expect(after.flags).toEqual(saveState.flags);
+		}
+	);
 
 	it('leaves every other fight to the usual rules', () => {
 		const saveState = createMorningSaveState();

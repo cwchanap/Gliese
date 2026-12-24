@@ -2156,6 +2156,40 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 StoryScene {
+                    id: "prologue.dream-after-wolf-won".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "One wolf, one spear, and you're still on your feet. Good.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "Hah... hah... Did you see that? The loop pulled tight! It really pulled tight!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "I saw a wolf die of embarrassment. Beaten by someone whose knees were knocking.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "They were not! It's the fog! You're seeing things!".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Enough, Drogg. He circled, he closed, he threw. That's all there is to it.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Borak".to_string(),
+                            text: "Remember how that felt. Next time your breath will be steadier.".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "Drogg".to_string(),
+                            text: "All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
                     id: "prologue.dream-into-the-fog".to_string(),
                     beat_id: "prologue.dream-hunt".to_string(),
                     lines: vec![
@@ -5044,6 +5078,40 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 StoryScene {
+                    id: "prologue.dream-after-wolf-won".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "一匹狼，一支矛，你還站著。很好。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "呼……呼……你們看到了嗎？繩圈收緊了！真的收緊了！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "我只看到一匹狼活活羞死。輸給一個膝蓋抖成那樣的傢伙。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "我才沒有抖！是霧太大，你看錯了！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "夠了，德洛格。繞圈、收線、丟矛，他都做到了。就這麼簡單。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "波拉克".to_string(),
+                            text: "記住剛才的感覺，下回氣會穩得多。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "德洛格".to_string(),
+                            text: "行啦，大獵人，前面就是山坡了。別還沒爬上去就腿軟，我可不揹你。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
                     id: "prologue.dream-into-the-fog".to_string(),
                     beat_id: "prologue.dream-hunt".to_string(),
                     lines: vec![
@@ -7920,6 +7988,40 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         StoryLine {
                             speaker: "ボラク".to_string(),
                             text: "そこまでだ、ドロッグ。最初から上手くやれる狩人はいない。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "今の感覚を覚えておけ。次は息がずっと落ち着く。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "さて、大狩人。丘はすぐそこだ。登る前から腰を抜かすなよ。おぶってはやらんからな。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.dream-after-wolf-won".to_string(),
+                    beat_id: "prologue.dream-hunt".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "狼一頭に、槍一本。お前はまだ立っている。よし。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "はあ……はあ……見たか？輪が締まったんだ！本当に締まった！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ドロッグ".to_string(),
+                            text: "わしが見たのは、恥ずかしさで死んだ狼だ。膝ががくがくのやつに負けたんだからな。".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "震えてない！霧が濃いから見間違えたんだ！".to_string(),
+                        },
+                        StoryLine {
+                            speaker: "ボラク".to_string(),
+                            text: "そこまでだ、ドロッグ。回って、締めて、投げた。それだけのことだ。".to_string(),
                         },
                         StoryLine {
                             speaker: "ボラク".to_string(),
