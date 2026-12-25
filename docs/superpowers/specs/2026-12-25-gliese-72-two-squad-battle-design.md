@@ -22,7 +22,8 @@ one battle to maintain and tune.
 ## Out of scope
 
 - New art and sound. The swap ships with the ally's field picture, today's backdrop with the map's
-  light on it, and today's sounds. GLIESE-73, 74 and 75 replace them afterwards.
+  light on it, and today's sounds. GLIESE-73, 74, 75 and 77 make the new ones, and GLIESE-78 puts
+  them in the battle.
 - Allies being hurt or falling, more than two allies, more than 4 foes.
 - Moving Grik with a gamepad. He cannot be moved with one today either.
 - Save changes and old-save support. No save field changes.
@@ -59,8 +60,8 @@ the ranks and set an order first. This is the "before the fight" moment; there i
   normal. While a snare holds him the shield is down.
 - **Boar King.** At half health he enrages: he charges twice in a row, the second time down the lane
   Grik stepped into.
-- **Captain.** He cannot drop below 1 HP. After 25 s he lights all six spots at once, so the scripted
-  loss always comes.
+- **Captain.** He cannot drop below 1 HP. After 25 s he lights all six spots at once, and that blow
+  takes all the health Grik has left, so the scripted loss always comes.
 
 **Allies.** An ally stands in the far back corner, is never hurt, and acts every 1.2 s for 3 damage.
 In the dream Drogg has that corner and Borak has the near back corner, so the whole front rank is
@@ -105,11 +106,11 @@ in the trials from 106 to 110.
 | Wildwood, crossing          | wolf F3, wolf B1               |
 | Wildwood, cave              | wolf F1, wolf F2               |
 | Thornback boar (+1)         | boar F2, wolf F3               |
-| Mistfen, entry              | wolf F2, toad B2               |
-| Mistfen, curve              | wolf F1, toad B3               |
-| Mistfen, reeds (+1)         | wolf F2, toad B2, toad B3      |
-| Mistfen, pool               | wolf F3, toad B1               |
-| Mistfen, gate               | wolf F1, toad B2               |
+| Mistfen, entry              | toad B2, wolf F2               |
+| Mistfen, curve              | toad B3, wolf F1               |
+| Mistfen, reeds (+1)         | toad B2, toad B3, wolf F2      |
+| Mistfen, pool               | toad B1, wolf F3               |
+| Mistfen, gate               | toad B2, wolf F1               |
 | Silverpine, corridor        | wolf F1, wolf F2, wolf F3      |
 | Silverpine, bridge          | wolf F1, wolf F3, wolf B2      |
 | Silverpine, falls           | wolf F2, wolf F3, toad B2      |
@@ -128,7 +129,8 @@ counted early.
   shield, a second phase, a finisher and "tears through snares" are optional parts of a profile, not
   special cases by enemy name.
 - **An encounter says who stands where.** It lists its foes with lane and rank in place of one enemy
-  type and a count. The field shows the first one. Random pack sizes go.
+  type and a count. The field shows the first one, so a pack is listed with its trail's beast first:
+  a Mistfen pack shows a toad. Random pack sizes go.
 - **One table says who fights beside Grik and how hard they hit**, keyed by quest objective like the
   other story windows. The dream is a row with two allies, not a special mode.
 - **The field contract keeps its shape.** `WorldScene` still hands over a fight and takes a result, so
