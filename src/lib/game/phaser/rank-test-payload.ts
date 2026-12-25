@@ -6,7 +6,8 @@ export function createRankTestPayload(fightId: RankFightId): BattleStartPayload 
 	const fight = rankFights[fightId];
 
 	return createDevFightPayload(fightId, {
-		mapId: fight.mapId,
+		// The payload needs a map; the rank battle draws its own stage whichever it is.
+		mapId: 'overworld',
 		level: fight.hero.level,
 		items: fight.items,
 		// The first foe names the fight: it picks the music.

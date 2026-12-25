@@ -11,8 +11,6 @@ export type RankFight = {
 	/** The preset hero: base stats at that level, on the curve in `content/enemies.ts`. */
 	hero: { level: number; maxHp: number; attack: number };
 	items: Array<{ itemId: string; quantity: number }>;
-	/** Battle backdrop. */
-	mapId: string;
 };
 
 const twoWolves: RankBattleSetup['foes'] = [
@@ -25,8 +23,7 @@ export const rankFights: Record<RankFightId, RankFight> = {
 		foes: twoWolves,
 		ally: true,
 		hero: { level: 2, maxHp: 24, attack: 4 },
-		items: [],
-		mapId: 'overworld'
+		items: []
 	},
 	'ranks-mixed': {
 		foes: [
@@ -37,15 +34,13 @@ export const rankFights: Record<RankFightId, RankFight> = {
 		],
 		ally: true,
 		hero: { level: 3, maxHp: 28, attack: 5 },
-		items: [{ itemId: 'field-potion', quantity: 3 }],
-		mapId: 'overworld'
+		items: [{ itemId: 'field-potion', quantity: 3 }]
 	},
 	'ranks-alone': {
 		foes: twoWolves,
 		ally: false,
 		hero: { level: 2, maxHp: 24, attack: 4 },
-		items: [],
-		mapId: 'overworld'
+		items: []
 	}
 };
 

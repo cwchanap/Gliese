@@ -8,6 +8,7 @@ export type Lane = 0 | 1 | 2;
 export type Rank = 'front' | 'back';
 export type Spot = { side: Side; lane: Lane; rank: Rank };
 export type Direction = 'up' | 'down' | 'left' | 'right';
+export const directions: readonly Direction[] = ['up', 'down', 'left', 'right'];
 
 export function sameSpot(a: Spot, b: Spot): boolean {
 	return a.side === b.side && a.lane === b.lane && a.rank === b.rank;

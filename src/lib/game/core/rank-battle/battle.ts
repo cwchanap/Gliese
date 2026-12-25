@@ -4,6 +4,7 @@
  * fight in place and returns what happened so the scene can show it.
  */
 import {
+	directions,
 	sameSpot,
 	spotColumn,
 	stepSpot,
@@ -35,6 +36,9 @@ export type RankHero = {
 	nextStepAt: number;
 	/** The one press waiting for the step to finish. */
 	buffered: Direction | null;
+	/** The direction being held, and when it starts repeating. */
+	holding: Direction | null;
+	repeatAt: number;
 	nextThrowAt: number;
 	/** A hit stops steps, snares and throws until then. */
 	staggeredUntil: number;
@@ -68,7 +72,6 @@ export type RankFoe = {
 
 /** A spear or an arrow in the air; its damage is worked out when it lands. */
 export type RankShot = {
-	id: number;
 	by: 'hero' | 'ally';
 	from: Spot;
 	targetId: string;
@@ -89,8 +92,7 @@ export type RankBattleState = {
 	/** Snares set on the floor and not yet sprung. */
 	traps: { spot: Spot; expiresAt: number }[];
 	shots: RankShot[];
-	nextShotId: number;
-	/** The foe the player pinned; spears prefer it while it is open. */
+	/** The foe the player pinned: spears prefer it until it is covered or a snare catches a beast. */
 	pinnedId: string | null;
 	lastWindupAt: number;
 	outcome: 'victory' | 'defeat' | null;
@@ -99,8 +101,8 @@ export type RankBattleState = {
 export type RankEvent =
 	| { type: 'snare-set' }
 	| { type: 'windup'; unitId: string }
-	/** The wind-up ended: a beast sets off, or the spit lands. */
-	| { type: 'strike'; unitId: string }
+	/** The wind-up ended: a beast sets off for `spot`, or the spit lands on it. */
+	| { type: 'strike'; unitId: string; spot: Spot }
 	| { type: 'held'; unitId: string }
 	| { type: 'throw'; by: RankShot['by']; unitId: string }
 	/** `flank`: a held beast hit from outside its lane. */
@@ -131,6 +133,8 @@ export function createRankBattle(setup: RankBattleSetup): RankBattleState {
 			...setup.hero,
 			nextStepAt: 0,
 			buffered: null,
+			holding: null,
+			repeatAt: 0,
 			nextThrowAt: tuning.hero.throwDelayMs,
 			staggeredUntil: 0
 		},
@@ -158,7 +162,6 @@ export function createRankBattle(setup: RankBattleSetup): RankBattleState {
 		refillAt: null,
 		traps: [],
 		shots: [],
-		nextShotId: 1,
 		pinnedId: null,
 		lastWindupAt: Number.NEGATIVE_INFINITY,
 		outcome: null
@@ -193,6 +196,7 @@ export function stepRankBattle(
 	}
 
 	if (!state.outcome) startWindup(state, events);
+	dropCoveredPin(state);
 	return events;
 }
 
@@ -274,9 +278,16 @@ export function pickAllyTarget(state: RankBattleState): RankFoe | null {
 	);
 }
 
-/** Pins a living foe by its plate; the pin waits while it is covered. */
+/** Pins an open foe by its plate; a covered or fallen one cannot be pinned. */
 export function pinRankTarget(state: RankBattleState, unitId: string): void {
-	if (state.foes.some((foe) => foe.unitId === unitId && foe.hp > 0)) state.pinnedId = unitId;
+	if (state.foes.some((foe) => foe.unitId === unitId && isOpen(state, foe))) {
+		state.pinnedId = unitId;
+	}
+}
+
+function dropCoveredPin(state: RankBattleState) {
+	const pinned = state.foes.find((foe) => foe.unitId === state.pinnedId);
+	if (pinned && !isOpen(state, pinned)) state.pinnedId = null;
 }
 
 /** Moves the pin to the next open foe along the plates. */
@@ -319,9 +330,13 @@ function isTaken(state: RankBattleState, spot: Spot): boolean {
 function stepHero(state: RankBattleState, { press, held }: RankInput) {
 	const { hero, now } = state;
 	if (press) hero.buffered = press;
+	if (press || held !== hero.holding) {
+		hero.holding = held;
+		hero.repeatAt = now + tuning.hero.repeatDelayMs;
+	}
 	if (now < hero.nextStepAt || now < hero.staggeredUntil) return;
 
-	const direction = hero.buffered ?? held;
+	const direction = hero.buffered ?? (now >= hero.repeatAt ? held : null);
 	if (!direction) return;
 	hero.buffered = null;
 
@@ -341,14 +356,12 @@ function fire(
 	events: RankEvent[]
 ) {
 	state.shots.push({
-		id: state.nextShotId,
 		by,
 		from,
 		targetId: target.unitId,
 		firedAt: state.now,
 		landsAt: state.now + tuning.shotMs
 	});
-	state.nextShotId += 1;
 	events.push({ type: 'throw', by, unitId: target.unitId });
 }
 
@@ -440,7 +453,7 @@ function isLit(foe: RankFoe, spot: Spot): boolean {
 
 /** The wind-up ran out: the spit lands, or the beast sets off. */
 function strike(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
-	events.push({ type: 'strike', unitId: foe.unitId });
+	events.push({ type: 'strike', unitId: foe.unitId, spot: foe.lit[0]! });
 
 	if (tuning.foes[foe.enemyId].attack === 'spit') {
 		if (isLit(foe, state.hero.spot)) hurtHero(state, foe, events);
@@ -467,6 +480,7 @@ function arrive(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 
 		if (caught) {
 			state.traps = state.traps.filter((trap) => !sameSpot(trap.spot, caught));
+			state.pinnedId = null;
 			foe.spot = caught;
 			enter(foe, 'held', state.now, profile.heldMs);
 			events.push({ type: 'held', unitId: foe.unitId });
@@ -480,9 +494,18 @@ function arrive(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 	foe.lit = [];
 }
 
+/** Whether Grik has a neighbouring spot that no one holds and nothing is about to hit. */
+function canStepOff(state: RankBattleState): boolean {
+	return directions.some((direction) => {
+		const to = stepSpot(state.hero.spot, direction);
+		return to !== null && !isTaken(state, to) && !state.foes.some((foe) => isLit(foe, to));
+	});
+}
+
 /**
- * Starts the wind-up of the foe that has been ready longest. Wind-ups keep their distance, and
- * a beast waits while another one is winding up or out.
+ * Starts the wind-up of the foe that has been ready longest. Wind-ups keep their distance, a
+ * beast waits while another one is winding up or out, and a spitter waits while Grik could not
+ * step off its spit.
  */
 function startWindup(state: RankBattleState, events: RankEvent[]) {
 	const { now, hero } = state;
@@ -490,10 +513,14 @@ function startWindup(state: RankBattleState, events: RankEvent[]) {
 
 	const isBeast = (foe: RankFoe) => tuning.foes[foe.enemyId].attack !== 'spit';
 	const beastOut = state.foes.some((foe) => foe.hp > 0 && isBeast(foe) && foe.stage !== 'home');
+	const room = canStepOff(state);
 	const next = state.foes
 		.filter(
 			(foe) =>
-				foe.hp > 0 && foe.stage === 'home' && now >= foe.readyAt && !(beastOut && isBeast(foe))
+				foe.hp > 0 &&
+				foe.stage === 'home' &&
+				now >= foe.readyAt &&
+				(isBeast(foe) ? !beastOut : room)
 		)
 		.sort((a, b) => a.readyAt - b.readyAt || a.unitIndex - b.unitIndex)[0];
 	if (!next) return;
