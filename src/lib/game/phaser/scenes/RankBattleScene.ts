@@ -173,6 +173,8 @@ export class RankBattleScene extends Phaser.Scene {
 	private wasdKeys?: Keys;
 	private actionKeys?: ActionKeys;
 	private lastPressed: Direction | null = null;
+	/** Held beasts whose flank has been named since they were caught. */
+	private flankNamed = new Set<string>();
 	private fleeChannel: FleeChannelState = { status: 'idle' };
 	private lastHudPublishAt = 0;
 	private zoom = 1;
@@ -199,6 +201,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.pool = [];
 		this.used = 0;
 		this.lastPressed = null;
+		this.flankNamed.clear();
 		this.fleeChannel = cancelFleeChannel();
 		this.lastHudPublishAt = 0;
 		this.lean = 1;
@@ -344,6 +347,9 @@ export class RankBattleScene extends Phaser.Scene {
 				case 'snare-set':
 					playSfx(this, 'ui-select');
 					break;
+				case 'held':
+					this.flankNamed.delete(event.unitId);
+					break;
 				case 'strike':
 					this.showStrike(event.unitId, event.spot);
 					break;
@@ -397,7 +403,10 @@ export class RankBattleScene extends Phaser.Scene {
 			y - 60 * scale,
 			scale
 		);
-		const text = flank
+		// The first flank of each hold is named; after that the gold number says it.
+		const named = flank && !this.flankNamed.has(unitId);
+		if (named) this.flankNamed.add(unitId);
+		const text = named
 			? `-${damage}  ${t(getActiveLocale(), 'ui.battleFlank', { multiplier: rankTuning.flankMultiplier })}`
 			: `-${damage}`;
 		// Low on the body, clear of the marks over its head.
