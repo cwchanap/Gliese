@@ -1,3 +1,4 @@
+import { isRankFightId, type RankFightId } from '$lib/game/core/rank-battle/fights';
 import { isSnareFightId, type SnareFightId } from '$lib/game/core/snare-battle/fights';
 
 export interface WorldRenderOptions {
@@ -7,13 +8,16 @@ export interface WorldRenderOptions {
 	movementDiagnostics: boolean;
 	/** Dev link: start a fresh run on this map instead of the opening one. */
 	startMapId: string | null;
-	/** Dev link: open one Snare, Flank, Loose prototype fight instead of the game. */
-	battleTestId: SnareFightId | null;
+	/** Dev link: open one test fight, of the live battle or the rank battle, instead of the game. */
+	battleTestId: SnareFightId | RankFightId | null;
 	regionalBackgroundFault: {
 		backgroundId: string;
 		mode: 'render';
 	} | null;
 }
+
+const isTestFightId = (value: unknown): value is SnareFightId | RankFightId =>
+	isSnareFightId(value) || isRankFightId(value);
 
 export function parseWorldRenderOptions(search: string): WorldRenderOptions {
 	const parameters = new URLSearchParams(search);
@@ -36,7 +40,7 @@ export function parseWorldRenderOptions(search: string): WorldRenderOptions {
 		collisionDebug: parameters.get('mapDebug') === 'collision',
 		movementDiagnostics: parameters.get('movementDiagnostics') === 'on',
 		startMapId: /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(startMap) ? startMap : null,
-		battleTestId: isSnareFightId(battleTest) ? battleTest : null,
+		battleTestId: isTestFightId(battleTest) ? battleTest : null,
 		regionalBackgroundFault: faultMatch ? { backgroundId: faultMatch[1]!, mode: 'render' } : null
 	};
 }
@@ -66,6 +70,6 @@ export function hasRenderOptionOverrides(search: string): boolean {
 	const parameters = new URLSearchParams(search);
 	return RENDER_OPTION_KEYS.some((key) =>
 		// An unknown battleTest id boots the normal game, so it should not skip the title.
-		key === 'battleTest' ? isSnareFightId(parameters.get(key)) : parameters.has(key)
+		key === 'battleTest' ? isTestFightId(parameters.get(key)) : parameters.has(key)
 	);
 }

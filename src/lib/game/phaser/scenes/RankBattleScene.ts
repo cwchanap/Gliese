@@ -1,0 +1,793 @@
+import * as Phaser from 'phaser';
+import { get } from 'svelte/store';
+
+import { battleMusicFor } from '$lib/game/content/audio';
+import {
+	animationPackAsset,
+	battleBackgroundAssets,
+	getActorAnimationAsset,
+	getEnemyActorId,
+	heroFacingsAsset,
+	heroOriginX,
+	npcPackAsset,
+	snareEffectAssets,
+	type ActorAnimationId,
+	type ActorAnimationKey
+} from '$lib/game/content/assets';
+import { getItem } from '$lib/game/content/items';
+import {
+	applyBattleResultToSaveState,
+	type BattleOutcome,
+	type BattleResult,
+	type BattleStartPayload,
+	type BattleSummary
+} from '$lib/game/core/battle';
+import {
+	battleHudBands,
+	cancelFleeChannel,
+	startFleeChannel,
+	type FleeChannelState
+} from '$lib/game/core/battle-presentation';
+import { consumeStackItem } from '$lib/game/core/inventory';
+import {
+	createRankBattle,
+	cycleRankPin,
+	healRankHero,
+	pickRankTarget,
+	pinRankTarget,
+	stageProgress,
+	type RankBattleState,
+	type RankEvent,
+	type RankFoe,
+	type RankInput,
+	type RankShot
+} from '$lib/game/core/rank-battle/battle';
+import { spotColumn, type Direction, type Spot } from '$lib/game/core/rank-battle/board';
+import { buildRankBattleResult, stepRankFrame } from '$lib/game/core/rank-battle/encounter';
+import { rankFightSetup, type RankFightId } from '$lib/game/core/rank-battle/fights';
+import { rankTuning, type RankEnemyId } from '$lib/game/core/rank-battle/tuning';
+import { getActiveLocale, motionReduced } from '$lib/game/i18n/store';
+import { t, type MessageKey } from '$lib/game/i18n/translate';
+import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
+import { buildBattleHudState } from '$lib/game/phaser/battle-hud';
+import {
+	fitStage,
+	stageSize,
+	standingPoint,
+	visitorPoint,
+	type StagePoint
+} from '$lib/game/phaser/battle-stage';
+import { buildRankHudActive } from '$lib/game/phaser/rank-battle-hud';
+import { drawFloor } from '$lib/game/phaser/rank-floor';
+import { ensureActorAnimations, registerAssetFrames } from '$lib/game/phaser/world/actors';
+import type { SaveState } from '$lib/game/save/save-state';
+import { emitHudState, onHudCommand, type HudCommand } from '$lib/game/ui-bridge/events';
+
+/** What `BootScene` hands over for a `?battleTest=ranks-*` fight. */
+export type RankBattleStartData = { payload: BattleStartPayload; fightId: RankFightId };
+
+type Fighter = {
+	sprite: Phaser.GameObjects.Sprite;
+	actorId: ActorAnimationId;
+	/** The sprite's drawn size at depth scale 1. */
+	size: number;
+	/** Where the picture is: it glides after the spot the rules give. */
+	at: StagePoint;
+	clip: ActorAnimationKey;
+	/** A one-shot clip holds the sprite until then. */
+	clipUntil: number;
+	flashUntil: number;
+};
+
+type Keys = Record<Direction, Phaser.Input.Keyboard.Key>;
+type ActionKeys = Record<'snare' | 'heal' | 'nextTarget' | 'flee', Phaser.Input.Keyboard.Key>;
+
+const heroSize = 200;
+const allySize = 190;
+const foeSizes: Record<RankEnemyId, number> = {
+	'forest-wolf': 200,
+	'thornback-boar': 232,
+	'mist-toad': 170
+};
+/** How wide a held beast's rope coil is, at depth scale 1. A toad is never held. */
+const coilWidths: Record<RankEnemyId, number> = {
+	'forest-wolf': 184,
+	'thornback-boar': 220,
+	'mist-toad': 170
+};
+/** The visible art tops out about this far up a sprite's cell from its feet. */
+const headRatio = 0.68;
+const directions: Direction[] = ['up', 'down', 'left', 'right'];
+const colors = { hit: 0xfff0a8, held: 0x8fd3ff, staggered: 0xff9d9d, gold: 0xffd166 };
+const hudPublishIntervalMs = 200;
+const glideMs = 45;
+/** The camera leans in this much while a beast is held. */
+const lean = 0.06;
+const leanMs = 160;
+const depths = { sky: -12, ground: -11, floor: 1, shadow: 2, actor: 10, fx: 2_000, text: 2_002 };
+
+const lerp = (from: StagePoint, to: StagePoint, amount: number): StagePoint => ({
+	x: from.x + (to.x - from.x) * amount,
+	y: from.y + (to.y - from.y) * amount,
+	scale: from.scale + (to.scale - from.scale) * amount
+});
+
+/** Where the rules put a foe's picture right now. */
+function foePoint(foe: RankFoe, now: number): StagePoint {
+	const home = standingPoint(foe.home);
+	if (foe.stage === 'home' || foe.stage === 'windup') return home;
+
+	const away = visitorPoint(foe.spot);
+	if (foe.stage === 'run') return lerp(home, away, stageProgress(foe, now));
+	if (foe.stage === 'return') return lerp(away, home, stageProgress(foe, now));
+	return away;
+}
+
+/**
+ * The two-squad rank battle playtest (GLIESE-71), opened only by `?battleTest=ranks-*`. The rules
+ * live in `core/rank-battle`; this scene reads the keys, steps the fight and draws it on the
+ * tilted stage. A finished fight restarts and nothing is saved.
+ */
+export class RankBattleScene extends Phaser.Scene {
+	static readonly key = 'rank-battle';
+
+	private startData!: RankBattleStartData;
+	private state!: RankBattleState;
+	private inventory: SaveState['inventory'] = { stacks: [], equipment: [] };
+	private hero!: Fighter;
+	private foes = new Map<string, Fighter>();
+	private ally: Phaser.GameObjects.Image | null = null;
+	private sky!: Phaser.GameObjects.Image;
+	private ground!: Phaser.GameObjects.Image;
+	private floor!: Phaser.GameObjects.Graphics;
+	private shadows!: Phaser.GameObjects.Graphics;
+	private marks!: Phaser.GameObjects.Graphics;
+	private timerText!: Phaser.GameObjects.Text;
+	/** Images redrawn every frame (rope coils and spears); `used` counts this frame's. */
+	private pool: Phaser.GameObjects.Image[] = [];
+	private used = 0;
+	private cursorKeys?: Keys;
+	private wasdKeys?: Keys;
+	private actionKeys?: ActionKeys;
+	private lastPressed: Direction | null = null;
+	private fleeChannel: FleeChannelState = { status: 'idle' };
+	private lastHudPublishAt = 0;
+	private zoom = 1;
+	private lean = 1;
+	private finished = false;
+	private pendingResult: BattleResult | null = null;
+	private appliedSaveState: SaveState | null = null;
+	private removeListeners = () => {};
+
+	constructor() {
+		super(RankBattleScene.key);
+	}
+
+	create(data: RankBattleStartData) {
+		this.startData = data;
+		this.state = createRankBattle(rankFightSetup(data.fightId));
+		const { inventory } = data.payload.saveState;
+		this.inventory = {
+			stacks: inventory.stacks.map((stack) => ({ ...stack })),
+			equipment: [...inventory.equipment]
+		};
+		this.foes = new Map();
+		this.pool = [];
+		this.used = 0;
+		this.lastPressed = null;
+		this.fleeChannel = cancelFleeChannel();
+		this.lastHudPublishAt = 0;
+		this.lean = 1;
+		this.finished = false;
+		this.pendingResult = null;
+		this.appliedSaveState = null;
+
+		this.cameras.main.setBackgroundColor('#0b0d22');
+		this.createBackdrop();
+		for (const asset of [animationPackAsset, heroFacingsAsset, npcPackAsset]) {
+			registerAssetFrames(this, asset);
+		}
+		ensureActorAnimations(this);
+		this.ensureSparkAnimations();
+
+		this.floor = this.add.graphics().setDepth(depths.floor);
+		this.shadows = this.add.graphics().setDepth(depths.shadow);
+		this.marks = this.add.graphics().setDepth(depths.fx);
+		this.hero = this.createFighter('hero', heroSize, standingPoint(this.state.hero.spot));
+		for (const foe of this.state.foes) {
+			this.foes.set(
+				foe.unitId,
+				this.createFighter(
+					getEnemyActorId(foe.enemyId),
+					foeSizes[foe.enemyId],
+					standingPoint(foe.home)
+				)
+			);
+		}
+		this.ally = this.state.ally ? this.createAlly(this.state.ally.spot) : null;
+		this.timerText = this.add
+			.text(stageSize.width / 2, 0, '', {
+				color: '#f8fafc',
+				fontFamily: 'monospace',
+				fontSize: '16px',
+				stroke: '#0b0d22',
+				strokeThickness: 3
+			})
+			.setOrigin(0.5, 0)
+			.setDepth(depths.text);
+
+		this.createKeys();
+		const removeCommands = onHudCommand((command) => this.handleHudCommand(command));
+		this.scale.on('resize', this.fit);
+		this.removeListeners = () => {
+			removeCommands();
+			this.scale.off('resize', this.fit);
+		};
+		this.events.once('shutdown', () => this.removeListeners());
+		this.fit();
+		this.draw(0);
+
+		setAmbience(this, null);
+		setMusic(this, battleMusicFor(data.payload.sourceEnemyId));
+		playSfx(this, 'battle-start');
+		this.publishHud('status.battleStarted');
+	}
+
+	update(_time: number, delta: number) {
+		if (!this.state || this.finished) {
+			return;
+		}
+
+		this.readActionKeys();
+		const { fled, events } = stepRankFrame(this.state, this.fleeChannel, this.readInput(), delta);
+		if (fled) {
+			this.finishBattle('fled');
+			return;
+		}
+		this.handleEvents(events);
+		this.draw(delta);
+
+		if (this.state.outcome) {
+			this.finish(this.state.outcome);
+			return;
+		}
+
+		if (events.length > 0 || this.state.now - this.lastHudPublishAt >= hudPublishIntervalMs) {
+			this.publishHud('status.battleActive');
+		}
+	}
+
+	// ---- Keys -------------------------------------------------------------
+
+	private createKeys() {
+		const keyboard = this.input.keyboard;
+		if (!keyboard) return;
+		const { KeyCodes } = Phaser.Input.Keyboard;
+
+		this.cursorKeys = keyboard.createCursorKeys() as unknown as Keys;
+		this.wasdKeys = keyboard.addKeys({
+			left: KeyCodes.A,
+			right: KeyCodes.D,
+			up: KeyCodes.W,
+			down: KeyCodes.S
+		}) as Keys;
+		// No capture: Phaser would keep blocking these keys' defaults after the fight.
+		this.actionKeys = keyboard.addKeys(
+			{ snare: KeyCodes.SPACE, heal: KeyCodes.Q, nextTarget: KeyCodes.E, flee: KeyCodes.ESC },
+			false
+		) as ActionKeys;
+	}
+
+	private readInput(): RankInput {
+		const { JustDown } = Phaser.Input.Keyboard;
+		const sets = [this.cursorKeys, this.wasdKeys];
+		let press: Direction | null = null;
+
+		for (const direction of directions) {
+			for (const keys of sets) {
+				if (keys && JustDown(keys[direction])) press = this.lastPressed = direction;
+			}
+		}
+
+		const down = (direction: Direction) => sets.some((keys) => keys?.[direction].isDown);
+		// The key pressed last wins while two are held.
+		const held =
+			this.lastPressed && down(this.lastPressed)
+				? this.lastPressed
+				: (directions.find(down) ?? null);
+		const snare = this.actionKeys ? JustDown(this.actionKeys.snare) : false;
+
+		return { press, held, snare };
+	}
+
+	/** Q, E and Esc do what the Potion tile, the target plates and the Flee tile do. */
+	private readActionKeys() {
+		const keys = this.actionKeys;
+		if (!keys) return;
+		const { JustDown } = Phaser.Input.Keyboard;
+
+		if (JustDown(keys.heal)) this.handleHudCommand({ type: 'heal' });
+		if (JustDown(keys.nextTarget))
+			this.handleHudCommand({ type: 'battle-cycle-target', direction: 1 });
+		if (JustDown(keys.flee)) this.handleHudCommand({ type: 'battle-flee' });
+	}
+
+	// ---- Events -----------------------------------------------------------
+
+	private handleEvents(events: RankEvent[]) {
+		for (const event of events) {
+			switch (event.type) {
+				case 'snare-set':
+					playSfx(this, 'ui-select');
+					break;
+				case 'strike':
+					this.showStrike(event.unitId);
+					break;
+				case 'throw':
+					if (event.by === 'hero') {
+						this.playClip(this.hero, 'attack', 300);
+						playSfx(this, 'hero-swing');
+					} else if (this.ally) {
+						// Drogg's one picture, kicked back as he looses.
+						this.tweens.add({ targets: this.ally, x: '-=7', duration: 70, yoyo: true });
+					}
+					break;
+				case 'foe-hit':
+					this.showFoeHit(event.unitId, event.damage, event.flank);
+					break;
+				case 'foe-defeated': {
+					const fighter = this.foes.get(event.unitId)!;
+					this.playClip(fighter, 'dead', Number.POSITIVE_INFINITY);
+					playSfx(this, 'enemy-defeat');
+					this.tweens.add({ targets: fighter.sprite, alpha: 0, delay: 500, duration: 500 });
+					break;
+				}
+				case 'hero-hit':
+					this.showHeroHit(event.damage);
+					break;
+				default:
+					break;
+			}
+		}
+	}
+
+	/** A beast leaps as it sets off; a toad's spit bursts on the spot it lit. */
+	private showStrike(unitId: string) {
+		const foe = this.state.foes.find((each) => each.unitId === unitId)!;
+		this.playClip(this.foes.get(unitId)!, 'attack', rankTuning.runMs + 150);
+
+		if (rankTuning.foes[foe.enemyId].attack !== 'spit') return;
+		// The strike clears the lit list, so find the burst where Grik was: on his spot, or just left.
+		const at = standingPoint(this.state.hero.spot);
+		this.playOnce(snareEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(0x9be7ff);
+	}
+
+	private showFoeHit(unitId: string, damage: number, flank: boolean) {
+		const fighter = this.foes.get(unitId)!;
+		fighter.flashUntil = this.state.now + 120;
+		playSfx(this, 'hit');
+
+		const { x, y, scale } = fighter.at;
+		this.playOnce(
+			flank ? snareEffectAssets.backHitSpark.key : snareEffectAssets.hitSpark.key,
+			x,
+			y - 60 * scale,
+			scale
+		);
+		const text = flank
+			? `-${damage}  ${t(getActiveLocale(), 'ui.battleFlank', { multiplier: rankTuning.flankMultiplier })}`
+			: `-${damage}`;
+		this.popNumber(x, y - 130 * scale, text, flank ? '#ffd166' : '#f8fafc', flank);
+	}
+
+	private showHeroHit(damage: number) {
+		const { x, y, scale } = this.hero.at;
+		this.hero.flashUntil = this.state.now + 120;
+		this.popNumber(x, y - 140 * scale, `-${damage}`, '#ff8a8a', true);
+		this.playOnce(snareEffectAssets.hitSpark.key, x, y - 60 * scale, scale);
+		if (!get(motionReduced)) this.cameras.main.shake(90, 0.004);
+		playSfx(this, 'hero-hurt');
+		this.fleeChannel = cancelFleeChannel();
+	}
+
+	// ---- Drawing ----------------------------------------------------------
+
+	private draw(delta: number) {
+		const { state } = this;
+		const glide = delta > 0 ? 1 - Math.exp(-delta / glideMs) : 1;
+
+		drawFloor(this.floor, state);
+		this.shadows.clear();
+		this.marks.clear();
+		this.used = 0;
+
+		this.drawHero(glide);
+		for (const foe of state.foes) this.drawFoe(foe, glide);
+		if (state.ally) this.drawShadow(standingPoint(state.ally.spot));
+		for (const trap of state.traps) this.drawTrap(trap);
+		for (const shot of state.shots) this.drawShot(shot);
+		for (let index = this.used; index < this.pool.length; index += 1) {
+			this.pool[index]!.setVisible(false);
+		}
+
+		this.drawCamera(delta);
+		this.timerText.setText(`${(state.now / 1000).toFixed(1)} s`);
+	}
+
+	private drawCamera(delta: number) {
+		const held = this.state.foes.some((foe) => foe.hp > 0 && foe.stage === 'held');
+		const target = held && !get(motionReduced) ? 1 + lean : 1;
+		this.lean += (target - this.lean) * (1 - Math.exp(-delta / leanMs));
+		this.cameras.main.setZoom(this.zoom * this.lean);
+	}
+
+	private drawShadow({ x, y, scale }: StagePoint) {
+		this.shadows.fillStyle(0x05070f, 0.4);
+		this.shadows.fillEllipse(x, y, 116 * scale, 28 * scale);
+	}
+
+	/** Moves a fighter's picture toward where it belongs; returns how far it still has to go. */
+	private place(fighter: Fighter, to: StagePoint, glide: number, flipX: boolean): number {
+		const gap = Math.hypot(to.x - fighter.at.x, to.y - fighter.at.y);
+		fighter.at = lerp(fighter.at, to, glide);
+		const { x, y, scale } = fighter.at;
+		const asset = getActorAnimationAsset(fighter.actorId);
+		const idleFrame = asset.clips.idle.frames[0]!;
+		const originX = fighter.actorId === 'hero' ? heroOriginX(flipX) : 0.5;
+
+		fighter.sprite
+			.setPosition(x, y)
+			.setDisplaySize(fighter.size * scale, fighter.size * scale)
+			.setOrigin(originX, (asset.groundContactY[idleFrame] ?? 188) / animationPackAsset.cellHeight)
+			.setFlipX(flipX)
+			.setDepth(depths.actor + y);
+		return gap;
+	}
+
+	private drawHero(glide: number) {
+		const { state, hero } = this;
+		const target = pickRankTarget(state);
+		// He turns round for a beast held behind him.
+		const behind = target !== null && spotColumn(target.spot) < spotColumn(state.hero.spot);
+		const gap = this.place(hero, standingPoint(state.hero.spot), glide, behind);
+		this.drawShadow(hero.at);
+		this.setClip(hero, gap > 4 ? 'walk' : 'idle');
+
+		const staggered = state.now < state.hero.staggeredUntil;
+		if (state.now < hero.flashUntil) hero.sprite.setTint(colors.hit);
+		else if (staggered) hero.sprite.setTint(colors.staggered);
+		else hero.sprite.clearTint();
+	}
+
+	private drawFoe(foe: RankFoe, glide: number) {
+		const fighter = this.foes.get(foe.unitId)!;
+		if (foe.hp === 0) return;
+
+		// Foes face the hunters, and turn their backs only to run home.
+		const gap = this.place(fighter, foePoint(foe, this.state.now), glide, foe.stage !== 'return');
+		this.drawShadow(fighter.at);
+		this.setClip(
+			fighter,
+			foe.stage === 'run' || foe.stage === 'return' || gap > 4 ? 'walk' : 'idle'
+		);
+
+		const held = foe.stage === 'held';
+		if (this.state.now < fighter.flashUntil) fighter.sprite.setTint(colors.hit);
+		else if (held) fighter.sprite.setTint(colors.held);
+		else fighter.sprite.clearTint();
+
+		if (held) this.drawHold(foe, fighter);
+		if (pickRankTarget(this.state) === foe) this.drawTargetMark(fighter);
+	}
+
+	private headY({ at, size }: Fighter): number {
+		return at.y - size * at.scale * headRatio;
+	}
+
+	/** The rope round a held beast, back half under it and front half over, and its time left. */
+	private drawHold(foe: RankFoe, fighter: Fighter) {
+		const { x, y, scale } = fighter.at;
+		const key =
+			foe.enemyId === 'thornback-boar'
+				? snareEffectAssets.ropeCoilBoar.key
+				: snareEffectAssets.ropeCoilWolf.key;
+		const frame = this.textures.getFrame(key);
+		const width = coilWidths[foe.enemyId] * scale;
+		const half = frame.height / 2;
+
+		for (const front of [false, true]) {
+			this.useImage(key)
+				.setPosition(x, y - 6 * scale)
+				.setScale(width / frame.width)
+				.setCrop(0, front ? half : 0, frame.width, half)
+				.setDepth(depths.actor + y + (front ? 0.5 : -0.5));
+		}
+
+		const left = 1 - stageProgress(foe, this.state.now);
+		// Above the target mark.
+		const top = this.headY(fighter) - 32;
+		this.marks.lineStyle(6, 0x0b0d22, 0.7);
+		this.marks.strokeCircle(x, top, 13);
+		this.marks.lineStyle(5, colors.held, 1);
+		this.marks.beginPath();
+		this.marks.arc(x, top, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
+		this.marks.strokePath();
+	}
+
+	/** A small gold point over the foe the spears are flying at. */
+	private drawTargetMark(fighter: Fighter) {
+		const { x } = fighter.at;
+		const tip = this.headY(fighter);
+
+		this.marks.fillStyle(colors.gold, 1);
+		this.marks.lineStyle(2, 0x0b0d22, 0.9);
+		this.marks.fillTriangle(x - 10, tip - 14, x + 10, tip - 14, x, tip);
+		this.marks.strokeTriangle(x - 10, tip - 14, x + 10, tip - 14, x, tip);
+	}
+
+	/** A set snare lies on its tile and fades as it runs out. */
+	private drawTrap(trap: { spot: Spot; expiresAt: number }) {
+		const { x, y, scale } = standingPoint(trap.spot);
+		const key = snareEffectAssets.ropeCoilWolf.key;
+		const frame = this.textures.getFrame(key);
+
+		this.useImage(key)
+			.setPosition(x, y)
+			.setScale((150 * scale) / frame.width)
+			.setAlpha(Math.min(1, 0.3 + (trap.expiresAt - this.state.now) / 700))
+			.setDepth(depths.shadow + 0.5);
+	}
+
+	private drawShot(shot: RankShot) {
+		const target = this.foes.get(shot.targetId);
+		if (!target) return;
+
+		const from = shot.by === 'hero' ? this.hero.at : standingPoint(shot.from);
+		const start = { x: from.x, y: from.y - 70 * from.scale };
+		const end = { x: target.at.x, y: target.at.y - 55 * target.at.scale };
+		const flown = Math.min(1, (this.state.now - shot.firedAt) / (shot.landsAt - shot.firedAt));
+		const key = snareEffectAssets.spear.key;
+		const frame = this.textures.getFrame(key);
+		const length = (shot.by === 'hero' ? 84 : 58) * from.scale;
+
+		this.useImage(key)
+			.setPosition(start.x + (end.x - start.x) * flown, start.y + (end.y - start.y) * flown)
+			.setScale(length / frame.width)
+			.setRotation(Math.atan2(end.y - start.y, end.x - start.x))
+			.setDepth(depths.fx - 1);
+	}
+
+	/** An image from the per-frame pool, reset for this use. */
+	private useImage(key: string): Phaser.GameObjects.Image {
+		let image = this.pool[this.used];
+		if (!image) {
+			image = this.add.image(0, 0, key);
+			this.pool.push(image);
+		}
+		this.used += 1;
+
+		return image.setTexture(key).setVisible(true).setAlpha(1).setRotation(0).setCrop();
+	}
+
+	// ---- Effects ----------------------------------------------------------
+
+	private playOnce(key: string, x: number, y: number, scale: number, originY = 0.5) {
+		// The effect art is stored at twice its drawn size in the live arena, which is smaller.
+		const fx = this.add
+			.sprite(x, y, key, 0)
+			.setOrigin(0.5, originY)
+			.setScale(0.75 * scale)
+			.setDepth(depths.fx);
+		fx.play(key);
+		fx.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => fx.destroy());
+		return fx;
+	}
+
+	private ensureSparkAnimations() {
+		for (const asset of [
+			snareEffectAssets.hitSpark,
+			snareEffectAssets.backHitSpark,
+			snareEffectAssets.stunDust
+		]) {
+			if (this.anims.exists(asset.key)) continue;
+			this.anims.create({
+				key: asset.key,
+				frames: this.anims.generateFrameNumbers(asset.key, { start: 0, end: 3 }),
+				frameRate: asset.key === snareEffectAssets.stunDust.key ? 12 : 24,
+				repeat: 0
+			});
+		}
+	}
+
+	private popNumber(x: number, y: number, text: string, color: string, big: boolean) {
+		const label = this.add
+			.text(x, y, text, {
+				color,
+				fontFamily: 'Zen Maru Gothic, system-ui, sans-serif',
+				fontSize: big ? '30px' : '22px',
+				fontStyle: 'bold',
+				stroke: '#0b0d22',
+				strokeThickness: 5
+			})
+			.setOrigin(0.5)
+			.setDepth(depths.text);
+		this.tweens.add({
+			targets: label,
+			y: y - 36,
+			alpha: { from: 1, to: 0, delay: 350 },
+			duration: 800,
+			ease: 'Sine.easeOut',
+			onComplete: () => label.destroy()
+		});
+	}
+
+	// ---- Actors -----------------------------------------------------------
+
+	private createFighter(actorId: ActorAnimationId, size: number, at: StagePoint): Fighter {
+		const asset = getActorAnimationAsset(actorId);
+		const sprite = this.add.sprite(at.x, at.y, animationPackAsset.key, asset.clips.idle.frames[0]);
+		sprite.play(asset.clips.idle.key);
+
+		return { sprite, actorId, size, at, clip: 'idle', clipUntil: 0, flashUntil: 0 };
+	}
+
+	private createAlly(spot: Spot): Phaser.GameObjects.Image {
+		const { x, y, scale } = standingPoint(spot);
+
+		return this.add
+			.image(x, y, npcPackAsset.key, 'droggNpc')
+			.setOrigin(0.5, 92 / npcPackAsset.cellHeight)
+			.setDisplaySize(allySize * scale, allySize * scale)
+			.setDepth(depths.actor + y);
+	}
+
+	private playClip(fighter: Fighter, clip: ActorAnimationKey, lockMs: number) {
+		fighter.clip = clip;
+		fighter.clipUntil = this.state.now + lockMs;
+		fighter.sprite.play(getActorAnimationAsset(fighter.actorId).clips[clip].key);
+	}
+
+	private setClip(fighter: Fighter, clip: ActorAnimationKey) {
+		if (this.state.now < fighter.clipUntil || fighter.clip === clip) return;
+		fighter.clip = clip;
+		fighter.sprite.play(getActorAnimationAsset(fighter.actorId).clips[clip].key);
+	}
+
+	// ---- Stage ------------------------------------------------------------
+
+	/** The battle painting's sky and ground, set so the horizon sits where the floor needs it. */
+	private createBackdrop() {
+		const { key } = battleBackgroundAssets.meadow;
+		const texture = this.textures.get(key);
+		if (!texture.has('rank-sky')) {
+			texture.add('rank-sky', 0, 0, 290, 1440, 290);
+			texture.add('rank-ground', 0, 0, 578, 1440, 322);
+		}
+		this.sky = this.add.image(0, 0, key, 'rank-sky').setOrigin(0.5, 0).setDepth(depths.sky);
+		this.ground = this.add
+			.image(0, 0, key, 'rank-ground')
+			.setOrigin(0.5, 0)
+			.setDepth(depths.ground);
+	}
+
+	/** Fits the floor between the HUD's bands and stretches the painting to the window's edges. */
+	private fit = () => {
+		const { width, height } = this.scale;
+		const { zoom, centerY } = fitStage({ width, height });
+		this.zoom = zoom;
+		this.cameras.main.setZoom(zoom * this.lean).centerOn(stageSize.width / 2, centerY);
+
+		const wide = Math.max(stageSize.width, width / zoom);
+		const top = Math.min(0, centerY - height / zoom / 2);
+		const bottom = Math.max(stageSize.height, centerY + height / zoom / 2);
+		this.sky.setPosition(stageSize.width / 2, top).setDisplaySize(wide, 295 - top);
+		this.ground.setPosition(stageSize.width / 2, 292).setDisplaySize(wide, bottom - 292);
+		// The clock keeps its screen size and sits just under the enemy plates.
+		const belowPlates = centerY + (battleHudBands(height).top + 12 - height / 2) / zoom;
+		this.timerText.setY(belowPlates).setScale(1 / zoom);
+	};
+
+	// ---- HUD and the end of the fight --------------------------------------
+
+	private handleHudCommand(command: HudCommand) {
+		if (command.type === 'dismiss-battle-summary' && this.pendingResult) {
+			this.scene.restart(this.startData);
+			return;
+		}
+		if (this.finished) return;
+
+		switch (command.type) {
+			case 'heal':
+				this.useFirstHealingItem();
+				return;
+			case 'battle-cycle-target':
+				cycleRankPin(this.state, command.direction);
+				break;
+			case 'battle-select-target':
+				pinRankTarget(this.state, command.unitId);
+				break;
+			case 'battle-flee':
+				if (this.fleeChannel.status === 'channeling') return;
+				this.fleeChannel = startFleeChannel(this.state.now);
+				break;
+			default:
+				this.publishHud('status.battleLocked');
+				return;
+		}
+		this.publishHud('status.battleActive');
+	}
+
+	private useFirstHealingItem() {
+		const stack = this.inventory.stacks.find((candidate) => {
+			const item = getItem(candidate.itemId);
+			return item?.type === 'consumable' && item.effect.type === 'heal' && candidate.quantity > 0;
+		});
+		const item = stack && getItem(stack.itemId);
+
+		if (!stack || item?.type !== 'consumable') {
+			this.publishHud('status.noHealCharges');
+			return;
+		}
+		if (this.state.hero.hp >= this.state.hero.maxHp) {
+			this.publishHud('status.hpAlreadyFull');
+			return;
+		}
+
+		this.inventory = consumeStackItem(this.inventory, stack.itemId).inventory;
+		healRankHero(this.state, item.effect.amount);
+		playSfx(this, 'heal');
+		this.publishHud('status.recoveredHp');
+	}
+
+	private finish(outcome: 'victory' | 'defeat') {
+		const seconds = (this.state.now / 1000).toFixed(1);
+		console.info(`[battleTest] ${this.startData.fightId}: ${outcome} in ${seconds} s`);
+		if (outcome === 'defeat') this.playClip(this.hero, 'dead', Number.POSITIVE_INFINITY);
+		this.finishBattle(outcome);
+	}
+
+	/** Shows the summary on a copy of the save; a flee just starts the fight over. */
+	private finishBattle(outcome: BattleOutcome) {
+		const { payload } = this.startData;
+		this.finished = true;
+		this.pendingResult = buildRankBattleResult({
+			payload,
+			state: this.state,
+			inventory: this.inventory,
+			outcome
+		});
+		playSfx(this, outcome === 'fled' ? 'flee' : outcome);
+
+		const application = applyBattleResultToSaveState(payload.saveState, this.pendingResult);
+		if (application.summary === null) {
+			this.scene.restart(this.startData);
+			return;
+		}
+
+		this.appliedSaveState = application.saveState;
+		this.publishHud(
+			outcome === 'victory' ? 'status.battleVictory' : 'status.battleDefeat',
+			application.summary
+		);
+	}
+
+	private publishHud(statusKey: MessageKey, summary: BattleSummary | null = null) {
+		const { hero } = this.state;
+
+		this.lastHudPublishAt = this.state.now;
+		emitHudState(
+			buildBattleHudState({
+				payload: this.startData.payload,
+				applied: this.appliedSaveState ?? undefined,
+				hero: { hp: hero.hp, maxHp: hero.maxHp, attack: hero.attack, defense: hero.defense },
+				inventory: this.inventory,
+				status: t(getActiveLocale(), statusKey),
+				summary,
+				active: buildRankHudActive(this.state, {
+					inventory: this.inventory,
+					fleeChannel: this.fleeChannel
+				})
+			})
+		);
+	}
+}

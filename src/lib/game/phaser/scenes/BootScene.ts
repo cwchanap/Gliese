@@ -13,6 +13,7 @@ import {
 } from '$lib/game/content/assets';
 import { itemList } from '$lib/game/content/items';
 import { findMap, maps } from '$lib/game/content/maps';
+import { isRankFightId } from '$lib/game/core/rank-battle/fights';
 import { itemIconTextureKey } from '$lib/game/content/maps/markers';
 import { GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
 import { GRID_SEA_TILESET, GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
@@ -27,8 +28,10 @@ import {
 	emitRegionalBackgroundRendererDiagnostic
 } from '$lib/game/phaser/renderer-diagnostics';
 import { preloadAudio } from '$lib/game/phaser/audio';
+import { createRankTestPayload } from '$lib/game/phaser/rank-test-payload';
 import { createSnareTestPayload } from '$lib/game/phaser/snare-test-payload';
 import { resolveWorldRenderOptions } from '$lib/game/phaser/world-render-options';
+import { RankBattleScene, type RankBattleStartData } from './RankBattleScene';
 import { SnareBattleScene, type SnareBattleStartData } from './SnareBattleScene';
 import { WorldScene } from './WorldScene';
 
@@ -187,8 +190,15 @@ export class BootScene extends Phaser.Scene {
 	}
 
 	create() {
-		// `?battleTest=<fight>` (dev only) opens one prototype fight and never saves.
+		// `?battleTest=<fight>` (dev only) opens one test fight and never saves.
 		const fightId = resolveWorldRenderOptions().battleTestId;
+		if (isRankFightId(fightId)) {
+			this.scene.start(RankBattleScene.key, {
+				payload: createRankTestPayload(fightId),
+				fightId
+			} satisfies RankBattleStartData);
+			return;
+		}
 		if (fightId) {
 			this.scene.start(SnareBattleScene.key, {
 				payload: createSnareTestPayload(fightId),

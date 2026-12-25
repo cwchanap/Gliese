@@ -7,7 +7,7 @@ export type GameStartRequest =
 type PhaserModule = typeof import('phaser');
 
 /**
- * Dynamic-imports Phaser and mounts the game (Boot → World → Snare battle scenes).
+ * Dynamic-imports Phaser and mounts the game (Boot → World → the battle scenes).
  * @param target - Host HTMLElement the Phaser canvas attaches to.
  * @param start - GameStartRequest boot mode: `new` run or `resume` from a save state.
  * @returns Promise<{ destroy: () => void }> — resolves once the game is
@@ -22,6 +22,7 @@ export async function createGame(target: HTMLElement, start: GameStartRequest) {
 	const { BootScene } = await import('$lib/game/phaser/scenes/BootScene');
 	const { WorldScene } = await import('$lib/game/phaser/scenes/WorldScene');
 	const { SnareBattleScene } = await import('$lib/game/phaser/scenes/SnareBattleScene');
+	const { RankBattleScene } = await import('$lib/game/phaser/scenes/RankBattleScene');
 	const { preferences } = await import('$lib/game/i18n/store');
 	const { resetAudio } = await import('$lib/game/phaser/audio');
 	let unsubscribeSound = () => {};
@@ -51,7 +52,7 @@ export async function createGame(target: HTMLElement, start: GameStartRequest) {
 				});
 			}
 		},
-		scene: [BootScene, WorldScene, SnareBattleScene]
+		scene: [BootScene, WorldScene, SnareBattleScene, RankBattleScene]
 	});
 
 	return {

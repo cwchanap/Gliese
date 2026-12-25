@@ -97,6 +97,33 @@ describe('BootScene', () => {
 		expect(scene.scene.start).not.toHaveBeenCalledWith(WorldScene.key, expect.anything());
 	});
 
+	it('opens a ?battleTest=ranks-* fight in the rank battle', async () => {
+		const restoreLocation = installLocationSearch('?battleTest=ranks-mixed');
+		const { BootScene } = await import('./BootScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
+		const scene = new BootScene();
+		Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
+
+		try {
+			scene.init();
+			scene.create();
+		} finally {
+			restoreLocation();
+		}
+
+		expect(scene.scene.start).toHaveBeenCalledWith(
+			RankBattleScene.key,
+			expect.objectContaining({
+				fightId: 'ranks-mixed',
+				payload: expect.objectContaining({
+					enemyCount: 4,
+					sourceEncounterId: 'battle-test:ranks-mixed'
+				})
+			})
+		);
+		expect(scene.scene.start).toHaveBeenCalledOnce();
+	});
+
 	it('ignores ?startMap= values that are not registered maps', async () => {
 		const restoreLocation = installLocationSearch('?startMap=constructor');
 		const { BootScene } = await import('./BootScene');
