@@ -63,14 +63,15 @@ in is a flank and does ×3.
 - Lunge (wolf) hits that spot. Charge (thornback boar) hits both spots of that lane.
 - The beast then runs over. Grik is hit if he still stands on a lit spot when it arrives. If he does
   not, and an unsprung snare lies on a lit spot, the beast is held on that spot. Otherwise it stands
-  there for its recovery and runs home.
+  there for its recovery and runs home. A beast that hits him springs straight back, so the two never
+  share a spot.
 - Held: it does nothing until the hold ends, then runs home and starts its normal wait.
 - Spit (mist toad, back rank) lands on the spot after the wind-up. The toad never leaves its rank and
   never triggers a snare.
 
 | Foe            | HP  | Attack | Wind-up | Damage | Interval | Recovery | Held  |
 | -------------- | --- | ------ | ------- | ------ | -------- | -------- | ----- |
-| forest-wolf    | 60  | lunge  | 900 ms  | 4      | 2800 ms  | 700 ms   | 3.5 s |
+| forest-wolf    | 100 | lunge  | 900 ms  | 4      | 2800 ms  | 700 ms   | 3.5 s |
 | thornback-boar | 150 | charge | 1100 ms | 9      | 3800 ms  | 1000 ms  | 3.0 s |
 | mist-toad      | 40  | spit   | 1000 ms | 4      | 3000 ms  | –        | –     |
 
@@ -85,7 +86,8 @@ covered, otherwise the nearest open foe. He uses his existing field picture with
   attack 5, 3 potions.
 - `ranks-alone`: wolves in front near and front far; no ally; Grik 24 HP, attack 4.
 
-The numbers are starting points: the simulator settles them.
+The simulator settled the numbers. Only the wolf's HP moved, from 60: at 60 a player who stood still
+won `ranks-wolves`, and a baiting player finished it in under 10 s.
 
 ## Stage
 
