@@ -1,0 +1,74 @@
+/**
+ * Every number of the two-squad rank battle lives here, so a playtest can retune the fight from
+ * one file. Times are ms; positions are spots, so there are no distances.
+ * `tools/rank-battle-sim.ts` checks them against the design's targets.
+ */
+
+export type RankEnemyId = 'forest-wolf' | 'thornback-boar' | 'mist-toad';
+
+export type FoeProfile = {
+	hp: number;
+	/** How long the spots it will hit stay lit before it moves or spits. */
+	windupMs: number;
+	damage: number;
+	/** Its wait at home between attacks. */
+	intervalMs: number;
+} & (
+	| {
+			/** A lunge hits one spot, a charge both spots of a lane. */
+			attack: 'lunge' | 'charge';
+			/** How long it stands on the hunters' side after missing. */
+			recoveryMs: number;
+			/** How long a snare holds it. */
+			heldMs: number;
+	  }
+	/** Spat from its rank: it never leaves it, so no snare holds it. */
+	| { attack: 'spit' }
+);
+
+const foes = {
+	'forest-wolf': {
+		hp: 100, // design 60: a player who stood still won ranks-wolves
+		attack: 'lunge',
+		windupMs: 900,
+		damage: 4,
+		intervalMs: 2_800,
+		recoveryMs: 700,
+		heldMs: 3_500
+	},
+	'thornback-boar': {
+		hp: 150,
+		attack: 'charge',
+		windupMs: 1_100,
+		damage: 9,
+		intervalMs: 3_800,
+		recoveryMs: 1_000,
+		heldMs: 3_000
+	},
+	'mist-toad': { hp: 40, attack: 'spit', windupMs: 1_000, damage: 4, intervalMs: 3_000 }
+} satisfies Record<RankEnemyId, FoeProfile>;
+
+export const rankTuning = {
+	hero: {
+		/** A held direction steps again after this long. */
+		stepMs: 160,
+		/** Standing still this long starts the spears. */
+		throwDelayMs: 300,
+		throwIntervalMs: 600,
+		staggerMs: 500
+	},
+	snare: { slots: 3, refillMs: 4_000, lastsMs: 2_000 },
+	ally: { intervalMs: 1_200, damage: 3 },
+	/** A held beast hit from outside the lane it is held in. */
+	flankMultiplier: 3,
+	/** How long a spear or an arrow flies. */
+	shotMs: 200,
+	/** A beast's run over to the lit spots, and its run back home. */
+	runMs: 250,
+	returnMs: 400,
+	/** The least time between two wind-ups. */
+	windupGapMs: 700,
+	/** The first wind-up comes this long into the fight. */
+	openingMs: 1_000,
+	foes
+};
