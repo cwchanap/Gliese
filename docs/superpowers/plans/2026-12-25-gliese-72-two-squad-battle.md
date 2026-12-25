@@ -9,7 +9,8 @@
 - PR #105 (GLIESE-71) is merged. Done on 2026-12-25.
 - GLIESE-76 is done: the PR copies its rewritten dream scene, join lines and "why alone" line into
   `story/`.
-- GLIESE-73, 74 and 75 are not needed. They land after this PR and swap in their own files.
+- The art and sound of GLIESE-73, 74, 75 and 77 are not needed. GLIESE-78 puts them in the battle
+  after this PR.
 
 ## Phases
 
@@ -26,14 +27,15 @@
       simulator, dev fights, HUD parts and strings. The effect images stay in DVC; only their unused
       code entries go.
       _Gate: nothing refers to the old battle; type check, lint and unit tests pass._
-- [ ] **5. Story and docs.** Bring in the GLIESE-76 lines for all three languages, regenerate the story
-      catalog, and update `CLAUDE.md` and the Notion combat page.
+- [ ] **5. Story and docs.** Bring in the GLIESE-76 lines for all three languages (scenes and talks as
+      story files, the five lesson labels as HUD text), regenerate the story catalog, and update
+      `CLAUDE.md` and the Notion combat page.
       _Gate: strict story check and the full E2E suite._
 
 ## Simulator targets
 
-200 runs for each encounter, at the level the player has there. Packs that can be met before the ally
-joins are run both with and without the ally.
+200 runs for each encounter but the captain's, which has its own row, at the level the player has
+there. Packs that can be met before the ally joins are run both with and without the ally.
 
 | Player                         | Target                                                        |
 | ------------------------------ | ------------------------------------------------------------- |
