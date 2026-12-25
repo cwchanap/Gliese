@@ -3079,14 +3079,19 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	await page.keyboard.up('w');
 	const contact = (await readPlayerPosition(page))!;
 	await expect(battle.locator('.hint-row .lit')).toHaveCount(1);
-	// A lunge that lands cancels the channel, so press Flee again until it holds.
-	await expect(async () => {
-		const flee = battle.getByTestId('battle-tile-flee');
-		if ((await battle.count()) > 0 && (await flee.isEnabled())) {
-			await flee.click({ timeout: 1_000 });
-		}
-		await expect(battle).toHaveCount(0, { timeout: 4_000 });
-	}).toPass({ timeout: expectTimeout(30_000), intervals: [100] });
+	// A lunge that lands cancels the channel, and the wolf lunges about as often as the channel
+	// takes. So keep running in a square, and press Flee again whenever it was cut short.
+	const deadline = Date.now() + expectTimeout(30_000);
+	for (let lap = 0; (await battle.count()) > 0; lap += 1) {
+		expect(Date.now(), 'Grik gets away from the wolf').toBeLessThan(deadline);
+		await page.evaluate(() =>
+			document.querySelector<HTMLButtonElement>('[data-testid="battle-tile-flee"]')?.click()
+		);
+		const key = (['a', 'w', 'd', 's'] as const)[lap % 4];
+		await page.keyboard.down(key);
+		await page.waitForTimeout(400);
+		await page.keyboard.up(key);
+	}
 	await readOn(atObjective('rest-on-the-rise'));
 	const afterFlee = await readLog();
 	expect(afterFlee.lastFlee).toBe('channeling');
