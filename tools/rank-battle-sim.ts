@@ -17,7 +17,13 @@ import {
 	type RankBattleState,
 	type RankInput
 } from '$lib/game/core/rank-battle/battle';
-import { sameSpot, stepSpot, type Direction, type Spot } from '$lib/game/core/rank-battle/board';
+import {
+	directions,
+	sameSpot,
+	stepSpot,
+	type Direction,
+	type Spot
+} from '$lib/game/core/rank-battle/board';
 import {
 	rankFightIds,
 	rankFights,
@@ -38,7 +44,6 @@ type Policy = (state: RankBattleState, random: () => number) => RankInput;
 
 const frameMs = 1000 / 60;
 const idle: RankInput = { press: null, held: null, snare: false };
-const directions: Direction[] = ['up', 'down', 'left', 'right'];
 
 /** Every player notices a wind-up, or a held beast in his lane, after 250-400 ms. */
 function createPlayer(style: Style): Policy {
@@ -104,7 +109,7 @@ function escape(state: RankBattleState, style: Style, random: () => number): Dir
 	return choices[Math.floor(random() * choices.length)] ?? null;
 }
 
-type RunResult = { outcome: string; seconds: number };
+type RunResult = { outcome: string; seconds: number; hits: number };
 
 /** A fight still running after this long stops as a timeout: neither a win nor a fall. */
 const timeLimitMs = 180_000;
@@ -114,6 +119,7 @@ function play(fightId: RankFightId, policy: Policy, random: () => number): RunRe
 	const potion = getItem('field-potion');
 	const heal = potion?.type === 'consumable' ? potion.effect.amount : 0;
 	let potions = rankFights[fightId].items.reduce((total, item) => total + item.quantity, 0);
+	let hits = 0;
 
 	while (!state.outcome && state.now < timeLimitMs) {
 		// Every player drinks a potion once it would be spent in full.
@@ -121,10 +127,11 @@ function play(fightId: RankFightId, policy: Policy, random: () => number): RunRe
 			healRankHero(state, heal);
 			potions -= 1;
 		}
-		stepRankBattle(state, policy(state, random), frameMs);
+		const events = stepRankBattle(state, policy(state, random), frameMs);
+		hits += events.filter((event) => event.type === 'hero-hit').length;
 	}
 
-	return { outcome: state.outcome ?? 'timeout', seconds: state.now / 1000 };
+	return { outcome: state.outcome ?? 'timeout', seconds: state.now / 1000, hits };
 }
 
 function seeded(seed: number) {
@@ -159,7 +166,7 @@ for (const assignment of values.set) {
 }
 
 console.log(
-	'fight          player  won       median     p10     p90   (lost fights: median fall time)'
+	'fight          player  won       median     p10     p90   hits  (lost fights: median fall time)'
 );
 for (const fightId of rankFightIds) {
 	const medians: Partial<Record<Style, number>> = {};
@@ -190,6 +197,9 @@ for (const fightId of rankFightIds) {
 				at(wins, 0.5),
 				at(wins, 0.1),
 				at(wins, 0.9),
+				(results.reduce((total, result) => total + result.hits, 0) / results.length)
+					.toFixed(2)
+					.padStart(6),
 				falls.length ? `  falls ${at(falls, 0.5).trim()}` : ''
 			].join(' ')
 		);

@@ -19,6 +19,12 @@ import { rankTuning, type RankEnemyId } from '$lib/game/core/rank-battle/tuning'
 const idle: RankInput = { press: null, held: null, snare: false };
 const press = (direction: RankInput['press']): RankInput => ({ ...idle, press: direction });
 const hold = (direction: RankInput['held']): RankInput => ({ ...idle, held: direction });
+/** A key going down, as the scene reports it: pressed and held on the same frame. */
+const keyDown = (direction: RankInput['press']): RankInput => ({
+	...idle,
+	press: direction,
+	held: direction
+});
 const snare: RankInput = { ...idle, snare: true };
 
 const wolf = rankTuning.foes['forest-wolf'];
@@ -78,14 +84,39 @@ describe('steps', () => {
 		expect(stepSpot(ours(1, 'back'), 'left')).toBeNull();
 	});
 
-	it('repeats a held direction no sooner than the step time', () => {
+	it('moves one spot for a key held shorter than the repeat delay', () => {
+		const state = fight([foe('forest-wolf', 0)]);
+		state.hero.spot = ours(0, 'front');
+
+		stepRankBattle(state, keyDown('up'), 10);
+		run(state, rankTuning.hero.repeatDelayMs - 10, hold('up'));
+
+		expect(state.hero.spot.lane).toBe(1);
+	});
+
+	it('repeats a held key after the delay, then on the step time', () => {
+		const state = fight([foe('forest-wolf', 0)]);
+		state.hero.spot = ours(0, 'front');
+
+		stepRankBattle(state, keyDown('up'), 10);
+		run(state, rankTuning.hero.repeatDelayMs, hold('up'));
+		expect(state.hero.spot.lane).toBe(2);
+
+		state.hero.spot = ours(0, 'front');
+		run(state, rankTuning.hero.stepMs - 10, hold('up'));
+		expect(state.hero.spot.lane).toBe(0);
+		run(state, 10, hold('up'));
+		expect(state.hero.spot.lane).toBe(1);
+	});
+
+	it('starts the delay over for another key', () => {
 		const state = fight([foe('forest-wolf', 0)]);
 
-		run(state, rankTuning.hero.stepMs - 10, hold('up'));
+		stepRankBattle(state, keyDown('up'), 10);
+		run(state, rankTuning.hero.repeatDelayMs - 50, hold('up'));
+		run(state, rankTuning.hero.repeatDelayMs, hold('down'));
 		expect(state.hero.spot.lane).toBe(2);
 		run(state, 10, hold('down'));
-		expect(state.hero.spot.lane).toBe(2);
-		run(state, 20, hold('down'));
 		expect(state.hero.spot.lane).toBe(1);
 	});
 
@@ -111,6 +142,15 @@ describe('steps', () => {
 
 		expect(state.hero.spot).toEqual(ours(2, 'front'));
 	});
+
+	it('cannot enter a spot a snare holds a beast on', () => {
+		const state = fight([foe('forest-wolf', 1)]);
+		Object.assign(state.foes[0]!, { stage: 'held', spot: ours(2, 'front'), stageEndsAt: 9_999 });
+
+		stepRankBattle(state, press('up'), 10);
+
+		expect(state.hero.spot).toEqual(ours(1, 'front'));
+	});
 });
 
 describe('spears', () => {
@@ -133,6 +173,28 @@ describe('spears', () => {
 		const early = run(state, rankTuning.hero.throwDelayMs - 10);
 		expect(early.filter((event) => event.type === 'throw')).toEqual([]);
 		expect(run(state, 10).filter((event) => event.type === 'throw')).toHaveLength(1);
+	});
+
+	it('never come sooner for stepping after every throw', () => {
+		const state = fight([foe('thornback-boar', 1)]);
+		state.foes[0]!.readyAt = Number.POSITIVE_INFINITY;
+		const thrownAt: number[] = [];
+		let direction: 'up' | 'down' = 'down';
+		let input = idle;
+
+		for (let elapsed = 0; elapsed < 6_000; elapsed += 10) {
+			const threw = stepRankBattle(state, input, 10).some((event) => event.type === 'throw');
+			input = idle;
+			if (threw) {
+				thrownAt.push(state.now);
+				direction = direction === 'up' ? 'down' : 'up';
+				input = press(direction);
+			}
+		}
+
+		const gaps = thrownAt.slice(1).map((at, index) => at - thrownAt[index]!);
+		expect(gaps.length).toBeGreaterThan(5);
+		expect(Math.min(...gaps)).toBeGreaterThanOrEqual(rankTuning.hero.throwIntervalMs);
 	});
 
 	it('does the hero attack when it lands', () => {
@@ -207,17 +269,48 @@ describe('targeting', () => {
 		expect(pickRankTarget(state)).toBe(state.foes[0]);
 	});
 
-	it('takes the pinned foe while it is open', () => {
-		const state = fight([
-			foe('forest-wolf', 0),
-			foe('thornback-boar', 1),
-			foe('mist-toad', 0, 'back')
-		]);
-		pinRankTarget(state, state.foes[2]!.unitId);
+	it('takes the pinned foe over the one in the hero lane', () => {
+		const state = fight([foe('forest-wolf', 0), foe('thornback-boar', 1)]);
+		pinRankTarget(state, state.foes[0]!.unitId);
 
-		expect(pickRankTarget(state)).toBe(state.foes[1]);
-		state.foes[0]!.hp = 0;
-		expect(pickRankTarget(state)).toBe(state.foes[2]);
+		expect(pickRankTarget(state)).toBe(state.foes[0]);
+	});
+
+	it('cannot pin a covered foe', () => {
+		const state = fight([foe('forest-wolf', 0), foe('mist-toad', 0, 'back')]);
+
+		pinRankTarget(state, state.foes[1]!.unitId);
+
+		expect(state.pinnedId).toBeNull();
+	});
+
+	it('drops the pin once its foe is covered again', () => {
+		const state = fight([foe('forest-wolf', 0), foe('mist-toad', 0, 'back')]);
+		disarm(state);
+		const [wolfFoe, toadFoe] = state.foes;
+		Object.assign(wolfFoe!, { stage: 'recovery', spot: ours(0, 'front'), stageEndsAt: 100 });
+		pinRankTarget(state, toadFoe!.unitId);
+		expect(state.pinnedId).toBe(toadFoe!.unitId);
+
+		run(state, 100 + rankTuning.returnMs + 10);
+
+		expect(wolfFoe!.stage).toBe('home');
+		expect(state.pinnedId).toBeNull();
+	});
+
+	it('drops the pin when a beast is caught, so spears go to the held one', () => {
+		const state = fight([foe('forest-wolf', 1), foe('forest-wolf', 2)]);
+		disarm(state);
+		pinRankTarget(state, state.foes[1]!.unitId);
+		runUntil(state, windup);
+		stepRankBattle(state, snare, 10);
+		stepRankBattle(state, press('down'), 10);
+
+		run(state, wolf.windupMs + rankTuning.runMs);
+
+		expect(state.foes[0]!.stage).toBe('held');
+		expect(state.pinnedId).toBeNull();
+		expect(pickRankTarget(state)).toBe(state.foes[0]);
 	});
 
 	it('cycles the pin along the open foes', () => {
@@ -249,6 +342,19 @@ describe('wind-ups', () => {
 
 			expect(state.foes[0]!.lit, enemyId).toEqual(lit);
 		}
+	});
+
+	it('start with the foe that has been ready longest', () => {
+		const state = fight([foe('forest-wolf', 0), foe('forest-wolf', 2)]);
+		// Both are ready by the time the gap since the last wind-up has passed.
+		state.lastWindupAt = 0;
+		state.foes[0]!.readyAt = 200;
+		state.foes[1]!.readyAt = 100;
+
+		expect(runUntil(state, windup)).toContainEqual({
+			type: 'windup',
+			unitId: state.foes[1]!.unitId
+		});
 	});
 
 	it('spaces wind-ups and lets only one beast out at a time', () => {
@@ -346,6 +452,26 @@ describe('beasts', () => {
 		expect(state.traps).toHaveLength(1);
 	});
 
+	it('takes plain damage in its recovery, from any lane', () => {
+		const state = fight([foe('thornback-boar', 1)]);
+		Object.assign(state.foes[0]!, {
+			stage: 'recovery',
+			spot: ours(1, 'front'),
+			stageEndsAt: 9_999,
+			readyAt: 9_999
+		});
+		state.hero.spot = ours(2, 'back');
+
+		const events = run(state, rankTuning.hero.throwDelayMs + rankTuning.shotMs + 20);
+
+		expect(events).toContainEqual({
+			type: 'foe-hit',
+			unitId: state.foes[0]!.unitId,
+			damage: 4,
+			flank: false
+		});
+	});
+
 	it('a charge is held by a snare on either lit spot, and ends on the far one without', () => {
 		const held = fight([foe('thornback-boar', 1)]);
 		disarm(held);
@@ -430,6 +556,54 @@ describe('the toad', () => {
 
 		expect(state.hero.hp).toBe(99);
 	});
+
+	it('names the lit spot on the strike, wherever the hero has gone', () => {
+		const state = fight([foe('mist-toad', 1, 'back')]);
+		disarm(state);
+		runUntil(state, windup);
+		stepRankBattle(state, press('up'), 10);
+
+		const events = runUntil(state, strike);
+
+		expect(events).toContainEqual({
+			type: 'strike',
+			unitId: state.foes[0]!.unitId,
+			spot: ours(1, 'front')
+		});
+	});
+
+	it('waits while the hero has no free spot to step to', () => {
+		// Boxed in at the far front: Drogg behind him, a held boar on the other side.
+		const state = fight([foe('thornback-boar', 1), foe('mist-toad', 1, 'back')], true);
+		disarm(state);
+		state.hero.spot = ours(2, 'front');
+		Object.assign(state.foes[0]!, { stage: 'held', spot: ours(1, 'front'), stageEndsAt: 5_000 });
+
+		expect(run(state, 4_900).filter((event) => event.type === 'windup')).toEqual([]);
+
+		expect(runUntil(state, windup)).toContainEqual({
+			type: 'windup',
+			unitId: state.foes[1]!.unitId
+		});
+	});
+
+	it('waits while the only spot to step to is lit', () => {
+		const state = fight([foe('forest-wolf', 1), foe('mist-toad', 1, 'back')], true);
+		disarm(state);
+		// The wolf lights the middle front, and Grik steps up to the far front beside Drogg.
+		runUntil(state, windup);
+		stepRankBattle(state, press('up'), 10);
+
+		const events = run(state, wolf.windupMs - 20);
+		expect(state.foes[0]!.stage).toBe('windup');
+		expect(events.filter((event) => event.type === 'windup')).toEqual([]);
+
+		expect(runUntil(state, windup)).toContainEqual({
+			type: 'windup',
+			unitId: state.foes[1]!.unitId
+		});
+		expect(state.foes[0]!.stage).not.toBe('recovery');
+	});
 });
 
 describe('snares', () => {
@@ -448,6 +622,33 @@ describe('snares', () => {
 		run(state, refillMs - lastsMs);
 		expect(state.snares).toBe(slots);
 		expect(state.refillAt).toBeNull();
+	});
+
+	it('gets spent snares back one at a time', () => {
+		const state = fight([foe('forest-wolf', 0)]);
+		disarm(state);
+		const { slots, refillMs } = rankTuning.snare;
+
+		stepRankBattle(state, snare, 10);
+		stepRankBattle(state, press('up'), 10);
+		stepRankBattle(state, snare, 10);
+		expect(state.snares).toBe(slots - 2);
+
+		run(state, refillMs - 20);
+		expect(state.snares).toBe(slots - 1);
+		run(state, refillMs - 10);
+		expect(state.snares).toBe(slots - 1);
+		run(state, 10);
+		expect(state.snares).toBe(slots);
+	});
+
+	it('stays on the spot the hero was on when he steps on the same frame', () => {
+		const state = fight([foe('forest-wolf', 0)]);
+
+		stepRankBattle(state, { ...keyDown('up'), snare: true }, 10);
+
+		expect(state.hero.spot).toEqual(ours(2, 'front'));
+		expect(state.traps.map((trap) => trap.spot)).toEqual([ours(1, 'front')]);
 	});
 
 	it('does nothing with none carried', () => {

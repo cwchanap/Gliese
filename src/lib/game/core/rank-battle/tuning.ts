@@ -50,7 +50,9 @@ const foes = {
 
 export const rankTuning = {
 	hero: {
-		/** A held direction steps again after this long. */
+		/** A direction held this long starts repeating, */
+		repeatDelayMs: 300,
+		/** and then steps again after this long. */
 		stepMs: 160,
 		/** Standing still this long starts the spears. */
 		throwDelayMs: 300,

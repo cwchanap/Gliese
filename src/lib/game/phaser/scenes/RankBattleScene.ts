@@ -42,7 +42,12 @@ import {
 	type RankInput,
 	type RankShot
 } from '$lib/game/core/rank-battle/battle';
-import { spotColumn, type Direction, type Spot } from '$lib/game/core/rank-battle/board';
+import {
+	directions,
+	spotColumn,
+	type Direction,
+	type Spot
+} from '$lib/game/core/rank-battle/board';
 import { buildRankBattleResult, stepRankFrame } from '$lib/game/core/rank-battle/encounter';
 import { rankFightSetup, type RankFightId } from '$lib/game/core/rank-battle/fights';
 import { rankTuning, type RankEnemyId } from '$lib/game/core/rank-battle/tuning';
@@ -97,10 +102,11 @@ const coilWidths: Record<RankEnemyId, number> = {
 };
 /** The visible art tops out about this far up a sprite's cell from its feet. */
 const headRatio = 0.68;
-const directions: Direction[] = ['up', 'down', 'left', 'right'];
 const colors = { hit: 0xfff0a8, held: 0x8fd3ff, staggered: 0xff9d9d, gold: 0xffd166 };
 const hudPublishIntervalMs = 200;
 const glideMs = 45;
+/** The summary ignores Continue this long: Space is a combat key and Continue takes focus. */
+const summaryHoldMs = 500;
 /** The camera leans in this much while a beast is held. */
 const lean = 0.06;
 const leanMs = 160;
@@ -155,6 +161,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private zoom = 1;
 	private lean = 1;
 	private finished = false;
+	private finishedAt = 0;
 	private pendingResult: BattleResult | null = null;
 	private appliedSaveState: SaveState | null = null;
 	private removeListeners = () => {};
@@ -321,7 +328,7 @@ export class RankBattleScene extends Phaser.Scene {
 					playSfx(this, 'ui-select');
 					break;
 				case 'strike':
-					this.showStrike(event.unitId);
+					this.showStrike(event.unitId, event.spot);
 					break;
 				case 'throw':
 					if (event.by === 'hero') {
@@ -352,13 +359,12 @@ export class RankBattleScene extends Phaser.Scene {
 	}
 
 	/** A beast leaps as it sets off; a toad's spit bursts on the spot it lit. */
-	private showStrike(unitId: string) {
+	private showStrike(unitId: string, spot: Spot) {
 		const foe = this.state.foes.find((each) => each.unitId === unitId)!;
 		this.playClip(this.foes.get(unitId)!, 'attack', rankTuning.runMs + 150);
 
 		if (rankTuning.foes[foe.enemyId].attack !== 'spit') return;
-		// The strike clears the lit list, so find the burst where Grik was: on his spot, or just left.
-		const at = standingPoint(this.state.hero.spot);
+		const at = standingPoint(spot);
 		this.playOnce(snareEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(0x9be7ff);
 	}
 
@@ -691,7 +697,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 	private handleHudCommand(command: HudCommand) {
 		if (command.type === 'dismiss-battle-summary' && this.pendingResult) {
-			this.scene.restart(this.startData);
+			if (this.time.now - this.finishedAt >= summaryHoldMs) this.scene.restart(this.startData);
 			return;
 		}
 		if (this.finished) return;
@@ -750,6 +756,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private finishBattle(outcome: BattleOutcome) {
 		const { payload } = this.startData;
 		this.finished = true;
+		this.finishedAt = this.time.now;
 		this.pendingResult = buildRankBattleResult({
 			payload,
 			state: this.state,

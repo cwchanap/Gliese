@@ -38,9 +38,11 @@ Each side has 3 lanes (near, middle, far) × 2 ranks (front, back).
 
 **Grik**
 
-- Steps one spot per press (hold repeats, 160 ms apart, one press buffered). He counts as standing on
-  the new spot at once; only the picture glides. He cannot enter a spot held by an ally or a beast.
-- Standing still for 300 ms starts throwing, then one spear every 600 ms.
+- Steps one spot per press, with one press buffered. A direction held for 300 ms then repeats every
+  160 ms, so a tap moves one spot. He counts as standing on the new spot at once; only the picture
+  glides. He cannot enter a spot held by an ally or a beast.
+- Standing still for 300 ms starts throwing, then one spear every 600 ms. A step puts the next spear
+  at least 300 ms off and never brings it sooner.
 - Space leaves a snare on his spot. He carries 3; one returns every 4 s. A snare lasts 2 s, so it has
   to be timed to an attack. One snare per spot.
 - Being hit staggers him for 500 ms: no steps, snares or throws.
@@ -50,8 +52,10 @@ Each side has 3 lanes (near, middle, far) × 2 ranks (front, back).
 front of it in its lane. A foe that is held, or out on the hunters' side, is open and does not cover
 its lane.
 
-**Grik's target**, in order: the foe the player pinned (E or a click on its plate) while it is open; a
-held foe in another lane; the first open foe in his own lane; the open foe in the nearest lane.
+**Grik's target**, in order: the foe the player pinned (E or a click on its plate); a held foe in
+another lane; the first open foe in his own lane; the open foe in the nearest lane. Only an open foe
+can be pinned: a click on a covered one does nothing. The pin clears when its foe is no longer open,
+and when a snare catches a beast, so spears go to the held one by themselves.
 
 **Damage.** A spear does Grik's attack. A hit on a held foe from any lane other than the one it is held
 in is a flank and does ×3.
@@ -67,7 +71,9 @@ in is a flank and does ×3.
   share a spot.
 - Held: it does nothing until the hold ends, then runs home and starts its normal wait.
 - Spit (mist toad, back rank) lands on the spot after the wind-up. The toad never leaves its rank and
-  never triggers a snare.
+  never triggers a snare. It waits to wind up unless Grik has a neighbouring spot that is neither
+  taken nor lit, so a spit can always be stepped off.
+- The foe that has been ready longest winds up first.
 
 | Foe            | HP  | Attack | Wind-up | Damage | Interval | Recovery | Held  |
 | -------------- | --- | ------ | ------- | ------ | -------- | -------- | ----- |
@@ -98,12 +104,13 @@ won `ranks-wolves`, and a baiting player finished it in under 10 s.
   front. A held beast must read clearly among the hunters.
 - The camera eases in about 6% on a sprung snare and back out when the hold ends. It respects the
   reduced-motion preference.
+- The summary ignores Continue for 500 ms after the fight ends, so a late Space does not skip it.
 - The stage fits between the HUD bands at 1280×720 and at the 640×360 minimum.
 
 ## Done when
 
 - The simulator, at least 200 runs per fight: a player who stands still loses every run; one who baits
-  with 250–400 ms reactions wins every run with a median of 10 to 30 s; baiting is at least 1.5 times
-  faster than stepping away without snares.
+  with 250–400 ms reactions wins every run with a median of 10 to 30 s and is never hit; baiting is at
+  least 1.5 times faster than stepping away without snares.
 - Unit tests cover the rules above, the projection and the dev-link ids. One e2e test opens a fight.
 - Lint, type check and the existing suites stay green, and no live battle file changes behaviour.
