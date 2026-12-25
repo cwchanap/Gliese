@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	createRankBattle,
 	cycleRankPin,
+	healRankHero,
 	isOpen,
 	pickAllyTarget,
 	pickRankTarget,
@@ -214,6 +215,31 @@ describe('spears', () => {
 		expect(events.some((event) => event.type === 'foe-defeated')).toBe(true);
 		expect(state.outcome).toBe('victory');
 		expect(stepRankBattle(state, idle, 10)).toEqual([]);
+	});
+
+	it('are wasted if their foe falls while they are still in the air', () => {
+		const state = fight([foe('forest-wolf', 1), foe('forest-wolf', 2)]);
+		run(state, rankTuning.hero.throwDelayMs + 10);
+		expect(state.shots).toHaveLength(1);
+		state.foes[0]!.hp = 0;
+
+		const events = run(state, rankTuning.shotMs);
+
+		expect(state.shots).toEqual([]);
+		expect(events.filter((event) => event.type === 'foe-hit')).toEqual([]);
+	});
+});
+
+describe('healing', () => {
+	it('gives back HP up to the maximum and never takes any', () => {
+		const state = fight([foe('forest-wolf', 0)], false, 20);
+		state.hero.hp = 5;
+
+		expect(healRankHero(state, 8)).toBe(8);
+		expect(healRankHero(state, 30)).toBe(7);
+		expect(state.hero.hp).toBe(20);
+		expect(healRankHero(state, -5)).toBe(0);
+		expect(state.hero.hp).toBe(20);
 	});
 });
 
@@ -714,6 +740,10 @@ describe('the ally', () => {
 		wolfFoe!.hp = 0;
 		toadFoe!.hp = 0;
 		expect(pickAllyTarget(state)).toBe(boarFoe);
+	});
+
+	it('has no target in a fight without him', () => {
+		expect(pickAllyTarget(fight([foe('forest-wolf', 0)]))).toBeNull();
 	});
 
 	it('flanks a foe held outside his lane', () => {
