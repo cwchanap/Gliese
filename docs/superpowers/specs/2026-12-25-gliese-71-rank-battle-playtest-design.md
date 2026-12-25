@@ -100,8 +100,13 @@ won `ranks-wolves`, and a baiting player finished it in under 10 s.
 - The backdrop is the existing battle backdrop, sky and ground placed so the horizon sits 41% down.
 - Twelve floor tiles are drawn as projected quads: ours green, theirs red, lit spots pulsing amber
   that fills over the wind-up, a set snare in gold.
+- The floor is deep enough to keep the lanes apart; fighters shrink less than the floor does, so the
+  far lane stays readable.
 - Fighters stand on their spot, scaled and layered by depth, with a ground shadow. The near lane is in
-  front. A held beast must read clearly among the hunters.
+  front. A held beast must read clearly among the hunters: a rope coil and a time ring, no tint. A
+  beast standing one lane in front of Grik, in his rank, turns faint.
+- A foe winding up crouches and shivers (no shiver with reduced motion) under an amber "!".
+- Damage numbers rise steadily, and one popped while the last still shows starts under it.
 - The camera eases in about 6% on a sprung snare and back out when the hold ends. It respects the
   reduced-motion preference.
 - The summary ignores Continue for 500 ms after the fight ends, so a late Space does not skip it.
