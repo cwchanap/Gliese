@@ -20,9 +20,8 @@ export function fieldCameraZoom(viewportWidth: number, viewportHeight: number): 
 export type ScreenCover = { left: number; right: number; top: number };
 
 /**
- * How far, in screen px, the camera has to look further down so the hero stands above `covers`.
- * Zero for a hero in the middle of the screen or higher: only a camera held by the map's edge, or a
- * map smaller than the window, leaves him low enough to hide behind the dialogue.
+ * How far, in screen px, the camera has to look further down so the hero stands above `covers`,
+ * without pushing him off the top of the screen. Zero when no cover reaches him.
  */
 export function coveredHeroLift({
 	view,
@@ -47,14 +46,14 @@ export function coveredHeroLift({
 	};
 	const x = onScreen(hero.x, world.width, view.width);
 	const y = onScreen(hero.y, world.height, view.height);
-	if (y <= view.height / 2) return 0;
-
 	const reach = halfSize * zoom;
-	return covers.reduce(
+	const room = Math.max(0, y - reach);
+	const overlap = covers.reduce(
 		(lift, cover) =>
 			x + reach > cover.left && x - reach < cover.right
 				? Math.max(lift, y + reach - cover.top)
 				: lift,
 		0
 	);
+	return Math.min(overlap, room);
 }

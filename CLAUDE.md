@@ -586,9 +586,9 @@ position so neighbours do not move in step. Caches draw `cache` art (`offering` 
 (`content/maps/markers.ts`).
 
 The field camera zooms in steps of 0.25 so a window bigger than 1280×720 frames about the same
-area (`core/field-camera.ts`). While a dialogue is open and Grik stands low enough to be hidden by
-it (a house smaller than the window, or a map's foot), the camera eases down until he is above it
-(`coveredHeroLift`); a Grik in the middle of the screen never moves it. The overworld takes a colour grade from the story
+area (`core/field-camera.ts`). While a dialogue is open and any part of it would hide Grik (he
+stands low in a small house or at a map's foot, or the window is small), the camera eases down until
+he is above it, or at the top of the screen if the dialogue is too tall (`coveredHeroLift`). The overworld takes a colour grade from the story
 (`content/lighting.ts`): cold and dim for the dream, dusk for the evening, red smoke for the raid.
 The dream also lies under fog (`fogFor` there, made in code by `phaser/world/fog.ts`): light through
 the hunt, and closed in around Grik from `find-father-and-drogg` on.

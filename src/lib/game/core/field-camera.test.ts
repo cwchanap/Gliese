@@ -51,9 +51,28 @@ describe('coveredHeroLift', () => {
 		expect(lift({ hero: { x: 160, y: 224 } })).toBe(0);
 	});
 
-	it('never moves a hero in the middle of the screen, however tall the dialogue', () => {
-		const tall = { left: 44, right: 1236, top: 100 };
-		expect(lift({ world: overworld, hero: { x: 6000, y: 6000 }, covers: [tall] })).toBe(0);
+	describe('at the smallest window, over a hero in the middle of the screen', () => {
+		// Talking to Mira in the item shop: he stands at (320, 180), bottom edge 225.
+		const shop = (top: number) =>
+			lift({
+				view: { width: 640, height: 360 },
+				world: { width: 832, height: 640 },
+				hero: { x: 416, y: 360 },
+				covers: [{ left: 22, right: 618, top }]
+			});
+
+		it('lifts him off a wrapped dialogue bar', () => {
+			expect(shop(200)).toBe(25);
+		});
+
+		it('leaves him above a short one', () => {
+			expect(shop(240)).toBe(0);
+		});
+
+		it('never lifts him off the top of the screen', () => {
+			// 135 px of room above him, however tall the bar.
+			expect(shop(40)).toBe(135);
+		});
 	});
 
 	it('lifts a hero held low by the foot of a large map', () => {
