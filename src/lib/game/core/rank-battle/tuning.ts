@@ -49,6 +49,8 @@ const foes = {
 } satisfies Record<RankEnemyId, FoeProfile>;
 
 export const rankTuning = {
+	/** Longer frames are clamped, so a hitch never skips a wind-up. */
+	maxStepMs: 100,
 	hero: {
 		/** A direction held this long starts repeating, */
 		repeatDelayMs: 300,

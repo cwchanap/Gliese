@@ -501,6 +501,18 @@ describe('an attack', () => {
 		expect(imagesOf(snareEffectAssets.stunDust.key)).toHaveLength(0);
 	});
 
+	it('has reached Grik in the back rank on the frame its hit lands', () => {
+		const fight = openFight('ranks-mixed');
+		tap(fight, cursorKeys.left);
+		expect(fight.state().hero.spot).toEqual(ours(1, 'back'));
+		const full = fight.state().hero.hp;
+
+		until(fight, () => fight.state().hero.hp < full);
+
+		expect(fight.state().foes[0]!).toMatchObject({ enemyId: 'thornback-boar', stage: 'return' });
+		expectAt(foeSprite(0), visitorPoint(ours(1, 'back')));
+	});
+
 	it("bursts the toad's spit on the tile it lit, even after Grik has left it", () => {
 		const fight = openFight('ranks-mixed');
 		play(fight, 1_100);
@@ -644,6 +656,20 @@ describe('spears and arrows', () => {
 
 		play(fight, 120);
 		expect(spear!.visible).toBe(false);
+	});
+
+	it('keep to the line they were thrown on when Grik steps away', () => {
+		const fight = openFight();
+		until(fight, () => fight.state().shots.length > 0);
+		const [spear] = shown(snareEffectAssets.spear.key);
+		const { x, y, rotation } = spear!;
+
+		tap(fight, cursorKeys.down);
+		play(fight, 60);
+
+		expect(fight.state().hero.spot).toEqual(ours(0, 'front'));
+		expect(spear!.rotation).toBeCloseTo(rotation, 1);
+		expect(Math.atan2(spear!.y - y, spear!.x - x)).toBeCloseTo(rotation, 1);
 	});
 
 	it('are shorter from Drogg, who kicks back as he shoots', () => {

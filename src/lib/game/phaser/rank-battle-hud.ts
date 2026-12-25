@@ -50,7 +50,7 @@ function buildPlates(state: RankBattleState): HudBattleEnemyPlate[] {
 			// No loops here: one snare holds a beast, so the plate shows no rings.
 			boundRings: 0,
 			loopsToSnare: 1,
-			snareProof: false,
+			snareProof: profile.attack === 'spit',
 			enraged: false,
 			status:
 				foe.hp > 0 && foe.stage === 'held' && profile.attack !== 'spit'
