@@ -7,6 +7,7 @@
 		battleHudCompactBelow,
 		fleeChannelDurationMs
 	} from '$lib/game/core/battle-presentation';
+	import { rankTuning } from '$lib/game/core/rank-battle/tuning';
 	import { snareTuning } from '$lib/game/core/snare-battle/tuning';
 	import {
 		requestBattleFlee,
@@ -52,6 +53,11 @@
 	} as const satisfies Record<HudBattleHero['stance'], string>;
 
 	const seconds = (ms: number) => (ms / 1000).toFixed(1);
+
+	// In the rank battle Space lays a snare, so a clicked tile must not keep focus and take it.
+	const releaseAfterClick = (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
+		if (active.snares && event.detail > 0) event.currentTarget.blur();
+	};
 </script>
 
 <svelte:window bind:innerHeight />
@@ -159,49 +165,92 @@
 					<span class="hero-hp">{hudState.hp}<i>{` / ${hudState.maxHp}`}</i></span>
 				</span>
 				<span class="bar" class:low={lowHp}><i style:width="{hpRatio * 100}%"></i></span>
-				<span
-					class="stance"
-					class:stance-run={active.hero.stance === 'running'}
-					class:stance-plant={active.hero.stance === 'planted'}
-					class:stance-hurt={active.hero.stance === 'staggered' ||
-						active.hero.stance === 'line-cut'}
-				>
-					<svg viewBox="0 0 16 16" aria-hidden="true"
-						><path d={stanceIcons[active.hero.stance]} /></svg
+				{#if active.snares}
+					{@const { carried, slots, refill } = active.snares}
+					<span
+						class="stance stance-snares"
+						role="img"
+						aria-label={t($locale, 'ui.battleSnaresCarried', { count: carried, slots })}
+						data-testid="battle-snares"
 					>
-					<span class="stance-label">{t($locale, stanceLabels[active.hero.stance])}</span>
-					{#if active.hero.stance === 'planted'}
-						<span class="pips" class:pips-full={active.hero.focus === active.hero.focusSlots}>
-							{#each focusPips as filled, pip (pip)}
-								<span class="pip" class:on={filled}></span>
+						<span class="stance-label">{t($locale, 'ui.battleSnares')}</span>
+						<span class="pips">
+							{#each { length: slots }, pip (pip)}
+								<span
+									class="snare-pip"
+									class:on={pip < carried}
+									style:--refill="{pip === carried ? refill * 100 : 0}%"
+								></span>
 							{/each}
 						</span>
-					{/if}
-				</span>
+					</span>
+				{:else}
+					<span
+						class="stance"
+						class:stance-run={active.hero.stance === 'running'}
+						class:stance-plant={active.hero.stance === 'planted'}
+						class:stance-hurt={active.hero.stance === 'staggered' ||
+							active.hero.stance === 'line-cut'}
+					>
+						<svg viewBox="0 0 16 16" aria-hidden="true"
+							><path d={stanceIcons[active.hero.stance]} /></svg
+						>
+						<span class="stance-label">{t($locale, stanceLabels[active.hero.stance])}</span>
+						{#if active.hero.stance === 'planted'}
+							<span class="pips" class:pips-full={active.hero.focus === active.hero.focusSlots}>
+								{#each focusPips as filled, pip (pip)}
+									<span class="pip" class:on={filled}></span>
+								{/each}
+							</span>
+						{/if}
+					</span>
+				{/if}
 			</span>
 		</div>
 
 		<div class="hint">
-			<div class="hint-body">
-				<div class="hint-row">
-					{#each ['W', 'A', 'S', 'D'] as key (key)}
-						<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
-					{/each}
-					<span class:lit={active.step === 'run'}>{t($locale, 'ui.battleHintRun')}</span>
-					<span class="dot">·</span>
-					<span class:lit={active.step === 'snare'}>{t($locale, 'ui.battleHintSnare')}</span>
-					<span class="dot">·</span>
-					<span class:lit={active.step === 'throw'}>{t($locale, 'ui.battleHintThrow')}</span>
+			{#if active.snares}
+				<div class="hint-body">
+					<div class="hint-row">
+						{#each ['W', 'A', 'S', 'D'] as key (key)}
+							<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
+						{/each}
+						<span>{t($locale, 'ui.battleHintStep')}</span>
+						<span class="dot">·</span>
+						<kbd class="heroic-prompt-glyph" data-tone="enter">Space</kbd>
+						<span>{t($locale, 'ui.battleHintLeaveSnare')}</span>
+						<span class="dot">·</span>
+						<span>{t($locale, 'ui.battleHintThrow')}</span>
+					</div>
+					<div class="hint-row">
+						{t($locale, 'ui.battleHintFlank', { multiplier: rankTuning.flankMultiplier })}
+						<span class="dot">·</span>
+						<PromptGlyph mode={$preferences.promptMode} keys="E" pad="&#9664; &#9654;" />
+						{t($locale, 'ui.battleHintNextTarget')}
+					</div>
 				</div>
-				<div class="hint-row">
-					{t($locale, 'ui.battleHintBackHit', {
-						multiplier: snareTuning.hero.backHitMultiplier
-					})}
-					<span class="dot">·</span>
-					<PromptGlyph mode={$preferences.promptMode} keys="E" pad="&#9664; &#9654;" />
-					{t($locale, 'ui.battleHintNextTarget')}
+			{:else}
+				<div class="hint-body">
+					<div class="hint-row">
+						{#each ['W', 'A', 'S', 'D'] as key (key)}
+							<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
+						{/each}
+						<span class:lit={active.step === 'run'}>{t($locale, 'ui.battleHintRun')}</span>
+						<span class="dot">·</span>
+						<span class:lit={active.step === 'snare'}>{t($locale, 'ui.battleHintSnare')}</span>
+						<span class="dot">·</span>
+						<span class:lit={active.step === 'throw'}>{t($locale, 'ui.battleHintThrow')}</span>
+					</div>
+					<div class="hint-row">
+						{t($locale, 'ui.battleHintBackHit', {
+							multiplier: snareTuning.hero.backHitMultiplier
+						})}
+						<span class="dot">·</span>
+						<PromptGlyph mode={$preferences.promptMode} keys="E" pad="&#9664; &#9654;" />
+						{t($locale, 'ui.battleHintNextTarget')}
+					</div>
 				</div>
-			</div>
+			{/if}
 		</div>
 
 		<div class="actions" data-testid="battle-tiles">
@@ -211,7 +260,10 @@
 				disabled={potionDisabled}
 				aria-label={t($locale, 'ui.battlePotion')}
 				data-testid="battle-tile-heal"
-				onclick={requestHeal}
+				onclick={(event) => {
+					requestHeal();
+					releaseAfterClick(event);
+				}}
 			>
 				<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"
 					><path d="M6 2.6h4M6.8 2.6v3L4.4 9.4a3.9 3.9 0 1 0 7.2 0L9.2 5.6v-3" /></svg
@@ -230,7 +282,10 @@
 				disabled={fleeing}
 				aria-label={t($locale, 'ui.battleFlee')}
 				data-testid="battle-tile-flee"
-				onclick={requestBattleFlee}
+				onclick={(event) => {
+					requestBattleFlee();
+					releaseAfterClick(event);
+				}}
 			>
 				<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"
 					><path d="M4.5 14V2.5h7.4L9.6 5.4l2.3 2.9H4.5" /></svg
@@ -738,6 +793,27 @@
 		box-shadow: 0 0 8px rgba(255, 200, 61, 0.7);
 	}
 
+	/* The rank battle's snares: the next spent one fills as it comes back. */
+	.stance-snares {
+		color: var(--color-gold);
+	}
+
+	.snare-pip {
+		width: 12px;
+		height: 12px;
+		border: 2px solid var(--color-gold);
+		border-radius: 999px;
+		background: conic-gradient(
+			color-mix(in srgb, var(--color-gold) 55%, transparent) var(--refill),
+			transparent 0
+		);
+	}
+
+	.snare-pip.on {
+		background: var(--color-gold);
+		box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
+	}
+
 	/* ---- Hint ------------------------------------------------------------- */
 	.hint {
 		flex: 1 1 0;
@@ -985,6 +1061,12 @@
 	.compact .pip {
 		width: 7px;
 		height: 7px;
+	}
+
+	.compact .snare-pip {
+		width: 10px;
+		height: 10px;
+		border-width: 1.5px;
 	}
 
 	.compact .hint {

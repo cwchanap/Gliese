@@ -134,6 +134,14 @@ export type HudBattleHero = {
 	focusSlots: number;
 };
 
+/** The snares of the rank battle playtest. */
+export type HudBattleSnares = {
+	carried: number;
+	slots: number;
+	/** How far the next spent one is from coming back, 0 to 1. */
+	refill: number;
+};
+
 export type HudBattleActive = {
 	/** Living target the hero's throws prefer; `null` while no target is
 	 * selected (all enemies defeated, or none spawned). */
@@ -144,6 +152,8 @@ export type HudBattleActive = {
 	flee: { status: 'idle' | 'channeling'; progress: number };
 	/** The step the battle hint lights up; null outside the dream fight. */
 	step: SnareStep | null;
+	/** Only the rank battle sends it: the HUD then shows snare pips and that battle's hint. */
+	snares?: HudBattleSnares;
 };
 
 /** Discriminated on `phase` so summary/active can never disagree with it —

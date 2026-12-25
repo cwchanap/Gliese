@@ -13,6 +13,7 @@ describe('hasRenderOptionOverrides', () => {
 		expect(hasRenderOptionOverrides('?regionalBackground=off')).toBe(true);
 		expect(hasRenderOptionOverrides('?startMap=overworld')).toBe(true);
 		expect(hasRenderOptionOverrides('?battleTest=boar-king')).toBe(true);
+		expect(hasRenderOptionOverrides('?battleTest=ranks-wolves')).toBe(true);
 		expect(
 			hasRenderOptionOverrides('?regionalBackgroundFault=sundrop-village-foreground-image:render')
 		).toBe(true);
@@ -41,6 +42,9 @@ describe('world render URL options', () => {
 		expect(parseWorldRenderOptions('?battleTest=wolves-2').battleTestId).toBe('wolves-2');
 		expect(parseWorldRenderOptions('?battleTest=wolves-3').battleTestId).toBe('wolves-3');
 		expect(parseWorldRenderOptions('?battleTest=boar-king').battleTestId).toBe('boar-king');
+		for (const id of ['ranks-wolves', 'ranks-mixed', 'ranks-alone']) {
+			expect(parseWorldRenderOptions(`?battleTest=${id}`).battleTestId, id).toBe(id);
+		}
 		for (const search of ['?battleTest=', '?battleTest=wolves-9', '?battleTest=mist-toad']) {
 			expect(parseWorldRenderOptions(search).battleTestId, search).toBeNull();
 		}

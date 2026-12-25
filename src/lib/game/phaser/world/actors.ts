@@ -1,3 +1,5 @@
+import type * as Phaser from 'phaser';
+
 import {
 	actorAnimationAssets,
 	actorAnimationKeys,
@@ -34,7 +36,7 @@ export type SpriteSheetAsset = {
 };
 
 /** Registers every frame declared on a sprite-sheet asset into Phaser's texture for that asset. */
-export function registerAssetFrames(scene: WorldScene, asset: SpriteSheetAsset) {
+export function registerAssetFrames(scene: Phaser.Scene, asset: SpriteSheetAsset) {
 	const texture = scene.textures.get(asset.key);
 
 	for (const [frameName, frame] of Object.entries(asset.frames)) {
@@ -44,7 +46,7 @@ export function registerAssetFrames(scene: WorldScene, asset: SpriteSheetAsset) 
 	}
 }
 
-export function ensureActorAnimations(scene: WorldScene) {
+export function ensureActorAnimations(scene: Phaser.Scene) {
 	for (const actor of Object.values(actorAnimationAssets)) {
 		for (const clipName of actorAnimationKeys) {
 			const clip = actor.clips[clipName];

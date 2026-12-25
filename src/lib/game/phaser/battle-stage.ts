@@ -1,0 +1,91 @@
+/**
+ * The rank battle's stage: a floor seen at an angle in a 1280x720 frame. Floor x runs from -1
+ * (left) to 1, depth z from 0 (near) to 1. No Phaser import, so it is tested in node.
+ */
+import { battleHudBands } from '$lib/game/core/battle-presentation';
+import type { Spot } from '$lib/game/core/rank-battle/board';
+
+export const stageSize = { width: 1280, height: 720 };
+
+/** The vanishing height, the near edge's height, how much the far edge shrinks, the half width. */
+const camera = { horizonY: -10, nearY: 606, farShrink: 0.62, halfWidth: 600 };
+/** Where each lane's tiles start in depth, near lane first. */
+const laneNear = [0.03, 0.37, 0.71] as const;
+const laneDepth = 0.29;
+/** A tile's span either side of the middle, and where its fighter stands. */
+const rankSpans = { front: [0.1, 0.5], back: [0.54, 0.94] } as const;
+const standingX = { front: 0.3, back: 0.74 } as const;
+const standingDepth = 0.42;
+const visitorStep = 0.1;
+/** The frame's rows that hold the fighters and the floor: they stay clear of the HUD. */
+const playRows = { top: 200, bottom: 610 };
+
+export type StagePoint = { x: number; y: number; scale: number };
+
+export function projectFloor(x: number, z: number): StagePoint {
+	const scale = 1 / (1 + z * camera.farShrink);
+
+	return {
+		x: stageSize.width / 2 + x * camera.halfWidth * scale,
+		y: camera.horizonY + (camera.nearY - camera.horizonY) * scale,
+		scale
+	};
+}
+
+/** The hunters hold the left half. */
+const sideSign = (spot: Spot) => (spot.side === 'ours' ? -1 : 1);
+
+/** A spot's tile as four screen corners; `fill` below 1 shrinks it about its middle. */
+export function tileCorners(spot: Spot, fill = 1): StagePoint[] {
+	const [inner, outer] = rankSpans[spot.rank];
+	const x = (inner + outer) / 2;
+	const z = laneNear[spot.lane] + laneDepth / 2;
+	const halfX = ((outer - inner) / 2) * fill;
+	const halfZ = (laneDepth / 2) * fill;
+	const sign = sideSign(spot);
+
+	return [
+		projectFloor(sign * (x - halfX), z - halfZ),
+		projectFloor(sign * (x + halfX), z - halfZ),
+		projectFloor(sign * (x + halfX), z + halfZ),
+		projectFloor(sign * (x - halfX), z + halfZ)
+	];
+}
+
+const standingAt = (spot: Spot, x: number) =>
+	projectFloor(sideSign(spot) * x, laneNear[spot.lane] + laneDepth * standingDepth);
+
+/** Where a fighter's feet go on a spot. */
+export function standingPoint(spot: Spot): StagePoint {
+	return standingAt(spot, standingX[spot.rank]);
+}
+
+/**
+ * Where a beast that has run over stands: toward the front of the spot, so Grik a lane away
+ * does not stand over it.
+ */
+export function visitorPoint(spot: Spot): StagePoint {
+	return standingAt(spot, standingX[spot.rank] - visitorStep);
+}
+
+/**
+ * The camera for a window: the zoom that shows the whole frame and fits the play rows between
+ * the HUD's bands, and the frame height to centre on, raised only as far as the bottom band asks.
+ */
+export function fitStage(viewport: { width: number; height: number }): {
+	zoom: number;
+	centerY: number;
+} {
+	const { top, bottom } = battleHudBands(viewport.height);
+	const room = Math.max(viewport.height - top - bottom, 1);
+	const zoom = Math.min(
+		Math.max(viewport.width, 1) / stageSize.width,
+		viewport.height / stageSize.height,
+		room / (playRows.bottom - playRows.top)
+	);
+
+	return {
+		zoom,
+		centerY: Math.max(stageSize.height / 2, playRows.bottom - (viewport.height / 2 - bottom) / zoom)
+	};
+}
