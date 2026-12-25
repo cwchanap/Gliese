@@ -21,6 +21,7 @@ describe('buildRankHudActive', () => {
 			'mist-toad',
 			'mist-toad'
 		]);
+		expect(active.enemies.map((plate) => plate.snareProof)).toEqual([false, false, true, true]);
 		expect(active.targetUnitId).toBe(state.foes[0]!.unitId);
 		expect(active.snares).toEqual({ carried: 3, slots: 3, refill: 0 });
 		expect(active.heals).toBe(2);

@@ -14,7 +14,6 @@ import {
 	type Spot
 } from '$lib/game/core/rank-battle/board';
 import { rankTuning, type RankEnemyId } from '$lib/game/core/rank-battle/tuning';
-import { snareStepMs } from '$lib/game/core/snare-battle/battle';
 
 export type RankInput = {
 	/** A direction key that went down this frame. */
@@ -168,7 +167,12 @@ export function createRankBattle(setup: RankBattleSetup): RankBattleState {
 	};
 }
 
-/** Advances the fight by `deltaMs`, clamped as in the live battle, and reports what happened. */
+/** The part of a frame the fight simulates: a long frame is cut to `maxStepMs`. */
+export function rankStepMs(deltaMs: number): number {
+	return Math.min(Math.max(deltaMs, 0), tuning.maxStepMs);
+}
+
+/** Advances the fight by `deltaMs` (clamped to `maxStepMs`) and reports what happened. */
 export function stepRankBattle(
 	state: RankBattleState,
 	input: RankInput,
@@ -180,7 +184,7 @@ export function stepRankBattle(
 		return events;
 	}
 
-	state.now += snareStepMs(deltaMs);
+	state.now += rankStepMs(deltaMs);
 	refillSnares(state);
 	state.traps = state.traps.filter((trap) => trap.expiresAt > state.now);
 	// The snare goes down before the step, so both keys on one frame leave it behind him.
@@ -429,6 +433,8 @@ function goHome(state: RankBattleState, foe: RankFoe) {
 }
 
 function stepFoe(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
+	// It runs at the spot it would reach now, so it is there when the hit or the hold lands.
+	if (foe.stage === 'run') foe.spot = landingSpot(state, foe);
 	if (foe.stage === 'home' || state.now < foe.stageEndsAt) return;
 
 	switch (foe.stage) {
@@ -461,8 +467,24 @@ function strike(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 		return;
 	}
 
-	foe.spot = foe.lit[0]!;
+	foe.spot = landingSpot(state, foe);
 	enter(foe, 'run', state.now, tuning.runMs);
+}
+
+function snaredSpot(state: RankBattleState, foe: RankFoe): Spot | undefined {
+	return foe.lit.find((spot) => state.traps.some((trap) => sameSpot(trap.spot, spot)));
+}
+
+/** Where a running beast ends up: on Grik, in a snare, or past both at the end of its run. */
+function landingSpot(state: RankBattleState, foe: RankFoe): Spot {
+	if (isLit(foe, state.hero.spot)) return state.hero.spot;
+
+	return (
+		snaredSpot(state, foe) ??
+		// The last lit spot Drogg is not standing on.
+		[...foe.lit].reverse().find((spot) => !isTaken(state, spot)) ??
+		foe.lit[0]!
+	);
 }
 
 /** A beast reaches the lit spots: it hits Grik, is caught by a snare, or finds nothing. */
@@ -472,21 +494,17 @@ function arrive(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 
 	if (isLit(foe, state.hero.spot)) {
 		// It bites and springs back: the two never share a spot.
-		foe.spot = state.hero.spot;
 		enter(foe, 'return', state.now, tuning.returnMs);
 		hurtHero(state, foe, events);
 	} else {
-		const caught = foe.lit.find((spot) => state.traps.some((trap) => sameSpot(trap.spot, spot)));
+		const caught = snaredSpot(state, foe);
 
 		if (caught) {
 			state.traps = state.traps.filter((trap) => !sameSpot(trap.spot, caught));
 			state.pinnedId = null;
-			foe.spot = caught;
 			enter(foe, 'held', state.now, profile.heldMs);
 			events.push({ type: 'held', unitId: foe.unitId });
 		} else {
-			// The run ends on the last lit spot Drogg is not standing on.
-			foe.spot = [...foe.lit].reverse().find((spot) => !isTaken(state, spot)) ?? foe.spot;
 			enter(foe, 'recovery', state.now, profile.recoveryMs);
 		}
 	}

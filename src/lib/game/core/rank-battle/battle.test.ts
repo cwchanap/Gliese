@@ -518,6 +518,23 @@ describe('beasts', () => {
 		expect(free.foes[0]!.stage).toBe('recovery');
 	});
 
+	it('runs for the spot it will land on, and turns with Grik on the way', () => {
+		const state = fight([foe('thornback-boar', 1)]);
+		disarm(state);
+		state.hero.spot = ours(1, 'back');
+		runUntil(state, strike);
+		expect(state.foes[0]!.spot).toEqual(ours(1, 'back'));
+
+		stepRankBattle(state, press('right'), 10);
+		expect(state.foes[0]!.stage).toBe('run');
+		expect(state.foes[0]!.spot).toEqual(ours(1, 'front'));
+
+		stepRankBattle(state, snare, 10);
+		stepRankBattle(state, press('up'), 200);
+		run(state, 50);
+		expect(state.foes[0]!.spot).toEqual(ours(1, 'front'));
+	});
+
 	it('a charge does not end on the ally', () => {
 		const state = fight([foe('thornback-boar', 2)], true);
 		disarm(state);

@@ -11,12 +11,12 @@ import {
 import { isFleeChannelComplete, type FleeChannelState } from '$lib/game/core/battle-presentation';
 import { resolveLootDrops } from '$lib/game/core/loot';
 import {
+	rankStepMs,
 	stepRankBattle,
 	type RankBattleState,
 	type RankEvent,
 	type RankInput
 } from '$lib/game/core/rank-battle/battle';
-import { snareStepMs } from '$lib/game/core/snare-battle/battle';
 import type { SaveState } from '$lib/game/save/save-state';
 
 /** One frame. A flee channel that completes during it wins before the frame's damage lands. */
@@ -26,7 +26,7 @@ export function stepRankFrame(
 	input: RankInput,
 	deltaMs: number
 ): { fled: boolean; events: RankEvent[] } {
-	if (isFleeChannelComplete(flee, state.now + snareStepMs(deltaMs))) {
+	if (isFleeChannelComplete(flee, state.now + rankStepMs(deltaMs))) {
 		return { fled: true, events: [] };
 	}
 

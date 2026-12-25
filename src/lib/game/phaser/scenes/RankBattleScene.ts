@@ -141,7 +141,6 @@ function foePoint(foe: RankFoe, now: number): StagePoint {
 	if (foe.stage === 'home' || foe.stage === 'windup') return home;
 
 	const away = visitorPoint(foe.spot);
-	if (foe.stage === 'run') return lerp(home, away, stageProgress(foe, now));
 	if (foe.stage === 'return') return lerp(away, home, stageProgress(foe, now));
 	return away;
 }
@@ -438,7 +437,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.used = 0;
 
 		this.drawHero(glide);
-		for (const foe of state.foes) this.drawFoe(foe, glide);
+		for (const foe of state.foes) this.drawFoe(foe, this.foeGlide(foe, delta, glide));
 		if (state.ally) this.drawShadow(standingPoint(state.ally.spot));
 		for (const trap of state.traps) this.drawTrap(trap);
 		for (const shot of state.shots) this.drawShot(shot);
@@ -493,6 +492,13 @@ export class RankBattleScene extends Phaser.Scene {
 		if (state.now < hero.flashUntil) hero.sprite.setTint(colors.hit);
 		else if (staggered) hero.sprite.setTint(colors.staggered);
 		else hero.sprite.clearTint();
+	}
+
+	/** A run covers the ground evenly and is over exactly when its hit, or the snare, lands. */
+	private foeGlide(foe: RankFoe, delta: number, glide: number): number {
+		const { now } = this.state;
+		if (foe.stage === 'run') return delta / (foe.stageEndsAt - now + delta);
+		return foe.stage !== 'home' && foe.stageStartedAt === now ? 1 : glide;
 	}
 
 	private drawFoe(foe: RankFoe, glide: number) {
@@ -602,7 +608,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private drawShot(shot: RankShot) {
 		const target = this.foes.get(shot.targetId)!;
 
-		const from = shot.by === 'hero' ? this.hero.at : standingPoint(shot.from);
+		const from = standingPoint(shot.from);
 		const start = { x: from.x, y: from.y - 70 * from.scale };
 		const end = { x: target.at.x, y: target.at.y - 55 * target.at.scale };
 		const flown = Math.min(1, (this.state.now - shot.firedAt) / (shot.landsAt - shot.firedAt));
