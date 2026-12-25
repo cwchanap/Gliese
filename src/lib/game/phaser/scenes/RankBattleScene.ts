@@ -367,6 +367,9 @@ export class RankBattleScene extends Phaser.Scene {
 					break;
 				case 'foe-defeated': {
 					const fighter = this.foes.get(event.unitId)!;
+					// It is not drawn again: shed a wind-up's crouch and a hit's flash now.
+					const drawn = fighter.size * fighter.at.scale;
+					fighter.sprite.clearTint().setDisplaySize(drawn, drawn);
 					this.playClip(fighter, 'dead', Number.POSITIVE_INFINITY);
 					playSfx(this, 'enemy-defeat');
 					this.tweens.add({ targets: fighter.sprite, alpha: 0, delay: 500, duration: 500 });
@@ -597,8 +600,7 @@ export class RankBattleScene extends Phaser.Scene {
 	}
 
 	private drawShot(shot: RankShot) {
-		const target = this.foes.get(shot.targetId);
-		if (!target) return;
+		const target = this.foes.get(shot.targetId)!;
 
 		const from = shot.by === 'hero' ? this.hero.at : standingPoint(shot.from);
 		const start = { x: from.x, y: from.y - 70 * from.scale };
@@ -810,7 +812,11 @@ export class RankBattleScene extends Phaser.Scene {
 	private finish(outcome: 'victory' | 'defeat') {
 		const seconds = (this.state.now / 1000).toFixed(1);
 		console.info(`[battleTest] ${this.startData.fightId}: ${outcome} in ${seconds} s`);
-		if (outcome === 'defeat') this.playClip(this.hero, 'dead', Number.POSITIVE_INFINITY);
+		if (outcome === 'defeat') {
+			// The field freezes here: the last blow's flash must not stay on him.
+			this.hero.sprite.clearTint();
+			this.playClip(this.hero, 'dead', Number.POSITIVE_INFINITY);
+		}
 		this.finishBattle(outcome);
 	}
 
