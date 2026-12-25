@@ -1,46 +1,960 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createRankBattle } from '$lib/game/core/rank-battle/battle';
-import { rankFightSetup } from '$lib/game/core/rank-battle/fights';
+import { battleMusicFor } from '$lib/game/content/audio';
+import {
+	getActorAnimationAsset,
+	heroOriginX,
+	snareEffectAssets,
+	type ActorAnimationId,
+	type ActorAnimationKey
+} from '$lib/game/content/assets';
+import type { BattleStartPayload } from '$lib/game/core/battle';
+import { battleHudBands } from '$lib/game/core/battle-presentation';
+import type { FoeStage, RankBattleState } from '$lib/game/core/rank-battle/battle';
+import type { Lane, Rank, Spot } from '$lib/game/core/rank-battle/board';
+import type { RankFightId } from '$lib/game/core/rank-battle/fights';
+import { t, type MessageKey } from '$lib/game/i18n/translate';
+import { setAmbience, setMusic, playSfx } from '$lib/game/phaser/audio';
+import { fitStage, standingPoint, visitorPoint } from '$lib/game/phaser/battle-stage';
 import { createRankTestPayload } from '$lib/game/phaser/rank-test-payload';
 import { RankBattleScene } from '$lib/game/phaser/scenes/RankBattleScene';
-import type { HudCommand } from '$lib/game/ui-bridge/events';
+import { HUD_STATE_EVENT, type HudState } from '$lib/game/ui-bridge/events';
+import { floorColors, tileColors } from './test-harness/floor-paint';
+import { localeState } from './test-harness/module-mocks';
+import { phaserState } from './test-harness/phaser-mock';
+import { installHudCommandTarget } from './test-harness/scene-harness';
 
-// The scene only needs a base class to be built here.
-vi.mock('phaser', () => ({ Scene: class {} }));
+// vitest hoists `vi.mock` only within the file that calls it; see the harness.
+vi.mock('phaser', async () => (await import('./test-harness/phaser-mock')).phaserModule());
+vi.mock('$lib/game/i18n/store', async () =>
+	(await import('./test-harness/module-mocks')).i18nStoreModule()
+);
+vi.mock('$lib/game/phaser/audio', () => ({
+	playSfx: vi.fn(),
+	setAmbience: vi.fn(),
+	setMusic: vi.fn()
+}));
 
-type Ending = {
-	finish(outcome: 'victory' | 'defeat'): void;
-	handleHudCommand(command: HudCommand): void;
-};
+const { actionKeys, cursorKeys, wasdKeys, mainCamera } = phaserState;
+type Key = typeof actionKeys.snare;
 
-/** A won fight, ended as `update` ends it, with the scene's clock in the test's hand. */
-function wonFight() {
-	vi.spyOn(console, 'info').mockImplementation(() => {});
-	const restart = vi.fn();
-	const time = { now: 10_000 };
-	const scene = new RankBattleScene() as unknown as Ending;
-	Object.assign(scene, {
-		startData: { fightId: 'ranks-wolves', payload: createRankTestPayload('ranks-wolves') },
-		state: createRankBattle(rankFightSetup('ranks-wolves')),
-		scene: { restart },
-		time
-	});
-	scene.finish('victory');
+const frameMs = 10;
+const hitTint = 0xfff0a8;
+const staggerTint = 0xff9d9d;
+const amber = 0xffb020;
+const gold = 0xffd166;
+const ringBlue = 0x8fd3ff;
 
-	return { scene, restart, time };
+const ours = (lane: Lane, rank: Rank): Spot => ({ side: 'ours', lane, rank });
+const theirs = (lane: Lane, rank: Rank = 'front'): Spot => ({ side: 'theirs', lane, rank });
+const start = ours(1, 'front');
+
+const clip = (actor: ActorAnimationId, name: ActorAnimationKey) =>
+	getActorAnimationAsset(actor).clips[name].key;
+const text = (key: MessageKey, params?: Record<string, number>) => t('en', key, params);
+
+let hud: ReturnType<typeof installHudCommandTarget>;
+let published: HudState[];
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	phaserState.reset();
+	localeState.activeLocale = 'en';
+	localeState.motionReduced = false;
+	hud = installHudCommandTarget();
+	published = [];
+	hud.target.addEventListener(HUD_STATE_EVENT, (event) =>
+		published.push((event as CustomEvent<HudState>).detail)
+	);
+});
+
+afterEach(() => {
+	hud.restore();
+	vi.restoreAllMocks();
+});
+
+// ---- Driving the scene --------------------------------------------------
+
+function openFight(
+	fightId: RankFightId = 'ranks-wolves',
+	prepare?: (scene: Mock, payload: BattleStartPayload) => void
+) {
+	const scene = new RankBattleScene();
+	const mock = scene as unknown as Mock;
+	const data = { fightId, payload: createRankTestPayload(fightId) };
+	prepare?.(mock, data.payload);
+	scene.create(data);
+
+	return { scene, mock, data, state: () => (scene as unknown as { state: RankBattleState }).state };
 }
 
-describe('the battle summary', () => {
-	it('ignores Continue for half a second, so a late Space does not skip it', () => {
-		const { scene, restart, time } = wonFight();
+type Mock = InstanceType<typeof phaserState.SceneMock>;
+type Fight = ReturnType<typeof openFight>;
 
-		time.now += 499;
-		scene.handleHudCommand({ type: 'dismiss-battle-summary' });
-		expect(restart).not.toHaveBeenCalled();
+function play(fight: Fight, ms: number) {
+	for (let elapsed = 0; elapsed < ms; elapsed += frameMs) {
+		fight.mock.time.now += frameMs;
+		fight.scene.update(fight.mock.time.now, frameMs);
+	}
+}
 
-		time.now += 1;
-		scene.handleHudCommand({ type: 'dismiss-battle-summary' });
-		expect(restart).toHaveBeenCalledOnce();
+function until(fight: Fight, done: () => boolean, limit = 15_000) {
+	for (let elapsed = 0; elapsed < limit; elapsed += frameMs) {
+		play(fight, frameMs);
+		if (done()) return;
+	}
+	throw new Error('the fight never got there');
+}
+
+const untilStage = (fight: Fight, foe: number, stage: FoeStage) =>
+	until(fight, () => fight.state().foes[foe]!.stage === stage);
+
+/** A key going down and straight back up, then one frame. */
+function tap(fight: Fight, key: Key) {
+	key.justDown = true;
+	play(fight, frameMs);
+}
+
+/** A key going down and staying down, then one frame. */
+function hold(fight: Fight, key: Key) {
+	key.isDown = true;
+	tap(fight, key);
+}
+
+/** Baits the first wolf: a snare on the lit tile, then a step off it. */
+function catchWolf(fight: Fight, away: Key = cursorKeys.up) {
+	untilStage(fight, 0, 'windup');
+	tap(fight, actionKeys.snare);
+	tap(fight, away);
+	untilStage(fight, 0, 'held');
+}
+
+/** Lands this many of Grik's spears on a foe in the next frame. */
+function landSpears(fight: Fight, count: number, unitId = 'forest-wolf:0') {
+	const state = fight.state();
+	for (let shot = 0; shot < count; shot += 1) {
+		state.shots.push({
+			by: 'hero',
+			from: state.hero.spot,
+			targetId: unitId,
+			firedAt: state.now,
+			landsAt: state.now
+		});
+	}
+	play(fight, frameMs);
+}
+
+/** Leaves every foe one spear from falling, and fights on until they have. */
+function win(fight: Fight) {
+	vi.spyOn(console, 'info').mockImplementation(() => {});
+	for (const foe of fight.state().foes) foe.hp = 1;
+	until(fight, () => fight.state().outcome === 'victory');
+}
+
+// ---- Reading what the player sees ---------------------------------------
+
+const grik = phaserState.playerMarker;
+const foeSprite = (index: number) => phaserState.enemyMarkers[index]!;
+const imagesOf = (texture: string) =>
+	phaserState.imageMarkers.filter((image) => image.texture === texture);
+const shown = (texture: string) => imagesOf(texture).filter((image) => image.visible);
+const framed = (frame: string) => phaserState.imageMarkers.filter((image) => image.frame === frame);
+const drogg = () => framed('droggNpc')[0];
+
+/** The floor, shadow and mark layers, in the order the scene makes them. */
+const layer = (index: 0 | 1 | 2) => phaserState.graphicsMarkers.at(index - 3)!;
+const floor = () => layer(0);
+const shadows = () => layer(1).commands.filter((command) => command.kind === 'fillEllipse');
+const marks = (color: number, kind: string) =>
+	layer(2).commands.flatMap((command) =>
+		'points' in command && command.color === color && command.kind === kind ? [command] : []
+	);
+/** The bars of the amber "!" marks. */
+const warnings = () => marks(amber, 'fillRoundedRect');
+const targetMark = () => marks(gold, 'fillTriangle')[0];
+const holdRing = () => marks(ringBlue, 'strokePath')[0];
+
+const numbers = () => phaserState.textMarkers.filter((label) => label.text.startsWith('-'));
+const sounds = () => vi.mocked(playSfx).mock.calls.map(([, key]) => key);
+const latest = () => published.at(-1)!;
+const active = () => latest().battle.active!;
+
+function expectAt(sprite: { x: number; y: number }, point: { x: number; y: number }) {
+	expect(Math.abs(sprite.x - point.x)).toBeLessThan(3);
+	expect(Math.abs(sprite.y - point.y)).toBeLessThan(3);
+}
+
+// -------------------------------------------------------------------------
+
+describe('opening a rank battle', () => {
+	it('stands Grik, Drogg and the foes on their spots, the two sides facing each other', () => {
+		openFight();
+
+		expectAt(grik, standingPoint(start));
+		expect(grik.flipX).toBe(false);
+		expectAt(foeSprite(0), standingPoint(theirs(0)));
+		expectAt(foeSprite(1), standingPoint(theirs(2)));
+		expect(foeSprite(0).flipX).toBe(true);
+		expect(foeSprite(1).flipX).toBe(true);
+		expectAt(drogg()!, standingPoint(ours(2, 'back')));
+		// The near lane is drawn over the far one, and everyone casts a shadow.
+		expect(foeSprite(0).depth).toBeGreaterThan(foeSprite(1).depth);
+		expect(shadows()).toHaveLength(4);
+	});
+
+	it('has no Drogg in the fight Grik takes on alone', () => {
+		const fight = openFight('ranks-alone');
+
+		expect(drogg()).toBeUndefined();
+		expect(shadows()).toHaveLength(3);
+
+		play(fight, 2_000);
+
+		// Only Grik's spears ever land.
+		expect(numbers().length).toBeGreaterThan(1);
+		expect(new Set(numbers().map((label) => label.text))).toEqual(new Set(['-4']));
+		expect(fight.mock.tweens.add).not.toHaveBeenCalledWith(expect.objectContaining({ x: '-=7' }));
+	});
+
+	it('starts the battle music and shows the HUD, then counts the fight on its clock', () => {
+		const fight = openFight();
+		const clock = phaserState.textMarkers[0]!;
+
+		expect(setMusic).toHaveBeenCalledWith(fight.scene, battleMusicFor('forest-wolf'));
+		expect(setAmbience).toHaveBeenCalledWith(fight.scene, null);
+		expect(sounds()).toEqual(['battle-start']);
+		expect(latest().status).toBe(text('status.battleStarted'));
+		expect(active()).toMatchObject({
+			targetUnitId: 'forest-wolf:0',
+			snares: { carried: 3, slots: 3 },
+			flee: { status: 'idle' }
+		});
+		expect(active().enemies.map((plate) => [plate.hp, plate.maxHp])).toEqual([
+			[100, 100],
+			[100, 100]
+		]);
+		expect(clock.text).toBe('0.0 s');
+
+		play(fight, 1_200);
+
+		expect(clock.text).toBe('1.2 s');
+	});
+});
+
+describe('the keys', () => {
+	it.each([
+		['the arrows', cursorKeys],
+		['WASD', wasdKeys]
+	])('step one spot at a time with %s', (_name, keys) => {
+		const fight = openFight();
+
+		for (const [key, spot] of [
+			[keys.up, ours(2, 'front')],
+			[keys.down, start],
+			[keys.left, ours(1, 'back')],
+			[keys.right, start]
+		] as const) {
+			tap(fight, key);
+			expect(grik.play).toHaveBeenLastCalledWith(clip('hero', 'walk'));
+			play(fight, 240);
+			expectAt(grik, standingPoint(spot));
+		}
+	});
+
+	it('walks on while a direction stays held, after a short wait', () => {
+		const fight = openFight();
+		tap(fight, cursorKeys.down);
+		play(fight, 200);
+
+		hold(fight, cursorKeys.up);
+		play(fight, 200);
+		expect(fight.state().hero.spot).toEqual(start);
+
+		play(fight, 300);
+		expectAt(grik, standingPoint(ours(2, 'front')));
+	});
+
+	it('follows the newer of two held keys, and goes back to the older when it is let go', () => {
+		const fight = openFight();
+		hold(fight, cursorKeys.up);
+		play(fight, 200);
+
+		hold(fight, cursorKeys.down);
+		play(fight, 500);
+		expect(fight.state().hero.spot).toEqual(ours(0, 'front'));
+
+		cursorKeys.down.isDown = false;
+		play(fight, 700);
+		expectAt(grik, standingPoint(ours(2, 'front')));
+	});
+
+	it('leave a snare on the tile with Space, which fades before it goes', () => {
+		const fight = openFight();
+
+		tap(fight, actionKeys.snare);
+
+		const [coil] = shown(snareEffectAssets.ropeCoilWolf.key);
+		expectAt(coil!, standingPoint(start));
+		expect(coil!.alpha).toBe(1);
+		expect(tileColors(floor(), start)).toContain(floorColors.snare);
+		expect(sounds()).toContain('ui-select');
+		expect(active().snares).toMatchObject({ carried: 2 });
+
+		play(fight, 1_800);
+		expect(coil!.visible).toBe(true);
+		expect(coil!.alpha).toBeLessThan(1);
+
+		play(fight, 300);
+		expect(shown(snareEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
+		expect(tileColors(floor(), start)).not.toContain(floorColors.snare);
+	});
+
+	it('move the target with E, the gold mark and the spears with it', () => {
+		const fight = openFight();
+		expect(targetMark()!.x).toBeCloseTo(foeSprite(0).x);
+
+		tap(fight, actionKeys.nextTarget);
+
+		expect(active().targetUnitId).toBe('forest-wolf:1');
+		expect(targetMark()!.x).toBeCloseTo(foeSprite(1).x);
+
+		tap(fight, actionKeys.nextTarget);
+		expect(active().targetUnitId).toBe('forest-wolf:0');
+
+		hud.dispatch({ type: 'battle-select-target', unitId: 'forest-wolf:1' });
+		expect(active().targetUnitId).toBe('forest-wolf:1');
+		play(fight, 600);
+		expect(fight.state().foes[1]!.hp).toBeLessThan(100);
+		expect(fight.state().foes[0]!.hp).toBe(100);
+	});
+
+	it('tell the player that other commands are locked during a fight', () => {
+		openFight();
+
+		hud.dispatch({ type: 'save-slot', slot: 1 });
+
+		expect(latest().status).toBe(text('status.battleLocked'));
+	});
+
+	it('are not needed: the HUD tiles still work without a keyboard', () => {
+		const fight = openFight('ranks-wolves', (scene) => {
+			Object.assign(scene, { input: { keyboard: null } });
+		});
+		play(fight, 600);
+
+		hud.dispatch({ type: 'battle-flee' });
+
+		expect(fight.state().foes[0]!.hp).toBeLessThan(100);
+		expect(active().flee.status).toBe('channeling');
+	});
+});
+
+describe('the potion', () => {
+	it('is not spent at full HP', () => {
+		const fight = openFight('ranks-mixed');
+
+		tap(fight, actionKeys.heal);
+
+		expect(latest().status).toBe(text('status.hpAlreadyFull'));
+		expect(active().heals).toBe(3);
+		expect(sounds()).not.toContain('heal');
+	});
+
+	it('heals Grik after a hit, from Q or the HUD tile', () => {
+		const fight = openFight('ranks-mixed');
+		until(fight, () => fight.state().hero.hp < 28);
+		const hurt = fight.state().hero.hp;
+
+		tap(fight, actionKeys.heal);
+
+		expect(latest().hp).toBe(Math.min(28, hurt + 8));
+		expect(latest().status).toBe(text('status.recoveredHp'));
+		expect(active().heals).toBe(2);
+		expect(sounds()).toContain('heal');
+
+		fight.state().hero.hp = 5;
+		hud.dispatch({ type: 'heal' });
+		expect(latest().hp).toBe(13);
+		expect(active().heals).toBe(1);
+	});
+
+	it('skips what in the bag does not heal', () => {
+		const fight = openFight('ranks-mixed', (_scene, payload) => {
+			payload.saveState.inventory.stacks.unshift({ itemId: 'moonmoss', quantity: 1 });
+		});
+		fight.state().hero.hp = 10;
+
+		hud.dispatch({ type: 'heal' });
+
+		expect(latest().hp).toBe(18);
+		expect(latest().inventory.keyItems).toEqual([
+			expect.objectContaining({ itemId: 'moonmoss', quantity: 1 })
+		]);
+	});
+
+	it('says so when the bag holds none', () => {
+		const fight = openFight('ranks-wolves');
+		fight.state().hero.hp = 5;
+
+		tap(fight, actionKeys.heal);
+
+		expect(latest().status).toBe(text('status.noHealCharges'));
+		expect(latest().hp).toBe(5);
+	});
+});
+
+describe('a wind-up', () => {
+	it('crouches and shakes the foe under an amber "!", and lights the tile it is after', () => {
+		const fight = openFight();
+		untilStage(fight, 0, 'windup');
+
+		const wolf = foeSprite(0);
+		const home = standingPoint(theirs(0));
+		const offsets = Array.from({ length: 8 }, () => {
+			play(fight, 40);
+			return wolf.x - home.x;
+		});
+
+		expect(wolf.displayWidth).toBeGreaterThan(wolf.displayHeight);
+		expect(Math.max(...offsets) - Math.min(...offsets)).toBeGreaterThan(2);
+		expect(warnings()).toHaveLength(1);
+		expect(warnings()[0]!.x).toBeCloseTo(home.x);
+		expect(warnings()[0]!.y).toBeLessThan(wolf.y);
+		expect(tileColors(floor(), start)).toContain(floorColors.lit);
+	});
+
+	it('does not shake with reduced motion', () => {
+		localeState.motionReduced = true;
+		const fight = openFight();
+		untilStage(fight, 0, 'windup');
+
+		for (let frame = 0; frame < 8; frame += 1) {
+			play(fight, 40);
+			expect(foeSprite(0).x).toBeCloseTo(standingPoint(theirs(0)).x);
+		}
+		expect(warnings()).toHaveLength(1);
+	});
+
+	it('keeps the "!" clear of the gold mark when the foe is also the target', () => {
+		const fight = openFight();
+		untilStage(fight, 0, 'windup');
+
+		// The dot is the lowest part of the "!"; its radius is 6.
+		const [dot] = marks(amber, 'fillCircle');
+		const [, markTop] = targetMark()!.points;
+		expect(dot!.y + 6).toBeLessThan(markTop!.y);
+
+		const targeted = warnings()[0]!.y;
+		hud.dispatch({ type: 'battle-select-target', unitId: 'forest-wolf:1' });
+		play(fight, frameMs);
+		// Without the mark it sits closer to the head.
+		expect(warnings()[0]!.y).toBeGreaterThan(targeted);
+	});
+
+	it('leans a back-rank "!" outward, clear of the foe in the lane behind', () => {
+		const fight = openFight('ranks-mixed');
+		untilStage(fight, 2, 'windup');
+
+		const toad = standingPoint(theirs(1, 'back'));
+		const boar = standingPoint(theirs(1));
+		const columns = warnings().map((mark) => mark.x);
+
+		expect(columns).toHaveLength(2);
+		expect(columns[0]).toBeCloseTo(boar.x);
+		expect(columns[1]).toBeGreaterThan(toad.x + 30);
+	});
+});
+
+describe('an attack', () => {
+	it('sends a beast that misses over to the tile, then home with its back turned', () => {
+		const fight = openFight();
+		untilStage(fight, 0, 'windup');
+		// Down a lane, so the wolf ends up behind him and stays solid.
+		tap(fight, cursorKeys.down);
+		const wolf = foeSprite(0);
+		const home = standingPoint(theirs(0));
+		const there = visitorPoint(start);
+
+		untilStage(fight, 0, 'run');
+		expect(wolf.play).toHaveBeenLastCalledWith(clip('forestWolf', 'attack'));
+		play(fight, 120);
+		expect(wolf.x).toBeGreaterThan(there.x);
+		expect(wolf.x).toBeLessThan(home.x);
+
+		untilStage(fight, 0, 'recovery');
+		play(fight, 600);
+		expectAt(wolf, there);
+		expect(wolf.flipX).toBe(true);
+		expect(wolf.alpha).toBe(1);
+		expect(wolf.play).toHaveBeenLastCalledWith(clip('forestWolf', 'idle'));
+
+		untilStage(fight, 0, 'return');
+		play(fight, 150);
+		expect(wolf.flipX).toBe(false);
+		expect(wolf.play).toHaveBeenLastCalledWith(clip('forestWolf', 'walk'));
+
+		untilStage(fight, 0, 'home');
+		play(fight, 300);
+		expectAt(wolf, home);
+		expect(wolf.flipX).toBe(true);
+		// A beast's leap leaves no burst: that is the toad's spit.
+		expect(imagesOf(snareEffectAssets.stunDust.key)).toHaveLength(0);
+	});
+
+	it("bursts the toad's spit on the tile it lit, even after Grik has left it", () => {
+		const fight = openFight('ranks-mixed');
+		play(fight, 1_100);
+		tap(fight, cursorKeys.down);
+		untilStage(fight, 2, 'windup');
+		const [lit] = fight.state().foes[2]!.lit;
+		play(fight, 100);
+		tap(fight, cursorKeys.left);
+		expect(fight.state().hero.spot).not.toEqual(lit);
+
+		untilStage(fight, 2, 'home');
+
+		const [burst] = imagesOf(snareEffectAssets.stunDust.key);
+		expectAt(burst!, standingPoint(lit!));
+		expect(burst!.tint).toBe(0x9be7ff);
+		expect(burst!.played).toBe(snareEffectAssets.stunDust.key);
+		expect(burst!.destroy).not.toHaveBeenCalled();
+		burst!.finish();
+		expect(burst!.destroy).toHaveBeenCalledOnce();
+	});
+});
+
+describe('a snared beast', () => {
+	it('wears a rope, half behind it and half in front, with a ring that runs down', () => {
+		const fight = openFight();
+		catchWolf(fight, cursorKeys.down);
+		const wolf = foeSprite(0);
+		// The rope shows the hold: the beast keeps its own colours.
+		expect(wolf.tint).toBeNull();
+		play(fight, 200);
+
+		const coils = shown(snareEffectAssets.ropeCoilWolf.key);
+		expect(coils).toHaveLength(2);
+		const [back, front] = [...coils].sort((a, b) => a.drawnDepth - b.drawnDepth);
+		expect(back!.drawnDepth).toBeLessThan(wolf.depth);
+		expect(front!.drawnDepth).toBeGreaterThan(wolf.depth);
+		// Each is its own half of the rope picture.
+		expect(back!.crop[1]).toBe(0);
+		expect(front!.crop[1]).toBe(50);
+
+		// Enough HP to outlast the flanks, so the hold runs its whole time.
+		fight.state().foes[0]!.hp = 1_000;
+		const early = holdRing()!.sweep;
+		play(fight, 1_500);
+		expect(holdRing()!.sweep).toBeGreaterThan(0);
+		expect(holdRing()!.sweep).toBeLessThan(early);
+		expect(active().enemies[0]!.status).toMatchObject({ kind: 'snared' });
+
+		untilStage(fight, 0, 'return');
+		expect(shown(snareEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
+		expect(holdRing()).toBeUndefined();
+	});
+
+	it("wears the boar's heavier rope if it is the boar", () => {
+		const fight = openFight('ranks-mixed');
+		catchWolf(fight);
+
+		expect(shown(snareEffectAssets.ropeCoilBoar.key)).toHaveLength(2);
+		expect(shown(snareEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
+	});
+
+	it('turns faint, its marks beside it, when it stands in front of Grik', () => {
+		const fight = openFight();
+		// He steps up a lane, so the held wolf is one lane nearer the viewer.
+		catchWolf(fight, cursorKeys.up);
+		play(fight, 200);
+
+		const wolf = foeSprite(0);
+		expect(wolf.alpha).toBe(0.6);
+		for (const coil of shown(snareEffectAssets.ropeCoilWolf.key)) expect(coil.alpha).toBe(0.6);
+		expect(holdRing()!.x).toBeGreaterThan(wolf.x + 30);
+		expect(targetMark()!.x).toBeGreaterThan(wolf.x + 30);
+	});
+
+	it('stays solid behind him', () => {
+		const fight = openFight();
+		catchWolf(fight, cursorKeys.down);
+		play(fight, 200);
+
+		expect(foeSprite(0).alpha).toBe(1);
+		expect(holdRing()!.x).toBeCloseTo(foeSprite(0).x);
+	});
+
+	it('makes Grik turn round when it is held behind his back', () => {
+		const fight = openFight();
+		tap(fight, cursorKeys.left);
+		play(fight, 200);
+		catchWolf(fight, cursorKeys.right);
+		expect(fight.state().foes[0]!.spot).toEqual(ours(1, 'back'));
+
+		play(fight, 300);
+
+		expect(grik.flipX).toBe(true);
+		// The origin swaps with the mirroring, so his feet stay put.
+		expect(grik.originX).toBe(heroOriginX(true));
+		expectAt(grik, standingPoint(start));
+	});
+
+	it('pulls the camera in a little, and lets it go when the hold ends', () => {
+		const fight = openFight();
+		const fitted = fitStage(fight.mock.scale).zoom;
+		catchWolf(fight);
+		play(fight, 1_000);
+
+		expect(mainCamera.zoomX / fitted).toBeCloseTo(1.06, 2);
+
+		untilStage(fight, 0, 'return');
+		play(fight, 1_000);
+		expect(mainCamera.zoomX / fitted).toBeCloseTo(1, 2);
+	});
+
+	it('leaves the camera still with reduced motion', () => {
+		localeState.motionReduced = true;
+		const fight = openFight();
+		catchWolf(fight);
+		play(fight, 1_000);
+
+		expect(mainCamera.zoomX).toBeCloseTo(fitStage(fight.mock.scale).zoom);
+	});
+});
+
+describe('spears and arrows', () => {
+	it('fly from Grik to the target, pointing at it', () => {
+		const fight = openFight();
+		const from = standingPoint(start);
+		const to = standingPoint(theirs(0));
+
+		play(fight, 320);
+		const [spear] = shown(snareEffectAssets.spear.key);
+		const early = spear!.x;
+		expect(grik.play).toHaveBeenLastCalledWith(clip('hero', 'attack'));
+		expect(sounds()).toContain('hero-swing');
+		play(fight, 100);
+
+		expect(early).toBeGreaterThan(from.x);
+		expect(spear!.x).toBeGreaterThan(early);
+		expect(spear!.x).toBeLessThan(to.x);
+		// The near lane is below Grik's, so it flies down to the right.
+		expect(spear!.rotation).toBeGreaterThan(0);
+		expect(spear!.rotation).toBeLessThan(Math.PI / 2);
+
+		play(fight, 120);
+		expect(spear!.visible).toBe(false);
+	});
+
+	it('are shorter from Drogg, who kicks back as he shoots', () => {
+		const fight = openFight();
+		play(fight, 320);
+		const spear = shown(snareEffectAssets.spear.key)[0]!.scale;
+
+		until(fight, () => fight.state().shots.some((shot) => shot.by === 'ally'));
+
+		expect(shown(snareEffectAssets.spear.key)[0]!.scale).toBeLessThan(spear);
+		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
+			expect.objectContaining({ targets: drogg(), x: '-=7', yoyo: true })
+		);
+	});
+});
+
+describe('damage', () => {
+	it('flashes the foe that is hit and pops the damage over it', () => {
+		const fight = openFight();
+		play(fight, 510);
+
+		expect(foeSprite(0).tint).toBe(hitTint);
+		expect(numbers()).toHaveLength(1);
+		expect(numbers()[0]).toMatchObject({ text: '-4', style: { color: '#f8fafc' } });
+		expect(imagesOf(snareEffectAssets.hitSpark.key)).toHaveLength(1);
+		expect(sounds()).toContain('hit');
+
+		play(fight, 150);
+		expect(foeSprite(0).tint).toBeNull();
+	});
+
+	it('names the flank on the first hit of each hold only, and keeps the rest gold', () => {
+		const fight = openFight();
+		const named = text('ui.battleFlank', { multiplier: 3 });
+		const flanks = () => numbers().filter((label) => label.style.color === '#ffd166');
+		catchWolf(fight);
+		untilStage(fight, 0, 'return');
+
+		expect(flanks().length).toBeGreaterThan(2);
+		expect(flanks().filter((label) => label.text.includes(named))).toEqual([flanks()[0]]);
+		// Drogg's arrow flanks too, so the first one may be his 9 or Grik's 12.
+		expect(flanks()[0]!.text).toMatch(/^-(9|12) {2}/);
+		expect(flanks()[0]!.text).toContain(named);
+		expect(imagesOf(snareEffectAssets.backHitSpark.key).length).toBe(flanks().length);
+
+		// The same wolf, caught again, is named again.
+		fight.state().foes[0]!.hp = 100;
+		fight.state().foes[1]!.hp = 0;
+		const before = flanks().length;
+		untilStage(fight, 0, 'home');
+		catchWolf(fight, cursorKeys.down);
+		until(fight, () => flanks().length > before + 1);
+
+		expect(flanks().filter((label) => label.text.includes(named))).toHaveLength(2);
+		expect(flanks()[before]!.text).toContain(named);
+	});
+
+	it('starts a second number under the first, but never below the feet', () => {
+		phaserState.tweenState.hold = true;
+		const fight = openFight();
+		const feet = standingPoint(theirs(0));
+		const usual = feet.y - 80 * feet.scale;
+
+		landSpears(fight, 4);
+
+		const [first, second, third, fourth] = numbers().map((label) => label.y);
+		expect(first).toBeCloseTo(usual);
+		expect(second).toBeCloseTo(usual + 34);
+		expect(third).toBeCloseTo(usual + 68);
+		expect(fourth).toBeCloseTo(feet.y);
+	});
+
+	it('removes a number once it has risen, and starts the next one at the top again', () => {
+		const fight = openFight();
+		const feet = standingPoint(theirs(0));
+
+		landSpears(fight, 2);
+
+		const [first, second] = numbers();
+		expect(first!.destroy).toHaveBeenCalled();
+		expect(second!.y).toBeCloseTo(feet.y - 80 * feet.scale);
+	});
+
+	it('shows a hit on Grik: red number, flash, then a stagger, and a jolt of the camera', () => {
+		const fight = openFight();
+		const feet = standingPoint(start);
+		until(fight, () => fight.state().hero.hp < 24);
+
+		const hurt = numbers().at(-1)!;
+		expect(hurt).toMatchObject({ text: '-4', style: { color: '#ff8a8a' } });
+		expect(hurt.x).toBeCloseTo(feet.x);
+		expect(grik.tint).toBe(hitTint);
+		expect(mainCamera.shake).toHaveBeenCalledOnce();
+		expect(sounds()).toContain('hero-hurt');
+		expect(active().hero.stance).toBe('staggered');
+
+		play(fight, 200);
+		expect(grik.tint).toBe(staggerTint);
+
+		play(fight, 400);
+		expect(grik.tint).toBeNull();
+		expect(active().hero.stance).toBe('planted');
+	});
+
+	it('does not jolt the camera with reduced motion', () => {
+		localeState.motionReduced = true;
+		const fight = openFight();
+
+		until(fight, () => fight.state().hero.hp < 24);
+
+		expect(mainCamera.shake).not.toHaveBeenCalled();
+		expect(grik.tint).toBe(hitTint);
+	});
+
+	it('lays a fallen foe down to fade, and turns the spears on the next', () => {
+		const fight = openFight();
+		fight.state().foes[0]!.hp = 1;
+		const wolf = foeSprite(0);
+
+		until(fight, () => fight.state().foes[0]!.hp === 0);
+
+		expect(wolf.play).toHaveBeenLastCalledWith(clip('forestWolf', 'dead'));
+		expect(sounds()).toContain('enemy-defeat');
+		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
+			expect.objectContaining({ targets: wolf, alpha: 0 })
+		);
+		const places = wolf.setPosition.mock.calls.length;
+		play(fight, 400);
+		expect(wolf.setPosition).toHaveBeenCalledTimes(places);
+		expect(wolf.play).toHaveBeenLastCalledWith(clip('forestWolf', 'dead'));
+		expect(shadows()).toHaveLength(3);
+		expect(active().targetUnitId).toBe('forest-wolf:1');
+		expect(active().enemies[0]).toMatchObject({ defeated: true, hp: 0 });
+	});
+
+	it('lays a foe that falls in its wind-up down at its own size and colour', () => {
+		const fight = openFight();
+		landSpears(fight, 1);
+		untilStage(fight, 0, 'windup');
+		landSpears(fight, 1);
+		fight.state().foes[0]!.hp = 1;
+		const wolf = foeSprite(0);
+		expect(wolf.displayWidth).not.toBeCloseTo(wolf.displayHeight);
+		expect(wolf.tint).toBe(hitTint);
+
+		landSpears(fight, 1);
+
+		expect(wolf.displayWidth).toBeCloseTo(wolf.displayHeight);
+		expect(wolf.tint).toBeNull();
+	});
+});
+
+describe('the end of a fight', () => {
+	it('shows the victory summary on a copy of the save, and freezes the field', () => {
+		const fight = openFight();
+		const save = structuredClone(fight.data.payload.saveState);
+
+		win(fight);
+
+		expect(latest().status).toBe(text('status.battleVictory'));
+		expect(latest().battle).toMatchObject({
+			phase: 'summary',
+			summary: { outcome: 'victory', enemiesDefeated: 2 }
+		});
+		expect(latest().battle.summary!.xpGained).toBeGreaterThan(0);
+		expect(sounds()).toContain('victory');
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining('ranks-wolves: victory'));
+		expect(fight.data.payload.saveState).toEqual(save);
+
+		const states = published.length;
+		const moves = grik.setPosition.mock.calls.length;
+		tap(fight, actionKeys.flee);
+		hud.dispatch({ type: 'battle-flee' });
+		hud.dispatch({ type: 'heal' });
+		play(fight, 500);
+		expect(published).toHaveLength(states);
+		expect(grik.setPosition).toHaveBeenCalledTimes(moves);
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+	});
+
+	it('lays Grik down and shows the defeat summary', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight();
+		fight.state().hero.hp = 1;
+
+		until(fight, () => fight.state().outcome === 'defeat');
+
+		expect(grik.play).toHaveBeenLastCalledWith(clip('hero', 'dead'));
+		// The field freezes here, so the blow's flash must not be left on him.
+		expect(grik.tint).toBeNull();
+		expect(latest().status).toBe(text('status.battleDefeat'));
+		expect(latest().battle).toMatchObject({ phase: 'summary', summary: { outcome: 'defeat' } });
+		expect(sounds()).toContain('defeat');
+	});
+
+	it('ignores Continue for half a second, so a late Space does not skip the summary', () => {
+		const fight = openFight();
+		win(fight);
+
+		fight.mock.time.now += 499;
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+
+		fight.mock.time.now += 1;
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
+	});
+
+	it('starts the next round fresh: foes up, potions back, no summary', () => {
+		const fight = openFight('ranks-mixed');
+		fight.state().hero.hp = 5;
+		hud.dispatch({ type: 'heal' });
+		win(fight);
+		fight.mock.events.emit('shutdown');
+
+		fight.scene.create(fight.data);
+
+		expect(latest().battle.phase).toBe('active');
+		expect(latest().hp).toBe(28);
+		expect(active().heals).toBe(3);
+		expect(active().enemies.every((plate) => plate.hp === plate.maxHp)).toBe(true);
+		play(fight, 600);
+		expect(fight.state().now).toBe(600);
+		expect(active().enemies.some((plate) => plate.hp < plate.maxHp)).toBe(true);
+	});
+});
+
+describe('fleeing', () => {
+	it('takes a while with Esc, then starts the fight over with no summary', () => {
+		const fight = openFight();
+
+		tap(fight, actionKeys.flee);
+		expect(active().flee).toMatchObject({ status: 'channeling' });
+		untilStage(fight, 0, 'windup');
+		expect(active().flee.progress).toBeGreaterThan(0.3);
+		tap(fight, cursorKeys.up);
+		// Pressing again does not start the count over.
+		tap(fight, actionKeys.flee);
+		play(fight, 1_300);
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+		play(fight, 100);
+
+		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
+		expect(sounds()).toContain('flee');
+		expect(published.every((state) => state.battle.phase === 'active')).toBe(true);
+	});
+
+	it('is broken off by a hit', () => {
+		const fight = openFight();
+		tap(fight, actionKeys.flee);
+
+		until(fight, () => fight.state().hero.hp < 24);
+
+		expect(active().flee).toMatchObject({ status: 'idle', progress: 0 });
+		play(fight, 800);
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+	});
+});
+
+describe('the HUD and the window', () => {
+	it('publishes every 200 ms while nothing happens, and at once when something does', () => {
+		const fight = openFight();
+
+		play(fight, 190);
+		expect(published).toHaveLength(1);
+		play(fight, 10);
+		expect(published).toHaveLength(2);
+
+		tap(fight, actionKeys.snare);
+		expect(published).toHaveLength(3);
+	});
+
+	it('refits the stage when the window changes size', () => {
+		const fight = openFight();
+		const resize = fight.mock.scale.on.mock.calls.find(([event]) => event === 'resize')![1];
+		const clock = phaserState.textMarkers[0]!;
+
+		for (const [width, height] of [
+			[2_560, 720],
+			[640, 360],
+			[800, 1_200]
+		] as const) {
+			Object.assign(fight.mock.scale, { width, height });
+			resize();
+
+			const { zoom, centerY } = fitStage({ width, height });
+			expect(mainCamera.zoomX).toBeCloseTo(zoom);
+			expect(mainCamera.centerOn).toHaveBeenLastCalledWith(640, centerY);
+			// The painting reaches every edge of the window.
+			const sky = framed('rank-sky')[0]!;
+			const ground = framed('rank-ground')[0]!;
+			expect(sky.width * zoom).toBeGreaterThanOrEqual(width - 0.5);
+			expect(ground.width * zoom).toBeGreaterThanOrEqual(width - 0.5);
+			expect((sky.y - centerY) * zoom + height / 2).toBeLessThanOrEqual(0.5);
+			expect((ground.y + ground.height - centerY) * zoom + height / 2).toBeGreaterThanOrEqual(
+				height - 0.5
+			);
+			// The clock sits just under the enemy plates at its usual size.
+			expect((clock.y - centerY) * zoom + height / 2).toBeCloseTo(battleHudBands(height).top + 12);
+			expect(clock.scale * zoom).toBeCloseTo(1);
+		}
+	});
+
+	it('stops listening to the HUD and the window once it shuts down', () => {
+		const fight = openFight();
+		const resize = fight.mock.scale.on.mock.calls.find(([event]) => event === 'resize')![1];
+
+		fight.mock.events.emit('shutdown');
+		hud.dispatch({ type: 'battle-flee' });
+
+		expect(published).toHaveLength(1);
+		expect(fight.mock.scale.off).toHaveBeenCalledWith('resize', resize);
 	});
 });

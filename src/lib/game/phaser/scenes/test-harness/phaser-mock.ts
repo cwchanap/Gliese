@@ -13,18 +13,12 @@ export const phaserState = (() => {
 		type: 2,
 		gl
 	};
-	const cursorKeys = {
-		left: { isDown: false },
-		right: { isDown: false },
-		up: { isDown: false },
-		down: { isDown: false }
-	};
-	const wasdKeys = {
-		left: { isDown: false },
-		right: { isDown: false },
-		up: { isDown: false },
-		down: { isDown: false }
-	};
+	const key = () => ({ isDown: false, justDown: false });
+	const cursorKeys = { left: key(), right: key(), up: key(), down: key() };
+	const wasdKeys = { left: key(), right: key(), up: key(), down: key() };
+	const actionKeys = { snare: key(), heal: key(), nextTarget: key(), flee: key() };
+	/** Tweens finish at once unless a test holds them to look at what they animate. */
+	const tweenState = { hold: false };
 	const interactKeys = {
 		e: { isDown: false, justDown: false },
 		space: { isDown: false, justDown: false },
@@ -50,6 +44,10 @@ export const phaserState = (() => {
 			visible: boolean;
 			flipX: boolean;
 			originX: number;
+			alpha: number;
+			tint: number | null;
+			setPosition: ReturnType<typeof vi.fn>;
+			setAlpha: ReturnType<typeof vi.fn>;
 			clearTint: ReturnType<typeof vi.fn>;
 			setDepth: ReturnType<typeof vi.fn>;
 			setDisplaySize: ReturnType<typeof vi.fn>;
@@ -69,7 +67,21 @@ export const phaserState = (() => {
 			visible: true,
 			flipX: false,
 			originX: 0.5,
-			clearTint: vi.fn(() => marker),
+			alpha: 1,
+			tint: null as number | null,
+			setPosition: vi.fn((x: number, y: number) => {
+				marker.x = x;
+				marker.y = y;
+				return marker;
+			}),
+			setAlpha: vi.fn((alpha: number) => {
+				marker.alpha = alpha;
+				return marker;
+			}),
+			clearTint: vi.fn(() => {
+				marker.tint = null;
+				return marker;
+			}),
 			setDepth: vi.fn((depth: number) => {
 				marker.depth = depth;
 				return marker;
@@ -87,7 +99,10 @@ export const phaserState = (() => {
 				marker.originX = x;
 				return marker;
 			}),
-			setTint: vi.fn(() => marker),
+			setTint: vi.fn((color: number) => {
+				marker.tint = color;
+				return marker;
+			}),
 			setVisible: vi.fn((visible: boolean) => {
 				marker.visible = visible;
 				return marker;
@@ -113,7 +128,45 @@ export const phaserState = (() => {
 	const playerMarker = createAnimatedMarker();
 	const enemyMarker = createAnimatedMarker();
 	const enemyMarkers: ReturnType<typeof createAnimatedMarker>[] = [];
-	const victoryText = { setOrigin: vi.fn() };
+	function buildText(x: number, y: number, text: string, style: { color?: string } = {}) {
+		const marker = {
+			x,
+			y,
+			text,
+			style,
+			scale: 1,
+			depth: 0,
+			active: true,
+			setOrigin: vi.fn(() => marker),
+			setDepth: vi.fn((depth: number) => {
+				marker.depth = depth;
+				return marker;
+			}),
+			setScale: vi.fn((scale: number) => {
+				marker.scale = scale;
+				return marker;
+			}),
+			setY: vi.fn((y: number) => {
+				marker.y = y;
+				return marker;
+			}),
+			setText: vi.fn((text: string) => {
+				marker.text = text;
+				return marker;
+			}),
+			destroy: vi.fn(() => {
+				marker.active = false;
+				return marker;
+			})
+		};
+		return marker;
+	}
+	const textMarkers: ReturnType<typeof buildText>[] = [];
+	function createText(...args: Parameters<typeof buildText>) {
+		const marker = buildText(...args);
+		textMarkers.push(marker);
+		return marker;
+	}
 	const textureMock = {
 		has: vi.fn(() => false),
 		add: vi.fn()
@@ -166,7 +219,9 @@ export const phaserState = (() => {
 		setZoom: vi.fn(function (this: typeof mainCamera, value: number) {
 			this.zoomX = value;
 			this.zoomY = value;
+			return this;
 		}),
+		centerOn: vi.fn(),
 		startFollow: vi.fn(),
 		setFollowOffset: vi.fn()
 	});
@@ -186,6 +241,17 @@ export const phaserState = (() => {
 		setAlpha: ReturnType<typeof vi.fn>;
 		setFrame: ReturnType<typeof vi.fn>;
 		destroy: ReturnType<typeof vi.fn>;
+		/** What `setDepth` was last given. Not `depth`: the background diagnostics read that. */
+		drawnDepth: number;
+		scale: number;
+		rotation: number;
+		tint: number | null;
+		width: number;
+		height: number;
+		crop: number[];
+		played: string | null;
+		/** Fires what was registered with `once`, such as an animation completing. */
+		finish: () => void;
 	}> = [];
 	const tileSpriteMarkers: Array<{
 		x: number;
@@ -225,9 +291,28 @@ export const phaserState = (() => {
 				color: number;
 				alpha: number;
 				lineWidth: number;
+		  }
+		| {
+				/** A filled or stroked path, or a filled shape; `x`, `y` is its first point or centre. */
+				kind:
+					| 'fillPath'
+					| 'strokePath'
+					| 'fillCircle'
+					| 'fillEllipse'
+					| 'fillRoundedRect'
+					| 'fillTriangle';
+				x: number;
+				y: number;
+				points: Array<{ x: number; y: number }>;
+				/** Radians swept, for a path drawn as an arc. */
+				sweep: number;
+				color: number;
+				alpha: number;
+				lineWidth: number;
 		  };
 	const graphicsMarkers: Array<{
 		commands: RecordedGraphicsCommand[];
+		depth: number;
 		clear: ReturnType<typeof vi.fn>;
 		destroy: ReturnType<typeof vi.fn>;
 		fillRect: ReturnType<typeof vi.fn>;
@@ -245,9 +330,77 @@ export const phaserState = (() => {
 		let lineAlpha = 1;
 		let lineWidth = 1;
 		const commands: RecordedGraphicsCommand[] = [];
+		let points: Array<{ x: number; y: number }> = [];
+		let sweep = 0;
+		const shape = (
+			kind:
+				| 'fillPath'
+				| 'strokePath'
+				| 'fillCircle'
+				| 'fillEllipse'
+				| 'fillRoundedRect'
+				| 'fillTriangle',
+			corners: Array<{ x: number; y: number }>
+		) => {
+			const stroked = kind === 'strokePath';
+			commands.push({
+				kind,
+				x: corners[0]?.x ?? 0,
+				y: corners[0]?.y ?? 0,
+				points: corners,
+				sweep,
+				color: stroked ? lineColor : fillColor,
+				alpha: stroked ? lineAlpha : fillAlpha,
+				lineWidth
+			});
+			return marker;
+		};
 		const marker = {
 			commands,
-			clear: vi.fn(() => marker),
+			depth: 0,
+			clear: vi.fn(() => {
+				commands.length = 0;
+				return marker;
+			}),
+			beginPath: vi.fn(() => {
+				points = [];
+				sweep = 0;
+				return marker;
+			}),
+			moveTo: vi.fn((x: number, y: number) => {
+				points.push({ x, y });
+				return marker;
+			}),
+			lineTo: vi.fn((x: number, y: number) => {
+				points.push({ x, y });
+				return marker;
+			}),
+			arc: vi.fn((x: number, y: number, _radius: number, from: number, to: number) => {
+				points.push({ x, y });
+				sweep = to - from;
+				return marker;
+			}),
+			closePath: vi.fn(() => marker),
+			fillPath: vi.fn(() => shape('fillPath', points)),
+			strokePath: vi.fn(() => shape('strokePath', points)),
+			fillCircle: vi.fn((x: number, y: number) => shape('fillCircle', [{ x, y }])),
+			fillEllipse: vi.fn((x: number, y: number) => shape('fillEllipse', [{ x, y }])),
+			fillRoundedRect: vi.fn((x: number, y: number, width: number, height: number) =>
+				shape('fillRoundedRect', [
+					{ x: x + width / 2, y },
+					{ x: x + width / 2, y: y + height }
+				])
+			),
+			fillTriangle: vi.fn(
+				(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) =>
+					shape('fillTriangle', [
+						{ x: x3, y: y3 },
+						{ x: x1, y: y1 },
+						{ x: x2, y: y2 }
+					])
+			),
+			strokeRoundedRect: vi.fn(() => marker),
+			strokeTriangle: vi.fn(() => marker),
 			destroy: vi.fn(() => marker),
 			fillStyle: vi.fn((color: number, alpha = 1) => {
 				fillColor = color;
@@ -272,7 +425,10 @@ export const phaserState = (() => {
 				lineAlpha = alpha;
 				return marker;
 			}),
-			setDepth: vi.fn(() => marker),
+			setDepth: vi.fn((depth: number) => {
+				marker.depth = depth;
+				return marker;
+			}),
 			strokeCircle: vi.fn((x: number, y: number, radius: number) => {
 				commands.push({
 					kind: 'strokeCircle',
@@ -356,12 +512,14 @@ export const phaserState = (() => {
 		if (imageCreationFailureKeys.has(texture)) {
 			throw new Error(`Image creation failed for ${texture}`);
 		}
+		// Effect sprites start on a numbered frame.
+		const name = typeof frame === 'string' ? frame : undefined;
 		if (
-			frame === 'hero' ||
-			frame?.startsWith('heroIdle') ||
-			frame?.startsWith('heroWalk') ||
-			frame?.startsWith('heroAttack') ||
-			frame?.startsWith('heroDead')
+			name === 'hero' ||
+			name?.startsWith('heroIdle') ||
+			name?.startsWith('heroWalk') ||
+			name?.startsWith('heroAttack') ||
+			name?.startsWith('heroDead')
 		) {
 			playerMarker.x = x;
 			playerMarker.y = y;
@@ -370,36 +528,78 @@ export const phaserState = (() => {
 		}
 
 		if (
-			frame !== undefined &&
+			name !== undefined &&
 			/^(forestWolf|mistToad|thornbackBoar|boarKing|tunnelCrawler|humanSoldier|sunCrestCaptain)/.test(
-				frame
+				name
 			)
 		) {
 			const marker = enemyMarkers.length === 0 ? enemyMarker : createAnimatedMarker();
 			marker.x = x;
 			marker.y = y;
-			marker.frame = { name: frame };
+			marker.frame = { name };
 			marker.visible = true;
 			enemyMarkers.push(marker);
 			return marker;
 		}
 
+		const listeners: Array<() => void> = [];
 		const marker = {
 			x,
 			y,
 			texture,
 			frame,
 			visible: true,
-			setDepth: vi.fn(() => {
+			drawnDepth: 0,
+			scale: 1,
+			rotation: 0,
+			tint: null as number | null,
+			width: 0,
+			height: 0,
+			crop: [] as number[],
+			played: null as string | null,
+			setDepth: vi.fn((depth: number) => {
 				if (postCreationFailureKeys.has(texture)) {
 					throw new Error(`Post-creation failure for ${texture}`);
 				}
+				marker.drawnDepth = depth;
 				return marker;
 			}),
-			setDisplaySize: vi.fn(() => marker),
+			setDisplaySize: vi.fn((width: number, height: number) => {
+				marker.width = width;
+				marker.height = height;
+				return marker;
+			}),
 			setOrigin: vi.fn(() => marker),
 			setAngle: vi.fn(() => marker),
-			setCrop: vi.fn(() => marker),
+			setCrop: vi.fn((...crop: number[]) => {
+				marker.crop = crop;
+				return marker;
+			}),
+			setTexture: vi.fn((key: string) => {
+				marker.texture = key;
+				return marker;
+			}),
+			setScale: vi.fn((scale: number) => {
+				marker.scale = scale;
+				return marker;
+			}),
+			setRotation: vi.fn((rotation: number) => {
+				marker.rotation = rotation;
+				return marker;
+			}),
+			setTint: vi.fn((color: number) => {
+				marker.tint = color;
+				return marker;
+			}),
+			play: vi.fn((key: string) => {
+				marker.played = key;
+				return marker;
+			}),
+			once: vi.fn((_event: string, callback: () => void) => {
+				listeners.push(callback);
+				return marker;
+			}),
+			finish: () => listeners.splice(0).forEach((callback) => callback()),
 			setVisible: vi.fn((visible: boolean) => {
 				marker.visible = visible;
 				return marker;
@@ -572,7 +772,8 @@ export const phaserState = (() => {
 		anims = {
 			exists: vi.fn(() => false),
 			create: vi.fn(),
-			generateFrameNames: vi.fn((_key: string, config: { frames: string[] }) => config.frames)
+			generateFrameNames: vi.fn((_key: string, config: { frames: string[] }) => config.frames),
+			generateFrameNumbers: vi.fn(() => [])
 		};
 		scale = {
 			width: 640,
@@ -599,17 +800,18 @@ export const phaserState = (() => {
 			tileSprite: vi.fn(createTileSprite),
 			sprite: vi.fn(createImage),
 			rectangle: vi.fn(createRectangle),
-			text: vi.fn(() => victoryText)
+			text: vi.fn(createText)
 		};
 		tweens = {
 			add: vi.fn((config: { onComplete?: () => void }) => {
-				config.onComplete?.();
+				if (!tweenState.hold) config.onComplete?.();
 				// Return a Tween-like stub with pause/resume so discovery-marker pulse tweens
 				// can be paused/resumed alongside visibility in updateDiscoveryMarkers().
 				return { pause: vi.fn(), resume: vi.fn() };
 			})
 		};
 		time = {
+			now: 0,
 			delayedCall: vi.fn((_delay: number, callback: () => void) => callback())
 		};
 		cameras = {
@@ -621,7 +823,7 @@ export const phaserState = (() => {
 		input = {
 			keyboard: {
 				createCursorKeys: vi.fn(() => cursorKeys),
-				addKeys: vi.fn(() => wasdKeys),
+				addKeys: vi.fn((mapping: object) => ('flee' in mapping ? actionKeys : wasdKeys)),
 				addKey: vi.fn((code: string) => getInteractKey(code))
 			}
 		};
@@ -631,7 +833,8 @@ export const phaserState = (() => {
 				(key: string) =>
 					regionalBackgroundTextureMocks.get(key) ??
 					(key === regionalBackgroundTextureKey ? regionalBackgroundTextureMock : textureMock)
-			)
+			),
+			getFrame: vi.fn(() => ({ width: 200, height: 100 }))
 		};
 
 		constructor(...args: unknown[]) {
@@ -645,6 +848,8 @@ export const phaserState = (() => {
 		renderer,
 		cursorKeys,
 		wasdKeys,
+		actionKeys,
+		tweenState,
 		interactKeys,
 		playerMarker,
 		enemyMarker,
@@ -654,7 +859,7 @@ export const phaserState = (() => {
 		enemyHealthBarBgs,
 		enemyHealthBarFills,
 		attackFlash,
-		victoryText,
+		textMarkers,
 		textureMock,
 		regionalBackgroundTextureMock,
 		regionalBackgroundTextureMocks,
@@ -682,6 +887,11 @@ export const phaserState = (() => {
 			mainCamera.setBackgroundColor.mockClear();
 			mainCamera.setBounds.mockClear();
 			mainCamera.setZoom.mockClear();
+			mainCamera.centerOn.mockClear();
+			for (const keys of [cursorKeys, wasdKeys, actionKeys]) {
+				for (const each of Object.values(keys)) Object.assign(each, key());
+			}
+			tweenState.hold = false;
 			mainCamera.startFollow.mockClear();
 			mainCamera.setFollowOffset.mockClear();
 			Object.assign(playerMarker, {
@@ -693,7 +903,9 @@ export const phaserState = (() => {
 				frame: undefined,
 				visible: true,
 				flipX: false,
-				originX: 0.5
+				originX: 0.5,
+				alpha: 1,
+				tint: null
 			});
 			Object.assign(enemyMarker, {
 				x: 0,
@@ -702,7 +914,11 @@ export const phaserState = (() => {
 				displayWidth: 0,
 				displayHeight: 0,
 				frame: undefined,
-				visible: true
+				visible: true,
+				flipX: false,
+				originX: 0.5,
+				alpha: 1,
+				tint: null
 			});
 			enemyMarkers.splice(0, enemyMarkers.length);
 			enemyHealthBarBgs.splice(0, enemyHealthBarBgs.length);
@@ -710,6 +926,11 @@ export const phaserState = (() => {
 			imageMarkers.splice(0, imageMarkers.length);
 			tileSpriteMarkers.splice(0, tileSpriteMarkers.length);
 			graphicsMarkers.splice(0, graphicsMarkers.length);
+			textMarkers.splice(0, textMarkers.length);
+			playerMarker.setPosition.mockClear();
+			playerMarker.setAlpha.mockClear();
+			enemyMarker.setPosition.mockClear();
+			enemyMarker.setAlpha.mockClear();
 			playerMarker.setDisplaySize.mockClear();
 			playerMarker.setFlipX.mockClear();
 			playerMarker.setOrigin.mockClear();
@@ -760,7 +981,6 @@ export const phaserState = (() => {
 			tilemap.addTilesetImage.mockClear();
 			tilemap.createLayer.mockClear();
 			tilemapLayer.setDepth.mockClear();
-			victoryText.setOrigin.mockReset();
 			renderer.type = 2;
 			gl.getParameter.mockReset();
 			gl.getParameter.mockReturnValue(4096);
@@ -780,6 +1000,11 @@ export function phaserModule() {
 				Between: (x1: number, y1: number, x2: number, y2: number) => Math.hypot(x2 - x1, y2 - y1)
 			}
 		},
+		Animations: {
+			Events: {
+				ANIMATION_COMPLETE: 'animationcomplete'
+			}
+		},
 		Renderer: {
 			Events: {
 				POST_RENDER: 'postrender'
@@ -793,6 +1018,8 @@ export function phaserModule() {
 					W: 'W',
 					S: 'S',
 					E: 'E',
+					Q: 'Q',
+					ESC: 'ESC',
 					SPACE: 'SPACE',
 					ENTER: 'ENTER'
 				},
