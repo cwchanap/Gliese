@@ -103,6 +103,8 @@ export class FieldCamera {
 
 	/** While a dialogue is open, looks down far enough that the hero stands above it. */
 	keepAboveDialogue(delta: number) {
+		// The next dialogue reports its own, but not before its first frame.
+		if (!this.scene.dialogue.session) this.dialogueCovers = [];
 		const goal = this.liftGoal();
 		if (goal === this.lift) return;
 		const step = get(motionReduced) ? 1 : 1 - Math.exp(-delta / LIFT_EASE_MS);
