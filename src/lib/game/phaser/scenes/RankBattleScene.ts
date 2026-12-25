@@ -59,6 +59,7 @@ import {
 	fitStage,
 	stageSize,
 	standingPoint,
+	standsBefore,
 	visitorPoint,
 	type StagePoint
 } from '$lib/game/phaser/battle-stage';
@@ -82,6 +83,8 @@ type Fighter = {
 	/** A one-shot clip holds the sprite until then. */
 	clipUntil: number;
 	flashUntil: number;
+	/** The last damage number popped off it. */
+	number: Phaser.GameObjects.Text | null;
 };
 
 type Keys = Record<Direction, Phaser.Input.Keyboard.Key>;
@@ -96,13 +99,27 @@ const foeSizes: Record<RankEnemyId, number> = {
 };
 /** How wide a held beast's rope coil is, at depth scale 1. A toad is never held. */
 const coilWidths: Record<RankEnemyId, number> = {
-	'forest-wolf': 184,
-	'thornback-boar': 220,
+	'forest-wolf': 210,
+	'thornback-boar': 250,
 	'mist-toad': 170
 };
-/** The visible art tops out about this far up a sprite's cell from its feet. */
-const headRatio = 0.68;
-const colors = { hit: 0xfff0a8, held: 0x8fd3ff, staggered: 0xff9d9d, gold: 0xffd166 };
+/** How far up a sprite's cell from its feet each foe's head is. */
+const headRatios: Partial<Record<ActorAnimationId, number>> = {
+	forestWolf: 0.62,
+	thornbackBoar: 0.72,
+	mistToad: 0.56
+};
+const colors = {
+	hit: 0xfff0a8,
+	held: 0x8fd3ff,
+	staggered: 0xff9d9d,
+	gold: 0xffd166,
+	windup: 0xffb020
+};
+/** How faint a beast gets while it stands in front of Grik. */
+const inTheWayAlpha = 0.6;
+/** The room one damage number leaves before the next on the same fighter. */
+const numberGap = 34;
 const hudPublishIntervalMs = 200;
 const glideMs = 45;
 /** The summary ignores Continue this long: Space is a combat key and Continue takes focus. */
@@ -383,13 +400,14 @@ export class RankBattleScene extends Phaser.Scene {
 		const text = flank
 			? `-${damage}  ${t(getActiveLocale(), 'ui.battleFlank', { multiplier: rankTuning.flankMultiplier })}`
 			: `-${damage}`;
-		this.popNumber(x, y - 130 * scale, text, flank ? '#ffd166' : '#f8fafc', flank);
+		// Low on the body, clear of the marks over its head.
+		this.popNumber(fighter, 80, text, flank ? '#ffd166' : '#f8fafc', flank);
 	}
 
 	private showHeroHit(damage: number) {
 		const { x, y, scale } = this.hero.at;
 		this.hero.flashUntil = this.state.now + 120;
-		this.popNumber(x, y - 140 * scale, `-${damage}`, '#ff8a8a', true);
+		this.popNumber(this.hero, 140, `-${damage}`, '#ff8a8a', true);
 		this.playOnce(snareEffectAssets.hitSpark.key, x, y - 60 * scale, scale);
 		if (!get(motionReduced)) this.cameras.main.shake(90, 0.004);
 		playSfx(this, 'hero-hurt');
@@ -477,21 +495,46 @@ export class RankBattleScene extends Phaser.Scene {
 			foe.stage === 'run' || foe.stage === 'return' || gap > 4 ? 'walk' : 'idle'
 		);
 
-		const held = foe.stage === 'held';
 		if (this.state.now < fighter.flashUntil) fighter.sprite.setTint(colors.hit);
-		else if (held) fighter.sprite.setTint(colors.held);
 		else fighter.sprite.clearTint();
 
-		if (held) this.drawHold(foe, fighter);
-		if (pickRankTarget(this.state) === foe) this.drawTargetMark(fighter);
+		const standing = foe.stage === 'recovery' || foe.stage === 'held';
+		const inTheWay = standing && standsBefore(foe.spot, this.state.hero.spot);
+		fighter.sprite.setAlpha(inTheWay ? inTheWayAlpha : 1);
+
+		const targeted = pickRankTarget(this.state) === foe;
+		// Over a beast that stands before Grik the marks would sit on his face: put them beside it.
+		const markX = fighter.at.x + (inTheWay ? fighter.size * fighter.at.scale * 0.45 : 0);
+		if (foe.stage === 'windup') this.drawWindup(foe, fighter, targeted);
+		if (foe.stage === 'held') this.drawHold(foe, fighter, markX);
+		if (targeted) this.drawTargetMark(fighter, markX);
 	}
 
-	private headY({ at, size }: Fighter): number {
-		return at.y - size * at.scale * headRatio;
+	/** The foe about to go crouches and shivers under an amber "!". */
+	private drawWindup(foe: RankFoe, fighter: Fighter, targeted: boolean) {
+		const { sprite, size, at } = fighter;
+		const drawn = size * at.scale;
+		sprite.setDisplaySize(drawn * 1.08, drawn * 0.88);
+		if (!get(motionReduced)) sprite.x += Math.sin(this.state.now / 22) * 3 * at.scale;
+
+		// Just over the head, or over the target mark when it wears one. In the back rank it
+		// leans outward, clear of the foe one lane further back.
+		const x = at.x + (foe.home.rank === 'back' ? drawn * 0.3 : 0);
+		const top = this.headY(fighter) - (targeted ? 62 : 44);
+		this.marks.lineStyle(6, 0x0b0d22, 0.9);
+		this.marks.strokeRoundedRect(x - 6, top, 12, 24, 5);
+		this.marks.strokeCircle(x, top + 34, 6);
+		this.marks.fillStyle(colors.windup, 1);
+		this.marks.fillRoundedRect(x - 6, top, 12, 24, 5);
+		this.marks.fillCircle(x, top + 34, 6);
+	}
+
+	private headY({ actorId, at, size }: Fighter): number {
+		return at.y - size * at.scale * (headRatios[actorId] ?? 0.68);
 	}
 
 	/** The rope round a held beast, back half under it and front half over, and its time left. */
-	private drawHold(foe: RankFoe, fighter: Fighter) {
+	private drawHold(foe: RankFoe, fighter: Fighter, markX: number) {
 		const { x, y, scale } = fighter.at;
 		const key =
 			foe.enemyId === 'thornback-boar'
@@ -503,9 +546,10 @@ export class RankBattleScene extends Phaser.Scene {
 
 		for (const front of [false, true]) {
 			this.useImage(key)
-				.setPosition(x, y - 6 * scale)
+				.setPosition(x, y - 18 * scale)
 				.setScale(width / frame.width)
 				.setCrop(0, front ? half : 0, frame.width, half)
+				.setAlpha(fighter.sprite.alpha)
 				.setDepth(depths.actor + y + (front ? 0.5 : -0.5));
 		}
 
@@ -513,16 +557,15 @@ export class RankBattleScene extends Phaser.Scene {
 		// Above the target mark.
 		const top = this.headY(fighter) - 32;
 		this.marks.lineStyle(6, 0x0b0d22, 0.7);
-		this.marks.strokeCircle(x, top, 13);
+		this.marks.strokeCircle(markX, top, 13);
 		this.marks.lineStyle(5, colors.held, 1);
 		this.marks.beginPath();
-		this.marks.arc(x, top, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
+		this.marks.arc(markX, top, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
 		this.marks.strokePath();
 	}
 
 	/** A small gold point over the foe the spears are flying at. */
-	private drawTargetMark(fighter: Fighter) {
-		const { x } = fighter.at;
+	private drawTargetMark(fighter: Fighter, x: number) {
 		const tip = this.headY(fighter);
 
 		this.marks.fillStyle(colors.gold, 1);
@@ -605,9 +648,17 @@ export class RankBattleScene extends Phaser.Scene {
 		}
 	}
 
-	private popNumber(x: number, y: number, text: string, color: string, big: boolean) {
+	/**
+	 * A damage number rising off a fighter from `height` above its feet. Two can land close
+	 * together (Grik's and Drogg's): the second starts under the first.
+	 */
+	private popNumber(fighter: Fighter, height: number, text: string, color: string, big: boolean) {
+		const { x, y, scale } = fighter.at;
+		const last = fighter.number;
+		const top = y - height * scale;
+		const from = last?.active ? Math.max(top, last.y + numberGap) : top;
 		const label = this.add
-			.text(x, y, text, {
+			.text(x, from, text, {
 				color,
 				fontFamily: 'Zen Maru Gothic, system-ui, sans-serif',
 				fontSize: big ? '30px' : '22px',
@@ -617,12 +668,13 @@ export class RankBattleScene extends Phaser.Scene {
 			})
 			.setOrigin(0.5)
 			.setDepth(depths.text);
+		fighter.number = label;
+		// A steady rise for its whole life, so a later number never catches it.
 		this.tweens.add({
 			targets: label,
-			y: y - 36,
-			alpha: { from: 1, to: 0, delay: 350 },
-			duration: 800,
-			ease: 'Sine.easeOut',
+			y: from - 52,
+			alpha: { from: 1, to: 0, delay: 350, duration: 800 },
+			duration: 1150,
 			onComplete: () => label.destroy()
 		});
 	}
@@ -634,7 +686,7 @@ export class RankBattleScene extends Phaser.Scene {
 		const sprite = this.add.sprite(at.x, at.y, animationPackAsset.key, asset.clips.idle.frames[0]);
 		sprite.play(asset.clips.idle.key);
 
-		return { sprite, actorId, size, at, clip: 'idle', clipUntil: 0, flashUntil: 0 };
+		return { sprite, actorId, size, at, clip: 'idle', clipUntil: 0, flashUntil: 0, number: null };
 	}
 
 	private createAlly(spot: Spot): Phaser.GameObjects.Image {

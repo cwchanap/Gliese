@@ -7,8 +7,11 @@ import type { Spot } from '$lib/game/core/rank-battle/board';
 
 export const stageSize = { width: 1280, height: 720 };
 
-/** The vanishing height, the near edge's height, how much the far edge shrinks, the half width. */
-const camera = { horizonY: -10, nearY: 606, farShrink: 0.62, halfWidth: 600 };
+/**
+ * The vanishing height, the near edge's height, how much the floor shrinks by its far edge,
+ * how much a fighter does (less, so the far ones stay readable), and the half width.
+ */
+const camera = { horizonY: -10, nearY: 606, farShrink: 0.9, figureShrink: 0.62, halfWidth: 600 };
 /** Where each lane's tiles start in depth, near lane first. */
 const laneNear = [0.03, 0.37, 0.71] as const;
 const laneDepth = 0.29;
@@ -22,13 +25,14 @@ const playRows = { top: 200, bottom: 610 };
 
 export type StagePoint = { x: number; y: number; scale: number };
 
+/** A floor point on screen, with the scale of a fighter standing there. */
 export function projectFloor(x: number, z: number): StagePoint {
-	const scale = 1 / (1 + z * camera.farShrink);
+	const shrink = 1 / (1 + z * camera.farShrink);
 
 	return {
-		x: stageSize.width / 2 + x * camera.halfWidth * scale,
-		y: camera.horizonY + (camera.nearY - camera.horizonY) * scale,
-		scale
+		x: stageSize.width / 2 + x * camera.halfWidth * shrink,
+		y: camera.horizonY + (camera.nearY - camera.horizonY) * shrink,
+		scale: 1 / (1 + z * camera.figureShrink)
 	};
 }
 
@@ -66,6 +70,11 @@ export function standingPoint(spot: Spot): StagePoint {
  */
 export function visitorPoint(spot: Spot): StagePoint {
 	return standingAt(spot, standingX[spot.rank] - visitorStep);
+}
+
+/** Whether a fighter on `near` stands in front of one on `far` on screen: one lane down. */
+export function standsBefore(near: Spot, far: Spot): boolean {
+	return near.side === far.side && near.rank === far.rank && near.lane === far.lane - 1;
 }
 
 /**

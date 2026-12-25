@@ -7,6 +7,7 @@ import {
 	projectFloor,
 	stageSize,
 	standingPoint,
+	standsBefore,
 	tileCorners,
 	visitorPoint
 } from '$lib/game/phaser/battle-stage';
@@ -21,9 +22,10 @@ describe('projectFloor', () => {
 	it('puts the near edge low and the far edge higher and smaller', () => {
 		expect(projectFloor(0, 0)).toEqual({ x: 640, y: 606, scale: 1 });
 		const far = projectFloor(1, 1);
+		// Fighters shrink less than the floor does, so the far ones stay readable.
 		expect(far.scale).toBeCloseTo(1 / 1.62);
-		expect(far.y).toBeCloseTo(-10 + 616 / 1.62);
-		expect(far.x).toBeCloseTo(640 + 600 / 1.62);
+		expect(far.y).toBeCloseTo(-10 + 616 / 1.9);
+		expect(far.x).toBeCloseTo(640 + 600 / 1.9);
 	});
 });
 
@@ -56,6 +58,29 @@ describe('the stage', () => {
 		expect(near!.y).toBeGreaterThan(mid!.y);
 		expect(mid!.y).toBeGreaterThan(far!.y);
 		expect(near!.scale).toBeGreaterThan(far!.scale);
+	});
+
+	it('keeps the lanes well apart, below the horizon, with the far fighters not tiny', () => {
+		const [near, mid, far] = ([0, 1, 2] as Lane[]).map((lane) =>
+			standingPoint({ side: 'ours', lane, rank: 'front' })
+		);
+		const floorTop = Math.min(...spots.flatMap((spot) => tileCorners(spot).map(({ y }) => y)));
+
+		expect(near!.y - mid!.y).toBeGreaterThanOrEqual(100);
+		expect(mid!.y - far!.y).toBeGreaterThanOrEqual(72);
+		expect(far!.scale).toBeGreaterThanOrEqual(0.65);
+		expect(floorTop).toBeGreaterThan(300);
+	});
+
+	it('counts a beast one lane nearer, in the same rank, as standing before a fighter', () => {
+		const grik = { side: 'ours', lane: 2, rank: 'front' } as const;
+
+		expect(standsBefore({ ...grik, lane: 1 }, grik)).toBe(true);
+		// Two lanes down it stands clear below him.
+		expect(standsBefore({ ...grik, lane: 0 }, grik)).toBe(false);
+		expect(standsBefore({ ...grik, lane: 1, rank: 'back' }, grik)).toBe(false);
+		expect(standsBefore(grik, { ...grik, lane: 1 })).toBe(false);
+		expect(standsBefore(grik, grik)).toBe(false);
 	});
 
 	it('stands every fighter inside its tile, and shrinks a tile about its middle', () => {
