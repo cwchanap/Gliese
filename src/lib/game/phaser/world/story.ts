@@ -71,9 +71,7 @@ export class WorldStory {
 	/** Takes the NPCs the freshly drawn map lays down, and poses them for the queue it opens with. */
 	adoptLyingNpcs(markers: readonly Phaser.GameObjects.Image[]) {
 		this.lyingNpcs = markers;
-		this.lyingNpcsDown = !this.scene.run.quests.pendingEffects.some(
-			(effect) => effect.type === 'play-scene'
-		);
+		this.lyingNpcsDown = !this.sceneComing;
 		poseLyingNpcs(markers, this.lyingNpcsDown);
 	}
 

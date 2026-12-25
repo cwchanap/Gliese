@@ -131,6 +131,19 @@ describe('WorldScene in the dream hunt', () => {
 		expect(droggAngle()).toBe(-90);
 	});
 
+	it('leaves Drogg lying when the queued scene waits behind a move', async () => {
+		const { homeBedside } = await import('$lib/game/content/player');
+		await dreamScene('rest-on-the-rise', anchorPoint('dream-rise-wake'), {
+			...questStateAt('rest-on-the-rise'),
+			pendingEffects: [
+				{ type: 'move-player' as const, ...homeBedside },
+				{ type: 'play-scene' as const, sceneId: 'prologue.opening' }
+			]
+		});
+
+		expect(droggAngle()).toBe(-90);
+	});
+
 	it('leaves Drogg asleep when his own talk opens, until the scene after it', async () => {
 		const drogg = anchorPoint('dream-drogg-rise');
 		const { scene, sceneState, closeDialogue } = await dreamScene('wake-drogg', {

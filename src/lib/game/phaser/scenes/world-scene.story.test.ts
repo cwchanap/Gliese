@@ -1746,7 +1746,7 @@ describe('WorldScene field HUD through a story move', () => {
 			...sceneData
 		});
 		const hidden = () => emitted.mock.calls.at(-1)![0].fieldHidden;
-		return { scene, hidden };
+		return { scene, hidden, emitted };
 	}
 
 	it('takes the HUD off as the fade starts', async () => {
@@ -1817,6 +1817,18 @@ describe('WorldScene field HUD through a story move', () => {
 		scene.update(32, 16);
 
 		expect(hidden()).toBe(false);
+	});
+
+	it('has it back on in the first publish that shows a scene', async () => {
+		const { scene, emitted } = await createMovingScene({}, [
+			{ type: 'play-scene', sceneId: 'prologue.opening' }
+		]);
+
+		scene.update(0, 16);
+		await flushStoryDialogue();
+
+		const shown = emitted.mock.calls.map(([state]) => state).filter((state) => state.dialogue);
+		expect(shown[0]).toMatchObject({ fieldHidden: false });
 	});
 
 	it('does not flash it between two scenes', async () => {

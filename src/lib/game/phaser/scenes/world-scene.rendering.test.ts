@@ -1605,6 +1605,20 @@ describe('WorldScene keeping Grik above the dialogue', () => {
 		expect(viewTop()).toBe(-39);
 	});
 
+	it('does not frame a new dialogue by the last one before its panel is measured', async () => {
+		const { scene, sceneState, viewTop } = await talkAtTheTable();
+		sceneState.dialogue.end();
+		scene.update(0, 2000);
+
+		const { createDialogueSession } = await import('$lib/game/core/dialogue');
+		sceneState.dialogue.show(
+			createDialogueSession({ id: 'next', lines: [{ speaker: 'Grik', text: 'Still cold.' }] })
+		);
+		scene.update(16, 2000);
+
+		expect(viewTop()).toBe(-72);
+	});
+
 	it('eases back across the re-render that a talk which moves the story on ends with', async () => {
 		const { scene, viewTop } = await talkAtTheTable();
 		scene.update(0, 2000);
