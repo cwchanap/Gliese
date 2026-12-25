@@ -3395,6 +3395,20 @@ test('battle keys: E steps the target along the plates, Esc flees, Q drinks a po
 	await expect(potion).toContainText('2 left');
 });
 
+test('rank battle playtest: two wolves open, and Space spends a snare', async ({ page }) => {
+	test.setTimeout(testTimeout(90_000));
+	const battle = page.getByRole('region', { name: 'Battle' });
+
+	await page.goto('/?battleTest=ranks-wolves');
+	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	await expect(battle.getByTestId('battle-plate')).toHaveCount(2);
+	const snares = battle.getByTestId('battle-snares');
+	await expect(snares).toHaveAccessibleName('3 of 3 snares');
+
+	await page.keyboard.press(' ', { delay: 90 });
+	await expect(snares).toHaveAccessibleName('2 of 3 snares');
+});
+
 test('mobile HUD stacks without overlapping controls', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await startMorningThroughOpening(page);
