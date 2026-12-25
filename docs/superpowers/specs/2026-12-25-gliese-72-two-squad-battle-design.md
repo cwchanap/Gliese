@@ -39,40 +39,46 @@ one battle to maintain and tune.
 
 ## Rules added to the test's rules
 
-The test's rules and numbers stay: 3 lanes by 2 ranks, lit spots, snares, ×3 from another lane.
+The test's rules stay: 3 lanes by 2 ranks, lit spots, snares, ×3 from another lane.
 
-**Opening.** Every fight opens still and starts on the first step, snare or call. The player can read
-the ranks and set an order first. This is the "before the fight" moment; there is no extra screen.
+**Opening.** Every fight opens still, and the player can read the ranks first. This is the "before the
+fight" moment; there is no extra screen. The first step, snare, call or flee starts the clock. Until
+then nobody throws or attacks, and only the order, the target and a potion can be used.
 
-**Enemies.** Starting numbers; the simulator settles them.
+**Enemies.** Starting numbers. They come from a trial run of the simulator, 200 runs a pack, with the
+gear Grik really carries: Mott's amulet and the practice spear in the trials, the hunter's knife in the
+raid and the tunnel (13 to 14 attack). The simulator settles them once the real rules are in.
 
-| Enemy          | HP  | Attack                                  | Damage | Snare                   |
-| -------------- | --- | --------------------------------------- | ------ | ----------------------- |
-| Forest wolf    | 100 | Lunges at one spot                      | 4      | Holds it 3.5 s          |
-| Mist toad      | 40  | Spits at one spot, never leaves         | 4      | Cannot                  |
-| Thornback boar | 150 | Charges a whole lane                    | 9      | Holds it 3 s            |
-| Tunnel crawler | 70  | Lunges at one spot, quicker than a wolf | 6      | Holds it 3 s            |
-| Human soldier  | 110 | Rushes one spot behind a shield         | 7      | Holds him 2.5 s         |
-| Boar King      | 500 | Charges a whole lane                    | 12     | Holds him 3 s, then 2 s |
-| Captain        | 999 | Rushes one spot                         | 30     | He tears through it     |
+| Enemy                              | HP   | Attack                                  | Damage | Snare                          |
+| ---------------------------------- | ---- | --------------------------------------- | ------ | ------------------------------ |
+| Forest wolf, Wildwood              | 120  | Lunges at one spot                      | 5      | Holds it 3.5 s                 |
+| Forest wolf, Mistfen and Silverpine | 200  | Lunges at one spot                      | 8      | Holds it 3.5 s                 |
+| Mist toad                          | 50   | Spits at one spot, never leaves         | 10     | Cannot                         |
+| Thornback boar                     | 180  | Charges a whole lane                    | 9      | Holds it 3 s                   |
+| Tunnel crawler                     | 210  | Lunges at one spot, quicker than a wolf | 12     | Holds it 3 s                   |
+| Human soldier                      | 220  | Rushes one spot behind a shield         | 11     | Holds him 2.5 s                |
+| Boar King                          | 1200 | Charges a whole lane                    | 14     | Holds him 3 s, 2 s once enraged |
+| Captain                            | 999  | Rushes one spot                         | 30     | He tears through it            |
 
-- **Shield.** A soldier takes nothing from throws in his own lane. From another lane they land as
-  normal. While a snare holds him the shield is down.
-- **Boar King.** At half health he enrages: he charges twice in a row, the second time down the lane
-  Grik stepped into.
-- **Captain.** He cannot drop below 1 HP. After 25 s he lights all six spots at once, and that blow
-  takes all the health Grik has left, so the scripted loss always comes.
+- **Shield.** A soldier's shield stops every throw, from any lane, while he is in his rank or running.
+  It is down while he stands on Grik's side: a moment after a miss, or as long as a snare holds him. A
+  stopped throw shows "Blocked".
+- **Boar King.** At half health he enrages. From then on he charges twice in a row: he goes home, then
+  at once lights the lane Grik is in and charges again. A snare that catches the first charge cancels
+  the second.
+- **Captain.** He cannot drop below 1 HP. After 25 s on the fight's clock he lights all six spots at
+  once, and that blow takes all the health Grik has left, so the scripted loss always comes.
 
 **Allies.** An ally stands in the far back corner, is never hurt, and acts every 1.2 s for 3 damage.
 In the dream Drogg has that corner and Borak has the near back corner, so the whole front rank is
 Grik's to step along.
 
-| Who             | When                                                                     | Big move                                                                                    |
-| --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| Drogg and Borak | The dream                                                                | Drogg: arrow rain. Borak: taunt, the next lunge goes for him and he holds the beast for 2 s |
-| Lirra           | Trials one and two, from meeting her until the hunt or gathering is done | Heals Grik for 40% of his health                                                            |
-| Drogg           | Trial three, from the north gate until the Boar King falls               | Arrow rain: 20 damage to every foe, covered or not                                          |
-| –               | Any pack met before the ally, the raid, the tunnel                       |                                                                                             |
+| Who             | When                                                              | Big move                                                                       |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Drogg and Borak | The dream                                                         | Drogg: arrow rain. Borak: ground slam, 40 damage to the beast Grik is fighting |
+| Lirra           | Trials one and two, from meeting her until the boar falls or the rest at the pond is over | Heals Grik for 40% of his health                                               |
+| Drogg           | Trial three, from the north gate until the Boar King falls        | Arrow rain: 40 damage to every foe, covered or not                             |
+| –               | Any pack met before the ally, the raid, the tunnel                |                                                                                |
 
 **Orders.** The same three for every ally: _Held first_ (default), _With Grik_ (his target), _Back
 rank_ (even behind cover). A fight always opens on the default. The dream has no order control: with
@@ -88,7 +94,7 @@ The fight can end without the last step, and it still counts as done however it 
 
 **The dream has its own numbers.** At normal strength Borak and Drogg would kill the wolf during
 Grik's first catch, after about 5 s, and he would never get to call them. So there they hit for 1, the
-wolf has 140 health, and Nerve starts at 1, which makes the first good bait pay for a call. In a quick
+wolf has 140 health and hits for 4, and Nerve starts at 1, which makes the first good bait pay for a call. In a quick
 simulation (200 runs, big moves not played) the wolf then has 56 health left after the first catch, and
 the fight takes a median of 12 s.
 
@@ -100,7 +106,7 @@ in the trials from 106 to 110.
 
 | Encounter                   | Pack                           |
 | --------------------------- | ------------------------------ |
-| Dream wolf (140 health)     | wolf F2                        |
+| Dream wolf (140 HP, hits 4) | wolf F2                        |
 | Wildwood, mouth             | wolf F1, wolf F3               |
 | Wildwood, climb             | wolf F2, wolf B2               |
 | Wildwood, crossing          | wolf F3, wolf B1               |
@@ -132,7 +138,13 @@ counted early.
   type and a count. The field shows the first one, so a pack is listed with its trail's beast first:
   a Mistfen pack shows a toad. Random pack sizes go.
 - **One table says who fights beside Grik and how hard they hit**, keyed by quest objective like the
-  other story windows. The dream is a row with two allies, not a special mode.
+  other story windows.
+- **A pack can set its foes' health and damage.** The grown wolves and the dream wolf use this, so a
+  foe's own numbers stay in `tuning.ts`.
+- **The dream is an ordinary fight with settings.** Its setup carries starting Nerve, no orders, the
+  lesson, and the wolf's half-health rule. The existing check for a faced fight turns them on.
+- **Facts about an enemy keep one home.** The half-health trigger, the captain's 1 HP floor and the
+  enraged colour are reused from the game's enemy data. Fields that only the old battle read go.
 - **The field contract keeps its shape.** `WorldScene` still hands over a fight and takes a result, so
   loot, XP, quests, fleeing, potions and the scripted loss carry on. The payload carries the foes and
   the allies in place of a type and a count.
@@ -150,9 +162,10 @@ counted early.
   the right order in most fights.
 - **Shared orders instead of three per ally.** One rule to learn and tune. The big move makes the
   allies different.
-
-- **Taunt is used in one fight.** It is a small rule on top of the hold that snares already use, and it
-  gives Borak something of his own to do in the only fight he has.
+- **Borak's big move is a plain hit.** A taunt that redirects the beast would need its own targeting and
+  hold rules for one 12-second fight.
+- **Wolves grow between trials.** Grik's attack goes from 4 to 9 over the trials. With one wolf for all of
+  them, a player who stands still wins every Mistfen and Silverpine pack.
 
 ## UI
 
