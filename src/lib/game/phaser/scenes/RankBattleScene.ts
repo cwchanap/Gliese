@@ -659,13 +659,14 @@ export class RankBattleScene extends Phaser.Scene {
 
 	/**
 	 * A damage number rising off a fighter from `height` above its feet. Two can land close
-	 * together (Grik's and Drogg's): the second starts under the first.
+	 * together (Grik's and Drogg's): the second starts under the first, but never below the feet,
+	 * where it would read as another foe's.
 	 */
 	private popNumber(fighter: Fighter, height: number, text: string, color: string, big: boolean) {
 		const { x, y, scale } = fighter.at;
 		const last = fighter.number;
 		const top = y - height * scale;
-		const from = last?.active ? Math.max(top, last.y + numberGap) : top;
+		const from = last?.active ? Math.min(Math.max(top, last.y + numberGap), y) : top;
 		const label = this.add
 			.text(x, from, text, {
 				color,
@@ -681,7 +682,7 @@ export class RankBattleScene extends Phaser.Scene {
 		// A steady rise for its whole life, so a later number never catches it.
 		this.tweens.add({
 			targets: label,
-			y: from - 52,
+			y: from - 100,
 			alpha: { from: 1, to: 0, delay: 350, duration: 800 },
 			duration: 1150,
 			onComplete: () => label.destroy()
