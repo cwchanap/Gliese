@@ -46,7 +46,8 @@ export class FieldCamera {
 		this.applyLighting();
 		this.world = { width, height };
 		camera.startFollow(scene.player!, true, CAMERA_FOLLOW_LERP, CAMERA_FOLLOW_LERP);
-		// After startFollow, which resets the follow offset.
+		// After startFollow, which centres the view on the hero without the lift.
+		camera.scrollY += this.lift;
 		this.setCenteredBounds();
 
 		// The camera diagnostic publishes a typed snapshot only — never the live
@@ -78,9 +79,8 @@ export class FieldCamera {
 		// swaps the closure via `detach`.
 		const onResize = () => {
 			// A resize re-frames at once; an open dialogue moves the view down again from there.
-			this.lift = 0;
 			this.applyZoom();
-			this.setCenteredBounds();
+			this.setLift(0);
 			diagnosticPending = scene.renderOptions.movementDiagnostics;
 		};
 		scene.scale.on('resize', onResize);
@@ -109,7 +109,13 @@ export class FieldCamera {
 		if (goal === this.lift) return;
 		const step = get(motionReduced) ? 1 : 1 - Math.exp(-delta / LIFT_EASE_MS);
 		const next = this.lift + (goal - this.lift) * step;
-		this.lift = Math.abs(goal - next) < 0.5 ? goal : next;
+		this.setLift(Math.abs(goal - next) < 0.5 ? goal : next);
+	}
+
+	/** Moves the view with the lift itself, so the follow smoothing only ever trails the hero's steps. */
+	private setLift(lift: number) {
+		this.scene.cameras.main.scrollY += lift - this.lift;
+		this.lift = lift;
 		this.setCenteredBounds();
 	}
 
