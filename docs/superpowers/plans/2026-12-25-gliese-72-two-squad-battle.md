@@ -20,8 +20,8 @@ The old battle stays live until phase 6, so the game and its tests work after ev
       with orders and big moves, Nerve, and the dream's settings.
       _Gate: rule tests._
 - [ ] **2. Packs and allies.** Add the table of 22 packs, keyed by encounter, and the ally table. Point the
-      simulator at them, with Grik's level and the gear the quests give him, and tune until the targets
-      below hold. The live map still uses its old fields.
+      simulator and the dev link at them, each fight at its reference point below, and tune until the
+      targets hold. The live map still uses its old fields.
       _Gate: simulator targets._
 - [ ] **3. Story.** Bring in the GLIESE-76 lines for all three languages (scenes and talks as story files,
       the five lesson labels as HUD text) and regenerate the story catalog.
@@ -46,24 +46,50 @@ first foe gives the name and the music. Enemy ids in packs are typed, so a wrong
 
 ## Simulator targets
 
-200 runs for each encounter but the captain's, which has its own row, at the level and with the quest
-gear the player has there. Packs that can be met before the ally joins are run both with and without
-the ally.
+Each encounter is played 200 times from its reference point, once for each kind of player. The captain has
+his own row. Packs that can be met before the ally joins are run both with and without the ally.
+
+- Every player opens with one step, so the clock always runs. The simulator counts its own frames and
+  stops a fight after 3 simulated minutes.
+- A target without a result fails the check. So does a fight that runs out of time, except the dream
+  row that expects it.
+- Nobody drinks a potion.
 
 | Player                         | Target                                                        |
 | ------------------------------ | ------------------------------------------------------------- |
 | Starts, then stands still      | Never wins                                                    |
 | Baits, 250 to 400 ms reactions | Wins every run and is never hit                               |
 | Baits, median time             | 10 to 30 s; Boar King 40 to 75 s                              |
-| Only dodges                    | At least 1.5 times slower than baiting, 1.3 with a toad       |
+| Only dodges, outside the dream | Wins, at least 1.5 times slower than baiting, 1.3 with a toad |
+| Only dodges, in the dream      | No win in 3 minutes, and the wolf never drops below 70 health |
 | Baits and calls the big move   | Faster than baiting alone with Drogg; never slower with Lirra |
 | Anyone against the captain     | Falls within 30 s                                             |
 | Baits, in the dream            | Nerve pays for a call before the wolf falls, in 95% of runs   |
 
+**Reference points.** The balance promise covers the first visit along the story road, with the earlier
+packs beaten and only the gear from quests. Level, health and attack come from the XP and the gear through the game's
+own stat code. Late returns with better gear are outside the promise.
+
+| Encounters                                | Objective                      | XP before each fight | Gear                    |
+| ----------------------------------------- | ------------------------------ | -------------------- | ----------------------- |
+| Dream wolf                                | `face-the-wolf`                | 0                    | none                    |
+| Wildwood: mouth, climb, crossing, cave    | `meet-lirra-forest` alone, `read-boar-signs` with Lirra | 0, 4, 8, 12 | amulet, practice spear |
+| Thornback boar                            | `defeat-thornback-boar`        | 16                   | amulet, practice spear  |
+| Mistfen: entry, curve, reeds, pool, gate  | `meet-lirra-mistfen` alone, `gather-moonmoss` with Lirra | 28, 32, 36, 42, 46 | amulet, practice spear |
+| Silverpine: corridor, bridge, falls, terrace | `meet-drogg-north-gate` alone, `track-the-boar-king` with Drogg | 56, 62, 68, 74 | amulet, practice spear |
+| Boar King                                 | `defeat-boar-king`             | 80                   | amulet, practice spear  |
+| Raid: lane, street, forge                 | `repel-the-soldiers`           | 110, 120, 130        | amulet, hunter's knife  |
+| Captain                                   | `charge-the-captain`           | 140                  | amulet, hunter's knife  |
+| Tunnel: threshold, core                   | `climb-to-the-ridge`           | 140, 149             | amulet, hunter's knife  |
+
 ## Acceptance (automated)
 
-- [ ] E2E: the dream wolf opens with Borak and Drogg in place and the lesson strip, each step lights in
-      turn, a call spends Nerve, and winning, falling and fleeing all move the story on.
+- [ ] E2E: Grik walks into the dream wolf with the key held down. The board stays still with _Step to
+      begin_ and with Borak and Drogg in place. The test then follows only what the screen says: a step,
+      the first catch, each lesson step in turn, and a call that spends Nerve.
+- [ ] E2E: winning, falling and fleeing in the dream all move the story on.
+- [ ] The dev link to the dream wolf gives the same fight as the live one: both allies, 1 Nerve, the lesson,
+      the half-health rule and no orders. Restarting it never writes a save slot.
 - [ ] E2E: a trial fight with Lirra: change the order, fill Nerve by baiting, spend it, win, and return
       to the field with XP and loot.
 - [ ] E2E: a raid pack counts two soldiers, and the captain ends in the scripted loss and its scene.
