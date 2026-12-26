@@ -55,6 +55,7 @@ const ringBlue = 0x8fd3ff;
 const shieldBlue = 0xa9c7ff;
 const healGreen = 0x7ef0a2;
 const summaryHoldMs = 500;
+const finalImpactHoldMs = 500;
 
 const ours = (lane: Lane, rank: Rank): Spot => ({ side: 'ours', lane, rank });
 const theirs = (lane: Lane, rank: Rank = 'front'): Spot => ({ side: 'theirs', lane, rank });
@@ -119,6 +120,8 @@ function withPotions(_scene: Mock, payload: BattleStartPayload) {
 
 type Mock = InstanceType<typeof phaserState.SceneMock>;
 type Fight = ReturnType<typeof openFight>;
+
+const isFinished = (fight: Fight) => (fight.scene as unknown as { finished: boolean }).finished;
 
 function play(fight: Fight, ms: number) {
 	for (let elapsed = 0; elapsed < ms; elapsed += frameMs) {
@@ -709,7 +712,7 @@ describe('spears and arrows', () => {
 		expect(Math.atan2(spear!.y - y, spear!.x - x)).toBeCloseTo(rotation, 1);
 	});
 
-	it('are shorter from the ally, who kicks back as she shoots', () => {
+	it('are shorter from the ally, who kicks back as she shoots and settles back', () => {
 		const fight = openFight('wildwood-wolves-climb');
 		play(fight, 320);
 		const spear = shown(snareEffectAssets.spear.key)[0]!.scale;
@@ -717,9 +720,19 @@ describe('spears and arrows', () => {
 		until(fight, () => fight.state().shots.some((shot) => shot.by === 'ally'));
 
 		expect(shown(snareEffectAssets.spear.key)[0]!.scale).toBeLessThan(spear);
-		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
-			expect.objectContaining({ targets: lirra(), x: '-=7', yoyo: true })
-		);
+		const standing = standingPoint(ours(2, 'back'));
+		play(fight, 50);
+		expect(lirra()!.x).toBeLessThan(standing.x - 0.5);
+		expect(lirra()!.y).toBeCloseTo(standing.y);
+		// The shadow stays on the standing spot while the picture kicks back.
+		expect(
+			shadows().some(
+				(shadow) => Math.abs(shadow.x - standing.x) < 1 && Math.abs(shadow.y - standing.y) < 1
+			)
+		).toBe(true);
+		play(fight, 150);
+		expect(lirra()!.x).toBeCloseTo(standing.x);
+		expect(lirra()!.y).toBeCloseTo(standing.y);
 	});
 });
 
@@ -1173,16 +1186,18 @@ describe('the allies on stage', () => {
 		expect(shadows()).toHaveLength(3);
 	});
 
-	it('kicks back each of two allies when both loose arrows', () => {
+	it('kicks back each of two allies when both loose arrows, and settles both back', () => {
 		const fight = openFight('dream-wolf');
 		until(fight, () => fight.state().shots.filter((shot) => shot.by === 'ally').length >= 2);
+		const droggSpot = standingPoint(ours(2, 'back'));
+		const borakSpot = standingPoint(ours(0, 'back'));
 
-		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
-			expect.objectContaining({ targets: drogg(), x: '-=7', yoyo: true })
-		);
-		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
-			expect.objectContaining({ targets: borak(), x: '-=7', yoyo: true })
-		);
+		play(fight, 50);
+		expect(drogg()!.x).toBeLessThan(droggSpot.x - 0.5);
+		expect(borak()!.x).toBeLessThan(borakSpot.x - 0.5);
+		play(fight, 150);
+		expect(drogg()!.x).toBeCloseTo(droggSpot.x);
+		expect(borak()!.x).toBeCloseTo(borakSpot.x);
 	});
 
 	it('calls Drogg with 1 for arrow rain on every foe', () => {
@@ -1484,9 +1499,10 @@ describe('the shield, the enraged king and the captain', () => {
 
 		state.hero.hp = 20;
 		state.now = 24_990;
-		play(fight, 20);
+		until(fight, () => state.outcome === 'defeat');
 
 		expect(state.outcome).toBe('defeat');
+		expect(isFinished(fight)).toBe(true);
 		const captainTint = getBattleEnemyDefinition('sun-crest-captain').boss!.phaseTwoColor;
 		expect(
 			imagesOf(snareEffectAssets.stunDust.key).filter((image) => image.tint === captainTint)
@@ -1494,6 +1510,16 @@ describe('the shield, the enraged king and the captain', () => {
 		for (const spot of floorSpots.filter((spot) => spot.side === 'ours')) {
 			expect(tileColors(floor(), spot)).toContain(floorColors.lit);
 		}
+		// The six-spot impact stays on screen during the hold; nothing fires or moves.
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+		const frozenNow = state.now;
+		const publishedCount = published.length;
+		play(fight, finalImpactHoldMs - frameMs);
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+		expect(state.now).toBe(frozenNow);
+		expect(published).toHaveLength(publishedCount);
+		play(fight, frameMs);
+
 		expect(fight.mock.scene.start).toHaveBeenCalledWith(
 			WorldScene.key,
 			expect.objectContaining({
@@ -1619,16 +1645,20 @@ describe('returning to the field', () => {
 		expect(fight.mock.scene.start.mock.calls[0]![1]).not.toHaveProperty('recentlyFled');
 	});
 
-	it('returns at once when Grik flees, marking the encounter as recently fled', () => {
+	it('returns after the final hold when Grik flees, marking the encounter as recently fled', () => {
 		vi.spyOn(console, 'info').mockImplementation(() => {});
 		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
 		// Nothing winds up, so the flee channel is not broken off before it completes.
 		for (const foe of fight.state().foes) foe.readyAt = 99_999;
 
 		tap(fight, actionKeys.flee);
-		until(fight, () => fight.mock.scene.start.mock.calls.length > 0, 5_000);
+		until(fight, () => isFinished(fight), 5_000);
 
 		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+		play(fight, finalImpactHoldMs - frameMs);
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+		play(fight, frameMs);
 		expect(fight.mock.scene.start).toHaveBeenCalledWith(
 			WorldScene.key,
 			expect.objectContaining({
@@ -1656,8 +1686,14 @@ describe('returning to the field', () => {
 			if (outcome === 'fled') {
 				for (const foe of state.foes) foe.readyAt = 99_999;
 				tap(fight, actionKeys.flee);
-				until(fight, () => fight.mock.scene.start.mock.calls.length > 0, 5_000);
+				until(fight, () => isFinished(fight), 5_000);
 			}
+
+			expect(isFinished(fight)).toBe(true);
+			expect(fight.mock.scene.start).not.toHaveBeenCalled();
+			play(fight, finalImpactHoldMs - frameMs);
+			expect(fight.mock.scene.start).not.toHaveBeenCalled();
+			play(fight, frameMs);
 
 			expect(published.every((pub) => pub.battle.phase === 'active')).toBe(true);
 			expect(fight.mock.scene.start).toHaveBeenCalledWith(
@@ -1669,6 +1705,69 @@ describe('returning to the field', () => {
 				})
 			);
 			expect(fight.mock.scene.start.mock.calls[0]![1]).not.toHaveProperty('recentlyFled');
+		}
+	);
+
+	it.each(['drogg', 'borak'] as const)(
+		'holds a live faced fight after a lethal %s big move, then returns with the result',
+		(ally) => {
+			vi.spyOn(console, 'info').mockImplementation(() => {});
+			const fight = openFight('dream-wolf', undefined, { live: true });
+			const state = fight.state();
+			state.foes[0]!.hp = 20;
+			state.foes[0]!.hpFloor = 0;
+			state.nerve = 3;
+
+			tap(fight, ally === 'drogg' ? actionKeys.callFirst : actionKeys.callSecond);
+
+			expect(state.outcome).toBe('victory');
+			expect(isFinished(fight)).toBe(true);
+			if (ally === 'drogg') {
+				const arrowFalls = vi
+					.mocked(fight.mock.tweens.add)
+					.mock.calls.filter(
+						([config]) =>
+							(config as { targets?: { texture?: string } }).targets?.texture ===
+							snareEffectAssets.spear.key
+					);
+				expect(arrowFalls.length).toBeGreaterThanOrEqual(3);
+			} else {
+				expect(imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+					true
+				);
+			}
+
+			// The scene is frozen during the hold: commands, keys and hits do nothing.
+			expect(fight.mock.scene.start).not.toHaveBeenCalled();
+			const frozenNow = state.now;
+			const frozenSpot = { ...state.hero.spot };
+			const frozenHp = state.hero.hp;
+			const frozenNerve = state.nerve;
+			const publishedCount = published.length;
+			hud.dispatch({ type: 'heal' });
+			hud.dispatch({ type: 'battle-call-ally', slot: 0 });
+			cursorKeys.up.justDown = true;
+			play(fight, finalImpactHoldMs - frameMs);
+			expect(fight.mock.scene.start).not.toHaveBeenCalled();
+			expect(state.now).toBe(frozenNow);
+			expect(state.hero.spot).toEqual(frozenSpot);
+			expect(state.hero.hp).toBe(frozenHp);
+			expect(state.nerve).toBe(frozenNerve);
+			expect(published).toHaveLength(publishedCount);
+			play(fight, frameMs);
+
+			expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+			expect(fight.mock.scene.start).toHaveBeenCalledWith(
+				WorldScene.key,
+				expect.objectContaining({
+					saveState: fight.data.payload.saveState,
+					reason: 'battle-result',
+					battleResult: expect.objectContaining({ outcome: 'victory' })
+				})
+			);
+			expect(fight.mock.scene.start.mock.calls[0]![1]).not.toHaveProperty('recentlyFled');
+			expect(published.every((pub) => pub.battle.phase === 'active')).toBe(true);
+			expect(phaserState.playerMarker.x).toBeCloseTo(standingPoint(frozenSpot).x);
 		}
 	);
 

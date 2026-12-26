@@ -171,6 +171,11 @@ const hudPublishIntervalMs = 200;
 const glideMs = 45;
 /** The summary ignores Continue this long: Space is a combat key and Continue takes focus. */
 const summaryHoldMs = 500;
+/** A live fight with no summary lingers this long so its final impact can be seen. */
+const finalImpactHoldMs = 500;
+/** How far an ally kicks back when shooting, and how long the kick takes to settle. */
+const allyKickDistance = 7;
+const allyKickMs = 140;
 /** The camera leans in this much while a beast is held. */
 const lean = 0.06;
 const leanMs = 160;
@@ -206,6 +211,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private hero!: Fighter;
 	private foes = new Map<string, Fighter>();
 	private allies = new Map<RankAllyId, Phaser.GameObjects.Image>();
+	private allyKicks = new Map<RankAllyId, number>();
 	private blockedUntil = new Map<string, number>();
 	private sky!: Phaser.GameObjects.Image;
 	private ground!: Phaser.GameObjects.Image;
@@ -228,6 +234,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private lean = 1;
 	private finished = false;
 	private finishedAt = 0;
+	private pendingLeave: { at: number; fled: boolean } | null = null;
 	private pendingResult: BattleResult | null = null;
 	private appliedSaveState: SaveState | null = null;
 	private removeListeners = () => {};
@@ -246,6 +253,7 @@ export class RankBattleScene extends Phaser.Scene {
 		};
 		this.foes = new Map();
 		this.allies = new Map();
+		this.allyKicks.clear();
 		this.blockedUntil.clear();
 		this.pool = [];
 		this.used = 0;
@@ -255,6 +263,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.lastHudPublishAt = 0;
 		this.lean = 1;
 		this.finished = false;
+		this.pendingLeave = null;
 		this.pendingResult = null;
 		this.appliedSaveState = null;
 
@@ -312,7 +321,11 @@ export class RankBattleScene extends Phaser.Scene {
 	}
 
 	update(_time: number, delta: number) {
-		if (!this.state || this.finished) {
+		if (!this.state) {
+			return;
+		}
+		if (this.finished) {
+			this.updatePendingLeave();
 			return;
 		}
 
@@ -429,9 +442,8 @@ export class RankBattleScene extends Phaser.Scene {
 					} else {
 						const shot = allyShots.shift();
 						const ally = shot && this.state.allies.find((each) => sameSpot(each.spot, shot.from));
-						const image = ally ? this.allies.get(ally.allyId) : null;
-						// The ally's picture is kicked back as they loose.
-						if (image) this.tweens.add({ targets: image, x: '-=7', duration: 70, yoyo: true });
+						// The ally's picture is kicked back as they loose; draw() applies the offset.
+						if (ally) this.allyKicks.set(ally.allyId, this.state.now);
 					}
 					break;
 				case 'blocked':
@@ -520,8 +532,7 @@ export class RankBattleScene extends Phaser.Scene {
 		healed: number,
 		bigMove?: { living: string[]; targetId: string | null }
 	) {
-		const image = this.allies.get(allyId);
-		if (image) this.tweens.add({ targets: image, x: '-=7', duration: 70, yoyo: true });
+		this.allyKicks.set(allyId, this.state.now);
 
 		if (allyId === 'drogg') {
 			const spearWidth = this.textures.getFrame(snareEffectAssets.spear.key).width;
@@ -623,7 +634,8 @@ export class RankBattleScene extends Phaser.Scene {
 			const point = standingPoint(ally.spot);
 			this.drawShadow(point);
 			const image = this.allies.get(ally.allyId);
-			if (image) image.setPosition(point.x, point.y).setDepth(depths.actor + point.y);
+			const kick = this.allyKickOffset(ally.allyId);
+			if (image) image.setPosition(point.x + kick, point.y).setDepth(depths.actor + point.y);
 		}
 		for (const trap of state.traps) this.drawTrap(trap);
 		for (const shot of state.shots) this.drawShot(shot);
@@ -645,6 +657,18 @@ export class RankBattleScene extends Phaser.Scene {
 	private drawShadow({ x, y, scale }: StagePoint) {
 		this.shadows.fillStyle(0x05070f, 0.4);
 		this.shadows.fillEllipse(x, y, 116 * scale, 28 * scale);
+	}
+
+	/** How far an ally's picture is kicked back from its standing point right now. */
+	private allyKickOffset(allyId: RankAllyId): number {
+		const kickedAt = this.allyKicks.get(allyId);
+		if (kickedAt === undefined) return 0;
+		const elapsed = this.state.now - kickedAt;
+		if (elapsed < 0 || elapsed >= allyKickMs) {
+			this.allyKicks.delete(allyId);
+			return 0;
+		}
+		return -allyKickDistance * Math.sin((elapsed / allyKickMs) * Math.PI);
 	}
 
 	/** Moves a fighter's picture toward where it belongs; returns how far it still has to go. */
@@ -1006,11 +1030,17 @@ export class RankBattleScene extends Phaser.Scene {
 	// ---- HUD and the end of the fight --------------------------------------
 
 	private handleHudCommand(command: HudCommand) {
-		if (command.type === 'dismiss-battle-summary' && this.pendingResult) {
-			if (this.time.now - this.finishedAt >= summaryHoldMs) this.leave();
+		if (this.finished) {
+			if (
+				!this.pendingLeave &&
+				command.type === 'dismiss-battle-summary' &&
+				this.pendingResult &&
+				this.time.now - this.finishedAt >= summaryHoldMs
+			) {
+				this.leave();
+			}
 			return;
 		}
-		if (this.finished) return;
 
 		switch (command.type) {
 			case 'heal':
@@ -1118,7 +1148,7 @@ export class RankBattleScene extends Phaser.Scene {
 		if (application.summary === null) {
 			// A faced fight is over however it ended: nothing to leave and return to.
 			const faced = isFacedFight(payload.saveState, payload.sourceEncounterId);
-			this.leave(outcome === 'fled' && !faced);
+			this.queueLeave(outcome === 'fled' && !faced);
 			return;
 		}
 
@@ -1127,6 +1157,22 @@ export class RankBattleScene extends Phaser.Scene {
 			outcome === 'victory' ? 'status.battleVictory' : 'status.battleDefeat',
 			application.summary
 		);
+	}
+
+	/** A live return waits for the final impact to settle; a throwaway fight restarts at once. */
+	private queueLeave(fled = false) {
+		if (this.startData.throwaway || !this.pendingResult) {
+			this.leave(fled);
+			return;
+		}
+		this.pendingLeave = { at: this.time.now + finalImpactHoldMs, fled };
+	}
+
+	private updatePendingLeave() {
+		const pending = this.pendingLeave;
+		if (!pending || this.time.now < pending.at) return;
+		this.pendingLeave = null;
+		this.leave(pending.fled);
 	}
 
 	/** Back to the field with the result; a `?battleTest=` fight starts over instead. */
