@@ -23,10 +23,8 @@ import type { HudBattleActive } from '$lib/game/ui-bridge/events';
 const active: HudBattleActive = {
 	targetUnitId: null,
 	enemies: [],
-	hero: { stance: 'running', focus: 0, focusSlots: 3 },
 	heals: 0,
-	flee: { status: 'idle', progress: 0 },
-	step: null
+	flee: { status: 'idle', progress: 0 }
 };
 
 function payloadFor(): BattleStartPayload {
@@ -344,21 +342,6 @@ describe('live fight HUD', () => {
 	});
 
 	describe('foe traits', () => {
-		it('counts Bound rings against the loops it takes to snare', () => {
-			const state = fight('boar-king');
-			state.enemies[0]!.boundRings = 2;
-
-			expect(build(state).enemies[0]).toMatchObject({
-				boundRings: 2,
-				loopsToSnare: 3,
-				snareProof: false
-			});
-			expect(build(fight('wolves-2')).enemies[0]).toMatchObject({
-				boundRings: 0,
-				loopsToSnare: 1
-			});
-		});
-
 		it('flags the Boar King enraged from phase 2 only', () => {
 			const state = fight('boar-king');
 
@@ -374,67 +357,15 @@ describe('live fight HUD', () => {
 			expect(result.enemies[0]).toMatchObject({ snareProof: true, enraged: false, status: null });
 			expect(build(fight('wolves-2')).enemies[0]!.snareProof).toBe(false);
 		});
-	});
 
-	describe("Grik's stance", () => {
-		const { focusEvery } = snareTuning.hero;
-
-		it('runs while he moves and throws while he stands', () => {
+		it('drops the old Bound rings, Focus and stance fields from the HUD model', () => {
 			const state = fight('wolves-2');
+			const result = build(state);
 
-			state.hero.planted = false;
-			expect(build(state).hero.stance).toBe('running');
-
-			state.hero.planted = true;
-			expect(build(state).hero.stance).toBe('planted');
-		});
-
-		it('is staggered while a hit stops his throws, before anything else', () => {
-			const state = fight('wolves-2');
-			state.now = 500;
-			state.hero.planted = true;
-			state.hero.staggeredUntil = 1_000;
-			state.lineBlockedUntil = 1_000;
-
-			expect(build(state).hero.stance).toBe('staggered');
-
-			state.now = 1_000;
-			state.lineBlockedUntil = 1_500;
-			expect(build(state).hero.stance).toBe('line-cut');
-
-			state.now = 1_500;
-			expect(build(state).hero.stance).toBe('planted');
-		});
-
-		it('shows a cut line over running and planted', () => {
-			const state = fight('wolves-2');
-			state.now = 100;
-			state.lineBlockedUntil = 600;
-
-			state.hero.planted = false;
-			expect(build(state).hero.stance).toBe('line-cut');
-
-			state.hero.planted = true;
-			expect(build(state).hero.stance).toBe('line-cut');
-		});
-
-		it('fills as many Focus pips as the throws since the last doubled one, one fewer than the cycle', () => {
-			const state = fight('wolves-2');
-
-			expect(build(state).hero).toMatchObject({ focus: 0, focusSlots: focusEvery - 1 });
-
-			state.hero.focusCount = 2;
-			expect(build(state).hero.focus).toBe(2);
-
-			state.hero.focusCount = focusEvery - 1;
-			expect(build(state).hero.focus).toBe(focusEvery - 1);
-
-			// The throw that doubles starts a new cycle.
-			state.hero.focusCount = focusEvery;
-			expect(build(state).hero.focus).toBe(0);
-
-			state.hero.focusCount = focusEvery + 1;
-			expect(build(state).hero.focus).toBe(1);
+			expect(result.enemies[0]).not.toHaveProperty('boundRings');
+			expect(result.enemies[0]).not.toHaveProperty('loopsToSnare');
+			expect(result).not.toHaveProperty('hero');
+			expect(result).not.toHaveProperty('step');
 		});
 	});
 });

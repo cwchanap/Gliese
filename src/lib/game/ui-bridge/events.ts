@@ -4,7 +4,6 @@ import type { ScreenCover } from '$lib/game/core/field-camera';
 import type { RankAllyOrder, RankLessonStep } from '$lib/game/core/rank-battle/battle';
 import type { RankAllyId } from '$lib/game/core/rank-battle/tuning';
 import type { HudQuestState } from '$lib/game/core/quests';
-import type { SnareStep } from '$lib/game/core/snare-battle/lit-step';
 import type { HudShopBuyEntry, HudShopSellEntry } from '$lib/game/core/shop';
 
 export type HudInventoryStack = {
@@ -116,31 +115,18 @@ export type HudBattleEnemyPlate = {
 	maxHp: number;
 	defeated: boolean;
 	artPath: string;
-	/** Bound rings on it now; they count up to `loopsToSnare`, then the snare takes hold. */
-	boundRings: number;
-	/** Loops it takes to snare it. */
-	loopsToSnare: number;
 	/** No loop holds it. */
 	snareProof: boolean;
 	/** Boss phase 2. */
 	enraged: boolean;
-	/** The rank battle's shield is up (a human soldier in his rank or running). */
+	/** A human soldier's shield is up (in its rank or running). */
 	shieldUp?: boolean;
 	/** A hero throw was just stopped by its shield. */
 	blocked?: boolean;
 	status: HudBattleEnemyStatus | null;
 };
 
-export type HudBattleHero = {
-	/** What Grik is doing, the most pressing first: a hit staggers him, a cut line is gone, standing still throws. */
-	stance: 'running' | 'planted' | 'staggered' | 'line-cut';
-	/** Filled Focus pips: the planted throws since the last doubled one. */
-	focus: number;
-	/** How many Focus pips there are. */
-	focusSlots: number;
-};
-
-/** The snares of the rank battle playtest. */
+/** The snares Grik carries in the rank battle. */
 export type HudBattleSnares = {
 	carried: number;
 	slots: number;
@@ -173,14 +159,11 @@ export type HudBattleActive = {
 	 * selected (all enemies defeated, or none spawned). */
 	targetUnitId: string | null;
 	enemies: HudBattleEnemyPlate[];
-	hero: HudBattleHero;
 	heals: number;
 	flee: { status: 'idle' | 'channeling'; progress: number };
-	/** The step the battle hint lights up; null outside the dream fight. */
-	step: SnareStep | null;
-	/** Only the rank battle sends it: the HUD then shows snare pips and that battle's hint. */
+	/** Snares Grik carries; the HUD shows their pips on his card. */
 	snares?: HudBattleSnares;
-	/** Only the rank battle sends these. */
+	/** Optional so the old Snare HUD keeps its shape until phase 6 removes it. */
 	allies?: HudBattleAlly[];
 	nerve?: HudBattleNerve;
 	lesson?: HudBattleLesson | null;

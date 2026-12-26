@@ -712,12 +712,12 @@ describe('GameShell battle summary', () => {
 				render(GameShell);
 				emitHudState(baseHudState(activeBattle()));
 
-				const plate = page.getByTestId('battle-plate');
-				await expect.element(plate).toHaveAttribute('aria-pressed', 'true');
-				await expect.element(plate).toHaveAccessibleName('Slime Scout 5/8');
-				expect(textOf(plate.element())).toContain('Target');
+				const plateButton = page.getByTestId('battle-plate');
+				await expect.element(plateButton).toHaveAttribute('aria-pressed', 'true');
+				await expect.element(plateButton).toHaveAccessibleName('Slime Scout 5/8');
+				expect(textOf(plateButton.element())).toContain('Target');
 
-				await plate.click();
+				await plateButton.click();
 
 				expect(commands).toContainEqual({
 					type: 'battle-select-target',
@@ -749,22 +749,37 @@ describe('GameShell battle summary', () => {
 		});
 
 		describe('foe plates', () => {
-			it('gives a lone boss one wide plate with HP over max and its Bound rings', async () => {
+			it('shows the plate labels for Shield up, Can’t be snared, Snared and Enraged', async () => {
 				render(GameShell);
 				emitHudState(
 					baseHudState(
 						activeBattle({
 							active: {
-								targetUnitId: 'boss',
+								targetUnitId: 'snared',
 								enemies: [
 									createBattleEnemyPlate({
-										unitId: 'boss',
+										unitId: 'shield',
+										enemyId: 'human-soldier',
+										name: 'Human Soldier',
+										hp: 220,
+										maxHp: 220,
+										shieldUp: true
+									}),
+									createBattleEnemyPlate({
+										unitId: 'proof',
+										enemyId: 'mist-toad',
+										name: 'Mist Toad',
+										snareProof: true
+									}),
+									createBattleEnemyPlate({
+										unitId: 'snared',
+										status: { kind: 'snared', msLeft: 3100, ratioLeft: 0.62 }
+									}),
+									createBattleEnemyPlate({
+										unitId: 'enraged',
 										enemyId: 'boar-king',
 										name: 'Boar King',
-										hp: 471,
-										maxHp: 760,
-										boundRings: 2,
-										loopsToSnare: 3
+										enraged: true
 									})
 								]
 							}
@@ -772,31 +787,39 @@ describe('GameShell battle summary', () => {
 					)
 				);
 
-				const boss = page.getByRole('button', { name: /Boar King/i });
-				await expect.element(boss).toBeVisible();
-				const plateElement = plate('boss');
-				expect(plateElement.getBoundingClientRect().width).toBeGreaterThan(500);
-				expect(textOf(plateElement)).toContain('471 / 760');
-				expect(plateElement.querySelectorAll('.ring')).toHaveLength(3);
-				expect(plateElement.querySelectorAll('.ring.on')).toHaveLength(2);
-				expect(textOf(plateElement)).toContain('Bound');
-				expect(textOf(plateElement)).toContain('One more loop brings it down');
+				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
+				expect(textOf(plate('shield'))).toContain('Shield up');
+				expect(textOf(plate('proof'))).toContain("Can't be snared");
+				expect(textOf(plate('snared'))).toContain('Snared 3.1 s');
+				expect(textOf(plate('enraged'))).toContain('Enraged');
+				expect(plate('snared').querySelector<HTMLElement>('.drain')!.style.width).toBe('62%');
+				expect(plate('snared').getAttribute('aria-pressed')).toBe('true');
+				expect(document.querySelectorAll('.target-pin')).toHaveLength(1);
+				expect(textOf(plate('snared')).match(/\d+ \/ \d+/)).toBeNull();
 			});
 
-			it('says how many loops are left when more than one is', async () => {
+			it('shows a Blocked tag and flash while a shield stops a throw', async () => {
 				render(GameShell);
 				emitHudState(
 					baseHudState(
 						activeBattle({
 							active: {
-								enemies: [createBattleEnemyPlate({ boundRings: 1, loopsToSnare: 3 })]
+								enemies: [
+									createBattleEnemyPlate({
+										unitId: 'shield',
+										name: 'Human Soldier',
+										shieldUp: true,
+										blocked: true
+									})
+								]
 							}
 						})
 					)
 				);
 
 				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
-				expect(textOf(plate('encounter:unit:0'))).toContain('2 more loops bring it down');
+				expect(textOf(plate('shield'))).toContain('Blocked');
+				expect(plate('shield').classList.contains('foe-blocked')).toBe(true);
 			});
 
 			it('gives a pack narrow plates that show HP alone', async () => {
@@ -811,101 +834,6 @@ describe('GameShell battle summary', () => {
 					expect(textOf(pack)).toContain('48');
 					expect(textOf(pack)).not.toContain('/');
 				}
-			});
-
-			it('shows no rings for a foe one loop snares or one no loop holds', async () => {
-				render(GameShell);
-				emitHudState(
-					baseHudState(
-						activeBattle({
-							active: {
-								targetUnitId: 'pack:unit:0',
-								enemies: [
-									...wolfPack(1),
-									createBattleEnemyPlate({
-										unitId: 'captain',
-										enemyId: 'sun-crest-captain',
-										name: 'Sun Crest Captain',
-										loopsToSnare: 3,
-										snareProof: true
-									})
-								]
-							}
-						})
-					)
-				);
-
-				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
-				expect(document.querySelectorAll('.ring')).toHaveLength(0);
-				expect(textOf(plate('captain'))).toContain("Can't be snared");
-			});
-
-			it('shows a Snared tag with its time left and a draining fill', async () => {
-				render(GameShell);
-				emitHudState(
-					baseHudState(
-						activeBattle({
-							active: {
-								enemies: wolfPack(1, {
-									status: { kind: 'snared', msLeft: 3100, ratioLeft: 0.62 }
-								})
-							}
-						})
-					)
-				);
-
-				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
-				const tag = plate('pack:unit:0').querySelector<HTMLElement>('.tag-snared')!;
-				expect(textOf(tag.querySelector('.tag-full')!)).toBe('Snared 3.1 s');
-				expect(tag.querySelector<HTMLElement>('.drain')!.style.width).toBe('62%');
-			});
-
-			it('shows a Stunned tag, and Snared wins over Enraged, which wins over nothing', async () => {
-				render(GameShell);
-				emitHudState(
-					baseHudState(
-						activeBattle({
-							active: {
-								enemies: [
-									createBattleEnemyPlate({
-										unitId: 'stunned',
-										enraged: true,
-										status: { kind: 'stunned', msLeft: 1000, ratioLeft: 0.4 }
-									}),
-									createBattleEnemyPlate({ unitId: 'enraged', enraged: true }),
-									createBattleEnemyPlate({ unitId: 'plain' })
-								]
-							}
-						})
-					)
-				);
-
-				await expect.element(page.getByTestId('battle-plate').first()).toBeVisible();
-				expect(textOf(plate('stunned').querySelector('.tag-full')!)).toBe('Stunned 1.0 s');
-				expect(plate('stunned').querySelectorAll('.tag')).toHaveLength(1);
-				expect(textOf(plate('enraged').querySelector('.tag')!)).toBe('Enraged');
-				expect(plate('plain').querySelectorAll('.tag')).toHaveLength(0);
-			});
-
-			it('hides the Bound rings while the foe is snared', async () => {
-				render(GameShell);
-				emitHudState(
-					baseHudState(
-						activeBattle({
-							active: {
-								enemies: [
-									createBattleEnemyPlate({
-										loopsToSnare: 3,
-										status: { kind: 'snared', msLeft: 5000, ratioLeft: 0.7 }
-									})
-								]
-							}
-						})
-					)
-				);
-
-				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
-				expect(document.querySelectorAll('.ring')).toHaveLength(0);
 			});
 
 			it('keeps a defeated foe in its place, dimmed and out of reach', async () => {
@@ -951,74 +879,30 @@ describe('GameShell battle summary', () => {
 		});
 
 		describe("Grik's plate", () => {
-			it.each([
-				['running', 'Running · laying the line'],
-				['planted', 'Planted · throwing'],
-				['staggered', 'Staggered'],
-				['line-cut', 'Line cut']
-			] as const)('says what he is doing: %s', async (stance, label) => {
-				render(GameShell);
-				emitHudState(
-					baseHudState(activeBattle({ active: { hero: { stance, focus: 0, focusSlots: 3 } } }))
-				);
-
-				const hero = page.getByTestId('battle-hero-plate');
-				await expect.element(hero).toBeVisible();
-				expect(textOf(hero.element().querySelector('.stance')!)).toBe(label);
-				expect(textOf(hero.element())).toContain('Grik');
-				expect(textOf(hero.element())).toContain('12 / 20');
-			});
-
-			it('frames the step the dream fight asks for, without moving the hint', async () => {
+			it('shows the snares carried, and hides their label in a compact window', async () => {
 				await page.viewport(1280, 720);
 				render(GameShell);
-				const show = (step: 'run' | 'snare' | 'throw' | null) =>
-					emitHudState(baseHudState(activeBattle({ active: { step } })));
-				const lit = () => [...document.querySelectorAll('.hint-row .lit')].map(textOf);
-				const phraseBoxes = () =>
-					[...document.querySelectorAll('.hint-row span')].map((span) =>
-						JSON.stringify(span.getBoundingClientRect())
-					);
-
-				show(null);
-				await expect.element(page.getByText('Run to lay the line')).toBeVisible();
-				expect(lit()).toEqual([]);
-				const unlit = phraseBoxes();
-
-				for (const [step, phrase] of [
-					['run', 'Run to lay the line'],
-					['snare', 'Cross it to snare'],
-					['throw', 'Stand still to throw']
-				] as const) {
-					show(step);
-					await vi.waitFor(() => expect(lit()).toEqual([phrase]));
-					expect(phraseBoxes()).toEqual(unlit);
-				}
-			});
-
-			it('shows the Focus pips only while planted, as many filled as he has thrown', async () => {
-				render(GameShell);
 				emitHudState(
-					baseHudState(
-						activeBattle({
-							active: { hero: { stance: 'planted', focus: 2, focusSlots: 3 } }
-						})
-					)
+					baseHudState(activeBattle({ active: { snares: { carried: 2, slots: 3, refill: 0.5 } } }))
 				);
 
-				const hero = page.getByTestId('battle-hero-plate');
-				await expect.element(hero).toBeVisible();
-				expect(hero.element().querySelectorAll('.pip')).toHaveLength(3);
-				expect(hero.element().querySelectorAll('.pip.on')).toHaveLength(2);
+				await expect
+					.element(page.getByTestId('battle-snares'))
+					.toHaveAccessibleName('2 of 3 snares');
+				expect(textOf(page.getByTestId('battle-hero-plate').element())).toContain('Snares');
+				expect(document.querySelectorAll('.snare-pip.on')).toHaveLength(2);
 
-				emitHudState(
-					baseHudState(
-						activeBattle({
-							active: { hero: { stance: 'running', focus: 2, focusSlots: 3 } }
-						})
-					)
+				await page.viewport(640, 360);
+				await vi.waitFor(() =>
+					expect(
+						getComputedStyle(
+							page.getByTestId('battle-snares').element().querySelector('.snares-label')!
+						).display
+					).toBe('none')
 				);
-				await vi.waitFor(() => expect(hero.element().querySelectorAll('.pip')).toHaveLength(0));
+				await expect
+					.element(page.getByTestId('battle-snares'))
+					.toHaveAccessibleName('2 of 3 snares');
 			});
 
 			it('turns the HP bar red at 30% and below', async () => {
@@ -1031,6 +915,100 @@ describe('GameShell battle summary', () => {
 
 				emitHudState(baseHudState(activeBattle({ hp: 6, maxHp: 20 })));
 				await vi.waitFor(() => expect(hero.element().querySelector('.bar.low')).not.toBeNull());
+			});
+		});
+
+		describe('ally card, order and lesson', () => {
+			it('cycles the order and calls the ally through HUD commands', async () => {
+				await withCommands(async (commands) => {
+					render(GameShell);
+					emitHudState(
+						baseHudState(
+							activeBattle({
+								active: {
+									allies: [{ allyId: 'lirra', name: 'Lirra', order: 'held' }],
+									nerve: { current: 3, max: 5, cost: 3 }
+								}
+							})
+						)
+					);
+
+					const order = page.getByTestId('battle-ally-order');
+					const move = page.getByTestId('battle-ally-move');
+					await expect.element(order).toBeVisible();
+					expect(textOf(order.element())).toContain('Held first');
+					expect(textOf(move.element())).toContain('Heal');
+					await expect.element(move).toBeEnabled();
+
+					await order.click();
+					await move.click();
+
+					expect(commands).toEqual([
+						{ type: 'battle-cycle-order' },
+						{ type: 'battle-call-ally', slot: 0 }
+					]);
+					expect(document.activeElement).toBe(document.body);
+				});
+			});
+
+			it('shows two dream allies in one card without an order line, each on its own slot', async () => {
+				await withCommands(async (commands) => {
+					render(GameShell);
+					emitHudState(
+						baseHudState(
+							activeBattle({
+								active: {
+									allies: [
+										{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+										{ allyId: 'borak', name: 'Borak', order: 'held' }
+									],
+									ordersEnabled: false,
+									nerve: { current: 3, max: 5, cost: 3 }
+								}
+							})
+						)
+					);
+
+					await expect.element(page.getByTestId('battle-ally-card')).toBeVisible();
+					expect(page.getByTestId('battle-ally-order').elements()).toHaveLength(0);
+					const moves = page.getByTestId('battle-ally-move').elements();
+					expect(moves).toHaveLength(2);
+					expect(textOf(moves[0]!)).toContain('Arrow rain');
+					expect(textOf(moves[1]!)).toContain('Ground slam');
+
+					await page.getByTestId('battle-ally-move').first().click();
+					await page.getByTestId('battle-ally-move').last().click();
+					expect(commands).toEqual([
+						{ type: 'battle-call-ally', slot: 0 },
+						{ type: 'battle-call-ally', slot: 1 }
+					]);
+				});
+			});
+
+			it('shows Step to begin until the first step, then the lesson strip', async () => {
+				render(GameShell);
+				emitHudState(baseHudState(activeBattle({ active: { started: false } })));
+
+				await expect.element(page.getByTestId('battle-step-to-begin')).toBeVisible();
+				expect(page.getByTestId('battle-lesson').elements()).toHaveLength(0);
+
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								started: true,
+								lesson: { index: 0, step: 'see-where-it-lands', done: false }
+							}
+						})
+					)
+				);
+				await expect.element(page.getByTestId('battle-lesson')).toBeVisible();
+				expect(page.getByTestId('battle-step-to-begin').elements()).toHaveLength(0);
+				expect(
+					document
+						.querySelector('[data-testid="battle-lesson-step"].current')
+						?.getAttribute('data-step')
+				).toBe('see-where-it-lands');
 			});
 		});
 
@@ -1134,13 +1112,11 @@ describe('GameShell battle summary', () => {
 
 				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
 				expectHudInside(1280, 720);
-				await expect.element(page.getByText('Run to lay the line')).toBeVisible();
-				// Back hits pay only on a held foe (landSpear), so the hint says so.
-				await expect.element(page.getByText('Snared/stunned back hits ×3')).toBeVisible();
+				await expect.element(page.getByText('Hit a held foe from another lane ×3')).toBeVisible();
 				await expect.element(page.getByText('Next target')).toBeVisible();
 			});
 
-			it('keeps a lone boss and its wide plate in the top band', async () => {
+			it('keeps a lone boss in the top band', async () => {
 				await page.viewport(1280, 720);
 				render(GameShell);
 				emitHudState(
@@ -1152,8 +1128,7 @@ describe('GameShell battle summary', () => {
 									createBattleEnemyPlate({
 										unitId: 'boss',
 										name: 'Boar King',
-										loopsToSnare: 3,
-										status: { kind: 'stunned', msLeft: 1500, ratioLeft: 0.6 }
+										status: { kind: 'snared', msLeft: 1500, ratioLeft: 0.6 }
 									})
 								]
 							}
@@ -1173,7 +1148,9 @@ describe('GameShell battle summary', () => {
 				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
 				expectHudInside(640, 360);
 				expect(battleHudBands(360)).toEqual({ top: 64, bottom: 72 });
-				await expect.element(page.getByText('Run to lay the line')).not.toBeVisible();
+				await expect
+					.element(page.getByText('Hit a held foe from another lane ×3'))
+					.not.toBeVisible();
 
 				await page.viewport(1000, 540);
 				await vi.waitFor(() => expectHudInside(1000, 540));
@@ -1245,13 +1222,17 @@ describe('GameShell battle summary', () => {
 			});
 
 			it('hides the hint when it would crowd Grik and the actions', async () => {
-				await page.viewport(1000, 720);
+				await page.viewport(800, 720);
 				render(GameShell);
 				emitHudState(fullFight());
 
 				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
-				expectHudInside(1000, 720);
-				await expect.element(page.getByText('Run to lay the line')).not.toBeVisible();
+				expectHudInside(800, 720);
+				expect(
+					getComputedStyle(
+						document.querySelector<HTMLElement>('[data-testid="battle-hint"] .hint-body')!
+					).display
+				).toBe('none');
 			});
 		});
 	});
