@@ -3395,7 +3395,9 @@ test('battle keys: E steps the target along the plates, Esc flees, Q drinks a po
 	await expect(potion).toContainText('2 left');
 });
 
-test('rank battle playtest: two wolves open, and Space spends a snare', async ({ page }) => {
+test('rank battle playtest: two wolves open still, and Space spends a snare after a step', async ({
+	page
+}) => {
 	test.setTimeout(testTimeout(90_000));
 	const battle = page.getByRole('region', { name: 'Battle' });
 
@@ -3405,6 +3407,9 @@ test('rank battle playtest: two wolves open, and Space spends a snare', async ({
 	const snares = battle.getByTestId('battle-snares');
 	await expect(snares).toHaveAccessibleName('3 of 3 snares');
 
+	await page.keyboard.press(' ', { delay: 90 });
+	await expect(snares).toHaveAccessibleName('3 of 3 snares');
+	await page.keyboard.press('ArrowUp', { delay: 90 });
 	await page.keyboard.press(' ', { delay: 90 });
 	await expect(snares).toHaveAccessibleName('2 of 3 snares');
 });

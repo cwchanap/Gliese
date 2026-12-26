@@ -12,6 +12,7 @@ import { isFleeChannelComplete, type FleeChannelState } from '$lib/game/core/bat
 import { resolveLootDrops } from '$lib/game/core/loot';
 import {
 	rankStepMs,
+	startRankBattle,
 	stepRankBattle,
 	type RankBattleState,
 	type RankEvent,
@@ -26,6 +27,8 @@ export function stepRankFrame(
 	input: RankInput,
 	deltaMs: number
 ): { fled: boolean; events: RankEvent[] } {
+	// Fleeing starts a fight that still stands in its opening.
+	if (!state.started && flee.status === 'channeling') startRankBattle(state);
 	if (isFleeChannelComplete(flee, state.now + rankStepMs(deltaMs))) {
 		return { fled: true, events: [] };
 	}

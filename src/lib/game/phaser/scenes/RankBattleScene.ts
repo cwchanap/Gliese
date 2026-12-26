@@ -95,13 +95,21 @@ const allySize = 190;
 const foeSizes: Record<RankEnemyId, number> = {
 	'forest-wolf': 200,
 	'thornback-boar': 232,
-	'mist-toad': 170
+	'mist-toad': 170,
+	'tunnel-crawler': 190,
+	'human-soldier': 210,
+	'boar-king': 260,
+	'sun-crest-captain': 220
 };
 /** How wide a held beast's rope coil is, at depth scale 1. A toad is never held. */
 const coilWidths: Record<RankEnemyId, number> = {
 	'forest-wolf': 210,
 	'thornback-boar': 250,
-	'mist-toad': 170
+	'mist-toad': 170,
+	'tunnel-crawler': 190,
+	'human-soldier': 210,
+	'boar-king': 280,
+	'sun-crest-captain': 210
 };
 /** How far up a sprite's cell from its feet each foe's head is. */
 const headRatios: Partial<Record<ActorAnimationId, number>> = {
