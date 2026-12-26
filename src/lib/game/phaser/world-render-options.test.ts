@@ -38,21 +38,15 @@ describe('world render URL options', () => {
 		});
 	});
 
-	it('accepts only a known battle test fight', () => {
-		expect(parseWorldRenderOptions('?battleTest=wolves-2').battleTestId).toBe('wolves-2');
-		expect(parseWorldRenderOptions('?battleTest=wolves-3').battleTestId).toBe('wolves-3');
-		expect(parseWorldRenderOptions('?battleTest=boar-king').battleTestId).toBe('boar-king');
-		expect(parseWorldRenderOptions('?battleTest=boar-king-snare').battleTestId).toBe(
-			'boar-king-snare'
-		);
+	it('accepts only a known live encounter id', () => {
 		for (const id of ['dream-wolf', 'wildwood-wolves-climb', 'core-crawlers']) {
 			expect(parseWorldRenderOptions(`?battleTest=${id}`).battleTestId, id).toBe(id);
 		}
 		for (const search of [
 			'?battleTest=',
-			'?battleTest=wolves-9',
+			'?battleTest=unknown-fight',
 			'?battleTest=mist-toad',
-			'?battleTest=ranks-wolves'
+			'?battleTest=Boar-king'
 		]) {
 			expect(parseWorldRenderOptions(search).battleTestId, search).toBeNull();
 		}

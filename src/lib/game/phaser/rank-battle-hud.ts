@@ -84,6 +84,7 @@ function buildPlates(
 			enraged: foe.phase === 2,
 			shieldUp: isShieldUp(foe),
 			blocked: state.now < (blockedUntil.get(foe.unitId) ?? 0),
+			windup: foe.hp > 0 && foe.stage === 'windup',
 			status:
 				foe.hp > 0 && foe.stage === 'held' && heldMs > 0
 					? { kind: 'snared', msLeft, ratioLeft: Math.min(1, msLeft / heldMs) }

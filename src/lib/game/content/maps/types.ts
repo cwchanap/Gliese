@@ -6,6 +6,7 @@ import type {
 import type { GridBuildingType } from '$lib/game/content/maps/grid/buildings';
 import type { LayoutRect } from '$lib/game/content/maps/layouts/layout-rects';
 import type { QuestId } from '$lib/game/content/quests';
+import type { RankFoeSetup } from '$lib/game/core/rank-battle/battle';
 import type { MapDefinition } from '$lib/game/core/types';
 import type { NavigationGrid } from '$lib/game/core/navigation';
 import type { MessageKey } from '$lib/game/i18n/translate';
@@ -51,9 +52,8 @@ export interface MapEncounter extends StoryGated {
 	id: string;
 	x: number;
 	y: number;
-	enemyId: string;
-	/** Enemies in the battle. Bosses always fight alone; unset rolls a random pack. */
-	count?: number;
+	/** The pack's foes in rank order; the first is the trail's beast shown on the map. */
+	foes: readonly RankFoeSetup[];
 }
 
 export interface MapPickup extends StoryGated {

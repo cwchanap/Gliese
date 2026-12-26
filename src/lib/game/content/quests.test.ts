@@ -97,15 +97,17 @@ describe('quest content', () => {
 						const units = world
 							.filter((map) => objective.mapIds.includes(map.id))
 							.flatMap((map) => map.encounters ?? [])
-							.filter((encounter) => encounter.enemyId === objective.enemyId)
-							.reduce((sum, encounter) => sum + (encounter.count ?? 1), 0);
+							.flatMap((encounter) => encounter.foes)
+							.filter((foe) => foe.enemyId === objective.enemyId).length;
 						expect(units, label).toBeGreaterThanOrEqual(objective.target);
 						break;
 					}
 					case 'lose-battle':
 						expect(
 							world.some((map) =>
-								map.encounters?.some((encounter) => encounter.enemyId === objective.enemyId)
+								map.encounters?.some((encounter) =>
+									encounter.foes.some((foe) => foe.enemyId === objective.enemyId)
+								)
 							),
 							label
 						).toBe(true);

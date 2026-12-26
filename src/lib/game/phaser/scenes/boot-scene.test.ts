@@ -69,96 +69,61 @@ describe('BootScene', () => {
 		expect(scene.scene.start).toHaveBeenCalledWith(WorldScene.key, resumeRequest);
 	});
 
-	it('opens the ?battleTest= fight on a throwaway save instead of the world', async () => {
-		const restoreLocation = installLocationSearch('?battleTest=wolves-2');
+	it('opens every live encounter ?battleTest= link as a throwaway rank fight at its reference payload', async () => {
+		const { rankEncounterIds } = await import('$lib/game/content/rank-battle');
 		const { BootScene } = await import('./BootScene');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
-		const scene = new BootScene();
-		Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
+		const { createRankTestPayload } = await import('$lib/game/phaser/rank-test-payload');
 
-		try {
-			scene.init();
-			scene.create();
-		} finally {
-			restoreLocation();
+		for (const encounterId of rankEncounterIds) {
+			vi.clearAllMocks();
+			const restoreLocation = installLocationSearch(`?battleTest=${encounterId}`);
+			const scene = new BootScene();
+			Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
+			try {
+				scene.init();
+				scene.create();
+			} finally {
+				restoreLocation();
+			}
+			expect(scene.scene.start, encounterId).toHaveBeenCalledOnce();
+			expect(scene.scene.start, encounterId).toHaveBeenCalledWith(RankBattleScene.key, {
+				payload: createRankTestPayload(encounterId),
+				fightId: encounterId,
+				throwaway: true
+			});
+			expect(scene.scene.start, encounterId).not.toHaveBeenCalledWith(
+				WorldScene.key,
+				expect.anything()
+			);
 		}
-
-		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
-			expect.objectContaining({
-				testFightId: 'wolves-2',
-				payload: expect.objectContaining({
-					sourceEnemyId: 'forest-wolf',
-					enemyCount: 2,
-					sourceEncounterId: 'battle-test:wolves-2'
-				})
-			})
-		);
-		expect(scene.scene.start).not.toHaveBeenCalledWith(WorldScene.key, expect.anything());
 	});
 
-	it('opens the legacy snare boar-king alias in the old battle', async () => {
-		const restoreLocation = installLocationSearch('?battleTest=boar-king-snare');
-		const { BootScene } = await import('./BootScene');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
-		const { RankBattleScene } = await import('./RankBattleScene');
-		const scene = new BootScene();
-		Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
-
-		try {
-			scene.init();
-			scene.create();
-		} finally {
-			restoreLocation();
+	it('ignores retired snare dev ids and boots the normal game', async () => {
+		for (const oldId of ['unknown-fight', 'Boar-king', 'mist-toad']) {
+			vi.clearAllMocks();
+			const restoreLocation = installLocationSearch(`?battleTest=${oldId}`);
+			const { BootScene } = await import('./BootScene');
+			const { WorldScene } = await import('./WorldScene');
+			const { RankBattleScene } = await import('./RankBattleScene');
+			const scene = new BootScene();
+			Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
+			try {
+				scene.init();
+				scene.create();
+			} finally {
+				restoreLocation();
+			}
+			expect(scene.scene.start, oldId).toHaveBeenCalledWith(WorldScene.key, {
+				reason: 'new',
+				saveState: null
+			});
+			expect(scene.scene.start, oldId).not.toHaveBeenCalledWith(
+				RankBattleScene.key,
+				expect.anything()
+			);
 		}
-
-		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
-			expect.objectContaining({
-				testFightId: 'boar-king-snare',
-				payload: expect.objectContaining({
-					sourceEnemyId: 'boar-king',
-					enemyCount: 1,
-					sourceEncounterId: 'battle-test:boar-king-snare',
-					saveState: expect.objectContaining({
-						inventory: expect.objectContaining({
-							stacks: [{ itemId: 'field-potion', quantity: 3 }]
-						})
-					})
-				})
-			})
-		);
-		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
-	});
-
-	it('opens a ?battleTest= live encounter in the rank battle with its reference payload', async () => {
-		const restoreLocation = installLocationSearch('?battleTest=wildwood-wolves-climb');
-		const { BootScene } = await import('./BootScene');
-		const { RankBattleScene } = await import('./RankBattleScene');
-		const scene = new BootScene();
-		Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
-
-		try {
-			scene.init();
-			scene.create();
-		} finally {
-			restoreLocation();
-		}
-
-		expect(scene.scene.start).toHaveBeenCalledWith(
-			RankBattleScene.key,
-			expect.objectContaining({
-				fightId: 'wildwood-wolves-climb',
-				throwaway: true,
-				payload: expect.objectContaining({
-					enemyCount: 2,
-					sourceEnemyId: 'forest-wolf',
-					sourceEncounterId: 'wildwood-wolves-climb'
-				})
-			})
-		);
-		expect(scene.scene.start).toHaveBeenCalledOnce();
 	});
 
 	it('opens the dream dev link with both allies, dream settings and the raw encounter id', async () => {
@@ -166,7 +131,6 @@ describe('BootScene', () => {
 		const { BootScene } = await import('./BootScene');
 		const { RankBattleScene } = await import('./RankBattleScene');
 		const { isFacedFight } = await import('$lib/game/core/battle');
-		const { createRankBattleSetup } = await import('$lib/game/core/rank-battle/setup');
 		const scene = new BootScene();
 		Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
 
@@ -186,21 +150,23 @@ describe('BootScene', () => {
 			throwaway?: true;
 			payload: BattleStartPayload;
 		};
-		const setup = createRankBattleSetup('dream-wolf', startData.payload.saveState);
 
 		expect(startData.fightId).toBe('dream-wolf');
 		expect(startData.throwaway).toBe(true);
 		expect(startData.payload.sourceEncounterId).toBe('dream-wolf');
 		expect(isFacedFight(startData.payload.saveState, 'dream-wolf')).toBe(true);
-		expect(startData.payload.hero).toEqual(setup.hero);
-		expect(setup.allies).toEqual(['drogg', 'borak']);
-		expect(setup.settings).toEqual({
+		expect(startData.payload.foes).toEqual([
+			{ enemyId: 'forest-wolf', lane: 1, rank: 'front', hp: 140, damage: 4 }
+		]);
+		expect(startData.payload.allies).toEqual(['drogg', 'borak']);
+		expect(startData.payload.settings).toEqual({
 			startingNerve: 1,
 			ordersEnabled: false,
 			lesson: true,
 			halfHpUntilSnared: true,
 			allyDamage: 1
 		});
+		expect(startData.payload.hero).toEqual({ hp: 20, maxHp: 20, attack: 3, defense: 0 });
 	});
 
 	it.each(['thornback-boar', 'boar-king'] as const)(
@@ -209,7 +175,6 @@ describe('BootScene', () => {
 			const restoreLocation = installLocationSearch(`?battleTest=${encounterId}`);
 			const { BootScene } = await import('./BootScene');
 			const { RankBattleScene } = await import('./RankBattleScene');
-			const { SnareBattleScene } = await import('./SnareBattleScene');
 			const scene = new BootScene();
 			Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
 
@@ -228,7 +193,6 @@ describe('BootScene', () => {
 					payload: expect.objectContaining({ sourceEncounterId: encounterId })
 				})
 			);
-			expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
 		}
 	);
 

@@ -10,13 +10,12 @@ import {
 	heroFacingsAsset,
 	heroOriginX,
 	npcPackAsset,
-	snareEffectAssets,
+	battleEffectAssets,
 	type ActorAnimationId,
 	type ActorAnimationKey,
 	type NpcPackFrameName
 } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
-import type { RankEncounterId } from '$lib/game/content/rank-battle';
 import {
 	applyBattleResultToSaveState,
 	getBattleEnemyDefinition,
@@ -58,7 +57,6 @@ import {
 	type Spot
 } from '$lib/game/core/rank-battle/board';
 import { buildRankBattleResult, stepRankFrame } from '$lib/game/core/rank-battle/encounter';
-import { createRankBattleSetup } from '$lib/game/core/rank-battle/setup';
 import {
 	rankTuning,
 	type FoeProfile,
@@ -90,7 +88,7 @@ import { WorldScene } from './WorldScene';
 export type RankBattleStartData = {
 	payload: BattleStartPayload;
 	/** The live encounter id this fight is for. */
-	fightId: RankEncounterId;
+	fightId: string;
 	/** Set by `?battleTest=`: a throwaway fight that restarts in place and never writes a save. */
 	throwaway?: true;
 };
@@ -213,9 +211,10 @@ function foePoint(foe: RankFoe, now: number): StagePoint {
 }
 
 /**
- * The two-squad rank battle (GLIESE-71, GLIESE-72), opened by `?battleTest=<encounter id>` until
- * the field swaps over. The rules live in `core/rank-battle`; this scene reads the keys, steps the
- * fight and draws it on the tilted stage. A finished throwaway fight restarts and nothing is saved.
+ * The two-squad battle (GLIESE-71, GLIESE-72): the game's only fight. Opened by the field and by
+ * `?battleTest=<encounter id>`. The rules live in `core/rank-battle`; this scene reads the keys,
+ * steps the fight and draws it on the tilted stage. A finished throwaway fight restarts and nothing
+ * is saved.
  */
 export class RankBattleScene extends Phaser.Scene {
 	static readonly key = 'rank-battle';
@@ -260,7 +259,12 @@ export class RankBattleScene extends Phaser.Scene {
 
 	create(data: RankBattleStartData) {
 		this.startData = data;
-		this.state = createRankBattle(createRankBattleSetup(data.fightId, data.payload.saveState));
+		this.state = createRankBattle({
+			foes: data.payload.foes,
+			allies: data.payload.allies,
+			hero: data.payload.hero,
+			settings: data.payload.settings
+		});
 		const { inventory } = data.payload.saveState;
 		this.inventory = {
 			stacks: inventory.stacks.map((stack) => ({ ...stack })),
@@ -330,7 +334,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.draw(0);
 
 		setAmbience(this, null);
-		setMusic(this, battleMusicFor(data.payload.sourceEnemyId));
+		setMusic(this, battleMusicFor(data.payload.foes[0]!.enemyId));
 		playSfx(this, 'battle-start');
 		this.publishHud('status.battleStarted');
 	}
@@ -506,7 +510,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 		if (profile.attack === 'spit') {
 			const at = standingPoint(spot);
-			this.playOnce(snareEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(0x9be7ff);
+			this.playOnce(battleEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(0x9be7ff);
 			return;
 		}
 
@@ -515,7 +519,7 @@ export class RankBattleScene extends Phaser.Scene {
 			const color = getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor ?? colors.gold;
 			for (const litSpot of foe.lit) {
 				const at = standingPoint(litSpot);
-				this.playOnce(snareEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(color);
+				this.playOnce(battleEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(color);
 			}
 			playSfx(this, 'boss-roar');
 			if (!get(motionReduced)) this.cameras.main.shake(220, 0.012);
@@ -528,7 +532,7 @@ export class RankBattleScene extends Phaser.Scene {
 		if (!fighter) return;
 		this.blockedUntil.set(unitId, this.state.now + blockedMs);
 		const { x, y, scale } = fighter.at;
-		this.playOnce(snareEffectAssets.hitSpark.key, x, y - 60 * scale, scale).setTint(colors.shield);
+		this.playOnce(battleEffectAssets.hitSpark.key, x, y - 60 * scale, scale).setTint(colors.shield);
 		this.popNumber(fighter, 110, t(getActiveLocale(), 'ui.battleBlocked'), '#a9c7ff', false);
 		playSfx(this, 'ui-select');
 	}
@@ -543,7 +547,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 		const color = getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor ?? colors.windup;
 		const { x, y, scale } = fighter.at;
-		this.playOnce(snareEffectAssets.stunDust.key, x, y, scale, 1).setTint(color);
+		this.playOnce(battleEffectAssets.stunDust.key, x, y, scale, 1).setTint(color);
 		if (!get(motionReduced)) this.cameras.main.shake(160, 0.006);
 	}
 
@@ -556,7 +560,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.allyKicks.set(allyId, this.state.now);
 
 		if (allyId === 'drogg') {
-			const spearWidth = this.textures.getFrame(snareEffectAssets.spear.key).width;
+			const spearWidth = this.textures.getFrame(battleEffectAssets.spear.key).width;
 			// The rules have applied the damage already, so the call's snapshot names the targets.
 			const living =
 				bigMove?.living ?? this.state.foes.filter((foe) => foe.hp > 0).map((foe) => foe.unitId);
@@ -569,7 +573,7 @@ export class RankBattleScene extends Phaser.Scene {
 						.image(
 							x + (arrow - 1) * 24 * scale,
 							y - (260 + arrow * 30) * scale,
-							snareEffectAssets.spear.key
+							battleEffectAssets.spear.key
 						)
 						.setOrigin(0.5)
 						.setScale((58 * scale) / spearWidth)
@@ -592,7 +596,7 @@ export class RankBattleScene extends Phaser.Scene {
 			const fighter = targetId ? this.foes.get(targetId) : null;
 			if (fighter) {
 				const { x, y, scale } = fighter.at;
-				this.playOnce(snareEffectAssets.stunDust.key, x, y, scale, 1).setTint(colors.gold);
+				this.playOnce(battleEffectAssets.stunDust.key, x, y, scale, 1).setTint(colors.gold);
 			}
 			if (!get(motionReduced)) this.cameras.main.shake(160, 0.008);
 			playSfx(this, 'hero-swing');
@@ -602,7 +606,7 @@ export class RankBattleScene extends Phaser.Scene {
 		// Lirra heals Grik; the number shows even when he is at full health and it restores 0.
 		const { x, y, scale } = this.hero.at;
 		this.popFloatingText(x, y - 140 * scale, `+${healed}`, '#7ef0a2', true);
-		this.playOnce(snareEffectAssets.hitSpark.key, x, y - 60 * scale, scale).setTint(colors.heal);
+		this.playOnce(battleEffectAssets.hitSpark.key, x, y - 60 * scale, scale).setTint(colors.heal);
 		playSfx(this, 'heal');
 	}
 
@@ -613,7 +617,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 		const { x, y, scale } = fighter.at;
 		this.playOnce(
-			flank ? snareEffectAssets.backHitSpark.key : snareEffectAssets.hitSpark.key,
+			flank ? battleEffectAssets.backHitSpark.key : battleEffectAssets.hitSpark.key,
 			x,
 			y - 60 * scale,
 			scale
@@ -632,7 +636,7 @@ export class RankBattleScene extends Phaser.Scene {
 		const { x, y, scale } = this.hero.at;
 		this.hero.flashUntil = this.state.now + 120;
 		this.popNumber(this.hero, 140, `-${damage}`, '#ff8a8a', true);
-		this.playOnce(snareEffectAssets.hitSpark.key, x, y - 60 * scale, scale);
+		this.playOnce(battleEffectAssets.hitSpark.key, x, y - 60 * scale, scale);
 		if (!get(motionReduced)) this.cameras.main.shake(90, 0.004);
 		playSfx(this, 'hero-hurt');
 		this.fleeChannel = cancelFleeChannel();
@@ -807,8 +811,8 @@ export class RankBattleScene extends Phaser.Scene {
 		const { x, y, scale } = fighter.at;
 		const key =
 			foe.enemyId === 'thornback-boar' || foe.enemyId === 'boar-king'
-				? snareEffectAssets.ropeCoilBoar.key
-				: snareEffectAssets.ropeCoilWolf.key;
+				? battleEffectAssets.ropeCoilBoar.key
+				: battleEffectAssets.ropeCoilWolf.key;
 		const frame = this.textures.getFrame(key);
 		const width = coilWidths[foe.enemyId] * scale;
 		const half = frame.height / 2;
@@ -846,7 +850,7 @@ export class RankBattleScene extends Phaser.Scene {
 	/** A set snare lies on its tile and fades as it runs out. */
 	private drawTrap(trap: { spot: Spot; expiresAt: number }) {
 		const { x, y, scale } = standingPoint(trap.spot);
-		const key = snareEffectAssets.ropeCoilWolf.key;
+		const key = battleEffectAssets.ropeCoilWolf.key;
 		const frame = this.textures.getFrame(key);
 
 		this.useImage(key)
@@ -863,7 +867,7 @@ export class RankBattleScene extends Phaser.Scene {
 		const start = { x: from.x, y: from.y - 70 * from.scale };
 		const end = { x: target.at.x, y: target.at.y - 55 * target.at.scale };
 		const flown = Math.min(1, (this.state.now - shot.firedAt) / (shot.landsAt - shot.firedAt));
-		const key = snareEffectAssets.spear.key;
+		const key = battleEffectAssets.spear.key;
 		const frame = this.textures.getFrame(key);
 		const length = (shot.by === 'hero' ? 84 : 58) * from.scale;
 
@@ -902,15 +906,15 @@ export class RankBattleScene extends Phaser.Scene {
 
 	private ensureSparkAnimations() {
 		for (const asset of [
-			snareEffectAssets.hitSpark,
-			snareEffectAssets.backHitSpark,
-			snareEffectAssets.stunDust
+			battleEffectAssets.hitSpark,
+			battleEffectAssets.backHitSpark,
+			battleEffectAssets.stunDust
 		]) {
 			if (this.anims.exists(asset.key)) continue;
 			this.anims.create({
 				key: asset.key,
 				frames: this.anims.generateFrameNumbers(asset.key, { start: 0, end: 3 }),
-				frameRate: asset.key === snareEffectAssets.stunDust.key ? 12 : 24,
+				frameRate: asset.key === battleEffectAssets.stunDust.key ? 12 : 24,
 				repeat: 0
 			});
 		}

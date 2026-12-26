@@ -51,7 +51,7 @@
 	function encounterEnemyId(encounterId: string): string | null {
 		for (const map of Object.values(maps)) {
 			const encounter = (map.encounters ?? []).find((candidate) => candidate.id === encounterId);
-			if (encounter) return encounter.enemyId;
+			if (encounter) return encounter.foes[0]?.enemyId ?? null;
 		}
 		return null;
 	}

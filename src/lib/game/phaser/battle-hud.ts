@@ -1,38 +1,22 @@
-import { getEnemyPlateArtPath } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
 import { maps, openingMapId } from '$lib/game/content/maps';
 import { startingPlayer } from '$lib/game/content/player';
 import { getQuest } from '$lib/game/content/quests';
 import { buildAreaMapState } from '$lib/game/core/area-map';
 import type { BattleStartPayload, BattleSummary } from '$lib/game/core/battle';
-import { getFleeChannelProgress, type FleeChannelState } from '$lib/game/core/battle-presentation';
 import { getBaseMaxHp } from '$lib/game/core/progression';
 import { buildHudQuestState, getStoryProgress } from '$lib/game/core/quests';
 import { clampHpToMax, deriveEffectiveStats } from '$lib/game/core/stats';
-import {
-	getEnemyProfile,
-	isSnared,
-	isStunned,
-	stunLengthMs,
-	type SnareBattleState,
-	type SnareEnemy
-} from '$lib/game/core/snare-battle/battle';
 import { applyStoryGates } from '$lib/game/core/story-gates';
 import {
 	formatRewardSummary,
-	getEnemyText,
 	getItemText,
 	getQuestObjectiveText,
 	getQuestText
 } from '$lib/game/i18n/content';
 import { getActiveLocale } from '$lib/game/i18n/store';
 import type { SaveState } from '$lib/game/save/save-state';
-import type {
-	HudBattleActive,
-	HudBattleEnemyPlate,
-	HudBattleSummary,
-	HudState
-} from '$lib/game/ui-bridge/events';
+import type { HudBattleActive, HudBattleSummary, HudState } from '$lib/game/ui-bridge/events';
 
 type HeroStats = { hp: number; maxHp: number; attack: number; defense: number };
 
@@ -48,70 +32,6 @@ export type BattleHudInput = {
 	summary: BattleSummary | null;
 	active: HudBattleActive;
 };
-
-/** What the live Snare fight shows the rank HUD (transitional until phase 6 removes it). */
-export function buildSnareHudActive(
-	state: SnareBattleState,
-	{
-		inventory,
-		fleeChannel
-	}: {
-		inventory: SaveState['inventory'];
-		fleeChannel: FleeChannelState;
-		/** Accepted for the old scene; the old Snare lesson hint is gone with the old HUD mode. */
-		lesson?: boolean;
-	}
-): HudBattleActive {
-	const { now } = state;
-
-	return {
-		targetUnitId: state.targetId,
-		enemies: state.enemies.map((enemy) => buildEnemyPlate(enemy, now)),
-		heals: countHealingItems(inventory),
-		flee: { status: fleeChannel.status, progress: getFleeChannelProgress(fleeChannel, now) }
-	};
-}
-
-function buildEnemyPlate(enemy: SnareEnemy, now: number): HudBattleEnemyPlate {
-	const profile = getEnemyProfile(enemy);
-	const hold = enemy.defeated ? null : enemyHold(enemy, now);
-
-	return {
-		unitId: enemy.unitId,
-		enemyId: enemy.enemyId,
-		name: getEnemyText(getActiveLocale(), enemy.enemyId)?.name ?? enemy.enemyId,
-		hp: enemy.hp,
-		maxHp: enemy.maxHp,
-		defeated: enemy.defeated,
-		artPath: getEnemyPlateArtPath(enemy.enemyId),
-		snareProof: profile.snareProof === true,
-		enraged: enemy.phase === 2,
-		status: hold && {
-			kind: hold.kind,
-			msLeft: hold.msLeft,
-			ratioLeft: Math.min(1, hold.msLeft / hold.totalMs)
-		}
-	};
-}
-
-/** The snare or the stun holding the enemy down, with how long it has left. */
-function enemyHold(enemy: SnareEnemy, now: number) {
-	if (isSnared(enemy, now)) {
-		return {
-			kind: 'snared' as const,
-			msLeft: enemy.snaredUntil - now,
-			totalMs: getEnemyProfile(enemy).snareMs
-		};
-	}
-	if (isStunned(enemy, now)) {
-		return {
-			kind: 'stunned' as const,
-			msLeft: enemy.stunnedUntil - now,
-			totalMs: stunLengthMs(enemy)
-		};
-	}
-	return null;
-}
 
 /** The whole HUD state of a battle: the live fight, or its summary once it ends. */
 export function buildBattleHudState(input: BattleHudInput): HudState {

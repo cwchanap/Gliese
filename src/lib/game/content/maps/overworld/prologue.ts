@@ -8,6 +8,7 @@ import type {
 	MapRect,
 	StoryGated
 } from '$lib/game/content/maps/types';
+import { rankPacks, type RankEncounterId } from '$lib/game/content/rank-battle';
 import { storyWindows } from '$lib/game/content/quests';
 import type { MessageKey } from '$lib/game/i18n/translate';
 
@@ -27,16 +28,14 @@ import { anchorPoint } from './world';
 type Pack = { encounter: MapEncounter; bounds: MapCombatBounds };
 
 function pack(
-	id: string,
+	id: RankEncounterId,
 	anchor: string,
-	enemyId: string,
-	count: number,
 	gate: StoryGated,
 	pocket: Partial<Pick<MapRect, 'width' | 'height'>> = {}
 ): Pack {
 	const at = anchorPoint(anchor);
 	return {
-		encounter: { id, ...at, enemyId, count, ...gate },
+		encounter: { id, ...at, foes: rankPacks[id].map((foe) => ({ ...foe })), ...gate },
 		bounds: {
 			id: `${id}-pocket`,
 			...at,
@@ -107,60 +106,30 @@ const dreamEnding: MapDiscovery = {
 const packs: Pack[] = [
 	// The dream: one wolf on the trail below the stairs. Its pocket is shallow, so the fight breaks
 	// out close enough for Father and Drogg, up on the rise, to be on screen when it ends.
-	pack('dream-wolf', 'dream-wolf', 'forest-wolf', 1, during('face-the-wolf'), { height: 48 }),
+	pack('dream-wolf', 'dream-wolf', during('face-the-wolf'), { height: 48 }),
 	// Trial one: the Wildwood climb from the mouth to the cave pocket.
-	pack('wildwood-wolves-mouth', 'wildwood-wolves-mouth', 'forest-wolf', 2, huntingDays),
-	pack('wildwood-wolves-climb', 'wildwood-wolves-climb', 'forest-wolf', 2, huntingDays),
-	pack('wildwood-wolves-crossing', 'wildwood-wolves-crossing', 'forest-wolf', 2, huntingDays),
-	pack('wildwood-wolves-cave', 'wildwood-wolves-cave', 'forest-wolf', 2, huntingDays),
-	pack(
-		'thornback-boar',
-		'wildwood-thornback-boar',
-		'thornback-boar',
-		1,
-		during('defeat-thornback-boar')
-	),
+	pack('wildwood-wolves-mouth', 'wildwood-wolves-mouth', huntingDays),
+	pack('wildwood-wolves-climb', 'wildwood-wolves-climb', huntingDays),
+	pack('wildwood-wolves-crossing', 'wildwood-wolves-crossing', huntingDays),
+	pack('wildwood-wolves-cave', 'wildwood-wolves-cave', huntingDays),
+	pack('thornback-boar', 'wildwood-thornback-boar', during('defeat-thornback-boar')),
 	// Trial two: toads across the Mistfen basin.
-	pack('mistfen-toads-entry', 'mistfen-toads-entry', 'mist-toad', 2, huntingDays),
-	pack('mistfen-toads-curve', 'mistfen-toads-curve', 'mist-toad', 2, huntingDays),
-	pack('mistfen-toads-reeds', 'mistfen-toads-reeds', 'mist-toad', 2, huntingDays),
-	pack('mistfen-toads-pool', 'mistfen-toads-pool', 'mist-toad', 2, huntingDays),
-	pack('mistfen-toads-gate', 'mistfen-toads-gate', 'mist-toad', 2, huntingDays),
+	pack('mistfen-toads-entry', 'mistfen-toads-entry', huntingDays),
+	pack('mistfen-toads-curve', 'mistfen-toads-curve', huntingDays),
+	pack('mistfen-toads-reeds', 'mistfen-toads-reeds', huntingDays),
+	pack('mistfen-toads-pool', 'mistfen-toads-pool', huntingDays),
+	pack('mistfen-toads-gate', 'mistfen-toads-gate', huntingDays),
 	// Trial three: wolves up the Silverpine tiers, the Boar King in his clearing.
-	pack('silverpine-wolves-corridor', 'silverpine-wolves-corridor', 'forest-wolf', 3, huntingDays),
-	pack('silverpine-wolves-bridge', 'silverpine-wolves-bridge', 'forest-wolf', 3, huntingDays),
-	pack('silverpine-wolves-falls', 'silverpine-wolves-falls', 'forest-wolf', 3, huntingDays),
-	pack('silverpine-wolves-terrace', 'silverpine-wolves-terrace', 'forest-wolf', 3, huntingDays),
-	pack('boar-king', 'silverpine-boar-king', 'boar-king', 1, during('defeat-boar-king')),
+	pack('silverpine-wolves-corridor', 'silverpine-wolves-corridor', huntingDays),
+	pack('silverpine-wolves-bridge', 'silverpine-wolves-bridge', huntingDays),
+	pack('silverpine-wolves-falls', 'silverpine-wolves-falls', huntingDays),
+	pack('silverpine-wolves-terrace', 'silverpine-wolves-terrace', huntingDays),
+	pack('boar-king', 'silverpine-boar-king', during('defeat-boar-king')),
 	// The raid: soldiers between the house and the gate, the captain on the green.
-	pack(
-		'raid-soldiers-lane',
-		'sundrop-raid-soldiers-lane',
-		'human-soldier',
-		2,
-		during('repel-the-soldiers')
-	),
-	pack(
-		'raid-soldiers-street',
-		'sundrop-raid-soldiers-street',
-		'human-soldier',
-		2,
-		during('repel-the-soldiers')
-	),
-	pack(
-		'raid-soldiers-forge',
-		'sundrop-raid-soldiers-forge',
-		'human-soldier',
-		2,
-		during('repel-the-soldiers')
-	),
-	pack(
-		'sun-crest-captain',
-		'sundrop-sun-crest-captain',
-		'sun-crest-captain',
-		1,
-		during('charge-the-captain')
-	)
+	pack('raid-soldiers-lane', 'sundrop-raid-soldiers-lane', during('repel-the-soldiers')),
+	pack('raid-soldiers-street', 'sundrop-raid-soldiers-street', during('repel-the-soldiers')),
+	pack('raid-soldiers-forge', 'sundrop-raid-soldiers-forge', during('repel-the-soldiers')),
+	pack('sun-crest-captain', 'sundrop-sun-crest-captain', during('charge-the-captain'))
 ];
 
 export const prologuePlacements = {

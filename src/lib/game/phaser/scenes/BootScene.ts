@@ -7,7 +7,7 @@ import {
 	heroFacingsAsset,
 	interiorPropAsset,
 	npcPackAsset,
-	snareEffectAssets,
+	battleEffectAssets,
 	starterPackAsset,
 	terrainTilesAsset
 } from '$lib/game/content/assets';
@@ -29,10 +29,8 @@ import {
 } from '$lib/game/phaser/renderer-diagnostics';
 import { preloadAudio } from '$lib/game/phaser/audio';
 import { createRankTestPayload } from '$lib/game/phaser/rank-test-payload';
-import { createSnareTestPayload } from '$lib/game/phaser/snare-test-payload';
 import { resolveWorldRenderOptions } from '$lib/game/phaser/world-render-options';
 import { RankBattleScene, type RankBattleStartData } from './RankBattleScene';
-import { SnareBattleScene, type SnareBattleStartData } from './SnareBattleScene';
 import { WorldScene } from './WorldScene';
 
 export class BootScene extends Phaser.Scene {
@@ -163,7 +161,7 @@ export class BootScene extends Phaser.Scene {
 		// Pickups that are not caches draw their item's icon in the field.
 		for (const item of itemList) this.load.image(itemIconTextureKey(item.id), item.iconPath);
 		preloadAudio(this.load);
-		for (const asset of Object.values(snareEffectAssets)) {
+		for (const asset of Object.values(battleEffectAssets)) {
 			if ('frameWidth' in asset) {
 				this.load.spritesheet(asset.key, asset.path, {
 					frameWidth: asset.frameWidth,
@@ -198,13 +196,6 @@ export class BootScene extends Phaser.Scene {
 				fightId,
 				throwaway: true
 			} satisfies RankBattleStartData);
-			return;
-		}
-		if (fightId) {
-			this.scene.start(SnareBattleScene.key, {
-				payload: createSnareTestPayload(fightId),
-				testFightId: fightId
-			} satisfies SnareBattleStartData);
 			return;
 		}
 		this.scene.start(WorldScene.key, this.startRequest);

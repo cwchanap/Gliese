@@ -1,7 +1,10 @@
-import type { DefinitionRegistry, EnemyDefinition } from '$lib/game/core/types';
+import type { DefinitionRegistry } from '$lib/game/core/types';
 import type { LootTable } from '$lib/game/core/loot';
 
-export interface EnemyCombatDefinition extends EnemyDefinition {
+export interface EnemyCombatDefinition {
+	id: string;
+	/** How fast the field pack chases Grik. */
+	moveSpeed: number;
 	xpReward: number;
 	coinReward: number;
 	loot?: LootTable;
@@ -17,8 +20,6 @@ export interface EnemyCombatDefinition extends EnemyDefinition {
 
 export const forestWolf: EnemyCombatDefinition = {
 	id: 'forest-wolf',
-	baseHp: 10,
-	baseAttack: 3,
 	moveSpeed: 110,
 	xpReward: 2,
 	coinReward: 3,
@@ -27,8 +28,6 @@ export const forestWolf: EnemyCombatDefinition = {
 
 export const thornbackBoar: EnemyCombatDefinition = {
 	id: 'thornback-boar',
-	baseHp: 30,
-	baseAttack: 4,
 	moveSpeed: 95,
 	xpReward: 6,
 	coinReward: 8,
@@ -37,8 +36,6 @@ export const thornbackBoar: EnemyCombatDefinition = {
 
 export const mistToad: EnemyCombatDefinition = {
 	id: 'mist-toad',
-	baseHp: 14,
-	baseAttack: 4,
 	moveSpeed: 80,
 	xpReward: 2,
 	coinReward: 3,
@@ -47,8 +44,6 @@ export const mistToad: EnemyCombatDefinition = {
 
 export const boarKing: EnemyCombatDefinition = {
 	id: 'boar-king',
-	baseHp: 80,
-	baseAttack: 7,
 	moveSpeed: 90,
 	xpReward: 20,
 	coinReward: 30,
@@ -58,8 +53,6 @@ export const boarKing: EnemyCombatDefinition = {
 
 export const humanSoldier: EnemyCombatDefinition = {
 	id: 'human-soldier',
-	baseHp: 24,
-	baseAttack: 6,
 	moveSpeed: 100,
 	xpReward: 5,
 	coinReward: 6,
@@ -69,8 +62,6 @@ export const humanSoldier: EnemyCombatDefinition = {
 /** The raid's scripted loss: built to be unbeatable. */
 export const sunCrestCaptain: EnemyCombatDefinition = {
 	id: 'sun-crest-captain',
-	baseHp: 999,
-	baseAttack: 30,
 	moveSpeed: 120,
 	xpReward: 0,
 	coinReward: 0,
@@ -80,8 +71,6 @@ export const sunCrestCaptain: EnemyCombatDefinition = {
 
 export const tunnelCrawler: EnemyCombatDefinition = {
 	id: 'tunnel-crawler',
-	baseHp: 18,
-	baseAttack: 5,
 	moveSpeed: 85,
 	xpReward: 3,
 	coinReward: 2,

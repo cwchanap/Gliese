@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enemies } from '$lib/game/content/enemies';
+import { rankPacks } from '$lib/game/content/rank-battle';
 import { browserStoryCatalog } from '$lib/game/story/browser-fixture';
 import { rectContains, toMapRect } from '$lib/game/content/maps/layouts/layout-rects';
 import { VILLAGE_INTERIOR_LAYOUTS } from '$lib/game/content/maps/layouts/village-interiors-v2';
@@ -2023,8 +2024,8 @@ describe('opening map content', () => {
 
 	it('keeps every story pack a fixed-size fight inside its own pocket', () => {
 		for (const encounter of overworldMap.encounters ?? []) {
-			expect(enemies[encounter.enemyId], encounter.id).toBeDefined();
-			expect(encounter.count, encounter.id).toBeGreaterThanOrEqual(1);
+			expect(encounter.foes.length, encounter.id).toBeGreaterThanOrEqual(1);
+			for (const foe of encounter.foes) expect(enemies[foe.enemyId], encounter.id).toBeDefined();
 			expect(encounter.activeDuring, `${encounter.id} is story-gated`).toBeDefined();
 		}
 
@@ -2105,16 +2106,16 @@ describe('opening map content', () => {
 		const encounters = Object.values(maps).flatMap((map) => map.encounters ?? []);
 
 		expect(maps['ruins-threshold'].encounters).toEqual([
-			{ id: 'threshold-crawlers', x: 3_200, y: 3_200, enemyId: 'tunnel-crawler', count: 3 }
+			{ id: 'threshold-crawlers', x: 3_200, y: 3_200, foes: rankPacks['threshold-crawlers'] }
 		]);
 		expect(maps['ruins-core'].encounters).toEqual([
-			{ id: 'core-crawlers', x: 2_880, y: 3_200, enemyId: 'tunnel-crawler', count: 3 }
+			{ id: 'core-crawlers', x: 2_880, y: 3_200, foes: rankPacks['core-crawlers'] }
 		]);
 		expect(new Set(encounters.map((encounter) => encounter.id)).size).toBe(encounters.length);
 
 		for (const map of Object.values(maps)) {
 			for (const encounter of map.encounters ?? []) {
-				expect(enemies[encounter.enemyId]).toBeDefined();
+				for (const foe of encounter.foes) expect(enemies[foe.enemyId]).toBeDefined();
 				expect(encounter.x).toBeGreaterThanOrEqual(0);
 				expect(encounter.y).toBeGreaterThanOrEqual(0);
 				expect(encounter.x).toBeLessThan(map.width * 32);

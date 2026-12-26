@@ -33,12 +33,14 @@ describe('the real encounter fights', () => {
 		'%s: has a payload with its reference hero and items',
 		(encounterId) => {
 			const setup = createReferenceRankBattleSetup(encounterId);
-			const { saveState, hero, sourceEncounterId, sourceMapId, enemyCount } =
+			const { saveState, hero, sourceEncounterId, sourceMapId, foes, allies, settings } =
 				createRankTestPayload(encounterId);
 
 			expect(sourceEncounterId).toBe(encounterId);
 			expect(sourceMapId).toBe(saveState.mapId);
-			expect(enemyCount).toBe(rankPacks[encounterId].length);
+			expect(foes).toEqual(rankPacks[encounterId].map((foe) => ({ ...foe })));
+			expect(allies).toEqual(setup.allies);
+			expect(settings).toEqual(setup.settings);
 			expect(hero).toEqual(setup.hero);
 			expect(saveState.inventory.equipment).toEqual(rankEncounterReferences[encounterId].gear);
 		}

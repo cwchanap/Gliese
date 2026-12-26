@@ -1183,7 +1183,7 @@ describe('GameShell battle summary', () => {
 									status: { kind: 'snared', msLeft: 6000, ratioLeft: 0.9 }
 								}).map((enemy, index) =>
 									index === 1
-										? { ...enemy, status: { kind: 'stunned', msLeft: 1000, ratioLeft: 0.4 } }
+										? { ...enemy, status: { kind: 'snared', msLeft: 1000, ratioLeft: 0.4 } }
 										: enemy
 								)
 							}
@@ -1209,12 +1209,13 @@ describe('GameShell battle summary', () => {
 				expect(getComputedStyle(tag.querySelector('.tag-full')!).display).toBe('none');
 				expect(textOf(tag.querySelector('.tag-time')!)).toBe('6.0');
 				expect(getComputedStyle(tag.querySelector('.tag-time')!).display).not.toBe('none');
-				// A mark of its kind keeps Snared apart from Stunned without colour.
+				// A mark of its kind keeps Snared readable without colour.
 				const mark = (unitId: string) =>
 					getComputedStyle(plate(unitId).querySelector('.tag-time')!, '::before');
 				expect(mark('pack:unit:0').borderRadius).not.toBe('0px');
 				expect(mark('pack:unit:0').clipPath).toBe('none');
-				expect(mark('pack:unit:1').clipPath).not.toBe('none');
+				expect(mark('pack:unit:1').borderRadius).not.toBe('0px');
+				expect(mark('pack:unit:1').clipPath).toBe('none');
 				const bar = document
 					.querySelector('[data-testid="battle-hero-plate"] .bar')!
 					.getBoundingClientRect();

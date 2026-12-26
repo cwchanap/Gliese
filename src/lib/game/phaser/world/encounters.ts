@@ -8,16 +8,15 @@ import {
 } from '$lib/game/content/assets';
 import { enemies, type EnemyCombatDefinition } from '$lib/game/content/enemies';
 import type { MapCombatBounds, WorldMapDefinition } from '$lib/game/content/maps';
-import { rollBattleEnemyCount, type RecentlyFledEncounter } from '$lib/game/core/battle';
+import type { RecentlyFledEncounter } from '$lib/game/core/battle';
+import type { RankFoeSetup } from '$lib/game/core/rank-battle/battle';
+import { createRankBattleStartPayload } from '$lib/game/core/rank-battle/setup';
+import { rankTuning } from '$lib/game/core/rank-battle/tuning';
 import type { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
-import {
-	SnareBattleScene,
-	type SnareBattleStartData
-} from '$lib/game/phaser/scenes/SnareBattleScene';
+import { RankBattleScene, type RankBattleStartData } from '$lib/game/phaser/scenes/RankBattleScene';
 import { playEnemyAnimation, setEnemyAnimation, type ActorMarker } from './actors';
 import { MAX_FRAME_DELTA_MS } from './constants';
 import { PLAYER_RADIUS, clampPointToMapRect, isPointInsideMapRect } from './movement';
-import { effectiveStats } from './run-state';
 
 const ATTACK_REACH = 40;
 const ENEMY_ATTACK_REACH = 40;
@@ -35,10 +34,10 @@ type HealthBarMarker = {
 };
 
 export type EnemyInstance = {
-	/** Fixed battle size from the encounter; unset rolls a random pack. */
-	count?: number;
 	defeated: boolean;
 	definition: EnemyCombatDefinition;
+	/** The pack's foes, in encounter order; the lead foe stands here on the field. */
+	foes: readonly RankFoeSetup[];
 	healthBarBg: HealthBarMarker;
 	healthBarFill: HealthBarMarker;
 	homeX: number;
@@ -64,8 +63,8 @@ function findCombatBounds(
 
 /**
  * The field's enemies: where they stand, how they chase and leash, the pack the hero
- * just fled, and the moment contact opens the Snare battle. The fight itself is
- * `SnareBattleScene`; nothing here deals damage.
+ * just fled, and the moment contact opens the two-squad battle. The fight itself is
+ * `RankBattleScene`; nothing here deals damage.
  */
 export class FieldEncounters {
 	private enemies: EnemyInstance[] = [];
@@ -91,11 +90,13 @@ export class FieldEncounters {
 	setup(map: WorldMapDefinition) {
 		const { scene } = this;
 		for (const encounter of map.encounters ?? []) {
-			const definition = enemies[encounter.enemyId];
+			const lead = encounter.foes[0]!;
+			const definition = enemies[lead.enemyId]!;
+			const maxHp = lead.hp ?? rankTuning.foes[lead.enemyId].hp;
 			const isCleared =
 				scene.run.clearedEncounterIds.has(encounter.id) ||
 				scene.run.clearedEncounterIds.has(definition.id);
-			const actorId = getEnemyActorId(encounter.enemyId);
+			const actorId = getEnemyActorId(lead.enemyId);
 			const actorAnimation = getActorAnimationAsset(actorId);
 			const marker = scene.add.sprite(
 				encounter.x,
@@ -120,17 +121,17 @@ export class FieldEncounters {
 				1
 			) as HealthBarMarker;
 			const enemy: EnemyInstance = {
-				count: encounter.count,
 				defeated: isCleared,
 				definition,
+				foes: encounter.foes,
 				healthBarBg,
 				healthBarFill,
 				homeX: encounter.x,
 				homeY: encounter.y,
-				hp: isCleared ? 0 : definition.baseHp,
+				hp: isCleared ? 0 : maxHp,
 				id: encounter.id,
 				marker,
-				maxHp: definition.baseHp,
+				maxHp,
 				movementMode: 'idle',
 				visualState: 'idle',
 				x: encounter.x,
@@ -200,31 +201,27 @@ export class FieldEncounters {
 			.sort((left, right) => left.distance - right.distance)[0]?.enemy;
 	}
 
-	/** Hands the fight to `SnareBattleScene`; Grik returns to where he stood when it broke out. */
+	/** Hands the fight to `RankBattleScene`; Grik returns to where he stood when it broke out. */
 	startBattle(enemy: EnemyInstance) {
 		const { scene } = this;
 		if (!scene.player) {
 			return;
 		}
 
-		const stats = effectiveStats(scene.run);
 		// An enemy-home offset can land inside blocking terrain (Mistfen pond, cliff
 		// bands), so the save carries the hero's own position.
 		const saveState = scene.saves.buildSaveState();
+		const payload = createRankBattleStartPayload({
+			saveState,
+			sourceMapId: scene.mapId,
+			sourceEncounterId: enemy.id,
+			foes: enemy.foes
+		});
 
-		scene.scene.start(SnareBattleScene.key, {
-			payload: {
-				saveState,
-				sourceMapId: scene.mapId,
-				sourceEncounterId: enemy.id,
-				sourceEnemyId: enemy.definition.id,
-				enemyCount: enemy.definition.boss ? 1 : (enemy.count ?? rollBattleEnemyCount()),
-				hero: {
-					hp: scene.run.playerProgress.hp,
-					...stats
-				}
-			}
-		} satisfies SnareBattleStartData);
+		scene.scene.start(RankBattleScene.key, {
+			payload,
+			fightId: enemy.id
+		} satisfies RankBattleStartData);
 	}
 
 	/** Moves every living enemy one frame and opens a battle on the first one that reaches the hero. */

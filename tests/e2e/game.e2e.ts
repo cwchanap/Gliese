@@ -20,7 +20,7 @@ import {
 	startNewRunFromTitle
 } from './helpers/game';
 import { expectTimeout, testTimeout } from '../../tools/e2e-timeout-budget';
-import { blacksmithInteriorMap, overworldMap } from '../../src/lib/game/content/maps';
+import { blacksmithInteriorMap, maps, overworldMap } from '../../src/lib/game/content/maps';
 import { fieldCameraZoom } from '../../src/lib/game/core/field-camera';
 import {
 	overworldDoorArrival,
@@ -39,6 +39,11 @@ import { VILLAGE_INTERIOR_LAYOUTS } from '../../src/lib/game/content/maps/layout
 import { anchorPoint } from '../../src/lib/game/content/maps/overworld/world';
 import { type QuestState } from '../../src/lib/game/core/quests';
 import { questStateAt } from '../../src/lib/game/core/quests.fixtures';
+import {
+	rankEncounterIds,
+	rankEncounterReferences,
+	rankPacks
+} from '../../src/lib/game/content/rank-battle';
 
 type HudStateSnapshot = {
 	ready?: boolean;
@@ -47,6 +52,8 @@ type HudStateSnapshot = {
 	heroOccluded?: boolean;
 	hp?: number;
 	maxHp?: number;
+	xp?: number;
+	level?: number;
 	attack?: number;
 	defense?: number;
 	areaMap?: { player?: { x?: number; y?: number } };
@@ -54,15 +61,42 @@ type HudStateSnapshot = {
 	storyEffectPending?: boolean;
 	battle?: {
 		phase?: string;
+		summary?: {
+			outcome?: string;
+			enemiesDefeated?: number;
+			xpGained?: number;
+			coinsGained?: number;
+			drops?: Array<{ itemId?: string; quantity?: number }>;
+		} | null;
 		active?: {
-			enemies?: Array<{ unitId: string; hp: number; maxHp: number }>;
-			flee?: { status?: string };
+			enemies?: Array<{
+				unitId: string;
+				enemyId?: string;
+				name?: string;
+				hp: number;
+				maxHp: number;
+				defeated?: boolean;
+				windup?: boolean;
+				status?: { kind?: string; msLeft?: number } | null;
+			}>;
+			flee?: { status?: string; progress?: number };
+			snares?: { carried?: number; slots?: number; refill?: number };
+			allies?: Array<{ allyId?: string; name?: string; order?: string }>;
+			nerve?: { current?: number; max?: number; cost?: number };
+			lesson?: { index?: number; step?: string | null; done?: boolean } | null;
+			ordersEnabled?: boolean;
+			started?: boolean;
 		} | null;
 	};
 	nearbyShop?: { shopId?: string; merchantName?: string } | null;
 	wallet?: { coins?: number };
 	quests?: {
-		main?: { title?: string; objectiveId?: string | null } | null;
+		main?: {
+			questId?: string;
+			title?: string;
+			objectiveId?: string | null;
+			progress?: { current?: number; target?: number };
+		} | null;
 		completed?: unknown[];
 		total?: number;
 	};
@@ -184,6 +218,13 @@ type GlieseProbeWindow = Window & {
 		defense?: number;
 		enemies: { unitId: string; hp: number; maxHp: number }[];
 	} | null;
+	__glieseSaveWrites?: string[];
+	__glieseBattleTrace?: Array<{
+		hp?: number;
+		nerve?: number;
+		order?: string;
+		lessonDone?: boolean;
+	}>;
 	__glieseRouteRunner?: {
 		start: (plan: BrowserRoutePlan) => BrowserRouteResult;
 		get: (token: string) => BrowserRouteResult | null;
@@ -231,6 +272,254 @@ function readPlayerPosition(page: Page) {
 			? { x: player.x, y: player.y }
 			: null;
 	});
+}
+
+type BattleActiveSnapshot = NonNullable<NonNullable<HudStateSnapshot['battle']>['active']>;
+
+async function blurActiveElement(page: Page) {
+	await page.evaluate(() => {
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && active !== document.body) active.blur();
+	});
+}
+
+async function activeBattle(page: Page): Promise<BattleActiveSnapshot | null> {
+	const hud = await readHudState(page);
+	return hud?.battle?.phase === 'active' ? (hud.battle.active ?? null) : null;
+}
+
+async function waitForHud(
+	page: Page,
+	predicate: (hud: HudStateSnapshot) => boolean,
+	timeoutMs = 30_000
+) {
+	await expect
+		.poll(
+			async () => {
+				const hud = await readHudState(page);
+				return hud ? predicate(hud) : false;
+			},
+			{ timeout: expectTimeout(timeoutMs), intervals: [50] }
+		)
+		.toBe(true);
+}
+
+async function waitForLessonStep(page: Page, step: string, timeoutMs = 20_000) {
+	const current = page
+		.getByTestId('battle-lesson')
+		.locator('[data-testid="battle-lesson-step"][aria-current="step"]');
+	await expect(current).toHaveAttribute('data-step', step, {
+		timeout: expectTimeout(timeoutMs)
+	});
+}
+
+async function expectBattleVisible(page: Page) {
+	const battle = page.getByTestId('battle-hud');
+	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	return battle;
+}
+
+/** Presses a fresh step, which starts the fight clock while it is still opening. */
+async function stepToStartBattle(page: Page, key = 'ArrowUp') {
+	await blurActiveElement(page);
+	await page.keyboard.press(key, { delay: 60 });
+	await expect(page.getByTestId('battle-step-to-begin')).toHaveCount(0, { timeout: 10_000 });
+}
+
+/**
+ * A scripted keyboard player for the two-squad battle: watches the HUD plates' wind-up
+ * attribute, lays a snare on Grik's spot and steps one lane aside before each blow lands,
+ * optionally changes the ally order and calls the ally's big move when Nerve pays for it.
+ * Starting from Grik's middle lane, each dodge toggles between the far and middle lanes.
+ */
+async function playRankBattleByKeyboard(
+	page: Page,
+	{
+		orderFirst = false,
+		callAtNerve = false,
+		onActive,
+		maxMs = 120_000
+	}: {
+		orderFirst?: boolean;
+		callAtNerve?: boolean;
+		onActive?: (active: BattleActiveSnapshot) => void;
+		maxMs?: number;
+	} = {}
+): Promise<'summary' | 'none'> {
+	const battle = await expectBattleVisible(page);
+	await blurActiveElement(page);
+	if (orderFirst) await page.keyboard.press('z', { delay: 60 });
+	await stepToStartBattle(page);
+	let lane: 1 | 2 = 2;
+	let called = !callAtNerve;
+	const deadline = Date.now() + maxMs;
+
+	while (Date.now() < deadline) {
+		const hud = await readHudState(page);
+		const phase = hud?.battle?.phase;
+		if (phase === 'summary') return 'summary';
+		if (!(await battle.count())) {
+			// The summary can mount between the HUD read and the DOM check.
+			await page.waitForTimeout(60);
+			const latest = await readHudState(page);
+			if (latest?.battle?.phase === 'summary') return 'summary';
+			if (!(await battle.count())) return 'none';
+			continue;
+		}
+		if (!hud?.battle?.active) {
+			await page.waitForTimeout(30);
+			continue;
+		}
+		const active = hud.battle.active;
+		onActive?.(active);
+		if (!called && (active.nerve?.current ?? 0) >= (active.nerve?.cost ?? 3)) {
+			await page.keyboard.press('1', { delay: 60 });
+			called = true;
+			await page.waitForTimeout(30);
+			continue;
+		}
+		if (active.enemies?.some((enemy) => !enemy.defeated && enemy.windup)) {
+			await page.keyboard.press(' ', { delay: 40 });
+			await page.keyboard.press(lane === 2 ? 'ArrowDown' : 'ArrowUp', { delay: 40 });
+			lane = lane === 2 ? 1 : 2;
+			await expect
+				.poll(
+					async () => {
+						const latest = await activeBattle(page);
+						return latest?.enemies?.some((enemy) => !enemy.defeated && enemy.windup) ?? false;
+					},
+					{ timeout: expectTimeout(6_000), intervals: [40] }
+				)
+				.toBe(false);
+			continue;
+		}
+		await page.waitForTimeout(30);
+	}
+	throw new Error('scripted battle player did not reach the end of the fight');
+}
+
+async function dismissBattleSummary(page: Page) {
+	const summary = page.getByTestId('battle-summary');
+	await expect(summary).toBeVisible({ timeout: expectTimeout(10_000) });
+	// The summary ignores Continue for its short hold so Space cannot skip it.
+	await page.waitForTimeout(600);
+	await summary.getByTestId('battle-summary-continue').click();
+	await expect(summary).toHaveCount(0);
+}
+
+function encounterPoint(encounterId: string) {
+	for (const map of Object.values(maps)) {
+		const encounter = (map.encounters ?? []).find((candidate) => candidate.id === encounterId);
+		if (encounter) return { mapId: map.id, x: encounter.x, y: encounter.y };
+	}
+	throw new Error(`Unknown encounter ${encounterId}`);
+}
+
+/** A save beside an encounter marker with the quest at its reference objective. */
+function encounterSave(
+	encounterId: string,
+	{
+		objective,
+		dx = 0,
+		dy = 48,
+		level = 1,
+		xp = 0,
+		hp = 20,
+		attack = 3,
+		gear = ['ancestral-amulet', 'practice-spear'],
+		weapon = 'practice-spear',
+		stacks = []
+	}: {
+		objective: string;
+		dx?: number;
+		dy?: number;
+		level?: number;
+		xp?: number;
+		hp?: number;
+		attack?: number;
+		gear?: string[];
+		weapon?: string;
+		stacks?: Array<{ itemId: string; quantity: number }>;
+	}
+) {
+	const at = encounterPoint(encounterId);
+	return createSaveFixture({
+		mapId: at.mapId,
+		player: {
+			level,
+			xp,
+			hp,
+			attack,
+			x: at.x + dx,
+			y: at.y + dy,
+			facing: 'up'
+		},
+		inventory: { stacks, equipment: [...gear] },
+		equipment: {
+			weapon,
+			head: null,
+			body: null,
+			hands: null,
+			accessory: 'ancestral-amulet'
+		},
+		wallet: { coins: 0 },
+		quests: questStateAt(objective)
+	});
+}
+
+async function advanceStoryTo(
+	page: Page,
+	predicate: (hud: HudStateSnapshot) => boolean,
+	timeoutMs = 30_000
+) {
+	await expect(async () => {
+		const hud = await readHudState(page);
+		if (hud && predicate(hud)) return;
+		if (hud?.dialogue) await page.keyboard.press('Enter');
+		throw new Error(`story still playing: ${JSON.stringify(hud?.dialogue ?? hud?.quests)}`);
+	}).toPass({ timeout: expectTimeout(timeoutMs), intervals: [50] });
+}
+
+async function installInstantPreferences(page: Page) {
+	await page.addInitScript(() => {
+		window.localStorage.setItem(
+			'gliese.preferences.v1',
+			JSON.stringify({ locale: 'en', textSpeed: 'instant', motion: 'on', promptMode: 'auto' })
+		);
+	});
+}
+
+/** Seeds the dream wolf faced fight on the trail and walks north into it with W held. */
+async function enterDreamWolfFight(page: Page) {
+	await page.setViewportSize({ width: 640, height: 360 });
+	await installInstantPreferences(page);
+	await installRuntimeProbes(page);
+	const at = encounterPoint('dream-wolf');
+	const save = createSaveFixture({
+		mapId: at.mapId,
+		player: {
+			level: 1,
+			xp: 0,
+			hp: 20,
+			attack: 3,
+			x: at.x - 24,
+			y: at.y + 140,
+			facing: 'up'
+		},
+		inventory: { stacks: [], equipment: [] },
+		equipment: { weapon: null, head: null, body: null, hands: null, accessory: null },
+		wallet: { coins: 0 },
+		quests: questStateAt('face-the-wolf')
+	});
+	await seedSaveSlots(page, [{ state: save }]);
+	await continueFromTitle(page);
+	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+	await page.locator('canvas').click();
+	await page.keyboard.down('w');
+	await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: expectTimeout(15_000) });
+	await page.waitForTimeout(150);
+	await page.keyboard.up('w');
+	return { at };
 }
 
 type MoveKey = 'w' | 'a' | 's' | 'd';
@@ -3069,7 +3358,7 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	await walk('s', 'gte', 6_862);
 	await interact('npc:dream-drogg-clearing', 'face-the-wolf');
 
-	// Walk up the path until the wolf takes him, then flee.
+	// Walk up into the dream wolf with the field key still held: the fight opens still.
 	await walk('d', 'gte', 6_965);
 	await walk('w', 'lte', 6_690);
 	await walk('d', 'gte', 7_064);
@@ -3078,20 +3367,25 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
 	await page.keyboard.up('w');
 	const contact = (await readPlayerPosition(page))!;
-	await expect(battle.locator('.hint-row .lit')).toHaveCount(1);
-	// A lunge that lands cancels the channel, and the wolf lunges about as often as the channel
-	// takes. So keep running in a square, and press Flee again whenever it was cut short.
-	const deadline = Date.now() + expectTimeout(30_000);
-	for (let lap = 0; (await battle.count()) > 0; lap += 1) {
-		expect(Date.now(), 'Grik gets away from the wolf').toBeLessThan(deadline);
-		await page.evaluate(() =>
-			document.querySelector<HTMLButtonElement>('[data-testid="battle-tile-flee"]')?.click()
-		);
-		const key = (['a', 'w', 'd', 's'] as const)[lap % 4];
-		await page.keyboard.down(key);
-		await page.waitForTimeout(400);
-		await page.keyboard.up(key);
-	}
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
+	await expect(page.getByTestId('battle-ally-card')).toHaveAccessibleName('Allies: Drogg, Borak');
+	expect((await readHudState(page))?.battle?.active).toMatchObject({
+		started: false,
+		ordersEnabled: false,
+		allies: [
+			{ allyId: 'drogg', order: 'held' },
+			{ allyId: 'borak', order: 'held' }
+		],
+		nerve: { current: 1 }
+	});
+	// A fresh step starts the clock; the first wind-up lights Grik's tile. Bait it:
+	// leave a snare and step off it, then flee while the wolf is caught (the hold
+	// outlasts the 2.4 s channel), which moves the faced fight's story on.
+	await page.keyboard.press('ArrowUp', { delay: 70 });
+	await waitForLessonStep(page, 'leave-a-snare');
+	await page.keyboard.press(' ', { delay: 50 });
+	await page.keyboard.press('Escape', { delay: 70 });
+	await page.keyboard.press('ArrowDown', { delay: 70 });
 	await readOn(atObjective('rest-on-the-rise'));
 	const afterFlee = await readLog();
 	expect(afterFlee.lastFlee).toBe('channeling');
@@ -3200,6 +3494,10 @@ test('encounter opens battle scene and returns through battle summary', async ({
 	// before the field HUD's Menu mounts — same boot race as the wolf fight.
 	await continueFromTitle(page, { readiness: 'field-or-battle' });
 
+	// The fight opens still: one fresh step starts the fight; Grik's jumped
+	// stats make short work of the trail pack.
+	await expectBattleVisible(page);
+	await stepToStartBattle(page);
 	// The Heroic summary dialog is named by its outcome (Victory / Defeat);
 	// /battle summary/i keeps matching the pre-Heroic Arcane naming.
 	const battleSummary = page.getByRole('dialog', { name: /battle summary|victory|defeat/i });
@@ -3246,12 +3544,17 @@ test('fleeing the boar king requires leaving and returning before re-engagement'
 	await page.goto('/?movementDiagnostics=on');
 	const battle = page.getByRole('region', { name: 'Battle' });
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
-	await page.keyboard.down('ArrowDown');
-	await battle.getByRole('button', { name: 'Flee' }).click();
+	// Step out of the middle lane to start the fight; when the Boar King's charge
+	// lights Grik's lane, flee and step back off the lit lane so the channel holds.
+	await stepToStartBattle(page, 'ArrowUp');
+	await expect(
+		page.locator('[data-testid="battle-plate"][data-windup="true"]').first()
+	).toBeVisible({ timeout: expectTimeout(10_000) });
+	await page.keyboard.press('Escape', { delay: 60 });
+	await page.keyboard.press('ArrowDown', { delay: 60 });
 	await expect(fieldStatus(page)).toContainText(/leave.+return/i, {
-		timeout: expectTimeout(10_000)
+		timeout: expectTimeout(15_000)
 	});
-	await page.keyboard.up('ArrowDown');
 	await page.waitForTimeout(5_500);
 	await expect(fieldStatus(page)).toContainText(/leave.+return/i);
 	await expect(battle).toHaveCount(0);
@@ -3339,10 +3642,11 @@ test('fleeing the boar king requires leaving and returning before re-engagement'
 	await expect(battle.getByRole('button', { name: /Boar King/i })).toBeVisible({ timeout: 30_000 });
 });
 
-test('battle keys: E steps the target along the plates, Esc flees, Q drinks a potion', async ({
+test('battle keys: E steps the target along the plates, Q drinks a potion and Esc flees', async ({
 	page
 }) => {
 	test.setTimeout(testTimeout(90_000));
+	await page.setViewportSize({ width: 640, height: 360 });
 	await installHudStateListener(page);
 	await page.addInitScript(() => {
 		const probeWindow = window as GlieseProbeWindow;
@@ -3354,46 +3658,60 @@ test('battle keys: E steps the target along the plates, Esc flees, Q drinks a po
 			}
 		});
 	});
-	const battle = page.getByRole('region', { name: 'Battle' });
-
-	// Three wolves, the first plate targeted: E walks the pin along the row and wraps.
-	await page.goto('/?battleTest=wolves-3');
-	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	// A seeded live encounter: two wolves, Grik carrying three potions and hurt
+	// enough to drink one, beside the crossing pack.
+	const pack = anchorPoint('wildwood-wolves-crossing');
+	const save = createSaveFixture({
+		player: {
+			level: 1,
+			xp: 8,
+			hp: 10,
+			attack: 3,
+			x: pack.x,
+			y: pack.y + 48,
+			facing: 'up'
+		},
+		inventory: {
+			stacks: [{ itemId: 'field-potion', quantity: 3 }],
+			equipment: ['ancestral-amulet', 'practice-spear']
+		},
+		equipment: {
+			weapon: 'practice-spear',
+			head: null,
+			body: null,
+			hands: null,
+			accessory: 'ancestral-amulet'
+		},
+		quests: questStateAt('read-boar-signs')
+	});
+	await seedSaveSlots(page, [{ state: save }]);
+	await continueFromTitle(page, { readiness: 'field-or-battle' });
+	const battle = await expectBattleVisible(page);
 	const plates = battle.getByTestId('battle-plate');
-	await expect(plates).toHaveCount(3);
+	await expect(plates).toHaveCount(2);
 	const pinnedPlate = () =>
 		plates.evaluateAll((elements) =>
 			elements.findIndex((element) => element.getAttribute('aria-pressed') === 'true')
 		);
-	await expect.poll(pinnedPlate).toBe(0);
-	for (const next of [1, 2, 0]) {
-		await page.keyboard.press('e', { delay: 90 });
-		await expect.poll(pinnedPlate).toBe(next);
-	}
+	await expect.poll(pinnedPlate).toBeGreaterThanOrEqual(0);
+	const initialPin = await pinnedPlate();
+	await page.keyboard.press('e', { delay: 90 });
+	await expect.poll(pinnedPlate).toBe((initialPin + 1) % 2);
+	await page.keyboard.press('e', { delay: 90 });
+	await expect.poll(pinnedPlate).toBe(initialPin);
 
-	// Esc starts the flee channel (a lunge may cut it short, so the probe keeps any sighting).
+	// Q drinks a Field Potion through the HUD command path.
+	const potion = battle.getByTestId('battle-tile-heal');
+	await expect(potion).toContainText('3 left');
+	await page.keyboard.press('q', { delay: 90 });
+	await expect(potion).toContainText('2 left');
+	await expect.poll(async () => (await readHudState(page))?.hp ?? 0).toBeGreaterThan(10);
+
+	// Esc starts the 2.4 s flee channel.
 	await page.keyboard.press('Escape', { delay: 90 });
 	await expect
 		.poll(() => page.evaluate(() => (window as GlieseProbeWindow).__glieseFleeChanneled))
 		.toBe(true);
-
-	// The old Boar King snare fight (under its non-colliding alias) carries three potions:
-	// once a gore lands, Q drinks one.
-	await page.goto('/?battleTest=boar-king-snare');
-	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
-	const potion = battle.getByTestId('battle-tile-heal');
-	await expect(potion).toContainText('3 left');
-	await expect
-		.poll(
-			async () => {
-				const state = await readHudState(page);
-				return (state?.hp ?? 0) < (state?.maxHp ?? 0);
-			},
-			{ timeout: expectTimeout(30_000) }
-		)
-		.toBe(true);
-	await page.keyboard.press('q', { delay: 90 });
-	await expect(potion).toContainText('2 left');
 });
 
 test('rank battle playtest: two wolves open still, and Space spends a snare after a step', async ({
@@ -3413,6 +3731,425 @@ test('rank battle playtest: two wolves open still, and Space spends a snare afte
 	await page.keyboard.press('ArrowUp', { delay: 90 });
 	await page.keyboard.press(' ', { delay: 90 });
 	await expect(snares).toHaveAccessibleName('2 of 3 snares');
+});
+
+test('the dream wolf opens still, teaches every lesson step and a win moves the story on', async ({
+	page
+}) => {
+	test.setTimeout(testTimeout(120_000));
+	await enterDreamWolfFight(page);
+	const battle = await expectBattleVisible(page);
+	// The field key was still held when the fight opened: the board stays still.
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
+	await expect(page.getByTestId('battle-ally-card')).toHaveAccessibleName('Allies: Drogg, Borak');
+	await expect(page.getByTestId('battle-ally-order')).toHaveCount(0);
+	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('1 of 5 Nerve');
+	expect(await activeBattle(page)).toMatchObject({
+		started: false,
+		ordersEnabled: false,
+		lesson: null,
+		allies: [
+			{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+			{ allyId: 'borak', name: 'Borak', order: 'held' }
+		],
+		enemies: [{ enemyId: 'forest-wolf', hp: 140, maxHp: 140, defeated: false }]
+	});
+	await page.waitForTimeout(250);
+	expect((await activeBattle(page))?.started).toBe(false);
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
+
+	// 1. A fresh step starts the clock and lights the first lesson step.
+	await stepToStartBattle(page);
+	await expect(page.getByTestId('battle-step-to-begin')).toHaveCount(0);
+	await waitForLessonStep(page, 'see-where-it-lands');
+	// 2. The first wind-up lights the next step: leave a snare.
+	await waitForLessonStep(page, 'leave-a-snare');
+	await page.keyboard.press(' ', { delay: 50 });
+	// 3. Then step aside off the lit spot.
+	await waitForLessonStep(page, 'step-aside');
+	await page.keyboard.press('ArrowDown', { delay: 50 });
+	// 4. The snare catches the wolf; a spear from Grik's lane is a flank.
+	await waitForLessonStep(page, 'strike-from-another-lane');
+	await waitForLessonStep(page, 'call-your-family', 25_000);
+	// 5. Snare + flank paid for the call: 1 start + 1 catch + 1 flank.
+	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('3 of 5 Nerve');
+	await page.keyboard.press('1', { delay: 60 });
+	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('0 of 5 Nerve');
+	await waitForHud(page, (hud) => hud.battle?.active?.lesson?.done === true, 10_000);
+	await expect(page.getByTestId('battle-lesson').locator('.lesson-step.done')).toHaveCount(5);
+	await expect(page.getByTestId('battle-ally-move').first()).toBeDisabled();
+
+	// Grik stands his ground; the pack falls and the faced fight returns to the
+	// field with its won scene, no summary, and the next objective.
+	await expect(battle).toHaveCount(0, { timeout: expectTimeout(35_000) });
+	await expect(page.getByTestId('battle-summary')).toHaveCount(0);
+	await waitForHud(
+		page,
+		(hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf-won',
+		15_000
+	);
+	await advanceStoryTo(
+		page,
+		(hud) =>
+			!hud.dialogue &&
+			!hud.storyEffectPending &&
+			hud.quests?.main?.objectiveId === 'rest-on-the-rise'
+	);
+	const hud = (await readHudState(page))!;
+	expect(hud.hp).toBe(hud.maxHp);
+	expect(hud.mapId).toBe('overworld');
+});
+
+test('falling in the dream wolf fight moves the story on with no summary', async ({ page }) => {
+	test.setTimeout(testTimeout(90_000));
+	await enterDreamWolfFight(page);
+	const battle = await expectBattleVisible(page);
+	await stepToStartBattle(page);
+	// Stand still: the half-health rule holds the wolf at half HP until caught,
+	// and five of its bites fell Grik.
+	await expect(battle).toHaveCount(0, { timeout: expectTimeout(45_000) });
+	await expect(page.getByTestId('battle-summary')).toHaveCount(0);
+	await waitForHud(page, (hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf', 15_000);
+	await advanceStoryTo(
+		page,
+		(hud) =>
+			!hud.dialogue &&
+			!hud.storyEffectPending &&
+			hud.quests?.main?.objectiveId === 'rest-on-the-rise'
+	);
+	const hud = (await readHudState(page))!;
+	expect(hud.hp).toBe(hud.maxHp);
+	expect(hud.mapId).toBe('overworld');
+});
+
+test('fleeing the dream wolf with Esc moves the story on with no summary', async ({ page }) => {
+	test.setTimeout(testTimeout(90_000));
+	await enterDreamWolfFight(page);
+	const battle = await expectBattleVisible(page);
+	await stepToStartBattle(page);
+	// Once the lunge lights Grik's lane, flee and step off it: the channel
+	// completes before the wolf can land another blow.
+	await expect(
+		page.locator('[data-testid="battle-plate"][data-windup="true"]').first()
+	).toBeVisible({ timeout: expectTimeout(10_000) });
+	await page.keyboard.press('Escape', { delay: 60 });
+	await page.keyboard.press('ArrowDown', { delay: 60 });
+	await expect(battle).toHaveCount(0, { timeout: expectTimeout(20_000) });
+	await expect(page.getByTestId('battle-summary')).toHaveCount(0);
+	await waitForHud(page, (hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf', 15_000);
+	await advanceStoryTo(
+		page,
+		(hud) =>
+			!hud.dialogue &&
+			!hud.storyEffectPending &&
+			hud.quests?.main?.objectiveId === 'rest-on-the-rise'
+	);
+	const hud = (await readHudState(page))!;
+	expect(hud.hp).toBe(hud.maxHp);
+	expect(hud.mapId).toBe('overworld');
+});
+
+test('the dream wolf dev link matches the live fight and restarts without writing a save slot', async ({
+	page
+}) => {
+	test.setTimeout(testTimeout(90_000));
+	await page.setViewportSize({ width: 640, height: 360 });
+	await installInstantPreferences(page);
+	await installHudStateListener(page);
+	await page.addInitScript(() => {
+		const probeWindow = window as GlieseProbeWindow;
+		probeWindow.__glieseSaveWrites = [];
+		const originalSetItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (key: string, value: string) {
+			if (key === 'gliese.saves.v1') probeWindow.__glieseSaveWrites?.push(key);
+			return originalSetItem.call(this, key, value);
+		};
+	});
+
+	await page.goto('/?battleTest=dream-wolf');
+	const battle = await expectBattleVisible(page);
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
+	await expect(page.getByTestId('battle-ally-card')).toHaveAccessibleName('Allies: Drogg, Borak');
+	await expect(page.getByTestId('battle-ally-order')).toHaveCount(0);
+	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('1 of 5 Nerve');
+	expect(await activeBattle(page)).toMatchObject({
+		started: false,
+		ordersEnabled: false,
+		lesson: null,
+		allies: [
+			{ allyId: 'drogg', order: 'held' },
+			{ allyId: 'borak', order: 'held' }
+		],
+		enemies: [{ hp: 140, maxHp: 140 }]
+	});
+
+	// Same lesson as live: a step shows the strip; standing still holds the wolf
+	// at half health (70), never below, until a snare catches it.
+	await stepToStartBattle(page);
+	await waitForLessonStep(page, 'see-where-it-lands');
+	await expect
+		.poll(async () => (await activeBattle(page))?.enemies?.[0]?.hp ?? -1, {
+			timeout: expectTimeout(25_000),
+			intervals: [100]
+		})
+		.toBe(70);
+	await page.waitForTimeout(800);
+	expect((await activeBattle(page))?.enemies?.[0]?.hp).toBe(70);
+	await expect(page.getByTestId('battle-hud')).toBeVisible();
+
+	// Standing still falls to the wolf; the throwaway fight restarts in place
+	// with a fresh Step to begin and never writes a save slot.
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible({
+		timeout: expectTimeout(35_000)
+	});
+	await waitForHud(
+		page,
+		(hud) =>
+			hud.battle?.active?.started === false &&
+			hud.battle.active.lesson === null &&
+			hud.battle.active.enemies?.[0]?.hp === 140,
+		15_000
+	);
+	await expect(battle).toBeVisible();
+	expect(await page.evaluate(() => (window as GlieseProbeWindow).__glieseSaveWrites)).toEqual([]);
+	expect(await readSlotEnvelope(page)).toBeNull();
+});
+
+test('a trial fight with Lirra: change order, bait Nerve, spend it, win and return with XP and loot', async ({
+	page
+}) => {
+	test.setTimeout(testTimeout(120_000));
+	await page.setViewportSize({ width: 640, height: 360 });
+	await installInstantPreferences(page);
+	await installHudStateListener(page);
+	await page.addInitScript(() => {
+		const probeWindow = window as GlieseProbeWindow;
+		probeWindow.__glieseBattleTrace = [];
+		window.addEventListener('gliese:hud-state', (event) => {
+			const detail = (event as CustomEvent<HudStateSnapshot>).detail;
+			const active = detail?.battle?.phase === 'active' ? detail.battle.active : null;
+			if (active) {
+				probeWindow.__glieseBattleTrace?.push({
+					hp: detail.hp,
+					nerve: active.nerve?.current,
+					order: active.allies?.[0]?.order,
+					lessonDone: active.lesson?.done
+				});
+			}
+		});
+	});
+	const save = encounterSave('thornback-boar', {
+		objective: 'defeat-thornback-boar',
+		level: 2,
+		xp: 16,
+		hp: 8,
+		attack: 3
+	});
+	const initialXp = save.player.xp;
+	await seedSaveSlots(page, [{ state: save }]);
+	await continueFromTitle(page, { readiness: 'field-or-battle' });
+	await expectBattleVisible(page);
+	await expect(page.getByTestId('battle-plate')).toHaveCount(2);
+	await expect(page.getByTestId('battle-ally-card')).toContainText('Lirra');
+
+	const outcome = await playRankBattleByKeyboard(page, {
+		orderFirst: true,
+		callAtNerve: true,
+		maxMs: 90_000
+	});
+	expect(outcome).toBe('summary');
+
+	const trace = await page.evaluate(() => (window as GlieseProbeWindow).__glieseBattleTrace ?? []);
+	expect(trace.some((entry) => entry.order === 'hero')).toBe(true);
+	expect(Math.max(...trace.map((entry) => entry.nerve ?? 0))).toBeGreaterThanOrEqual(3);
+	// The call spends three Nerve and Lirra heals Grik in the same publish.
+	const spendIndex = trace.findIndex(
+		(entry, index) =>
+			index > 0 &&
+			(trace[index - 1]!.nerve ?? 0) >= 3 &&
+			(entry.nerve ?? 0) <= (trace[index - 1]!.nerve ?? 0) - 3
+	);
+	expect(spendIndex).toBeGreaterThan(0);
+	expect(trace[spendIndex]!.hp ?? 0).toBeGreaterThan(trace[spendIndex - 1]!.hp ?? 0);
+
+	const summary = page.getByTestId('battle-summary');
+	await expect(summary).toBeVisible();
+	await expect(summary.getByTestId('battle-stat-foes')).toContainText('2');
+	await expect(summary.getByTestId('battle-stat-drop')).toContainText(/x[1-9]/);
+	await dismissBattleSummary(page);
+	await waitForHud(
+		page,
+		(hud) =>
+			hud.dialogue?.id === 'scene:prologue.sun-arrow' ||
+			(!hud.dialogue &&
+				!hud.storyEffectPending &&
+				hud.quests?.main?.objectiveId === 'report-first-trial'),
+		20_000
+	);
+	await advanceStoryTo(
+		page,
+		(hud) =>
+			!hud.dialogue &&
+			!hud.storyEffectPending &&
+			hud.quests?.main?.objectiveId === 'report-first-trial'
+	);
+	const after = (await readHudState(page))!;
+	expect(after.battle?.phase).toBe('none');
+	expect(after.xp ?? 0).toBeGreaterThan(initialXp);
+	expect(
+		after.inventory?.consumables?.some(
+			(item) => item.itemId === 'field-potion' && (item.quantity ?? 0) >= 1
+		)
+	).toBe(true);
+});
+
+test('a raid pack counts two soldiers toward the quest', async ({ page }) => {
+	test.setTimeout(testTimeout(120_000));
+	await page.setViewportSize({ width: 640, height: 360 });
+	await installInstantPreferences(page);
+	await installHudStateListener(page);
+	const save = encounterSave('raid-soldiers-lane', {
+		objective: 'repel-the-soldiers',
+		level: 7,
+		xp: 110,
+		hp: 46,
+		attack: 10,
+		gear: ['ancestral-amulet', 'hunters-knife'],
+		weapon: 'hunters-knife'
+	});
+	await seedSaveSlots(page, [{ state: save }]);
+	await continueFromTitle(page, { readiness: 'field-or-battle' });
+	const battle = await expectBattleVisible(page);
+	const plates = battle.getByTestId('battle-plate');
+	await expect(plates).toHaveCount(2);
+	await expect(battle.getByRole('button', { name: /Human Soldier/i })).toHaveCount(2);
+
+	const outcome = await playRankBattleByKeyboard(page, { maxMs: 90_000 });
+	expect(outcome).toBe('summary');
+	await expect(page.getByTestId('battle-stat-foes')).toContainText('2');
+	await dismissBattleSummary(page);
+	await waitForHud(
+		page,
+		(hud) =>
+			hud.battle?.phase === 'none' &&
+			hud.quests?.main?.objectiveId === 'repel-the-soldiers' &&
+			hud.quests.main.progress?.current === 2,
+		20_000
+	);
+});
+
+test('the Sun Crest Captain ends the raid in the scripted loss and plays its scene', async ({
+	page
+}) => {
+	test.setTimeout(testTimeout(120_000));
+	await page.setViewportSize({ width: 640, height: 360 });
+	await installInstantPreferences(page);
+	await installHudStateListener(page);
+	const save = encounterSave('sun-crest-captain', {
+		objective: 'charge-the-captain',
+		level: 7,
+		xp: 140,
+		hp: 46,
+		attack: 10,
+		gear: ['ancestral-amulet', 'hunters-knife'],
+		weapon: 'hunters-knife'
+	});
+	await seedSaveSlots(page, [{ state: save }]);
+	await continueFromTitle(page, { readiness: 'field-or-battle' });
+	const battle = await expectBattleVisible(page);
+	await expect(battle.getByTestId('battle-plate')).toHaveCount(1);
+	await expect(battle.getByRole('button', { name: /Sun-Crest Captain/i })).toBeVisible();
+
+	const outcome = await playRankBattleByKeyboard(page, { maxMs: 45_000 });
+	expect(outcome).toBe('none');
+	await expect(battle).toHaveCount(0);
+	await expect(page.getByTestId('battle-summary')).toHaveCount(0);
+	await waitForHud(page, (hud) => hud.dialogue?.id === 'scene:prologue.captain-sneers', 20_000);
+	await advanceStoryTo(
+		page,
+		(hud) =>
+			!hud.dialogue &&
+			!hud.storyEffectPending &&
+			hud.quests?.main?.questId === 'prologue-escape' &&
+			hud.quests.main.objectiveId === 'wake-in-the-shrine'
+	);
+});
+
+test('a scripted keyboard player clears every live encounter from the dream wolf to the ridge crawlers', async ({
+	browser
+}) => {
+	test.setTimeout(testTimeout(600_000));
+	// Every live encounter at its story reference point, fought on the field
+	// with the real keyboard and the one battle: dream wolf, the Wildwood,
+	// Mistfen and Silverpine packs, the Boar King, the raid packs, the
+	// Captain's scripted fall, and the tunnel crawlers up to the ridge.
+	for (const encounterId of rankEncounterIds) {
+		const reference = rankEncounterReferences[encounterId];
+		const at = encounterPoint(encounterId);
+		const gear = [...reference.gear];
+		const weapon = gear.includes('hunters-knife')
+			? 'hunters-knife'
+			: gear.includes('practice-spear')
+				? 'practice-spear'
+				: null;
+		const save = createSaveFixture({
+			mapId: at.mapId,
+			player: {
+				level: 1,
+				xp: reference.xp,
+				hp: 22,
+				attack: 60,
+				x: at.x,
+				y: at.y + 48,
+				facing: 'up'
+			},
+			inventory: { stacks: [], equipment: gear },
+			equipment: {
+				weapon,
+				head: null,
+				body: null,
+				hands: null,
+				accessory: gear.includes('ancestral-amulet') ? 'ancestral-amulet' : null
+			},
+			wallet: { coins: 0 },
+			quests: questStateAt(reference.objective)
+		});
+		const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+		try {
+			await installInstantPreferences(page);
+			await installHudStateListener(page);
+			await seedSaveSlots(page, [{ state: save }]);
+			await continueFromTitle(page, { readiness: 'field-or-battle' });
+			const battle = await expectBattleVisible(page);
+			const outcome = await playRankBattleByKeyboard(page, { maxMs: 90_000 });
+			if (encounterId === 'dream-wolf') {
+				expect(outcome, encounterId).toBe('none');
+				await waitForHud(
+					page,
+					(hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf-won',
+					20_000
+				);
+			} else if (encounterId === 'sun-crest-captain') {
+				expect(outcome, encounterId).toBe('none');
+				await waitForHud(
+					page,
+					(hud) => hud.dialogue?.id === 'scene:prologue.captain-sneers',
+					20_000
+				);
+			} else {
+				expect(outcome, encounterId).toBe('summary');
+				const summary = page.getByTestId('battle-summary');
+				await expect(summary, encounterId).toBeVisible();
+				await expect(summary.getByTestId('battle-stat-foes'), encounterId).toContainText(
+					String(rankPacks[encounterId].length)
+				);
+				await dismissBattleSummary(page);
+				await expect(battle, encounterId).toHaveCount(0);
+			}
+		} finally {
+			await page.close();
+		}
+	}
 });
 
 test('mobile HUD stacks without overlapping controls', async ({ page }) => {
@@ -5538,7 +6275,7 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 		probeWindow.__glieseFirstHpDrops = { wolf: null, hero: null };
 		probeWindow.__glieseWolvesActive = null;
 		probeWindow.__glieseWolvesHudPlates = undefined;
-		const wolfIds = ['wildwood-wolves-mouth:unit:0', 'wildwood-wolves-mouth:unit:1'];
+		const wolfIds = ['forest-wolf:0', 'forest-wolf:1'];
 		const rendered = (el: Element | null): el is HTMLElement => {
 			if (
 				!(el instanceof HTMLElement) ||
@@ -5643,8 +6380,8 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 			const unitIds = new Set((active?.enemies ?? []).map((enemy) => enemy.unitId));
 			if (
 				probeWindow.__glieseWolvesActive == null &&
-				unitIds.has('wildwood-wolves-mouth:unit:0') &&
-				unitIds.has('wildwood-wolves-mouth:unit:1')
+				unitIds.has('forest-wolf:0') &&
+				unitIds.has('forest-wolf:1')
 			) {
 				probeWindow.__glieseWolvesActive = {
 					attack: detail?.attack,
@@ -5671,7 +6408,7 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 		.poll(async () =>
 			page.evaluate(() => ((window as GlieseProbeWindow).__glieseWolvesHudPlates ?? []).join(','))
 		)
-		.toBe('wildwood-wolves-mouth:unit:0,wildwood-wolves-mouth:unit:1');
+		.toBe('forest-wolf:0,forest-wolf:1');
 	// The summary recomputes its stats from the applied save, so it cannot
 	// prove what the fight showed. The recorded active state snapshot must
 	// carry the two mouth units — and the equipped spear+amulet stats live
@@ -5685,15 +6422,18 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 		() => (window as GlieseProbeWindow).__glieseWolvesActive ?? null
 	);
 	expect(activeFight?.enemies.map((enemy) => enemy.unitId).sort()).toEqual([
-		'wildwood-wolves-mouth:unit:0',
-		'wildwood-wolves-mouth:unit:1'
+		'forest-wolf:0',
+		'forest-wolf:1'
 	]);
 	expect(activeFight?.attack).toBe(4);
 	expect(activeFight?.defense).toBe(1);
+	// The fight opens still; a fresh step starts the clock and the exchange.
+	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	await stepToStartBattle(page);
 	// Damage has no variance, so a hit's amount is the HP it took, as long as
 	// it is not a finishing blow. `.some(amount===4)` would pass a wrong hit
-	// followed by a right one, so the proof is the FIRST HP a 48-HP wolf lost
-	// (ATK 4, a front spear) and the FIRST HP the 20-HP hero lost (the wolf's 4
+	// followed by a right one, so the proof is the FIRST HP a 120-HP wolf lost
+	// (ATK 4, a front spear) and the FIRST HP the 20-HP hero lost (the wolf's 5
 	// minus DEF 1), when neither is a finishing blow.
 	const firstDrops = async () =>
 		page.evaluate(() => (window as GlieseProbeWindow).__glieseFirstHpDrops ?? null);
@@ -5702,7 +6442,7 @@ test('HPA-839 first wolf fight applies the auto-equipped stats in battle', async
 		.toBe(4);
 	await expect
 		.poll(async () => (await firstDrops())?.hero ?? null, { timeout: expectTimeout(20_000) })
-		.toBe(3);
+		.toBe(4);
 	await hpa839Shot(page, 'first-wolves-fight.png');
 });
 

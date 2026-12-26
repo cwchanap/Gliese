@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HudCommand } from '$lib/game/ui-bridge/events';
+import { rankPacks } from '$lib/game/content/rank-battle';
 import { overworldMap } from '$lib/game/content/maps/overworld/map';
 import { overworldDoorArrival } from '$lib/game/content/maps/overworld/places';
 import { anchorPoint } from '$lib/game/content/maps/overworld/world';
@@ -56,9 +57,9 @@ describe('WorldScene', () => {
 	beforeEach(setUpWorldScene);
 	afterEach(tearDownWorldScene);
 
-	it('starts SnareBattleScene when the hero engages an uncleared field encounter', async () => {
+	it('starts RankBattleScene when the hero engages an uncleared field encounter', async () => {
 		const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = createTrialSaveState();
@@ -85,7 +86,7 @@ describe('WorldScene', () => {
 			scene.update(0, 16);
 
 			expect(scene.scene.start).toHaveBeenCalledWith(
-				SnareBattleScene.key,
+				RankBattleScene.key,
 				battlePayload({
 					saveState: expect.objectContaining({
 						mapId: 'overworld',
@@ -94,8 +95,8 @@ describe('WorldScene', () => {
 					}),
 					sourceMapId: 'overworld',
 					sourceEncounterId: 'wildwood-wolves-mouth',
-					sourceEnemyId: 'forest-wolf',
-					enemyCount: 2,
+					foes: rankPacks['wildwood-wolves-mouth'].map((foe) => ({ ...foe })),
+					allies: [],
 					hero: { hp: 12, maxHp: 26, attack: 5, defense: 1 }
 				})
 			);
@@ -105,7 +106,7 @@ describe('WorldScene', () => {
 	});
 
 	it('returns Grik to his own position and facing when a battle starts', async () => {
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = createTrialSaveState();
@@ -122,7 +123,7 @@ describe('WorldScene', () => {
 		scene.update(0, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({
 				saveState: expect.objectContaining({
 					mapId: 'overworld',
@@ -132,7 +133,7 @@ describe('WorldScene', () => {
 		);
 	});
 
-	it('does not start SnareBattleScene for cleared or already defeated encounters', async () => {
+	it('does not start RankBattleScene for cleared or already defeated encounters', async () => {
 		const { WorldScene } = await import('./WorldScene');
 		const save = createTrialSaveState();
 		const clearedScene = new WorldScene();
@@ -324,7 +325,7 @@ describe('WorldScene', () => {
 				id: 'forge-skirmish',
 				x: 448,
 				y: 448,
-				enemyId: 'tunnel-crawler'
+				foes: [{ enemyId: 'tunnel-crawler' as const, lane: 0 as const, rank: 'front' as const }]
 			};
 			const previousEncounters = blacksmithInteriorMap.encounters;
 			blacksmithInteriorMap.encounters = [encounter];
@@ -344,7 +345,7 @@ describe('WorldScene', () => {
 						outcome: 'victory',
 						sourceMapId: 'blacksmith-interior',
 						sourceEncounterId: encounter.id,
-						sourceEnemyId: encounter.enemyId,
+						sourceEnemyId: 'tunnel-crawler',
 						finalHeroHp: 12,
 						inventory: save.inventory,
 						defeatedUnits: []
@@ -491,7 +492,7 @@ describe('WorldScene', () => {
 	});
 
 	it('starts battle instead of resolving a lethal world contact hit', async () => {
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -508,11 +509,11 @@ describe('WorldScene', () => {
 		scene.update(500, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({
 				sourceMapId: 'ruins-core',
 				sourceEncounterId: 'core-crawlers',
-				sourceEnemyId: 'tunnel-crawler'
+				foes: rankPacks['core-crawlers'].map((foe) => ({ ...foe }))
 			})
 		);
 		expect(phaserState.playerMarker.play).not.toHaveBeenCalledWith('hero-dead', false);
@@ -562,7 +563,7 @@ describe('WorldScene', () => {
 	});
 
 	it('does not play world hit impact when battle starts from a field encounter', async () => {
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
@@ -574,7 +575,7 @@ describe('WorldScene', () => {
 		scene.update(0, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'wildwood-wolves-mouth' })
 		);
 		expect(scene.add.arc).not.toHaveBeenCalled();
@@ -585,7 +586,7 @@ describe('WorldScene', () => {
 	it('starts battle instead of applying melee XP in WorldScene', async () => {
 		const progression = await import('$lib/game/core/progression');
 		const applyExperienceGainSpy = vi.spyOn(progression, 'applyExperienceGain');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -604,7 +605,7 @@ describe('WorldScene', () => {
 		scene.update(0, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'wildwood-wolves-mouth' })
 		);
 		expect(applyExperienceGainSpy).not.toHaveBeenCalled();
@@ -614,7 +615,7 @@ describe('WorldScene', () => {
 	});
 
 	it('plays enemy walk while chasing and starts battle at contact', async () => {
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -639,17 +640,17 @@ describe('WorldScene', () => {
 		scene.update(500, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({
 				sourceEncounterId: 'core-crawlers',
-				sourceEnemyId: 'tunnel-crawler'
+				foes: rankPacks['core-crawlers'].map((foe) => ({ ...foe }))
 			})
 		);
 		expect(phaserState.enemyMarker.play).not.toHaveBeenCalledWith('tunnelCrawler-attack', false);
 	});
 
 	it('starts battle before enemy contact hit impact is resolved', async () => {
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 
@@ -661,7 +662,7 @@ describe('WorldScene', () => {
 		scene.update(500, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'core-crawlers' })
 		);
 		expect(phaserState.playerMarker.setTint).not.toHaveBeenCalledWith(0xfff0a8);
@@ -670,7 +671,7 @@ describe('WorldScene', () => {
 
 	it('starts battle when an enemy moves into encounter range during behavior update', async () => {
 		registerSceneSupportTestMap();
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -685,11 +686,11 @@ describe('WorldScene', () => {
 		scene.update(500, 10_000);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({
 				sourceMapId: 'scene-support-test',
 				sourceEncounterId: 'scene-support-slime',
-				sourceEnemyId: 'forest-wolf'
+				foes: [{ enemyId: 'forest-wolf', lane: 0, rank: 'front' }]
 			})
 		);
 		expect(sceneState.run.playerProgress.hp).toBe(20);
@@ -873,7 +874,7 @@ describe('WorldScene', () => {
 	});
 
 	it('starts battle in range without manual input and leaves world enemy HP unchanged', async () => {
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -888,10 +889,10 @@ describe('WorldScene', () => {
 		scene.update(0, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'wildwood-wolves-mouth' })
 		);
-		expect(sceneState.encounters.enemies[0]!.hp).toBe(10);
+		expect(sceneState.encounters.enemies[0]!.hp).toBe(120);
 	});
 
 	it('applies returned battle XP after level 2 without throwing', async () => {
@@ -1204,10 +1205,10 @@ describe('WorldScene', () => {
 		expect(scene.scene.start).not.toHaveBeenCalled();
 	});
 
-	it('starts SnareBattleScene instead of damaging the boss with one opening engagement', async () => {
+	it('starts RankBattleScene instead of damaging the boss with one opening engagement', async () => {
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const sceneState = scene as unknown as {
@@ -1229,16 +1230,15 @@ describe('WorldScene', () => {
 		scene.update(0, 16);
 
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({
 				sourceMapId: 'overworld',
 				sourceEncounterId: 'boar-king',
-				sourceEnemyId: 'boar-king',
-				enemyCount: 1
+				foes: rankPacks['boar-king'].map((foe) => ({ ...foe }))
 			})
 		);
 		expect(sceneState.encounters.enemies.find(({ id }) => id === 'boar-king')).toMatchObject({
-			hp: 80,
+			hp: 1200,
 			defeated: false
 		});
 	});
@@ -1248,7 +1248,7 @@ describe('WorldScene', () => {
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
@@ -1294,7 +1294,7 @@ describe('WorldScene', () => {
 		for (let time = 250; time <= 5_000; time += 250) {
 			scene.update(time, 250);
 		}
-		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 		const boarKing = sceneState.encounters.enemies.find(({ id }) => id === 'boar-king')!;
 		expect(boarKing.x).toBe(boarKingHome.x);
 		expect(boarKing.y).toBe(boarKingHome.y);
@@ -1304,13 +1304,13 @@ describe('WorldScene', () => {
 		// after grace lifts the disengagement: the fight re-engages normally.
 		Object.assign(phaserState.playerMarker, { x: boarKingHome.x + 480, y: boarKingHome.y });
 		scene.update(5_050, 16);
-		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 
 		Object.assign(phaserState.playerMarker, { x: boarKingHome.x, y: boarKingHome.y + 60 });
 		scene.update(5_100, 16);
 		expect(sceneState.encounters.recentlyFled).toBeNull();
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'boar-king' })
 		);
 
@@ -1327,7 +1327,7 @@ describe('WorldScene', () => {
 		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
@@ -1361,7 +1361,7 @@ describe('WorldScene', () => {
 		phaserState.cursorKeys.right.isDown = true;
 		for (let time = 5_250; time <= 7_250; time += 250) {
 			scene.update(time, 250);
-			expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+			expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 		}
 		expect(phaserState.playerMarker.x).toBeGreaterThan(boarKingHome.x + 200);
 
@@ -1371,7 +1371,7 @@ describe('WorldScene', () => {
 			scene.update(time, 250);
 		}
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'boar-king' })
 		);
 	});
@@ -1379,7 +1379,7 @@ describe('WorldScene', () => {
 	it('leaves other packs engaging and updating while the fled pack is protected', async () => {
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
 		const { questStateAt } = await import('$lib/game/core/quests.fixtures');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
@@ -1440,25 +1440,25 @@ describe('WorldScene', () => {
 		expect(boarKing.x).toBe(boarKingHome.x);
 		expect(boarKing.y).toBe(boarKingHome.y);
 		expect(wolf.y).toBeGreaterThan(boarKingHome.y - 120);
-		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 
 		// The wolf closes in and starts its own battle; the fled pack stays out.
 		for (let time = 5_250; time <= 6_000; time += 250) {
 			scene.update(time, 250);
 		}
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'silverpine-wolves-terrace' })
 		);
 		expect(scene.scene.start).not.toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'boar-king' })
 		);
 	});
 
 	it('shields an unbounded ruins pack for the grace window only', async () => {
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = { ...createMorningSaveState(), mapId: 'ruins-core' };
@@ -1496,7 +1496,7 @@ describe('WorldScene', () => {
 		const crawler = sceneState.encounters.enemies.find(({ id }) => id === 'core-crawlers')!;
 		expect(crawler.y).toBe(3_200);
 		expect(crawler.movementMode).toBe('idle');
-		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 
 		// Grace only: afterwards the crawler follows its existing unrestricted
 		// chase policy and re-engages.
@@ -1506,14 +1506,14 @@ describe('WorldScene', () => {
 			scene.update(time, 250);
 		}
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'core-crawlers' })
 		);
 	});
 
 	it('never lets an in-range unbounded crawler attack during the flee grace', async () => {
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = { ...createMorningSaveState(), mapId: 'ruins-core' };
@@ -1547,12 +1547,12 @@ describe('WorldScene', () => {
 
 		expect(sceneState.encounters.canEnemyAttackPlayer(crawler)).toBe(false);
 		scene.update(3_999, 16);
-		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 	});
 
 	it('preserves the flee grace while the world is paused', async () => {
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');
-		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
 		const { WorldScene } = await import('./WorldScene');
 		const scene = new WorldScene();
 		const save = {
@@ -1583,13 +1583,13 @@ describe('WorldScene', () => {
 		scene.update(5_000, 16);
 		sceneState.handleHudCommand({ type: 'resume-game' });
 		scene.update(5_016, 16);
-		expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 
 		for (let time = 5_266; time <= 9_266; time += 250) {
 			scene.update(time, 250);
 		}
 		expect(scene.scene.start).toHaveBeenCalledWith(
-			SnareBattleScene.key,
+			RankBattleScene.key,
 			battlePayload({ sourceEncounterId: 'core-crawlers' })
 		);
 	});
@@ -1599,7 +1599,7 @@ describe('WorldScene', () => {
 		async (hold) => {
 			const { buildDialogueFallback } = await import('$lib/game/core/dialogue');
 			const { createMorningSaveState } = await import('$lib/game/save/save-state');
-			const { SnareBattleScene } = await import('./SnareBattleScene');
+			const { RankBattleScene } = await import('./RankBattleScene');
 			const { WorldScene } = await import('./WorldScene');
 			const scene = new WorldScene();
 			const save = {
@@ -1640,13 +1640,13 @@ describe('WorldScene', () => {
 			sceneState.story.storyEffectRunning = false;
 			sceneState.dialogue.session = null;
 			scene.update(5_016, 16);
-			expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+			expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
 
 			for (let time = 5_266; time <= 9_266; time += 250) {
 				scene.update(time, 250);
 			}
 			expect(scene.scene.start).toHaveBeenCalledWith(
-				SnareBattleScene.key,
+				RankBattleScene.key,
 				battlePayload({ sourceEncounterId: 'core-crawlers' })
 			);
 		}

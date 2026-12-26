@@ -1,4 +1,6 @@
 import { enemies, type EnemyCombatDefinition } from '$lib/game/content/enemies';
+import type { RankFoeSetup, RankBattleSettings } from '$lib/game/core/rank-battle/battle';
+import type { RankAllyId } from '$lib/game/core/rank-battle/tuning';
 import { shrineOfAuroraInteriorMap } from '$lib/game/content/maps';
 import { grantItems } from '$lib/game/core/equipment';
 import type { ItemDrop } from '$lib/game/core/loot';
@@ -13,9 +15,6 @@ import {
 import type { QuestId } from '$lib/game/content/quests';
 import { deriveEffectiveStats, getHeroBaseStats } from '$lib/game/core/stats';
 import { normalizePlayerPosition, type SaveState } from '$lib/game/save/save-state';
-
-/** A fight holds at most four enemies: the Snare arena has room for four spawn rows. */
-export const battleEnemyCountRange = { min: 1, max: 4 } as const;
 
 export type BattleOutcome = 'victory' | 'defeat' | 'fled';
 
@@ -32,8 +31,10 @@ export type BattleStartPayload = {
 	saveState: SaveState;
 	sourceMapId: string;
 	sourceEncounterId: string;
-	sourceEnemyId: string;
-	enemyCount: number;
+	/** The pack's foes in rank order; the first is the encounter's trail beast. */
+	foes: RankFoeSetup[];
+	allies?: RankAllyId[];
+	settings?: RankBattleSettings;
 	hero: {
 		hp: number;
 		maxHp: number;
@@ -78,22 +79,8 @@ export type BattleApplication = {
 	completedQuestIds: QuestId[];
 };
 
-export function rollBattleEnemyCount(random: () => number = Math.random): number {
-	const roll = Math.min(Math.max(random(), 0), 0.999_999);
-	const span = battleEnemyCountRange.max - battleEnemyCountRange.min + 1;
-	return battleEnemyCountRange.min + Math.floor(roll * span);
-}
-
-export function buildBattleUnitId(encounterId: string, unitIndex: number): string {
-	return `${encounterId}:unit:${unitIndex}`;
-}
-
 function buildBattleUnitSourceSuffix(unitIndex: number): string {
 	return `unit:${unitIndex}`;
-}
-
-export function buildBattleUnitSourceId(encounterId: string, unitIndex: number): string {
-	return `encounter:${encounterId}:${buildBattleUnitSourceSuffix(unitIndex)}`;
 }
 
 export function groupBattleDrops(drops: ItemDrop[]): ItemDrop[] {
@@ -317,15 +304,6 @@ function applyBattleFaced(saveState: SaveState, result: BattleResult): BattleApp
 		completedQuestIds: questResult.completedQuestIds,
 		summary: null
 	};
-}
-
-export function normalizeBattleEnemyCount(count: number): number {
-	const finiteCount = Number.isFinite(count) ? count : battleEnemyCountRange.min;
-
-	return Math.min(
-		Math.max(Math.trunc(finiteCount), battleEnemyCountRange.min),
-		battleEnemyCountRange.max
-	);
 }
 
 /**

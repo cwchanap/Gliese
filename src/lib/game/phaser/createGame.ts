@@ -21,7 +21,6 @@ export async function createGame(target: HTMLElement, start: GameStartRequest) {
 	const Phaser = resolvePhaserRuntime(PhaserModule);
 	const { BootScene } = await import('$lib/game/phaser/scenes/BootScene');
 	const { WorldScene } = await import('$lib/game/phaser/scenes/WorldScene');
-	const { SnareBattleScene } = await import('$lib/game/phaser/scenes/SnareBattleScene');
 	const { RankBattleScene } = await import('$lib/game/phaser/scenes/RankBattleScene');
 	const { preferences } = await import('$lib/game/i18n/store');
 	const { resetAudio } = await import('$lib/game/phaser/audio');
@@ -52,7 +51,7 @@ export async function createGame(target: HTMLElement, start: GameStartRequest) {
 				});
 			}
 		},
-		scene: [BootScene, WorldScene, SnareBattleScene, RankBattleScene]
+		scene: [BootScene, WorldScene, RankBattleScene]
 	});
 
 	return {

@@ -6,7 +6,7 @@ import {
 	getActorAnimationAsset,
 	getEnemyActorId,
 	heroOriginX,
-	snareEffectAssets,
+	battleEffectAssets,
 	type ActorAnimationId,
 	type ActorAnimationKey
 } from '$lib/game/content/assets';
@@ -335,7 +335,7 @@ describe('the keys', () => {
 
 		tap(fight, actionKeys.snare);
 
-		const [coil] = shown(snareEffectAssets.ropeCoilWolf.key);
+		const [coil] = shown(battleEffectAssets.ropeCoilWolf.key);
 		expectAt(coil!, standingPoint(start));
 		expect(coil!.alpha).toBe(1);
 		expect(tileColors(floor(), start)).toContain(floorColors.snare);
@@ -347,7 +347,7 @@ describe('the keys', () => {
 		expect(coil!.alpha).toBeLessThan(1);
 
 		play(fight, 300);
-		expect(shown(snareEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
+		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
 		expect(tileColors(floor(), start)).not.toContain(floorColors.snare);
 	});
 
@@ -541,7 +541,7 @@ describe('an attack', () => {
 		expectAt(wolf, home);
 		expect(wolf.flipX).toBe(true);
 		// A beast's leap leaves no burst: that is the toad's spit.
-		expect(imagesOf(snareEffectAssets.stunDust.key)).toHaveLength(0);
+		expect(imagesOf(battleEffectAssets.stunDust.key)).toHaveLength(0);
 	});
 
 	it('has reached Grik in the back rank on the frame its hit lands', () => {
@@ -565,10 +565,10 @@ describe('an attack', () => {
 
 		untilStage(fight, 0, 'home');
 
-		const [burst] = imagesOf(snareEffectAssets.stunDust.key);
+		const [burst] = imagesOf(battleEffectAssets.stunDust.key);
 		expectAt(burst!, standingPoint(lit!));
 		expect(burst!.tint).toBe(0x9be7ff);
-		expect(burst!.played).toBe(snareEffectAssets.stunDust.key);
+		expect(burst!.played).toBe(battleEffectAssets.stunDust.key);
 		expect(burst!.destroy).not.toHaveBeenCalled();
 		burst!.finish();
 		expect(burst!.destroy).toHaveBeenCalledOnce();
@@ -584,7 +584,7 @@ describe('a snared beast', () => {
 		expect(wolf.tint).toBeNull();
 		play(fight, 200);
 
-		const coils = shown(snareEffectAssets.ropeCoilWolf.key);
+		const coils = shown(battleEffectAssets.ropeCoilWolf.key);
 		expect(coils).toHaveLength(2);
 		const [back, front] = [...coils].sort((a, b) => a.drawnDepth - b.drawnDepth);
 		expect(back!.drawnDepth).toBeLessThan(wolf.depth);
@@ -602,7 +602,7 @@ describe('a snared beast', () => {
 		expect(active().enemies[0]!.status).toMatchObject({ kind: 'snared' });
 
 		untilStage(fight, 0, 'return');
-		expect(shown(snareEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
+		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
 		expect(holdRing()).toBeUndefined();
 	});
 
@@ -610,8 +610,8 @@ describe('a snared beast', () => {
 		const fight = openFight('thornback-boar');
 		catchWolf(fight);
 
-		expect(shown(snareEffectAssets.ropeCoilBoar.key)).toHaveLength(2);
-		expect(shown(snareEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
+		expect(shown(battleEffectAssets.ropeCoilBoar.key)).toHaveLength(2);
+		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(0);
 	});
 
 	it('turns faint, its marks beside it, when it stands in front of Grik', () => {
@@ -622,7 +622,7 @@ describe('a snared beast', () => {
 
 		const wolf = foeSprite(0);
 		expect(wolf.alpha).toBe(0.6);
-		for (const coil of shown(snareEffectAssets.ropeCoilWolf.key)) expect(coil.alpha).toBe(0.6);
+		for (const coil of shown(battleEffectAssets.ropeCoilWolf.key)) expect(coil.alpha).toBe(0.6);
 		expect(holdRing()!.x).toBeGreaterThan(wolf.x + 30);
 		expect(targetMark()!.x).toBeGreaterThan(wolf.x + 30);
 	});
@@ -681,7 +681,7 @@ describe('spears and arrows', () => {
 		const to = standingPoint(theirs(0));
 
 		play(fight, 320);
-		const [spear] = shown(snareEffectAssets.spear.key);
+		const [spear] = shown(battleEffectAssets.spear.key);
 		const early = spear!.x;
 		expect(grik.play).toHaveBeenLastCalledWith(clip('hero', 'attack'));
 		expect(sounds()).toContain('hero-swing');
@@ -701,7 +701,7 @@ describe('spears and arrows', () => {
 	it('keep to the line they were thrown on when Grik steps away', () => {
 		const fight = openFight();
 		until(fight, () => fight.state().shots.length > 0);
-		const [spear] = shown(snareEffectAssets.spear.key);
+		const [spear] = shown(battleEffectAssets.spear.key);
 		const { x, y, rotation } = spear!;
 
 		tap(fight, cursorKeys.down);
@@ -715,11 +715,11 @@ describe('spears and arrows', () => {
 	it('are shorter from the ally, who kicks back as she shoots and settles back', () => {
 		const fight = openFight('wildwood-wolves-climb');
 		play(fight, 320);
-		const spear = shown(snareEffectAssets.spear.key)[0]!.scale;
+		const spear = shown(battleEffectAssets.spear.key)[0]!.scale;
 
 		until(fight, () => fight.state().shots.some((shot) => shot.by === 'ally'));
 
-		expect(shown(snareEffectAssets.spear.key)[0]!.scale).toBeLessThan(spear);
+		expect(shown(battleEffectAssets.spear.key)[0]!.scale).toBeLessThan(spear);
 		const standing = standingPoint(ours(2, 'back'));
 		play(fight, 50);
 		expect(lirra()!.x).toBeLessThan(standing.x - 0.5);
@@ -744,7 +744,7 @@ describe('damage', () => {
 		expect(foeSprite(0).tint).toBe(hitTint);
 		expect(numbers()).toHaveLength(1);
 		expect(numbers()[0]).toMatchObject({ text: '-4', style: { color: '#f8fafc' } });
-		expect(imagesOf(snareEffectAssets.hitSpark.key)).toHaveLength(1);
+		expect(imagesOf(battleEffectAssets.hitSpark.key)).toHaveLength(1);
 		expect(sounds()).toContain('hit');
 
 		play(fight, 150);
@@ -763,7 +763,7 @@ describe('damage', () => {
 		// The ally's arrow flanks too, so the first one may be hers (9) or Grik's (12).
 		expect(flanks()[0]!.text).toMatch(/^-(9|12) {2}/);
 		expect(flanks()[0]!.text).toContain(named);
-		expect(imagesOf(snareEffectAssets.backHitSpark.key).length).toBe(flanks().length);
+		expect(imagesOf(battleEffectAssets.backHitSpark.key).length).toBe(flanks().length);
 
 		// The same wolf, caught again, is named again.
 		fight.state().foes[0]!.hp = 100;
@@ -1217,7 +1217,7 @@ describe('the allies on stage', () => {
 			.mock.calls.filter(
 				([config]) =>
 					(config as { targets?: { texture?: string } }).targets?.texture ===
-					snareEffectAssets.spear.key
+					battleEffectAssets.spear.key
 			);
 		expect(arrowFalls.length).toBeGreaterThanOrEqual(3);
 	});
@@ -1232,7 +1232,7 @@ describe('the allies on stage', () => {
 		expect(state.nerve).toBe(0);
 		expect(state.foes[0]!.hp).toBe(100);
 		expect(phaserState.textMarkers.some((label) => label.text === '-40')).toBe(true);
-		expect(imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+		expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
 			true
 		);
 		expect(mainCamera.shake).toHaveBeenCalled();
@@ -1254,7 +1254,7 @@ describe('the allies on stage', () => {
 			.mock.calls.filter(
 				([config]) =>
 					(config as { targets?: { texture?: string } }).targets?.texture ===
-					snareEffectAssets.spear.key
+					battleEffectAssets.spear.key
 			);
 		expect(arrowFalls.length).toBeGreaterThanOrEqual(3);
 	});
@@ -1270,7 +1270,7 @@ describe('the allies on stage', () => {
 		tap(fight, actionKeys.callSecond);
 
 		expect(state.outcome).toBe('victory');
-		expect(imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+		expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
 			true
 		);
 	});
@@ -1287,9 +1287,9 @@ describe('the allies on stage', () => {
 		expect(state.hero.hp).toBe(state.hero.maxHp);
 		expect(phaserState.textMarkers.some((label) => label.text === '+0')).toBe(true);
 		expect(sounds()).toContain('heal');
-		expect(imagesOf(snareEffectAssets.hitSpark.key).some((image) => image.tint === healGreen)).toBe(
-			true
-		);
+		expect(
+			imagesOf(battleEffectAssets.hitSpark.key).some((image) => image.tint === healGreen)
+		).toBe(true);
 
 		state.hero.hp = 1;
 		state.nerve = 3;
@@ -1472,7 +1472,7 @@ describe('the shield, the enraged king and the captain', () => {
 		expect(sounds()).toContain('boss-roar');
 		expect(published.some((state) => state.status === text('status.bossEnraged'))).toBe(true);
 		expect(
-			imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === enrageTint)
+			imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === enrageTint)
 		).toBe(true);
 		play(fight, 150);
 		expect(foeSprite(0).tint).toBe(enrageTint);
@@ -1508,7 +1508,7 @@ describe('the shield, the enraged king and the captain', () => {
 		expect(latest().battle.phase).toBe('active');
 		const captainTint = getBattleEnemyDefinition('sun-crest-captain').boss!.phaseTwoColor;
 		expect(
-			imagesOf(snareEffectAssets.stunDust.key).filter((image) => image.tint === captainTint)
+			imagesOf(battleEffectAssets.stunDust.key).filter((image) => image.tint === captainTint)
 		).toHaveLength(6);
 		for (const spot of floorSpots.filter((spot) => spot.side === 'ours')) {
 			expect(tileColors(floor(), spot)).toContain(floorColors.lit);
@@ -1745,11 +1745,11 @@ describe('returning to the field', () => {
 					.mock.calls.filter(
 						([config]) =>
 							(config as { targets?: { texture?: string } }).targets?.texture ===
-							snareEffectAssets.spear.key
+							battleEffectAssets.spear.key
 					);
 				expect(arrowFalls.length).toBeGreaterThanOrEqual(3);
 			} else {
-				expect(imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+				expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
 					true
 				);
 			}
