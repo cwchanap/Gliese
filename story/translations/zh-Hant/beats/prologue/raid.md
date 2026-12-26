@@ -35,6 +35,12 @@ speaker: 老莫特
 
 我這雙腿，老得跑不動，倔得不肯躲。我會在神社。快去！
 
+::: scene
+id: prologue.why-alone
+:::
+
+[格里克] 夢裡他們就站在我身後……現在我身後，一個人都沒有了。
+
 ::: dialogue
 npc: borak-gate
 branch: objective:repel-the-soldiers

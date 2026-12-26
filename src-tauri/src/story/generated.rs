@@ -345,7 +345,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "Borak".to_string(),
-                                    text: "Listen to your brother on the snare. The wolf, you do yourself.".to_string(),
+                                    text: "Listen to your brother on the snare. You draw it in; we'll be right behind you.".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -551,7 +551,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "All right, all right. Much more of Father and I'll grow roots. My turn. Something you can actually use.".to_string(),
+                                    text: "Enough already. Listening to Father is making my boots take root. My turn—let me teach you something useful.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Grik".to_string(),
@@ -559,39 +559,39 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Don't flatter yourself. If something chews on you, I answer to Tikka. I'm not scared of wolves. I'm scared of Tikka.".to_string(),
+                                    text: "Don't flatter yourself. If you get chewed up, Tikka's going to come after me. I'm not scared of wolves—I'm scared of Tikka.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Running circles round things is what you've always done best. The well, the goat, Grandfather. Is there one you've missed?".to_string(),
+                                    text: "Listen up, and don't blink. Before a beast lunges, see where it's going to land and leave a snare right there.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Same with a beast. Trail your cord and run one full loop around it.".to_string(),
+                                    text: "Then step aside right away—don't just stand there like a free snack, little brother.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Run back across your own line and the loop pulls tight by itself. Even you can't mess that up.".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "Drogg".to_string(),
-                                    text: "Once it's caught and can't move, plant your feet and throw your spear. You can stand still, can't you?".to_string(),
+                                    text: "Once it lands in the snare and can't move, throw your spear from another lane. A hit from the side hurts worst—even you might look dangerous.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Grik".to_string(),
-                                    text: "Easy for you to say. What if it jumps at me?".to_string(),
+                                    text: "Easy for you to say. What if it misses the snare and lunges straight at me?".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Then you're running too slow. Dodge it yourself. Want me to hold your hand too?".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "Grik".to_string(),
-                                    text: "That's not teaching—!".to_string(),
+                                    text: "Then you stepped too slow! Don't cry, though—we're right behind you today.".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "Borak".to_string(),
-                                    text: "Quiet. Middle of the path ahead: one wolf, on its own. Go, Grik.".to_string(),
+                                    text: "Quiet. Ahead on the path—a lone forest wolf. Grik, you're the bait; set the snare. Your brother and I will hold behind you.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Catch it, and we'll both pile on! If your knees hold steady, give us a shout and I'll show you how it's done.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Got it—watch me lead it right into the snare!".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -603,7 +603,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Why are you looking at me? This one's yours. Circle, close, throw!".to_string(),
+                                    text: "Why are you looking at me? Go be the bait! See where it lands, leave a snare, step aside, strike from another lane!".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -831,7 +831,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "Drogg".to_string(),
-                                    text: "Don't make it strange. Go on. I'll be right here if it goes badly. Which it won't.".to_string(),
+                                    text: "Come on. I'm going in with you—let's bring it down together.".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -991,6 +991,18 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                     speaker: "Drogg".to_string(),
                                     text: "Its trail starts up in the pines. Go and find it. I'll be right behind you.".to_string(),
                                 },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "Since I'm already here, I'll help thin out the wolf packs in Silverpine. Can't have you becoming lunch before we even reach the Boar King.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Drogg".to_string(),
+                                    text: "I brought my bow—I'll cover you from the back. Call my target however you like, and if things get crowded, shout and I'll rain arrows on the lot of them.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Don't sell me short—my legs aren't shaking this time. Let's go, Drogg!".to_string(),
+                                },
                             ],
                             actions: vec![
                             ],
@@ -1137,6 +1149,22 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                     speaker: "Lirra".to_string(),
                                     text: "I'll keep up. Try not to step on anything that bites.".to_string(),
                                 },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Since we \"happened\" to run into each other, I'll watch your back against the wolves. Don't expect me to just stand aside and watch.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "You're fighting with me? Then which one are you going after?".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "Your call, big hunter. Tell me during the fight whether to hit whoever's snared, focus your target, or pick off the back rank.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "And if you're about to drop, call out. I didn't pick these herbs for nothing.".to_string(),
+                                },
                             ],
                             actions: vec![
                             ],
@@ -1260,6 +1288,18 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 StoryLine {
                                     speaker: "Lirra".to_string(),
                                     text: "The marsh flowers are pretty. Don't smell them. I'm serious.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "The toads in Mistfen are the worst—always hiding in the back spitting venom, and snares won't hold them.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Lirra".to_string(),
+                                    text: "I'm coming into the marsh with you again. You draw in whatever charges up front, and tell me whenever you need me on the back rank or patching you up.".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "Grik".to_string(),
+                                    text: "Thanks, Lirra. Having you along makes this a whole lot steadier.".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -2131,31 +2171,31 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     lines: vec![
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "It's over. You're still here. That's enough.".to_string(),
+                            text: "It's over. You're still standing—that's enough.".to_string(),
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "Hah... hah... My palms were so sweaty I nearly dropped my spear.".to_string(),
+                            text: "Hah… hah… My palms were soaked. I nearly dropped my spear.".to_string(),
                         },
                         StoryLine {
                             speaker: "Drogg".to_string(),
-                            text: "Just your palms? Your whole face went from green to white. Even the wolf stopped to stare.".to_string(),
+                            text: "Just your palms? Your whole face went from green to white—even the wolf stopped to stare.".to_string(),
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "Liar! It's the fog! You're seeing things!".to_string(),
+                            text: "Quit lying! The fog's just thick—you saw wrong!".to_string(),
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "Enough, Drogg. No hunter gets it the first time.".to_string(),
+                            text: "Enough, Drogg. No hunter gets it right the first time. That's why we hunt together.".to_string(),
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "Remember how that felt. Next time your breath will be steadier.".to_string(),
+                            text: "Remember how that felt. Your breath will be steadier next time.".to_string(),
                         },
                         StoryLine {
                             speaker: "Drogg".to_string(),
-                            text: "All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.".to_string(),
+                            text: "Come on, big hunter, the rise is right ahead. Don't let your legs give out before we climb it—I'm not carrying you.".to_string(),
                         },
                     ],
                 },
@@ -2165,31 +2205,31 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     lines: vec![
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "One wolf, one spear, and you're still on your feet. Good.".to_string(),
+                            text: "Three of us, one wolf. Clean work.".to_string(),
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "Hah... hah... Did you see that? The loop pulled tight! It really pulled tight!".to_string(),
+                            text: "Hah… hah… Did you see that? It stepped right into my snare, and we brought it down together!".to_string(),
                         },
                         StoryLine {
                             speaker: "Drogg".to_string(),
-                            text: "I saw a wolf die of embarrassment. Beaten by someone whose knees were knocking.".to_string(),
+                            text: "Don't pat yourself on the back too hard, little brother. You just yelled and drew it in—Father and I did the heavy lifting.".to_string(),
                         },
                         StoryLine {
                             speaker: "Grik".to_string(),
-                            text: "They were not! It's the fog! You're seeing things!".to_string(),
+                            text: "I did not yell! And my spear landed plenty of hits too!".to_string(),
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "Enough, Drogg. He circled, he closed, he threw. That's all there is to it.".to_string(),
+                            text: "Enough, Drogg. You set the snare, we followed through, nobody missed a beat. That's how a family hunts.".to_string(),
                         },
                         StoryLine {
                             speaker: "Borak".to_string(),
-                            text: "Remember how that felt. Next time your breath will be steadier.".to_string(),
+                            text: "Remember how that felt. Your breath will be steadier next time.".to_string(),
                         },
                         StoryLine {
                             speaker: "Drogg".to_string(),
-                            text: "All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.".to_string(),
+                            text: "Come on, big bait, the rise is right ahead. Don't let your legs give out before we climb it—I'm not carrying you.".to_string(),
                         },
                     ],
                 },
@@ -2832,6 +2872,16 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 StoryScene {
+                    id: "prologue.why-alone".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "Grik".to_string(),
+                            text: "In the dream, they were standing right behind me… Now there's nobody at my back.".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
                     id: "prologue.captain-sneers".to_string(),
                     beat_id: "prologue.raid".to_string(),
                     lines: vec![
@@ -3271,7 +3321,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "波拉克".to_string(),
-                                    text: "套索聽你哥哥的。狼，你自己來。".to_string(),
+                                    text: "套索聽你哥哥的。你當誘餌，我們就在你身後。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3489,35 +3539,35 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "反正你從小最會的，就是繞著東西亂跑。水井、山羊、爺爺，你哪個沒繞過？".to_string(),
+                                    text: "聽好了，別眨眼。野獸撲過來前，先看準牠要落在哪裡，就在那裡留下套索。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "待會兒碰到野獸也一樣。拉著繩子，繞牠跑一整圈。".to_string(),
+                                    text: "放完立刻往旁邊閃——別傻站著給牠當點心啊，小老弟。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "跑回自己拉出來的那條線，一跨過去，繩圈就會自己收緊。連你都不會搞砸。".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "德洛格".to_string(),
-                                    text: "等牠卡在裡面動不了，你就站定，把矛丟過去。站著不動，這總會吧？".to_string(),
+                                    text: "等牠一頭栽進套索動不了，你就換到別道把矛丟過去。側邊打過去最痛，連你都能打出點樣子。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "格里克".to_string(),
-                                    text: "你講得這麼輕鬆，那牠撲過來咬我怎麼辦？".to_string(),
+                                    text: "說得倒輕巧，那萬一牠沒中招，直接撲上來呢？".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "那就代表你跑得太慢啦。自己躲啊，難道還要我牽著你的手？".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "格里克".to_string(),
-                                    text: "這哪叫教啊——！".to_string(),
+                                    text: "那就代表你閃太慢啦！不過別哭，今天我們在後面看著呢。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "波拉克".to_string(),
-                                    text: "安靜。前面路中央，一隻落單的林狼。去吧，格里克。".to_string(),
+                                    text: "安靜。前面路中央，一隻落單的林狼。格里克，你當誘餌放套索，我和你哥哥守在你身後。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "把牠困住了，我們就一起招呼牠！有膽就喊我們一聲，讓哥哥給你露一手。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "沒問題——看我把牠引進套索裡！".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3529,7 +3579,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "看我幹嘛？這隻是你的，繞圈、收線、丟矛！".to_string(),
+                                    text: "看我幹嘛？快去當誘餌！看準落點、留套索、往旁邊閃、換道丟矛！".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3757,7 +3807,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "德洛格".to_string(),
-                                    text: "別搞得這麼彆扭。去吧。要是情況不妙，我就在這裡。當然不會不妙啦。".to_string(),
+                                    text: "走吧，我跟你一起上——我們兄弟倆一起把牠放倒。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -3917,6 +3967,18 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                     speaker: "德洛格".to_string(),
                                     text: "牠的足跡從松林上頭開始。去找吧，我就在你後面。".to_string(),
                                 },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "既然人都來了，銀松林那些大群的林狼，我順手幫你清一清。免得還沒見到野豬王，你先變成牠的點心。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "德洛格".to_string(),
+                                    text: "我帶了弓，在後面替你壓陣。要我打哪一隻隨你喊——要是場上太擠，喊我一聲，我送牠們一場箭雨。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "少看扁我，這次我可不會腿軟了。走吧，德洛格！".to_string(),
+                                },
                             ],
                             actions: vec![
                             ],
@@ -4063,6 +4125,22 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                     speaker: "莉拉".to_string(),
                                     text: "我會跟在後面。小心別踩到會咬人的東西喔。".to_string(),
                                 },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "既然都「剛好」碰上了，野林裡那些林狼我就幫你盯著吧。別指望我只站在一旁看戲。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "你要跟我一起打？那你要打哪一隻？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "隨你喊啊，大獵人。要我先收拾中了套索的、跟你夾擊同一隻，還是直接盯後排，打起來時說一聲就行。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "還有，要是你快撐不住了，喊我一聲。我袋子裡的草藥可不是白採的。".to_string(),
+                                },
                             ],
                             actions: vec![
                             ],
@@ -4186,6 +4264,18 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 StoryLine {
                                     speaker: "莉拉".to_string(),
                                     text: "沼澤的花很漂亮。別去聞。我是認真的。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "霧沼裡的蟾蜍最討厭了，老愛躲在後頭噴毒，套索根本綁不住牠們。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "莉拉".to_string(),
+                                    text: "我照樣跟你進沼澤。前面那些撲上來的交給你引，需要我盯後排還是補血，隨時喊我。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "格里克".to_string(),
+                                    text: "謝了，莉拉。有你在，這趟穩多了。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -5073,7 +5163,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "波拉克".to_string(),
-                            text: "夠了，德洛格。沒有哪個獵人第一次就會。".to_string(),
+                            text: "夠了，德洛格。沒有哪個獵人第一次就會。這就是為什麼我們一起打獵。".to_string(),
                         },
                         StoryLine {
                             speaker: "波拉克".to_string(),
@@ -5091,23 +5181,23 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     lines: vec![
                         StoryLine {
                             speaker: "波拉克".to_string(),
-                            text: "一匹狼，一支矛，你還站著。很好。".to_string(),
+                            text: "我們三個，一匹狼。乾淨俐落。".to_string(),
                         },
                         StoryLine {
                             speaker: "格里克".to_string(),
-                            text: "呼……呼……你們看到了嗎？繩圈收緊了！真的收緊了！".to_string(),
+                            text: "呼……呼……你們看到了嗎？牠一腳踩進我的套索，我們一起把牠放倒了！".to_string(),
                         },
                         StoryLine {
                             speaker: "德洛格".to_string(),
-                            text: "我只看到一匹狼活活羞死。輸給一個膝蓋抖成那樣的傢伙。".to_string(),
+                            text: "少往自己臉上貼金了，小老弟。你只是負責尖叫著引牠過來，出力的是我和父親。".to_string(),
                         },
                         StoryLine {
                             speaker: "格里克".to_string(),
-                            text: "我才沒有抖！是霧太大，你看錯了！".to_string(),
+                            text: "我才沒有尖叫！而且我的矛也中了好幾下！".to_string(),
                         },
                         StoryLine {
                             speaker: "波拉克".to_string(),
-                            text: "夠了，德洛格。繞圈、收線、丟矛，他都做到了。就這麼簡單。".to_string(),
+                            text: "夠了，德洛格。你放索，我們跟進，誰也沒落拍。這才像一家人打獵。".to_string(),
                         },
                         StoryLine {
                             speaker: "波拉克".to_string(),
@@ -5115,7 +5205,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "德洛格".to_string(),
-                            text: "行啦，大獵人，前面就是山坡了。別還沒爬上去就腿軟，我可不揹你。".to_string(),
+                            text: "行啦，大誘餌，前面就是山坡了。別還沒爬上去就腿軟，我可不揹你。".to_string(),
                         },
                     ],
                 },
@@ -5758,6 +5848,16 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     ],
                 },
                 StoryScene {
+                    id: "prologue.why-alone".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "格里克".to_string(),
+                            text: "夢裡他們就站在我身後……現在我身後，一個人都沒有了。".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
                     id: "prologue.captain-sneers".to_string(),
                     beat_id: "prologue.raid".to_string(),
                     lines: vec![
@@ -6197,7 +6297,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
-                                    text: "縄のことは兄の言う通りにしろ。狼は、自分でやれ。".to_string(),
+                                    text: "罠は兄貴の言う通りにしろ。お前が誘い込め、俺たちは後ろにいる。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -6403,47 +6503,47 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "わかった、わかった。親父の話を聞いてたら、足から根が生えちまう。代われ。本当に役に立つことを教えてやる。".to_string(),
+                                    text: "もういいだろ、父さんの話を聞いてたら足に根が生えそうだ。次は俺が、本当に使える技を教えてやるよ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
-                                    text: "縄の使い方を教えてくれるのか？".to_string(),
+                                    text: "罠の使い方を教えてくれるのか？".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "うぬぼれるな。お前がかじられたら、帰ってからティカに詰められるのは俺だ。狼は怖くない。怖いのはティカだ。".to_string(),
+                                    text: "勘違いするなよ。お前が噛まれたら、帰ってからティッカに怒られるのは俺なんだ。狼は怖くないが、ティッカは怖い。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "どうせお前がガキの頃からいちばん得意なのは、何かの周りをぐるぐる走ることだろ。井戸、ヤギ、じいちゃん、回ってないやつがあるか？".to_string(),
+                                    text: "いいか、まばたきするなよ。獣が飛びかかる前に、どこへ来るか見極めて、そこに罠を仕掛けておくんだ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "獣が相手でも同じだ。縄を引いて、そいつの周りをぐるっと一周走れ。".to_string(),
+                                    text: "仕掛けたらすぐ横へ避けろ。突っ立って餌になるなよ、チビ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "自分で引いた縄のところへ戻って跨げば、輪は勝手に締まる。お前でもしくじりようがない。".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "ドロッグ".to_string(),
-                                    text: "輪に捕まって動けなくなったら、足を止めて槍を投げろ。じっと立つくらいはできるだろ？".to_string(),
+                                    text: "奴が罠にハマって動けなくなったら、別の列から槍を投げろ。横から叩けば効くぞ。お前でも少しは格好がつくかもな。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "グリク".to_string(),
-                                    text: "簡単に言うけど、飛びかかってきたらどうするんだ？".to_string(),
+                                    text: "言うのは簡単だけど、罠にかからず真っ直ぐ飛びかかってきたらどうするんだよ？".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "そりゃ走るのが遅いってことだ。自分で避けろ。まさか手まで引いてほしいのか？".to_string(),
-                                },
-                                StoryLine {
-                                    speaker: "グリク".to_string(),
-                                    text: "そんなの教えたうちに入るか——！".to_string(),
+                                    text: "そりゃお前が避けるのが遅いだけだ！まあ泣くなよ、今日は俺たちが後ろにいるんだからさ。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "ボラク".to_string(),
-                                    text: "静かに。この先の道の真ん中に、はぐれ狼が一匹いる。行け、グリク。".to_string(),
+                                    text: "静かにしろ。道の先に、はぐれの森狼が一体いる。グリック、お前が囮になって罠を仕掛けろ。俺と兄貴が後ろを守る。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "罠にかけたら、俺たちも一気に叩き込んでやる！膝が震えてなきゃ、俺たちを呼べ。兄貴の腕前を見せてやるよ。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "任せておけ――きっちり罠に誘い込んでみせる！".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -6455,7 +6555,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                             lines: vec![
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "何で俺を見る？そいつはお前のだ。回って、締めて、投げろ！".to_string(),
+                                    text: "俺を見てどうする？早く囮に行け！来る場所を見て、罠を置いて、横へ避けて、別の列から投げろ！".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -6683,7 +6783,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "ドロッグ".to_string(),
-                                    text: "しんみりさせんなよ。ほら、行け。まずいことになったら、俺がここにいる。ならないけどな。".to_string(),
+                                    text: "行こう。俺も一緒だ――二人で仕留めるぞ。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -6843,6 +6943,18 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                     speaker: "ドロッグ".to_string(),
                                     text: "足跡は、松林の上のほうから始まってる。探してこい。俺はすぐ後ろにいる。".to_string(),
                                 },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "せっかく来たんだ、銀松林の狼の群れもついでに片付けてやるよ。猪王に会う前に、お前が餌になっちゃ困るからな。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "ドロッグ".to_string(),
+                                    text: "弓を持ってきたから後ろから援護する。狙いはお前の指示に合わせるよ。敵が多すぎたら声をかけろ、矢の雨を降らせてやる。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "見くびるなよ、今度は足なんてすくまない。行こう、ドロッグ！".to_string(),
+                                },
                             ],
                             actions: vec![
                             ],
@@ -6989,6 +7101,22 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                     speaker: "リラ".to_string(),
                                     text: "後ろからついていくわね。噛みつくものは踏まないように気をつけて。".to_string(),
                                 },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "せっかく「たまたま」会ったんだし、森狼の相手は私も手伝ってあげる。ただ黙って見てるわけにはいかないからね。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "一緒に戦ってくれるのか？じゃあ、どの敵を狙うんだ？".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "好きに決めていいよ、大猟師さん。罠にかかった奴を叩くか、グリックと同じ標的に合わせるか、後列を狙うか――戦いながら指示して。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "それと、危なくなったら声をかけて。この薬草は飾りで摘んだんじゃないんだから。".to_string(),
+                                },
                             ],
                             actions: vec![
                             ],
@@ -7112,6 +7240,18 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 StoryLine {
                                     speaker: "リラ".to_string(),
                                     text: "沼の花はきれいよ。でも、匂いは嗅がないで。本気で言ってるの。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "霧沼のヒキガエルは本当に厄介だよ。後ろに隠れて毒を吐くし、罠にもかからないんだから。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "リラ".to_string(),
+                                    text: "今回も一緒に入ってあげる。前に飛び出してくる奴はグリックが誘い込んで。後列を狙うのも手当てするのも、いつでも合図してね。".to_string(),
+                                },
+                                StoryLine {
+                                    speaker: "グリク".to_string(),
+                                    text: "ありがとう、リラ。いてくれると心強いよ。".to_string(),
                                 },
                             ],
                             actions: vec![
@@ -7983,31 +8123,31 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     lines: vec![
                         StoryLine {
                             speaker: "ボラク".to_string(),
-                            text: "終わった。お前はここにいる。それで十分だ。".to_string(),
+                            text: "終わったな。無事でいるなら、それで十分だ。".to_string(),
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
-                            text: "はあ……はあ……手のひらが汗でびっしょりだ。槍を落としそうだった。".to_string(),
+                            text: "はぁ……はぁ……手のひらが汗びっしょりで、槍を落とすところだった。".to_string(),
                         },
                         StoryLine {
                             speaker: "ドロッグ".to_string(),
-                            text: "手のひらだけか？顔じゅうが緑から真っ白になってたぞ。狼まで一瞬ぽかんとしてた。".to_string(),
+                            text: "手のひらだけか？顔中が緑から真っ白になってたぞ。狼まで一瞬固まってたな。".to_string(),
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
-                            text: "でたらめ言うな！霧が濃いから見間違えたんだ！".to_string(),
+                            text: "嘘つけ！霧が濃いから見間違えただけだろ！".to_string(),
                         },
                         StoryLine {
                             speaker: "ボラク".to_string(),
-                            text: "そこまでだ、ドロッグ。最初から上手くやれる狩人はいない。".to_string(),
+                            text: "もういい、ドロッグ。最初から上手くやれる猟師などいない。だからこそ、みんなで狩りに出るんだ。".to_string(),
                         },
                         StoryLine {
                             speaker: "ボラク".to_string(),
-                            text: "今の感覚を覚えておけ。次は息がずっと落ち着く。".to_string(),
+                            text: "今の感覚を覚えておけ。次はもっと息が落ち着く。".to_string(),
                         },
                         StoryLine {
                             speaker: "ドロッグ".to_string(),
-                            text: "さて、大狩人。丘はすぐそこだ。登る前から腰を抜かすなよ。おぶってはやらんからな。".to_string(),
+                            text: "さあ行くぞ、大猟師さんよ。すぐそこが丘だ。登る前に腰を抜かすなよ、おんぶはしてやらないからな。".to_string(),
                         },
                     ],
                 },
@@ -8017,31 +8157,31 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                     lines: vec![
                         StoryLine {
                             speaker: "ボラク".to_string(),
-                            text: "狼一頭に、槍一本。お前はまだ立っている。よし。".to_string(),
+                            text: "俺たち三人で、狼一匹。見事な仕事だ。".to_string(),
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
-                            text: "はあ……はあ……見たか？輪が締まったんだ！本当に締まった！".to_string(),
+                            text: "はぁ……はぁ……見たか？奴が俺の罠にハマって、みんなで仕留めたんだ！".to_string(),
                         },
                         StoryLine {
                             speaker: "ドロッグ".to_string(),
-                            text: "わしが見たのは、恥ずかしさで死んだ狼だ。膝ががくがくのやつに負けたんだからな。".to_string(),
+                            text: "調子に乗るなよ、チビ。お前は叫んで誘い込んだだけだろ、片付けたのは俺と父さんだ。".to_string(),
                         },
                         StoryLine {
                             speaker: "グリク".to_string(),
-                            text: "震えてない！霧が濃いから見間違えたんだ！".to_string(),
+                            text: "叫んでなんかない！俺の槍だってちゃんと当たったぞ！".to_string(),
                         },
                         StoryLine {
                             speaker: "ボラク".to_string(),
-                            text: "そこまでだ、ドロッグ。回って、締めて、投げた。それだけのことだ。".to_string(),
+                            text: "もういい、ドロッグ。お前が罠を張り、俺たちが合わせた。息が合っていたな。これこそ家族の狩りだ。".to_string(),
                         },
                         StoryLine {
                             speaker: "ボラク".to_string(),
-                            text: "今の感覚を覚えておけ。次は息がずっと落ち着く。".to_string(),
+                            text: "今の感覚を覚えておけ。次はもっと息が落ち着く。".to_string(),
                         },
                         StoryLine {
                             speaker: "ドロッグ".to_string(),
-                            text: "さて、大狩人。丘はすぐそこだ。登る前から腰を抜かすなよ。おぶってはやらんからな。".to_string(),
+                            text: "さあ行くぞ、名囮さんよ。すぐそこが丘だ。登る前に腰を抜かすなよ、おんぶはしてやらないからな。".to_string(),
                         },
                     ],
                 },
@@ -8680,6 +8820,16 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         StoryLine {
                             speaker: "モット爺".to_string(),
                             text: "グリク！起きろ！起きるんじゃ、坊主！".to_string(),
+                        },
+                    ],
+                },
+                StoryScene {
+                    id: "prologue.why-alone".to_string(),
+                    beat_id: "prologue.raid".to_string(),
+                    lines: vec![
+                        StoryLine {
+                            speaker: "グリク".to_string(),
+                            text: "夢の中では、すぐ後ろにいてくれたのに……今、俺の後ろには誰もいない。".to_string(),
                         },
                     ],
                 },

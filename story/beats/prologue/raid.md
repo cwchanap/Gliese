@@ -37,6 +37,12 @@ Take your spear and your knife. Find them. Go!
 
 My legs are too old to run, and too stubborn to hide. I will be at the shrine. Go!
 
+::: scene
+id: prologue.why-alone
+:::
+
+[Grik] In the dream, they were standing right behind me… Now there's nobody at my back.
+
 ::: dialogue
 npc: borak-gate
 branch: objective:repel-the-soldiers

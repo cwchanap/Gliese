@@ -35,6 +35,12 @@ speaker: モット爺
 
 わしの足は、走るには老いすぎて、隠れるには頑固すぎる。社におる。行け！
 
+::: scene
+id: prologue.why-alone
+:::
+
+[グリク] 夢の中では、すぐ後ろにいてくれたのに……今、俺の後ろには誰もいない。
+
 ::: dialogue
 npc: borak-gate
 branch: objective:repel-the-soldiers
