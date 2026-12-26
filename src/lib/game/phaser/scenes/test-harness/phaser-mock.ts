@@ -860,7 +860,8 @@ export const phaserState = (() => {
 			keyboard: {
 				createCursorKeys: vi.fn(() => cursorKeys),
 				addKeys: vi.fn((mapping: object) => ('flee' in mapping ? actionKeys : wasdKeys)),
-				addKey: vi.fn((code: string) => getInteractKey(code))
+				addKey: vi.fn((code: string) => getInteractKey(code)),
+				removeCapture: vi.fn()
 			}
 		};
 		textures = {

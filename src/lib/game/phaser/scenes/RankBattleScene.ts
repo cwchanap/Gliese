@@ -187,6 +187,21 @@ const lerp = (from: StagePoint, to: StagePoint, amount: number): StagePoint => (
 	scale: from.scale + (to.scale - from.scale) * amount
 });
 
+/**
+ * Keyboard focus on a HUD control means Space/Enter belong to that button, not the
+ * fight. RankBattleScene reads Space as the snare key, so it must leave the press to
+ * the browser while a HUD control is focused.
+ */
+function isBattleHudControlFocused(): boolean {
+	if (typeof document === 'undefined') return false;
+	const active = document.activeElement;
+	return (
+		active instanceof Element &&
+		active.closest('[data-testid="battle-hud"]') !== null &&
+		active.matches('button, [role="button"], a[href], input, select, textarea, summary')
+	);
+}
+
 /** Where the rules put a foe's picture right now. */
 function foePoint(foe: RankFoe, now: number): StagePoint {
 	const home = standingPoint(foe.home);
@@ -375,6 +390,10 @@ export class RankBattleScene extends Phaser.Scene {
 			},
 			false
 		) as ActionKeys;
+		// The default cursor keys capture Space and prevent the browser activating a focused
+		// HUD button. The fight reads Space from its Key object without capture; WorldScene
+		// re-adds its own captures when it restarts after the battle.
+		keyboard.removeCapture(KeyCodes.SPACE);
 	}
 
 	private readInput(): RankInput {
@@ -394,7 +413,9 @@ export class RankBattleScene extends Phaser.Scene {
 			this.lastPressed && down(this.lastPressed)
 				? this.lastPressed
 				: (directions.find(down) ?? null);
-		const snare = this.actionKeys ? JustDown(this.actionKeys.snare) : false;
+		const snare = Boolean(
+			this.actionKeys && !isBattleHudControlFocused() && JustDown(this.actionKeys.snare)
+		);
 
 		return { press, held, snare };
 	}
