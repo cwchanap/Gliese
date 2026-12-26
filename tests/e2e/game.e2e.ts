@@ -3377,8 +3377,9 @@ test('battle keys: E steps the target along the plates, Esc flees, Q drinks a po
 		.poll(() => page.evaluate(() => (window as GlieseProbeWindow).__glieseFleeChanneled))
 		.toBe(true);
 
-	// The Boar King fight carries three potions: once a gore lands, Q drinks one.
-	await page.goto('/?battleTest=boar-king');
+	// The old Boar King snare fight (under its non-colliding alias) carries three potions:
+	// once a gore lands, Q drinks one.
+	await page.goto('/?battleTest=boar-king-snare');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
 	const potion = battle.getByTestId('battle-tile-heal');
 	await expect(potion).toContainText('3 left');

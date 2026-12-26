@@ -42,6 +42,9 @@ describe('world render URL options', () => {
 		expect(parseWorldRenderOptions('?battleTest=wolves-2').battleTestId).toBe('wolves-2');
 		expect(parseWorldRenderOptions('?battleTest=wolves-3').battleTestId).toBe('wolves-3');
 		expect(parseWorldRenderOptions('?battleTest=boar-king').battleTestId).toBe('boar-king');
+		expect(parseWorldRenderOptions('?battleTest=boar-king-snare').battleTestId).toBe(
+			'boar-king-snare'
+		);
 		for (const id of ['dream-wolf', 'wildwood-wolves-climb', 'core-crawlers']) {
 			expect(parseWorldRenderOptions(`?battleTest=${id}`).battleTestId, id).toBe(id);
 		}

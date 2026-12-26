@@ -17,16 +17,28 @@ function runSim(args: string[], timeout = 30_000) {
 
 describe('rank battle simulator', () => {
 	it('plays every real encounter and passes the target gate', () => {
-		const result = runSim(['--runs', '3']);
+		const result = runSim(['--runs', '10']);
 
 		expect(result.error).toBeUndefined();
 		expect(result.signal).toBeNull();
 		expect(result.status, result.stderr).toBe(0);
-		expect(result.stdout).toContain('All targets passed (35 forms, 3 runs per player).');
+		expect(result.stdout).toContain('All targets passed (35 forms, 10 runs per player).');
 		for (const encounterId of rankEncounterIds) {
 			expect(result.stdout, encounterId).toContain(encounterId);
 		}
 		expect(result.stdout).toContain('big-call');
+		expect(result.stdout).toContain('called median');
+	});
+
+	it('fails when big-call comparisons have no called runs', () => {
+		const result = runSim(['--runs', '1', '--set', 'nerve.bigMoveCost=6']);
+
+		expect(result.error).toBeUndefined();
+		expect(result.signal).toBeNull();
+		expect(result.status).not.toBe(0);
+		expect(result.stdout).toContain('FAILURES');
+		expect(result.stdout).toContain('big-call: no run called the big move');
+		expect(result.stdout).not.toContain('All targets passed');
 	});
 
 	it('exits non-zero when a required target fails', () => {

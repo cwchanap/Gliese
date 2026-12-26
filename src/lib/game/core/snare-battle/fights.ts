@@ -12,7 +12,11 @@ export const snareFightIds = [
 	'captain',
 	'crawlers-3'
 ] as const;
-export type SnareFightId = (typeof snareFightIds)[number];
+
+/** Legacy `?battleTest=` aliases for old Snare fights whose names are now live encounter ids. */
+export const snareFightAliases = ['boar-king-snare'] as const;
+
+export type SnareFightId = (typeof snareFightIds)[number] | (typeof snareFightAliases)[number];
 
 export type SnareFight = {
 	enemyId: SnareEnemyId;
@@ -25,6 +29,14 @@ export type SnareFight = {
 	items: Array<{ itemId: string; quantity: number }>;
 	/** Battle backdrop. */
 	mapId: string;
+};
+
+const boarKingFight: SnareFight = {
+	enemyId: 'boar-king',
+	count: 1,
+	hero: { level: 6, maxHp: 40, attack: 8 },
+	items: [{ itemId: 'field-potion', quantity: 3 }],
+	mapId: 'overworld'
 };
 
 export const snareFights: Record<SnareFightId, SnareFight> = {
@@ -56,13 +68,8 @@ export const snareFights: Record<SnareFightId, SnareFight> = {
 		items: [],
 		mapId: 'overworld'
 	},
-	'boar-king': {
-		enemyId: 'boar-king',
-		count: 1,
-		hero: { level: 6, maxHp: 40, attack: 8 },
-		items: [{ itemId: 'field-potion', quantity: 3 }],
-		mapId: 'overworld'
-	},
+	'boar-king': boarKingFight,
+	'boar-king-snare': boarKingFight,
 	'soldiers-2': {
 		enemyId: 'human-soldier',
 		count: 2,
@@ -88,7 +95,11 @@ export const snareFights: Record<SnareFightId, SnareFight> = {
 };
 
 export function isSnareFightId(value: unknown): value is SnareFightId {
-	return typeof value === 'string' && (snareFightIds as readonly string[]).includes(value);
+	return (
+		typeof value === 'string' &&
+		((snareFightIds as readonly string[]).includes(value) ||
+			(snareFightAliases as readonly string[]).includes(value))
+	);
 }
 
 /** The fight as `createSnareBattle` takes it: Grik walks in at full HP. */
