@@ -10,7 +10,11 @@ import {
 } from '$lib/game/content/assets';
 import type { BattleStartPayload } from '$lib/game/core/battle';
 import { battleHudBands } from '$lib/game/core/battle-presentation';
-import type { FoeStage, RankBattleState } from '$lib/game/core/rank-battle/battle';
+import {
+	startRankBattle,
+	type FoeStage,
+	type RankBattleState
+} from '$lib/game/core/rank-battle/battle';
 import type { Lane, Rank, Spot } from '$lib/game/core/rank-battle/board';
 import type { RankFightId } from '$lib/game/core/rank-battle/fights';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
@@ -84,8 +88,15 @@ function openFight(
 	const data = { fightId, payload: createRankTestPayload(fightId) };
 	prepare?.(mock, data.payload);
 	scene.create(data);
+	// These tests drive a fight after its first step; the opening is tested in the rules tests.
+	startRankBattle((scene as unknown as { state: RankBattleState }).state);
 
-	return { scene, mock, data, state: () => (scene as unknown as { state: RankBattleState }).state };
+	return {
+		scene,
+		mock,
+		data,
+		state: () => (scene as unknown as { state: RankBattleState }).state
+	};
 }
 
 type Mock = InstanceType<typeof phaserState.SceneMock>;
@@ -230,8 +241,8 @@ describe('opening a rank battle', () => {
 			flee: { status: 'idle' }
 		});
 		expect(active().enemies.map((plate) => [plate.hp, plate.maxHp])).toEqual([
-			[100, 100],
-			[100, 100]
+			[120, 120],
+			[120, 120]
 		]);
 		expect(clock.text).toBe('0.0 s');
 
@@ -324,8 +335,8 @@ describe('the keys', () => {
 		hud.dispatch({ type: 'battle-select-target', unitId: 'forest-wolf:1' });
 		expect(active().targetUnitId).toBe('forest-wolf:1');
 		play(fight, 600);
-		expect(fight.state().foes[1]!.hp).toBeLessThan(100);
-		expect(fight.state().foes[0]!.hp).toBe(100);
+		expect(fight.state().foes[1]!.hp).toBeLessThan(120);
+		expect(fight.state().foes[0]!.hp).toBe(120);
 	});
 
 	it('tell the player that other commands are locked during a fight', () => {
@@ -344,7 +355,7 @@ describe('the keys', () => {
 
 		hud.dispatch({ type: 'battle-flee' });
 
-		expect(fight.state().foes[0]!.hp).toBeLessThan(100);
+		expect(fight.state().foes[0]!.hp).toBeLessThan(120);
 		expect(active().flee.status).toBe('channeling');
 	});
 });
@@ -759,7 +770,7 @@ describe('damage', () => {
 		until(fight, () => fight.state().hero.hp < 24);
 
 		const hurt = numbers().at(-1)!;
-		expect(hurt).toMatchObject({ text: '-4', style: { color: '#ff8a8a' } });
+		expect(hurt).toMatchObject({ text: '-5', style: { color: '#ff8a8a' } });
 		expect(hurt.x).toBeCloseTo(feet.x);
 		expect(grik.tint).toBe(hitTint);
 		expect(mainCamera.shake).toHaveBeenCalledOnce();
@@ -886,6 +897,7 @@ describe('the end of a fight', () => {
 		fight.mock.events.emit('shutdown');
 
 		fight.scene.create(fight.data);
+		startRankBattle(fight.state());
 
 		expect(latest().battle.phase).toBe('active');
 		expect(latest().hp).toBe(28);

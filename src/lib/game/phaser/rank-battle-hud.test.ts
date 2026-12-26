@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { startFleeChannel } from '$lib/game/core/battle-presentation';
-import { createRankBattle, stepRankBattle } from '$lib/game/core/rank-battle/battle';
+import {
+	createRankBattle,
+	startRankBattle,
+	stepRankBattle
+} from '$lib/game/core/rank-battle/battle';
 import { rankFightSetup } from '$lib/game/core/rank-battle/fights';
 import { rankTuning } from '$lib/game/core/rank-battle/tuning';
 import { buildRankHudActive } from '$lib/game/phaser/rank-battle-hud';
@@ -29,6 +33,7 @@ describe('buildRankHudActive', () => {
 
 	it('counts the refill of a spent snare and the hold on a caught beast', () => {
 		const state = createRankBattle(rankFightSetup('ranks-wolves'));
+		startRankBattle(state);
 		stepRankBattle(state, { press: null, held: null, snare: true }, 100);
 		state.foes[0]!.stage = 'held';
 		state.now += rankTuning.snare.refillMs / 2;

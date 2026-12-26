@@ -8,6 +8,7 @@ import {
 	pickAllyTarget,
 	pickRankTarget,
 	pinRankTarget,
+	startRankBattle,
 	stepRankBattle,
 	type RankBattleSetup,
 	type RankBattleState,
@@ -36,7 +37,10 @@ const ours = (lane: Lane, rank: Rank): Spot => ({ side: 'ours', lane, rank });
 const foe = (enemyId: RankEnemyId, lane: Lane, rank: Rank = 'front') => ({ enemyId, lane, rank });
 
 function fight(foes: RankBattleSetup['foes'], ally = false, hp = 99): RankBattleState {
-	return createRankBattle({ foes, ally, hero: { hp, maxHp: hp, attack: 4, defense: 0 } });
+	const state = createRankBattle({ foes, ally, hero: { hp, maxHp: hp, attack: 4, defense: 0 } });
+	// These tests exercise a fight already under way; the opening has its own tests below.
+	startRankBattle(state);
+	return state;
 }
 
 /** Runs the fight on 10 ms frames for `ms`, keeping the same input, and returns every event. */
