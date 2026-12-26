@@ -1165,6 +1165,9 @@ export class RankBattleScene extends Phaser.Scene {
 			this.leave(fled);
 			return;
 		}
+		// The outcome branch returns before the periodic HUD publish, so send the final
+		// battle state (e.g. Grik at 0 HP after the Captain) once before the static hold.
+		this.publishHud('status.battleActive');
 		this.pendingLeave = { at: this.time.now + finalImpactHoldMs, fled };
 	}
 
