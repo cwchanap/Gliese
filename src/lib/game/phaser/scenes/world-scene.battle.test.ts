@@ -399,6 +399,27 @@ describe('WorldScene', () => {
 		expect(emitHudStateSpy).not.toHaveBeenCalled();
 	});
 
+	it('ignores rank battle order and call commands in the field without saving', async () => {
+		const events = await import('$lib/game/ui-bridge/events');
+		const emitHudStateSpy = vi.spyOn(events, 'emitHudState');
+		const { WorldScene } = await import('./WorldScene');
+		const scene = new WorldScene();
+		const sceneState = scene as unknown as {
+			handleHudCommand: (command: HudCommand) => void;
+		};
+
+		scene.create({ mapId: 'overworld' });
+		emitHudStateSpy.mockClear();
+		const buildSaveState = vi.spyOn(scene.saves, 'buildSaveState');
+
+		sceneState.handleHudCommand({ type: 'battle-cycle-order' });
+		sceneState.handleHudCommand({ type: 'battle-call-ally', slot: 0 });
+
+		expect(scene.scene.restart).not.toHaveBeenCalled();
+		expect(emitHudStateSpy).not.toHaveBeenCalled();
+		expect(buildSaveState).not.toHaveBeenCalled();
+	});
+
 	it('applies a returned battle defeat at the Shrine spawn without clearing the encounter', async () => {
 		const storage = await import('$lib/game/save/storage');
 		const { createMorningSaveState } = await import('$lib/game/save/save-state');

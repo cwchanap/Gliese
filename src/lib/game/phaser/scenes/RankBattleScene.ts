@@ -4,20 +4,23 @@ import { get } from 'svelte/store';
 import { battleMusicFor } from '$lib/game/content/audio';
 import {
 	animationPackAsset,
-	battleBackgroundAssets,
 	getActorAnimationAsset,
+	getBattleBackgroundAsset,
 	getEnemyActorId,
 	heroFacingsAsset,
 	heroOriginX,
 	npcPackAsset,
 	snareEffectAssets,
 	type ActorAnimationId,
-	type ActorAnimationKey
+	type ActorAnimationKey,
+	type NpcPackFrameName
 } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
 import type { RankEncounterId } from '$lib/game/content/rank-battle';
 import {
 	applyBattleResultToSaveState,
+	getBattleEnemyDefinition,
+	isFacedFight,
 	type BattleOutcome,
 	type BattleResult,
 	type BattleStartPayload,
@@ -31,11 +34,15 @@ import {
 } from '$lib/game/core/battle-presentation';
 import { consumeStackItem } from '$lib/game/core/inventory';
 import {
+	callRankAlly,
 	createRankBattle,
+	cycleRankAllyOrder,
 	cycleRankPin,
 	healRankHero,
+	isShieldUp,
 	pickRankTarget,
 	pinRankTarget,
+	setRankAllyOrder,
 	stageProgress,
 	type RankBattleState,
 	type RankEvent,
@@ -45,18 +52,26 @@ import {
 } from '$lib/game/core/rank-battle/battle';
 import {
 	directions,
+	sameSpot,
 	spotColumn,
 	type Direction,
 	type Spot
 } from '$lib/game/core/rank-battle/board';
 import { buildRankBattleResult, stepRankFrame } from '$lib/game/core/rank-battle/encounter';
 import { createRankBattleSetup } from '$lib/game/core/rank-battle/setup';
-import { rankTuning, type RankEnemyId } from '$lib/game/core/rank-battle/tuning';
+import {
+	rankTuning,
+	type FoeProfile,
+	type RankAllyId,
+	type RankEnemyId
+} from '$lib/game/core/rank-battle/tuning';
 import { getActiveLocale, motionReduced } from '$lib/game/i18n/store';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
+import { gradeBattleBackdrop } from '$lib/game/phaser/battle-backdrop';
 import { buildBattleHudState } from '$lib/game/phaser/battle-hud';
 import {
+	backdropSlices,
 	fitStage,
 	stageSize,
 	standingPoint,
@@ -69,6 +84,7 @@ import { drawFloor } from '$lib/game/phaser/rank-floor';
 import { ensureActorAnimations, registerAssetFrames } from '$lib/game/phaser/world/actors';
 import type { SaveState } from '$lib/game/save/save-state';
 import { emitHudState, onHudCommand, type HudCommand } from '$lib/game/ui-bridge/events';
+import { WorldScene } from './WorldScene';
 
 /** What `BootScene` or the field hands over for a rank fight. */
 export type RankBattleStartData = {
@@ -95,10 +111,18 @@ type Fighter = {
 };
 
 type Keys = Record<Direction, Phaser.Input.Keyboard.Key>;
-type ActionKeys = Record<'snare' | 'heal' | 'nextTarget' | 'flee', Phaser.Input.Keyboard.Key>;
+type ActionKeys = Record<
+	'snare' | 'heal' | 'nextTarget' | 'flee' | 'order' | 'callFirst' | 'callSecond',
+	Phaser.Input.Keyboard.Key
+>;
 
 const heroSize = 200;
 const allySize = 190;
+const allyFrames: Record<RankAllyId, NpcPackFrameName> = {
+	drogg: 'droggNpc',
+	borak: 'borakNpc',
+	lirra: 'lirraNpc'
+};
 const foeSizes: Record<RankEnemyId, number> = {
 	'forest-wolf': 200,
 	'thornback-boar': 232,
@@ -122,15 +146,23 @@ const coilWidths: Record<RankEnemyId, number> = {
 const headRatios: Partial<Record<ActorAnimationId, number>> = {
 	forestWolf: 0.62,
 	thornbackBoar: 0.72,
-	mistToad: 0.56
+	mistToad: 0.56,
+	tunnelCrawler: 0.62,
+	humanSoldier: 0.68,
+	boarKing: 0.72,
+	sunCrestCaptain: 0.68
 };
 const colors = {
 	hit: 0xfff0a8,
 	held: 0x8fd3ff,
 	staggered: 0xff9d9d,
+	shield: 0xa9c7ff,
+	heal: 0x7ef0a2,
 	gold: 0xffd166,
 	windup: 0xffb020
 };
+/** How long a stopped throw stays marked on its target. */
+const blockedMs = 450;
 /** How faint a beast gets while it stands in front of Grik. */
 const inTheWayAlpha = 0.6;
 /** The room one damage number leaves before the next on the same fighter. */
@@ -173,7 +205,8 @@ export class RankBattleScene extends Phaser.Scene {
 	private inventory: SaveState['inventory'] = { stacks: [], equipment: [] };
 	private hero!: Fighter;
 	private foes = new Map<string, Fighter>();
-	private ally: Phaser.GameObjects.Image | null = null;
+	private allies = new Map<RankAllyId, Phaser.GameObjects.Image>();
+	private blockedUntil = new Map<string, number>();
 	private sky!: Phaser.GameObjects.Image;
 	private ground!: Phaser.GameObjects.Image;
 	private floor!: Phaser.GameObjects.Graphics;
@@ -212,6 +245,8 @@ export class RankBattleScene extends Phaser.Scene {
 			equipment: [...inventory.equipment]
 		};
 		this.foes = new Map();
+		this.allies = new Map();
+		this.blockedUntil.clear();
 		this.pool = [];
 		this.used = 0;
 		this.lastPressed = null;
@@ -245,7 +280,9 @@ export class RankBattleScene extends Phaser.Scene {
 				)
 			);
 		}
-		this.ally = this.state.ally ? this.createAlly(this.state.ally.spot) : null;
+		for (const ally of this.state.allies) {
+			this.allies.set(ally.allyId, this.createAlly(ally.allyId, ally.spot));
+		}
 		this.timerText = this.add
 			.text(stageSize.width / 2, 0, '', {
 				color: '#f8fafc',
@@ -314,7 +351,15 @@ export class RankBattleScene extends Phaser.Scene {
 		}) as Keys;
 		// No capture: Phaser would keep blocking these keys' defaults after the fight.
 		this.actionKeys = keyboard.addKeys(
-			{ snare: KeyCodes.SPACE, heal: KeyCodes.Q, nextTarget: KeyCodes.E, flee: KeyCodes.ESC },
+			{
+				snare: KeyCodes.SPACE,
+				heal: KeyCodes.Q,
+				nextTarget: KeyCodes.E,
+				flee: KeyCodes.ESC,
+				order: KeyCodes.Z,
+				callFirst: KeyCodes.ONE,
+				callSecond: KeyCodes.TWO
+			},
 			false
 		) as ActionKeys;
 	}
@@ -341,7 +386,7 @@ export class RankBattleScene extends Phaser.Scene {
 		return { press, held, snare };
 	}
 
-	/** Q, E and Esc do what the Potion tile, the target plates and the Flee tile do. */
+	/** Q, E, Z, 1, 2 and Esc do what the HUD tiles and the ally card do. */
 	private readActionKeys() {
 		const keys = this.actionKeys;
 		if (!keys) return;
@@ -350,12 +395,22 @@ export class RankBattleScene extends Phaser.Scene {
 		if (JustDown(keys.heal)) this.handleHudCommand({ type: 'heal' });
 		if (JustDown(keys.nextTarget))
 			this.handleHudCommand({ type: 'battle-cycle-target', direction: 1 });
+		if (JustDown(keys.order)) this.handleHudCommand({ type: 'battle-cycle-order' });
+		if (JustDown(keys.callFirst)) this.handleHudCommand({ type: 'battle-call-ally', slot: 0 });
+		if (JustDown(keys.callSecond)) this.handleHudCommand({ type: 'battle-call-ally', slot: 1 });
 		if (JustDown(keys.flee)) this.handleHudCommand({ type: 'battle-flee' });
 	}
 
 	// ---- Events -----------------------------------------------------------
 
-	private handleEvents(events: RankEvent[]) {
+	private handleEvents(
+		events: RankEvent[],
+		bigMove?: { living: string[]; targetId: string | null }
+	) {
+		const allyShots = this.state.shots.filter(
+			(shot) => shot.by === 'ally' && shot.firedAt === this.state.now
+		);
+
 		for (const event of events) {
 			switch (event.type) {
 				case 'snare-set':
@@ -371,10 +426,22 @@ export class RankBattleScene extends Phaser.Scene {
 					if (event.by === 'hero') {
 						this.playClip(this.hero, 'attack', 300);
 						playSfx(this, 'hero-swing');
-					} else if (this.ally) {
-						// Drogg's one picture, kicked back as he looses.
-						this.tweens.add({ targets: this.ally, x: '-=7', duration: 70, yoyo: true });
+					} else {
+						const shot = allyShots.shift();
+						const ally = shot && this.state.allies.find((each) => sameSpot(each.spot, shot.from));
+						const image = ally ? this.allies.get(ally.allyId) : null;
+						// The ally's picture is kicked back as they loose.
+						if (image) this.tweens.add({ targets: image, x: '-=7', duration: 70, yoyo: true });
 					}
+					break;
+				case 'blocked':
+					this.showBlocked(event.unitId);
+					break;
+				case 'phase-two':
+					this.showEnrage(event.unitId);
+					break;
+				case 'big-move':
+					this.showBigMove(event.allyId, event.healed, bigMove);
 					break;
 				case 'foe-hit':
 					this.showFoeHit(event.unitId, event.damage, event.flank);
@@ -401,11 +468,110 @@ export class RankBattleScene extends Phaser.Scene {
 	/** A beast leaps as it sets off; a toad's spit bursts on the spot it lit. */
 	private showStrike(unitId: string, spot: Spot) {
 		const foe = this.state.foes.find((each) => each.unitId === unitId)!;
+		const profile = rankTuning.foes[foe.enemyId] as FoeProfile;
 		this.playClip(this.foes.get(unitId)!, 'attack', rankTuning.runMs + 150);
 
-		if (rankTuning.foes[foe.enemyId].attack !== 'spit') return;
-		const at = standingPoint(spot);
-		this.playOnce(snareEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(0x9be7ff);
+		if (profile.attack === 'spit') {
+			const at = standingPoint(spot);
+			this.playOnce(snareEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(0x9be7ff);
+			return;
+		}
+
+		// The captain's finisher lights all six spots at once and lands on every one.
+		if (profile.finisher && foe.lit.length === 6) {
+			const color = getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor ?? colors.gold;
+			for (const litSpot of foe.lit) {
+				const at = standingPoint(litSpot);
+				this.playOnce(snareEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(color);
+			}
+			playSfx(this, 'boss-roar');
+			if (!get(motionReduced)) this.cameras.main.shake(220, 0.012);
+		}
+	}
+
+	/** A soldier's shield stops the throw: a blue flash and "Blocked" over him. */
+	private showBlocked(unitId: string) {
+		const fighter = this.foes.get(unitId);
+		if (!fighter) return;
+		this.blockedUntil.set(unitId, this.state.now + blockedMs);
+		const { x, y, scale } = fighter.at;
+		this.playOnce(snareEffectAssets.hitSpark.key, x, y - 60 * scale, scale).setTint(colors.shield);
+		this.popNumber(fighter, 110, t(getActiveLocale(), 'ui.battleBlocked'), '#a9c7ff', false);
+		playSfx(this, 'ui-select');
+	}
+
+	/** The Boar King reaches half health and stays enraged for the rest of the fight. */
+	private showEnrage(unitId: string) {
+		const foe = this.state.foes.find((each) => each.unitId === unitId);
+		const fighter = this.foes.get(unitId);
+		playSfx(this, 'boss-roar');
+		this.publishHud('status.bossEnraged');
+		if (!foe || !fighter) return;
+
+		const color = getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor ?? colors.windup;
+		const { x, y, scale } = fighter.at;
+		this.playOnce(snareEffectAssets.stunDust.key, x, y, scale, 1).setTint(color);
+		if (!get(motionReduced)) this.cameras.main.shake(160, 0.006);
+	}
+
+	/** Each ally's big move: Drogg's arrow rain, Borak's ground slam or Lirra's heal. */
+	private showBigMove(
+		allyId: RankAllyId,
+		healed: number,
+		bigMove?: { living: string[]; targetId: string | null }
+	) {
+		const image = this.allies.get(allyId);
+		if (image) this.tweens.add({ targets: image, x: '-=7', duration: 70, yoyo: true });
+
+		if (allyId === 'drogg') {
+			const spearWidth = this.textures.getFrame(snareEffectAssets.spear.key).width;
+			// The rules have applied the damage already, so the call's snapshot names the targets.
+			const living =
+				bigMove?.living ?? this.state.foes.filter((foe) => foe.hp > 0).map((foe) => foe.unitId);
+			for (const unitId of living) {
+				const fighter = this.foes.get(unitId);
+				if (!fighter) continue;
+				const { x, y, scale } = fighter.at;
+				for (let arrow = 0; arrow < 3; arrow += 1) {
+					const fall = this.add
+						.image(
+							x + (arrow - 1) * 24 * scale,
+							y - (260 + arrow * 30) * scale,
+							snareEffectAssets.spear.key
+						)
+						.setOrigin(0.5)
+						.setScale((58 * scale) / spearWidth)
+						.setRotation(Math.PI / 2)
+						.setDepth(depths.fx);
+					this.tweens.add({
+						targets: fall,
+						y: y - 40 * scale,
+						duration: 180,
+						onComplete: () => fall.destroy()
+					});
+				}
+			}
+			playSfx(this, 'hero-swing');
+			return;
+		}
+
+		if (allyId === 'borak') {
+			const targetId = bigMove?.targetId ?? pickRankTarget(this.state)?.unitId ?? null;
+			const fighter = targetId ? this.foes.get(targetId) : null;
+			if (fighter) {
+				const { x, y, scale } = fighter.at;
+				this.playOnce(snareEffectAssets.stunDust.key, x, y, scale, 1).setTint(colors.gold);
+			}
+			if (!get(motionReduced)) this.cameras.main.shake(160, 0.008);
+			playSfx(this, 'hero-swing');
+			return;
+		}
+
+		// Lirra heals Grik; the number shows even when he is at full health and it restores 0.
+		const { x, y, scale } = this.hero.at;
+		this.popFloatingText(x, y - 140 * scale, `+${healed}`, '#7ef0a2', true);
+		this.playOnce(snareEffectAssets.hitSpark.key, x, y - 60 * scale, scale).setTint(colors.heal);
+		playSfx(this, 'heal');
 	}
 
 	private showFoeHit(unitId: string, damage: number, flank: boolean) {
@@ -453,7 +619,12 @@ export class RankBattleScene extends Phaser.Scene {
 
 		this.drawHero(glide);
 		for (const foe of state.foes) this.drawFoe(foe, this.foeGlide(foe, delta, glide));
-		if (state.ally) this.drawShadow(standingPoint(state.ally.spot));
+		for (const ally of state.allies) {
+			const point = standingPoint(ally.spot);
+			this.drawShadow(point);
+			const image = this.allies.get(ally.allyId);
+			if (image) image.setPosition(point.x, point.y).setDepth(depths.actor + point.y);
+		}
 		for (const trap of state.traps) this.drawTrap(trap);
 		for (const shot of state.shots) this.drawShot(shot);
 		for (let index = this.used; index < this.pool.length; index += 1) {
@@ -528,8 +699,13 @@ export class RankBattleScene extends Phaser.Scene {
 			foe.stage === 'run' || foe.stage === 'return' || gap > 4 ? 'walk' : 'idle'
 		);
 
-		if (this.state.now < fighter.flashUntil) fighter.sprite.setTint(colors.hit);
-		else fighter.sprite.clearTint();
+		const blocked = this.state.now < (this.blockedUntil.get(foe.unitId) ?? 0);
+		const enragedTint =
+			foe.phase === 2 ? getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor : null;
+		const tint =
+			this.state.now < fighter.flashUntil ? colors.hit : blocked ? colors.shield : enragedTint;
+		if (tint === null) fighter.sprite.clearTint();
+		else fighter.sprite.setTint(tint);
 
 		const standing = foe.stage === 'recovery' || foe.stage === 'held';
 		const inTheWay = standing && standsBefore(foe.spot, this.state.hero.spot);
@@ -538,9 +714,24 @@ export class RankBattleScene extends Phaser.Scene {
 		const targeted = pickRankTarget(this.state) === foe;
 		// Over a beast that stands before Grik the marks would sit on his face: put them beside it.
 		const markX = fighter.at.x + (inTheWay ? fighter.size * fighter.at.scale * 0.45 : 0);
+		if (isShieldUp(foe)) this.drawShield(fighter);
 		if (foe.stage === 'windup') this.drawWindup(foe, fighter, targeted);
 		if (foe.stage === 'held') this.drawHold(foe, fighter, markX);
 		if (targeted) this.drawTargetMark(fighter, markX);
+	}
+
+	/** A steel-blue arc in front of a shielded soldier while his shield is up. */
+	private drawShield(fighter: Fighter) {
+		const { x, scale } = fighter.at;
+		const centreY = this.headY(fighter) + 46 * scale;
+		this.marks.lineStyle(5, 0x0b0d22, 0.85);
+		this.marks.beginPath();
+		this.marks.arc(x - 8 * scale, centreY, 44 * scale, Math.PI / 2, (Math.PI * 3) / 2);
+		this.marks.strokePath();
+		this.marks.lineStyle(4, colors.shield, 1);
+		this.marks.beginPath();
+		this.marks.arc(x - 12 * scale, centreY, 40 * scale, Math.PI / 2, (Math.PI * 3) / 2);
+		this.marks.strokePath();
 	}
 
 	/** The foe about to go crouches and shivers under an amber "!". */
@@ -570,7 +761,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private drawHold(foe: RankFoe, fighter: Fighter, markX: number) {
 		const { x, y, scale } = fighter.at;
 		const key =
-			foe.enemyId === 'thornback-boar'
+			foe.enemyId === 'thornback-boar' || foe.enemyId === 'boar-king'
 				? snareEffectAssets.ropeCoilBoar.key
 				: snareEffectAssets.ropeCoilWolf.key;
 		const frame = this.textures.getFrame(key);
@@ -712,6 +903,28 @@ export class RankBattleScene extends Phaser.Scene {
 		});
 	}
 
+	private popFloatingText(x: number, y: number, text: string, color: string, big: boolean) {
+		const label = this.add
+			.text(x, y, text, {
+				color,
+				fontFamily: 'Zen Maru Gothic, system-ui, sans-serif',
+				fontSize: big ? '30px' : '22px',
+				fontStyle: 'bold',
+				stroke: '#0b0d22',
+				strokeThickness: 5
+			})
+			.setOrigin(0.5)
+			.setDepth(depths.text);
+		this.tweens.add({
+			targets: label,
+			y: y - 100,
+			alpha: { from: 1, to: 0, delay: 350, duration: 800 },
+			duration: 1150,
+			onComplete: () => label.destroy()
+		});
+		return label;
+	}
+
 	// ---- Actors -----------------------------------------------------------
 
 	private createFighter(actorId: ActorAnimationId, size: number, at: StagePoint): Fighter {
@@ -722,11 +935,11 @@ export class RankBattleScene extends Phaser.Scene {
 		return { sprite, actorId, size, at, clip: 'idle', clipUntil: 0, flashUntil: 0, number: null };
 	}
 
-	private createAlly(spot: Spot): Phaser.GameObjects.Image {
+	private createAlly(allyId: RankAllyId, spot: Spot): Phaser.GameObjects.Image {
 		const { x, y, scale } = standingPoint(spot);
 
 		return this.add
-			.image(x, y, npcPackAsset.key, 'droggNpc')
+			.image(x, y, npcPackAsset.key, allyFrames[allyId])
 			.setOrigin(0.5, 92 / npcPackAsset.cellHeight)
 			.setDisplaySize(allySize * scale, allySize * scale)
 			.setDepth(depths.actor + y);
@@ -748,17 +961,29 @@ export class RankBattleScene extends Phaser.Scene {
 
 	/** The battle painting's sky and ground, set so the horizon sits where the floor needs it. */
 	private createBackdrop() {
-		const { key } = battleBackgroundAssets.meadow;
+		const { payload } = this.startData;
+		const { key } = getBattleBackgroundAsset(payload.sourceMapId);
 		const texture = this.textures.get(key);
 		if (!texture.has('rank-sky')) {
-			texture.add('rank-sky', 0, 0, 290, 1440, 290);
-			texture.add('rank-ground', 0, 0, 578, 1440, 322);
+			const { width, height } = textureSourceSize(texture);
+			const slices = backdropSlices(width, height);
+			texture.add('rank-sky', 0, slices.sky.x, slices.sky.y, slices.sky.width, slices.sky.height);
+			texture.add(
+				'rank-ground',
+				0,
+				slices.ground.x,
+				slices.ground.y,
+				slices.ground.width,
+				slices.ground.height
+			);
 		}
 		this.sky = this.add.image(0, 0, key, 'rank-sky').setOrigin(0.5, 0).setDepth(depths.sky);
 		this.ground = this.add
 			.image(0, 0, key, 'rank-ground')
 			.setOrigin(0.5, 0)
 			.setDepth(depths.ground);
+		gradeBattleBackdrop(this.sky, payload.sourceMapId, payload.saveState.quests);
+		gradeBattleBackdrop(this.ground, payload.sourceMapId, payload.saveState.quests);
 	}
 
 	/** Fits the floor between the HUD's bands and stretches the painting to the window's edges. */
@@ -782,7 +1007,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 	private handleHudCommand(command: HudCommand) {
 		if (command.type === 'dismiss-battle-summary' && this.pendingResult) {
-			if (this.time.now - this.finishedAt >= summaryHoldMs) this.scene.restart(this.startData);
+			if (this.time.now - this.finishedAt >= summaryHoldMs) this.leave();
 			return;
 		}
 		if (this.finished) return;
@@ -797,6 +1022,12 @@ export class RankBattleScene extends Phaser.Scene {
 			case 'battle-select-target':
 				pinRankTarget(this.state, command.unitId);
 				break;
+			case 'battle-cycle-order':
+				this.cycleAllyOrder();
+				break;
+			case 'battle-call-ally':
+				this.callAlly(command.slot);
+				break;
 			case 'battle-flee':
 				if (this.fleeChannel.status === 'channeling') return;
 				this.fleeChannel = startFleeChannel(this.state.now);
@@ -806,6 +1037,27 @@ export class RankBattleScene extends Phaser.Scene {
 				return;
 		}
 		this.publishHud('status.battleActive');
+	}
+
+	/** The allies share one order: Z steps all of them through held, hero, back. */
+	private cycleAllyOrder() {
+		const first = this.state.allies[0];
+		if (!first) return;
+		const next = cycleRankAllyOrder(this.state, first.allyId, 1);
+		if (!next) return;
+		for (const ally of this.state.allies.slice(1)) {
+			setRankAllyOrder(this.state, ally.allyId, next);
+		}
+	}
+
+	/** Key 1 or 2 calls that ally card's big move when Nerve can pay for it. */
+	private callAlly(slot: 0 | 1) {
+		const bigMove = {
+			living: this.state.foes.filter((foe) => foe.hp > 0).map((foe) => foe.unitId),
+			targetId: pickRankTarget(this.state)?.unitId ?? null
+		};
+		const events = callRankAlly(this.state, slot);
+		if (events.length > 0) this.handleEvents(events, bigMove);
 	}
 
 	private useFirstHealingItem() {
@@ -831,8 +1083,10 @@ export class RankBattleScene extends Phaser.Scene {
 	}
 
 	private finish(outcome: 'victory' | 'defeat') {
-		const seconds = (this.state.now / 1000).toFixed(1);
-		console.info(`[battleTest] ${this.startData.fightId}: ${outcome} in ${seconds} s`);
+		if (this.startData.throwaway) {
+			const seconds = (this.state.now / 1000).toFixed(1);
+			console.info(`[battleTest] ${this.startData.fightId}: ${outcome} in ${seconds} s`);
+		}
 		if (outcome === 'defeat') {
 			// The field freezes here: the last blow's flash must not stay on him.
 			this.hero.sprite.clearTint();
@@ -841,8 +1095,14 @@ export class RankBattleScene extends Phaser.Scene {
 		this.finishBattle(outcome);
 	}
 
-	/** Shows the summary on a copy of the save; a flee just starts the fight over. */
+	/**
+	 * Builds the result and applies it to a copy of the save. A fight with a summary shows it and
+	 * waits for the player; a flee, a faced fight or the raid's scripted defeat has no summary, so
+	 * the result goes straight back to the field. A throwaway dev fight starts over instead.
+	 */
 	private finishBattle(outcome: BattleOutcome) {
+		if (this.pendingResult) return;
+
 		const { payload } = this.startData;
 		this.finished = true;
 		this.finishedAt = this.time.now;
@@ -856,7 +1116,9 @@ export class RankBattleScene extends Phaser.Scene {
 
 		const application = applyBattleResultToSaveState(payload.saveState, this.pendingResult);
 		if (application.summary === null) {
-			this.scene.restart(this.startData);
+			// A faced fight is over however it ended: nothing to leave and return to.
+			const faced = isFacedFight(payload.saveState, payload.sourceEncounterId);
+			this.leave(outcome === 'fled' && !faced);
 			return;
 		}
 
@@ -865,6 +1127,22 @@ export class RankBattleScene extends Phaser.Scene {
 			outcome === 'victory' ? 'status.battleVictory' : 'status.battleDefeat',
 			application.summary
 		);
+	}
+
+	/** Back to the field with the result; a `?battleTest=` fight starts over instead. */
+	private leave(fled = false) {
+		if (this.startData.throwaway || !this.pendingResult) {
+			this.scene.restart(this.startData);
+			return;
+		}
+
+		const { payload } = this.startData;
+		this.scene.start(WorldScene.key, {
+			saveState: payload.saveState,
+			reason: 'battle-result',
+			battleResult: this.pendingResult,
+			...(fled ? { recentlyFled: { encounterId: payload.sourceEncounterId } } : {})
+		});
 	}
 
 	private publishHud(statusKey: MessageKey, summary: BattleSummary | null = null) {
@@ -881,9 +1159,21 @@ export class RankBattleScene extends Phaser.Scene {
 				summary,
 				active: buildRankHudActive(this.state, {
 					inventory: this.inventory,
-					fleeChannel: this.fleeChannel
+					fleeChannel: this.fleeChannel,
+					blockedUntil: this.blockedUntil
 				})
 			})
 		);
 	}
+}
+
+function textureSourceSize(texture: Phaser.Textures.Texture): { width: number; height: number } {
+	const source = (texture as unknown as { source?: Array<{ width?: number; height?: number }> })
+		.source?.[0];
+	if (typeof source?.width === 'number' && typeof source.height === 'number') {
+		return { width: source.width, height: source.height };
+	}
+
+	const frame = texture.get();
+	return { width: frame.cutWidth, height: frame.cutHeight };
 }

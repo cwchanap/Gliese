@@ -16,7 +16,15 @@ export const phaserState = (() => {
 	const key = () => ({ isDown: false, justDown: false });
 	const cursorKeys = { left: key(), right: key(), up: key(), down: key() };
 	const wasdKeys = { left: key(), right: key(), up: key(), down: key() };
-	const actionKeys = { snare: key(), heal: key(), nextTarget: key(), flee: key() };
+	const actionKeys = {
+		snare: key(),
+		heal: key(),
+		nextTarget: key(),
+		flee: key(),
+		order: key(),
+		callFirst: key(),
+		callSecond: key()
+	};
 	/** Tweens finish at once unless a test holds them to look at what they animate. */
 	const tweenState = { hold: false };
 	const interactKeys = {
@@ -171,6 +179,11 @@ export const phaserState = (() => {
 		has: vi.fn(() => false),
 		add: vi.fn()
 	};
+	const battleBackgroundSizes: Record<string, { width: number; height: number }> = {
+		'battle-background-meadow': { width: 1440, height: 900 },
+		'battle-background-ruins': { width: 1280, height: 720 },
+		'battle-background-neutral': { width: 1280, height: 720 }
+	};
 	const regionalBackgroundTextureMock = {
 		key: regionalBackgroundTextureKey,
 		source: [{ width: 1792, height: 1536 }],
@@ -250,6 +263,9 @@ export const phaserState = (() => {
 		height: number;
 		crop: number[];
 		played: string | null;
+		filters: unknown;
+		colorMatrix: number[] | null;
+		enableFilters: ReturnType<typeof vi.fn>;
 		/** Fires what was registered with `once`, such as an animation completing. */
 		finish: () => void;
 	}> = [];
@@ -557,6 +573,26 @@ export const phaserState = (() => {
 			height: 0,
 			crop: [] as number[],
 			played: null as string | null,
+			filters: null as {
+				internal: { addColorMatrix: () => { colorMatrix: { set: (values: number[]) => void } } };
+			} | null,
+			colorMatrix: null as number[] | null,
+			enableFilters: vi.fn(() => {
+				if (renderer.type === 2) {
+					marker.filters = {
+						internal: {
+							addColorMatrix: () => ({
+								colorMatrix: {
+									set: (values: number[]) => {
+										marker.colorMatrix = values;
+									}
+								}
+							})
+						}
+					};
+				}
+				return marker;
+			}),
 			setDepth: vi.fn((depth: number) => {
 				if (postCreationFailureKeys.has(texture)) {
 					throw new Error(`Post-creation failure for ${texture}`);
@@ -829,11 +865,22 @@ export const phaserState = (() => {
 		};
 		textures = {
 			exists: vi.fn((key: string) => !missingTextureKeys.has(key)),
-			get: vi.fn(
-				(key: string) =>
-					regionalBackgroundTextureMocks.get(key) ??
-					(key === regionalBackgroundTextureKey ? regionalBackgroundTextureMock : textureMock)
-			),
+			get: vi.fn((key: string) => {
+				const regional = regionalBackgroundTextureMocks.get(key);
+				if (regional) return regional;
+				if (key === regionalBackgroundTextureKey) return regionalBackgroundTextureMock;
+				const size = battleBackgroundSizes[key];
+				if (size) {
+					return {
+						key,
+						has: textureMock.has,
+						add: textureMock.add,
+						source: [{ ...size }],
+						get: () => ({ cutWidth: size.width, cutHeight: size.height })
+					};
+				}
+				return textureMock;
+			}),
 			getFrame: vi.fn(() => ({ width: 200, height: 100 }))
 		};
 
@@ -1019,9 +1066,12 @@ export function phaserModule() {
 					S: 'S',
 					E: 'E',
 					Q: 'Q',
+					Z: 'Z',
 					ESC: 'ESC',
 					SPACE: 'SPACE',
-					ENTER: 'ENTER'
+					ENTER: 'ENTER',
+					ONE: 'ONE',
+					TWO: 'TWO'
 				},
 				JustDown: vi.fn((key: { justDown?: boolean }) => {
 					const result = Boolean(key.justDown);

@@ -44,4 +44,82 @@ describe('buildRankHudActive', () => {
 		expect(active.enemies[1]!.status).toBeNull();
 		expect(active.flee.status).toBe('channeling');
 	});
+
+	it('adds the ally cards, Nerve, lesson and order state', () => {
+		const dreaming = createRankBattle(createReferenceRankBattleSetup('dream-wolf'));
+
+		const before = buildRankHudActive(dreaming, { inventory, fleeChannel });
+		expect(before).toMatchObject({
+			started: false,
+			lesson: null,
+			ordersEnabled: false,
+			nerve: { current: 1, max: 5, cost: 3 }
+		});
+		expect(before.allies).toEqual([
+			{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+			{ allyId: 'borak', name: 'Borak', order: 'held' }
+		]);
+
+		startRankBattle(dreaming);
+		const started = buildRankHudActive(dreaming, { inventory, fleeChannel });
+		expect(started).toMatchObject({
+			started: true,
+			lesson: { index: 0, step: 'see-where-it-lands', done: false }
+		});
+
+		const lirra = createRankBattle(createReferenceRankBattleSetup('wildwood-wolves-climb'));
+		expect(buildRankHudActive(lirra, { inventory, fleeChannel })).toMatchObject({
+			allies: [{ allyId: 'lirra', name: 'Lirra', order: 'held' }],
+			ordersEnabled: true,
+			lesson: null,
+			nerve: { current: 0, max: 5, cost: 3 }
+		});
+	});
+
+	it('flags a shield up or blocked and drops it on the hunters’ side', () => {
+		const state = createRankBattle(createReferenceRankBattleSetup('raid-soldiers-lane'));
+		const unitId = state.foes[0]!.unitId;
+
+		const raised = buildRankHudActive(state, { inventory, fleeChannel });
+		expect(raised.enemies.every((plate) => plate.shieldUp && !plate.snareProof)).toBe(true);
+
+		const blocked = buildRankHudActive(state, {
+			inventory,
+			fleeChannel,
+			blockedUntil: new Map([[unitId, 400]])
+		});
+		expect(blocked.enemies[0]!.blocked).toBe(true);
+		expect(blocked.enemies[1]!.blocked).toBe(false);
+
+		state.now = 500;
+		for (const foe of state.foes) foe.stage = 'recovery';
+		const down = buildRankHudActive(state, {
+			inventory,
+			fleeChannel,
+			blockedUntil: new Map([[unitId, 400]])
+		});
+		expect(down.enemies.every((plate) => !plate.shieldUp && !plate.blocked)).toBe(true);
+	});
+
+	it('flags the Captain as snare-proof and the enraged Boar King with its shorter hold', () => {
+		const captain = createRankBattle(createReferenceRankBattleSetup('sun-crest-captain'));
+		expect(buildRankHudActive(captain, { inventory, fleeChannel }).enemies[0]).toMatchObject({
+			snareProof: true,
+			enraged: false,
+			shieldUp: false
+		});
+
+		const state = createRankBattle(createReferenceRankBattleSetup('boar-king'));
+		const boar = state.foes[0]!;
+		boar.phase = 2;
+		boar.stage = 'held';
+		boar.stageStartedAt = state.now;
+		boar.stageEndsAt = state.now + 1_000;
+
+		const active = buildRankHudActive(state, { inventory, fleeChannel });
+		expect(active.enemies[0]).toMatchObject({
+			enraged: true,
+			status: { kind: 'snared', msLeft: 1_000, ratioLeft: 0.5 }
+		});
+	});
 });
