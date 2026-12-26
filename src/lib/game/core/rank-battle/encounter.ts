@@ -53,7 +53,7 @@ export function buildRankBattleResult({
 		outcome,
 		sourceMapId: payload.sourceMapId,
 		sourceEncounterId: payload.sourceEncounterId,
-		sourceEnemyId: payload.sourceEnemyId,
+		sourceEnemyId: payload.foes[0]!.enemyId,
 		finalHeroHp: state.hero.hp,
 		inventory,
 		defeatedUnits:

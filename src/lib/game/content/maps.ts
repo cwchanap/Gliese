@@ -1,4 +1,5 @@
 import type { DefinitionRegistry } from '$lib/game/core/types';
+import { rankPacks } from '$lib/game/content/rank-battle';
 import { overworldMap } from '$lib/game/content/maps/overworld/map';
 import { caveArrival, overworldDoorArrival } from '$lib/game/content/maps/overworld/places';
 import { toMapRect, type NamedLayoutRect } from '$lib/game/content/maps/layouts/layout-rects';
@@ -1511,7 +1512,7 @@ export const ruinsThresholdMap: WorldMapDefinition = {
 		{ id: 'ruins-threshold-salve', x: 2_048, y: 4_800, itemId: 'sunleaf-salve', quantity: 2 }
 	],
 	encounters: [
-		{ id: 'threshold-crawlers', x: 3_200, y: 3_200, enemyId: 'tunnel-crawler', count: 3 }
+		{ id: 'threshold-crawlers', x: 3_200, y: 3_200, foes: rankPacks['threshold-crawlers'] }
 	],
 	discoveries: [
 		{
@@ -1671,7 +1672,7 @@ export const ruinsCoreMap: WorldMapDefinition = {
 		{ id: 'ruins-core-mail', x: 2_240, y: 2_048, itemId: 'stone-mail', quantity: 1 },
 		{ id: 'ruins-core-draught', x: 3_584, y: 4_544, itemId: 'ruin-draught', quantity: 1 }
 	],
-	encounters: [{ id: 'core-crawlers', x: 2_880, y: 3_200, enemyId: 'tunnel-crawler', count: 3 }],
+	encounters: [{ id: 'core-crawlers', x: 2_880, y: 3_200, foes: rankPacks['core-crawlers'] }],
 	discoveries: [
 		{
 			id: 'core-relief',

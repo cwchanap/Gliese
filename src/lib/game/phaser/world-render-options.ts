@@ -1,5 +1,4 @@
 import { isRankEncounterId, type RankEncounterId } from '$lib/game/content/rank-battle';
-import { isSnareFightId, type SnareFightId } from '$lib/game/core/snare-battle/fights';
 
 export interface WorldRenderOptions {
 	regionalBackgrounds: boolean;
@@ -8,16 +7,13 @@ export interface WorldRenderOptions {
 	movementDiagnostics: boolean;
 	/** Dev link: start a fresh run on this map instead of the opening one. */
 	startMapId: string | null;
-	/** Dev link: open one test fight, of the live battle or the rank battle, instead of the game. */
-	battleTestId: SnareFightId | RankEncounterId | null;
+	/** Dev link: open one live encounter at its reference point instead of the game. */
+	battleTestId: RankEncounterId | null;
 	regionalBackgroundFault: {
 		backgroundId: string;
 		mode: 'render';
 	} | null;
 }
-
-const isTestFightId = (value: unknown): value is SnareFightId | RankEncounterId =>
-	isSnareFightId(value) || isRankEncounterId(value);
 
 export function parseWorldRenderOptions(search: string): WorldRenderOptions {
 	const parameters = new URLSearchParams(search);
@@ -40,7 +36,7 @@ export function parseWorldRenderOptions(search: string): WorldRenderOptions {
 		collisionDebug: parameters.get('mapDebug') === 'collision',
 		movementDiagnostics: parameters.get('movementDiagnostics') === 'on',
 		startMapId: /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(startMap) ? startMap : null,
-		battleTestId: isTestFightId(battleTest) ? battleTest : null,
+		battleTestId: isRankEncounterId(battleTest) ? battleTest : null,
 		regionalBackgroundFault: faultMatch ? { backgroundId: faultMatch[1]!, mode: 'render' } : null
 	};
 }
@@ -70,6 +66,6 @@ export function hasRenderOptionOverrides(search: string): boolean {
 	const parameters = new URLSearchParams(search);
 	return RENDER_OPTION_KEYS.some((key) =>
 		// An unknown battleTest id boots the normal game, so it should not skip the title.
-		key === 'battleTest' ? isTestFightId(parameters.get(key)) : parameters.has(key)
+		key === 'battleTest' ? isRankEncounterId(parameters.get(key)) : parameters.has(key)
 	);
 }

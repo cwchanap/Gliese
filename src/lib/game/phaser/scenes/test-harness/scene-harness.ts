@@ -142,7 +142,14 @@ export function registerSceneSupportTestMap() {
 				leashRadius: 180
 			}
 		],
-		encounters: [{ id: 'scene-support-slime', x: 320, y: 320, enemyId: 'forest-wolf' }]
+		encounters: [
+			{
+				id: 'scene-support-slime',
+				x: 320,
+				y: 320,
+				foes: [{ enemyId: 'forest-wolf', lane: 0, rank: 'front' }]
+			}
+		]
 	};
 }
 

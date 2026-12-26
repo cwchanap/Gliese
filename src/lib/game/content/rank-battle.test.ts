@@ -242,7 +242,7 @@ describe('rank packs', () => {
 		expect(rankEncounterIds).toHaveLength(22);
 		expect([...rankEncounterIds].sort()).toEqual(liveIds);
 		expect(isRankEncounterId('dream-wolf')).toBe(true);
-		expect(isRankEncounterId('ranks-wolves')).toBe(false);
+		expect(isRankEncounterId('unknown-fight')).toBe(false);
 		expect(isRankEncounterId('mist-toad')).toBe(false);
 
 		for (const encounterId of rankEncounterIds) {

@@ -8,15 +8,7 @@ import {
 	type BattleStartPayload,
 	type BattleSummary
 } from '$lib/game/core/battle';
-import { startFleeChannel } from '$lib/game/core/battle-presentation';
-import { createSnareBattle, type SnareBattleState } from '$lib/game/core/snare-battle/battle';
-import { snareFightSetup, type SnareFightId } from '$lib/game/core/snare-battle/fights';
-import { snareTuning } from '$lib/game/core/snare-battle/tuning';
-import {
-	buildBattleHudState,
-	buildSnareHudActive,
-	countHealingItems
-} from '$lib/game/phaser/battle-hud';
+import { buildBattleHudState, countHealingItems } from '$lib/game/phaser/battle-hud';
 import { createMorningSaveState } from '$lib/game/save/save-state';
 import type { HudBattleActive } from '$lib/game/ui-bridge/events';
 
@@ -24,7 +16,13 @@ const active: HudBattleActive = {
 	targetUnitId: null,
 	enemies: [],
 	heals: 0,
-	flee: { status: 'idle', progress: 0 }
+	flee: { status: 'idle', progress: 0 },
+	snares: { carried: 3, slots: 3, refill: 0 },
+	allies: [],
+	nerve: { current: 0, max: 5, cost: 3 },
+	lesson: null,
+	ordersEnabled: true,
+	started: true
 };
 
 function payloadFor(): BattleStartPayload {
@@ -37,8 +35,8 @@ function payloadFor(): BattleStartPayload {
 		},
 		sourceMapId: 'overworld',
 		sourceEncounterId: 'wildwood-wolves-mouth',
-		sourceEnemyId: 'forest-wolf',
-		enemyCount: 1,
+		foes: [{ enemyId: 'forest-wolf', lane: 0, rank: 'front' }],
+		allies: [],
 		hero: { hp: 12, maxHp: 20, attack: 5, defense: 1 }
 	};
 }
@@ -75,7 +73,7 @@ describe('battle HUD state', () => {
 			outcome: 'victory',
 			sourceMapId: payload.sourceMapId,
 			sourceEncounterId: payload.sourceEncounterId,
-			sourceEnemyId: payload.sourceEnemyId,
+			sourceEnemyId: 'forest-wolf',
 			finalHeroHp: 4,
 			inventory: { stacks: [{ itemId: 'field-potion', quantity: 1 }], equipment: [] },
 			defeatedUnits: [
@@ -229,143 +227,5 @@ describe('battle HUD state: the bag and the summary details', () => {
 		});
 
 		expect(state.mapId).toBe(openingMapId);
-	});
-});
-
-describe('live fight HUD', () => {
-	const bag = { stacks: [{ itemId: 'field-potion', quantity: 2 }], equipment: [] };
-	const idle = { status: 'idle' } as const;
-
-	function fight(fightId: SnareFightId): SnareBattleState {
-		return createSnareBattle(snareFightSetup(fightId));
-	}
-
-	function build(state: SnareBattleState) {
-		return buildSnareHudActive(state, { inventory: bag, fleeChannel: idle });
-	}
-
-	it('lists every foe, living or down, with its HP, name, art and the target', () => {
-		const state = fight('wolves-3');
-		state.enemies[2]!.hp = 0;
-		state.enemies[2]!.defeated = true;
-		state.enemies[1]!.hp = 20;
-
-		const result = build(state);
-
-		expect(result.targetUnitId).toBe(state.enemies[0]!.unitId);
-		expect(result.enemies).toHaveLength(3);
-		expect(result.enemies[1]).toMatchObject({
-			unitId: state.enemies[1]!.unitId,
-			enemyId: 'forest-wolf',
-			name: 'Forest Wolf',
-			hp: 20,
-			maxHp: 48,
-			defeated: false,
-			artPath: '/game/assets/heroic-ui/enemies/forest-wolf.png'
-		});
-		expect(result.enemies[2]).toMatchObject({ hp: 0, defeated: true, status: null });
-	});
-
-	it('counts the healing items in the bag and nothing else', () => {
-		const state = fight('wolves-2');
-
-		expect(build(state).heals).toBe(2);
-		expect(
-			buildSnareHudActive(state, { inventory: { stacks: [], equipment: [] }, fleeChannel: idle })
-				.heals
-		).toBe(0);
-	});
-
-	it('reports the flee channel and how far along it is', () => {
-		const state = fight('wolves-2');
-		state.now = 1_200;
-
-		expect(build(state).flee).toEqual({ status: 'idle', progress: 0 });
-		expect(
-			buildSnareHudActive(state, { inventory: bag, fleeChannel: startFleeChannel(0) }).flee
-		).toEqual({ status: 'channeling', progress: 0.5 });
-	});
-
-	describe('foe status', () => {
-		it('shows a snare with its time left and the part of it still to run', () => {
-			const state = fight('wolves-2');
-			const wolf = state.enemies[0]!;
-			state.now = 1_000;
-			wolf.snaredUntil = state.now + 3_000;
-
-			expect(build(state).enemies[0]!.status).toEqual({
-				kind: 'snared',
-				msLeft: 3_000,
-				ratioLeft: 3_000 / snareTuning.enemies['forest-wolf'].snareMs
-			});
-			expect(build(state).enemies[1]!.status).toBeNull();
-		});
-
-		it("measures a stun by the Boar King's edge stun", () => {
-			const state = fight('boar-king');
-			state.now = 4_000;
-			state.enemies[0]!.stunnedUntil = state.now + 1_000;
-
-			expect(build(state).enemies[0]!.status).toEqual({
-				kind: 'stunned',
-				msLeft: 1_000,
-				ratioLeft: 0.4
-			});
-		});
-
-		it('shows the snare while both hold, and nothing once they have run out', () => {
-			const state = fight('boar-king');
-			const boar = state.enemies[0]!;
-			state.now = 1_000;
-			boar.snaredUntil = 3_000;
-			boar.stunnedUntil = 2_000;
-
-			expect(build(state).enemies[0]!.status?.kind).toBe('snared');
-
-			state.now = 3_000;
-			expect(build(state).enemies[0]!.status).toBeNull();
-		});
-
-		it('keeps the ratio from passing 1 and shows nothing for a foe that is down', () => {
-			const state = fight('wolves-2');
-			const first = state.enemies[0]!;
-			const second = state.enemies[1]!;
-			first.snaredUntil = 60_000;
-			second.snaredUntil = 5_000;
-			second.defeated = true;
-
-			const result = build(state);
-
-			expect(result.enemies[0]!.status?.ratioLeft).toBe(1);
-			expect(result.enemies[1]!.status).toBeNull();
-		});
-	});
-
-	describe('foe traits', () => {
-		it('flags the Boar King enraged from phase 2 only', () => {
-			const state = fight('boar-king');
-
-			expect(build(state).enemies[0]!.enraged).toBe(false);
-
-			state.enemies[0]!.phase = 2;
-			expect(build(state).enemies[0]!.enraged).toBe(true);
-		});
-
-		it('flags the Sun Crest captain as proof against the snare', () => {
-			const result = build(fight('captain'));
-
-			expect(result.enemies[0]).toMatchObject({ snareProof: true, enraged: false, status: null });
-			expect(build(fight('wolves-2')).enemies[0]!.snareProof).toBe(false);
-		});
-
-		it('drops the old Bound rings, Focus and stance fields from the HUD model', () => {
-			const state = fight('wolves-2');
-			const result = build(state);
-
-			expect(result.enemies[0]).not.toHaveProperty('boundRings');
-			expect(result.enemies[0]).not.toHaveProperty('loopsToSnare');
-			expect(result).not.toHaveProperty('hero');
-			expect(result).not.toHaveProperty('step');
-		});
 	});
 });

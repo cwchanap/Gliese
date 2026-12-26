@@ -8,18 +8,17 @@ import {
 } from '$lib/game/content/enemies';
 
 describe('enemy combat tuning', () => {
-	it('keeps trail enemies durable enough to need multiple practice-spear hits', () => {
-		expect(forestWolf.baseHp).toBe(10);
+	it('keeps trail enemies rewarding and moving on the field', () => {
 		expect(forestWolf.xpReward).toBe(2);
+		expect(forestWolf.moveSpeed).toBeGreaterThan(0);
 	});
 
 	it('keeps the Boar King a boss with a phase-two colour', () => {
-		expect(boarKing.baseHp).toBe(80);
 		expect(boarKing.boss).toBeDefined();
 	});
 
 	it('builds the raid captain to be unbeatable and unrewarding', () => {
-		expect(sunCrestCaptain.baseHp).toBeGreaterThanOrEqual(999);
+		expect(sunCrestCaptain.unbeatable).toBe(true);
 		expect(sunCrestCaptain.xpReward).toBe(0);
 		expect(sunCrestCaptain.coinReward).toBe(0);
 	});

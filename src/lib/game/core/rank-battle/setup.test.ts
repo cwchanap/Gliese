@@ -141,8 +141,17 @@ describe('the dev link payload', () => {
 		const devSetup = createRankBattleSetup('dream-wolf', payload.saveState);
 
 		expect(payload.sourceEncounterId).toBe('dream-wolf');
-		expect(payload.sourceEnemyId).toBe('forest-wolf');
-		expect(payload.enemyCount).toBe(1);
+		expect(payload.foes).toEqual([
+			{ enemyId: 'forest-wolf', lane: 1, rank: 'front', hp: 140, damage: 4 }
+		]);
+		expect(payload.allies).toEqual(['drogg', 'borak']);
+		expect(payload.settings).toEqual({
+			startingNerve: 1,
+			ordersEnabled: false,
+			lesson: true,
+			halfHpUntilSnared: true,
+			allyDamage: 1
+		});
 		expect(isFacedFight(payload.saveState, 'dream-wolf')).toBe(true);
 		expect(devSetup).toEqual(createReferenceRankBattleSetup('dream-wolf'));
 		expect(devSetup.allies).toEqual(['drogg', 'borak']);

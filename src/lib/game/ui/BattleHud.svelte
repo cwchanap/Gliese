@@ -38,14 +38,15 @@
 
 	const hpRatio = $derived(hudState.hp / Math.max(hudState.maxHp, 1));
 	const lowHp = $derived(hpRatio <= 0.3);
-	const allies = $derived(active.allies ?? []);
+	const snares = $derived(active.snares);
+	const allies = $derived(active.allies);
 	const nerve = $derived(active.nerve);
-	const ordersEnabled = $derived(active.ordersEnabled !== false);
-	const started = $derived(active.started !== false);
-	const lesson = $derived(active.lesson ?? null);
+	const ordersEnabled = $derived(active.ordersEnabled);
+	const started = $derived(active.started);
+	const lesson = $derived(active.lesson);
 	const showStepToBegin = $derived(!started);
 	const showLesson = $derived(started && lesson !== null);
-	const showNerve = $derived(allies.length > 0 && nerve != null);
+	const showNerve = $derived(allies.length > 0);
 	const fleeing = $derived(active.flee.status === 'channeling');
 	const potionDisabled = $derived(active.heals < 1 || hudState.hp >= hudState.maxHp);
 
@@ -109,7 +110,7 @@
 		if (enemy.enraged) labels.push(t($locale, 'ui.battleEnraged'));
 		if (enemy.status) {
 			labels.push(
-				t($locale, enemy.status.kind === 'snared' ? 'ui.battleSnared' : 'ui.battleStunned', {
+				t($locale, 'ui.battleSnared', {
 					seconds: seconds(enemy.status.msLeft)
 				})
 			);
@@ -155,6 +156,7 @@
 				disabled={enemy.defeated}
 				data-testid="battle-plate"
 				data-unit-id={enemy.unitId}
+				data-windup={!enemy.defeated && enemy.windup ? 'true' : undefined}
 				aria-pressed={target}
 				aria-label={enemyAccessibleName(enemy)}
 				onclick={(event) => {
@@ -174,14 +176,10 @@
 					<span class="foe-meta">
 						{#if !enemy.defeated}
 							{#if enemy.status}
-								<span class="tag tag-{enemy.status.kind}" data-testid="battle-plate-status">
+								<span class="tag tag-snared" data-testid="battle-plate-status">
 									<i class="drain" style:width="{enemy.status.ratioLeft * 100}%"></i>
 									<span class="tag-full">
-										{t(
-											$locale,
-											enemy.status.kind === 'snared' ? 'ui.battleSnared' : 'ui.battleStunned',
-											{ seconds: seconds(enemy.status.msLeft) }
-										)}
+										{t($locale, 'ui.battleSnared', { seconds: seconds(enemy.status.msLeft) })}
 									</span>
 									<span class="tag-time">{seconds(enemy.status.msLeft)}</span>
 								</span>
@@ -256,33 +254,33 @@
 					<span class="hero-hp">{hudState.hp}<i>{` / ${hudState.maxHp}`}</i></span>
 				</span>
 				<span class="bar" class:low={lowHp}><i style:width="{hpRatio * 100}%"></i></span>
-				{#if active.snares}
-					{@const { carried, slots, refill } = active.snares}
-					<span
-						class="snares"
-						role="img"
-						aria-label={t($locale, 'ui.battleSnaresCarried', { count: carried, slots })}
-						data-testid="battle-snares"
-					>
-						<span class="snares-label">{t($locale, 'ui.battleSnares')}</span>
-						<span class="pips">
-							{#each { length: slots }, pip (pip)}
-								<span
-									class="snare-pip"
-									class:on={pip < carried}
-									style:--refill="{pip === carried ? refill * 100 : 0}%"
-								></span>
-							{/each}
-						</span>
+				<span
+					class="snares"
+					role="img"
+					aria-label={t($locale, 'ui.battleSnaresCarried', {
+						count: snares.carried,
+						slots: snares.slots
+					})}
+					data-testid="battle-snares"
+				>
+					<span class="snares-label">{t($locale, 'ui.battleSnares')}</span>
+					<span class="pips">
+						{#each { length: snares.slots }, pip (pip)}
+							<span
+								class="snare-pip"
+								class:on={pip < snares.carried}
+								style:--refill="{pip === snares.carried ? snares.refill * 100 : 0}%"
+							></span>
+						{/each}
 					</span>
-				{/if}
+				</span>
 			</span>
 		</div>
 
 		{#if allies.length > 0}
 			{@const twoAllies = allies.length > 1}
-			{@const cost = nerve?.cost ?? rankTuning.nerve.bigMoveCost}
-			{@const canPay = Boolean(nerve && nerve.current >= cost)}
+			{@const cost = nerve.cost}
+			{@const canPay = nerve.current >= cost}
 			<div
 				class="ally panel"
 				class:ally-dream={twoAllies}
@@ -395,7 +393,7 @@
 			</div>
 		{/if}
 
-		{#if showNerve && nerve}
+		{#if showNerve}
 			<div
 				class="nerve"
 				role="img"
@@ -684,10 +682,6 @@
 		color: var(--color-sapphire);
 	}
 
-	.tag-stunned {
-		color: var(--color-violet);
-	}
-
 	.tag-enraged {
 		color: #ff8a8e;
 	}
@@ -747,9 +741,8 @@
 	}
 
 	/*
-	 * Too narrow for the word: the tag keeps the seconds left behind a mark of
-	 * its kind, a ring for Snared and a star for Stunned, so colour is not the
-	 * only difference.
+	 * Too narrow for the word: the tag keeps the seconds left behind a ring, so
+	 * colour is not the only difference.
 	 */
 	@container (max-width: 100px) {
 		.tag {
@@ -778,11 +771,6 @@
 			box-sizing: border-box;
 			border: 1.5px solid currentColor;
 			border-radius: 999px;
-		}
-
-		.tag-stunned .tag-time::before {
-			background: currentColor;
-			clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 		}
 	}
 

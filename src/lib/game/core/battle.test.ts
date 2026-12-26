@@ -17,12 +17,8 @@ import {
 } from '$lib/game/save/save-state';
 import {
 	applyBattleResultToSaveState,
-	buildBattleUnitId,
-	buildBattleUnitSourceId,
 	groupBattleDrops,
 	isFacedFight,
-	normalizeBattleEnemyCount,
-	rollBattleEnemyCount,
 	type BattleResult
 } from './battle';
 
@@ -52,25 +48,6 @@ vi.mock('$lib/game/core/quests', async (importOriginal) => {
 });
 
 describe('battle contracts', () => {
-	it('rolls an inclusive 1 to 4 enemy count', () => {
-		expect(rollBattleEnemyCount(() => 0)).toBe(1);
-		expect(rollBattleEnemyCount(() => 0.999)).toBe(4);
-		expect(rollBattleEnemyCount(() => 0.5)).toBe(3);
-	});
-
-	it('names enemy units by world encounter and index', () => {
-		expect(buildBattleUnitId('raid-soldiers-lane', 2)).toBe('raid-soldiers-lane:unit:2');
-		expect(buildBattleUnitSourceId('raid-soldiers-lane', 2)).toBe(
-			'encounter:raid-soldiers-lane:unit:2'
-		);
-	});
-
-	it('clamps battle enemy counts to the supported range', () => {
-		expect(normalizeBattleEnemyCount(Number.NaN)).toBe(1);
-		expect(normalizeBattleEnemyCount(0)).toBe(1);
-		expect(normalizeBattleEnemyCount(25)).toBe(4);
-	});
-
 	it('groups repeated item drops for summary display', () => {
 		expect(
 			groupBattleDrops([

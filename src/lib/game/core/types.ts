@@ -9,13 +9,6 @@ export interface PlayerDefinition {
 	moveSpeed: number;
 }
 
-export interface EnemyDefinition {
-	id: string;
-	baseHp: number;
-	baseAttack: number;
-	moveSpeed: number;
-}
-
 export interface MapDefinition {
 	id: string;
 	width: number;

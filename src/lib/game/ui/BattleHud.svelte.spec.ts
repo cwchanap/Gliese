@@ -216,7 +216,7 @@ describe('BattleHud in the rank battle', () => {
 		expect(document.activeElement).toBe(document.body);
 	});
 
-	it('drops the old Snare HUD pieces from the rank fight', async () => {
+	it('drops the old rope-HUD pieces from the rank fight', async () => {
 		renderHud({ snares: { carried: 2, slots: 3, refill: 0 } });
 
 		await expect.element(page.getByTestId('battle-hud')).toBeVisible();
@@ -424,18 +424,6 @@ describe('BattleHud in the rank battle', () => {
 			expect(page.getByTestId('battle-lesson').elements()).toHaveLength(0);
 
 			await page.viewport(1280, 720);
-		});
-
-		it('treats a missing started flag as started for the old battle shape', async () => {
-			const active = createBattleActive({
-				started: undefined,
-				lesson: { index: 0, step: 'see-where-it-lands', done: false }
-			});
-			render(BattleHud, { props: { hudState: hudStateFor(active), active } });
-
-			await expect.element(page.getByTestId('battle-hud')).toBeVisible();
-			expect(page.getByTestId('battle-step-to-begin').elements()).toHaveLength(0);
-			await expect.element(page.getByTestId('battle-lesson')).toBeVisible();
 		});
 
 		it('marks completed steps with checks, the current step gold and future steps dim', async () => {

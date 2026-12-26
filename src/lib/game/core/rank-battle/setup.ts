@@ -17,8 +17,9 @@ import { isFacedFight } from '$lib/game/core/battle';
 import { grantItems } from '$lib/game/core/equipment';
 import { applyExperienceGain } from '$lib/game/core/progression';
 import { getStoryProgress, type QuestState } from '$lib/game/core/quests';
-import type { RankBattleSetup } from '$lib/game/core/rank-battle/battle';
+import type { RankBattleSetup, RankFoeSetup } from '$lib/game/core/rank-battle/battle';
 import { deriveEffectiveStats, getHeroBaseStats } from '$lib/game/core/stats';
+import type { BattleStartPayload } from '$lib/game/core/battle';
 import { createNewSaveState, type SaveState } from '$lib/game/save/save-state';
 
 function questStateAtObjective(objectiveId: string): QuestState {
@@ -114,11 +115,20 @@ export function createRankBattleSetup(
 	const pack = rankPacks[encounterId];
 	if (!pack) throw new Error(`Unknown rank encounter "${encounterId}"`);
 
+	return createRankBattleSetupForFoes(encounterId, pack, saveState);
+}
+
+/** The same setup from a map encounter's own pack. */
+export function createRankBattleSetupForFoes(
+	encounterId: string,
+	foes: readonly RankFoeSetup[],
+	saveState: SaveState
+): RankBattleSetup {
 	const stats = deriveEffectiveStats(getHeroBaseStats(saveState.player), saveState.equipment);
 	const faced = isFacedFight(saveState, encounterId);
 
 	return {
-		foes: pack.map((foe) => ({ ...foe })),
+		foes: foes.map((foe) => ({ ...foe })),
 		allies: rankAlliesForProgress(getStoryProgress(saveState.quests)),
 		hero: {
 			hp: Math.min(saveState.player.hp, stats.maxHp),
@@ -127,6 +137,30 @@ export function createRankBattleSetup(
 			defense: stats.defense
 		},
 		...(faced ? { settings: { ...rankDreamSettings } } : {})
+	};
+}
+
+/** The field's or dev link's hand-off to the battle scene: its pack, allies, hero and settings. */
+export function createRankBattleStartPayload({
+	saveState,
+	sourceMapId,
+	sourceEncounterId,
+	foes
+}: {
+	saveState: SaveState;
+	sourceMapId: string;
+	sourceEncounterId: string;
+	foes: readonly RankFoeSetup[];
+}): BattleStartPayload {
+	const setup = createRankBattleSetupForFoes(sourceEncounterId, foes, saveState);
+	return {
+		saveState,
+		sourceMapId,
+		sourceEncounterId,
+		foes: setup.foes,
+		...(setup.allies ? { allies: setup.allies } : {}),
+		...(setup.settings ? { settings: setup.settings } : {}),
+		hero: setup.hero
 	};
 }
 

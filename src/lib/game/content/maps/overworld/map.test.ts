@@ -278,10 +278,10 @@ describe('prologue placements', () => {
 			applyStoryGates(overworldMap, getStoryProgress(questStateAt(objectiveId))).encounters ?? []
 		).map((encounter) => encounter.id);
 	const roamingPacks = prologuePlacements.encounters
-		.filter(
-			({ id, enemyId }) =>
-				(enemyId === 'forest-wolf' || enemyId === 'mist-toad') && id !== 'dream-wolf'
-		)
+		.filter(({ id, foes }) => {
+			const lead = foes[0]?.enemyId;
+			return (lead === 'forest-wolf' || lead === 'mist-toad') && id !== 'dream-wolf';
+		})
 		.map(({ id }) => id);
 
 	// Grik leaves home with no spear: nothing on the overworld may pick a fight with him yet.

@@ -102,7 +102,7 @@ export type HudBattleSummary = {
 
 /** A foe held down right now: `ratioLeft` is the part of the hold still to run (1 down to 0). */
 export type HudBattleEnemyStatus = {
-	kind: 'snared' | 'stunned';
+	kind: 'snared';
 	msLeft: number;
 	ratioLeft: number;
 };
@@ -123,6 +123,8 @@ export type HudBattleEnemyPlate = {
 	shieldUp?: boolean;
 	/** A hero throw was just stopped by its shield. */
 	blocked?: boolean;
+	/** Its next attack is winding up (`!` and lit spots on the stage). */
+	windup: boolean;
 	status: HudBattleEnemyStatus | null;
 };
 
@@ -162,14 +164,13 @@ export type HudBattleActive = {
 	heals: number;
 	flee: { status: 'idle' | 'channeling'; progress: number };
 	/** Snares Grik carries; the HUD shows their pips on his card. */
-	snares?: HudBattleSnares;
-	/** Optional so the old Snare HUD keeps its shape until phase 6 removes it. */
-	allies?: HudBattleAlly[];
-	nerve?: HudBattleNerve;
-	lesson?: HudBattleLesson | null;
-	ordersEnabled?: boolean;
+	snares: HudBattleSnares;
+	allies: HudBattleAlly[];
+	nerve: HudBattleNerve;
+	lesson: HudBattleLesson | null;
+	ordersEnabled: boolean;
 	/** False while the fight is still opening, before Grik's first step or flee. */
-	started?: boolean;
+	started: boolean;
 };
 
 /** Discriminated on `phase` so summary/active can never disagree with it —

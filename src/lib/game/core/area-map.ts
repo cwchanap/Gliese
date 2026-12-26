@@ -182,7 +182,7 @@ function getObjectiveTargets(
 		case 'lose-battle':
 			return (map.encounters ?? []).filter(
 				(encounter) =>
-					encounter.enemyId === objective.enemyId &&
+					encounter.foes.some((foe) => foe.enemyId === objective.enemyId) &&
 					![...counted].some((sourceId) => sourceId.startsWith(`encounter:${encounter.id}:`))
 			);
 		case 'face-enemy':

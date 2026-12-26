@@ -23,13 +23,11 @@ vi.mock('$lib/game/phaser/createGame', () => ({
 		const PhaserModule = await import('phaser');
 		const Phaser =
 			(PhaserModule as unknown as { default?: typeof PhaserModule }).default ?? PhaserModule;
-		const [{ BootScene }, { WorldScene }, { SnareBattleScene }, { RankBattleScene }] =
-			await Promise.all([
-				import('$lib/game/phaser/scenes/BootScene'),
-				import('$lib/game/phaser/scenes/WorldScene'),
-				import('$lib/game/phaser/scenes/SnareBattleScene'),
-				import('$lib/game/phaser/scenes/RankBattleScene')
-			]);
+		const [{ BootScene }, { WorldScene }, { RankBattleScene }] = await Promise.all([
+			import('$lib/game/phaser/scenes/BootScene'),
+			import('$lib/game/phaser/scenes/WorldScene'),
+			import('$lib/game/phaser/scenes/RankBattleScene')
+		]);
 		const game = new Phaser.Game({
 			type: Phaser.AUTO,
 			parent: target,
@@ -45,7 +43,7 @@ vi.mock('$lib/game/phaser/createGame', () => ({
 					booted.registry.set('startRequest', start);
 				}
 			},
-			scene: [BootScene, WorldScene, SnareBattleScene, RankBattleScene]
+			scene: [BootScene, WorldScene, RankBattleScene]
 		});
 		captured.game = game as unknown as typeof captured.game;
 		return {
