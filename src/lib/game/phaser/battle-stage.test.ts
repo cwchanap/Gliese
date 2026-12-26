@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { battleHudBands } from '$lib/game/core/battle-presentation';
 import type { Lane, Rank, Side } from '$lib/game/core/rank-battle/board';
 import {
+	backdropSlices,
 	fitStage,
 	projectFloor,
 	stageSize,
@@ -99,6 +100,22 @@ describe('the stage', () => {
 			expect(Math.max(...half.map((corner) => corner.y))).toBeLessThan(Math.max(...ys));
 			expect(Math.min(...half.map((corner) => corner.y))).toBeGreaterThan(Math.min(...ys));
 		}
+	});
+});
+
+describe('backdropSlices', () => {
+	it('keeps the same sky and ground strips on the 1440x900 painting', () => {
+		expect(backdropSlices(1440, 900)).toEqual({
+			sky: { x: 0, y: 0, width: 1440, height: 290 },
+			ground: { x: 0, y: 578, width: 1440, height: 322 }
+		});
+	});
+
+	it('scales the strips by ratio on the 1280x720 painting', () => {
+		expect(backdropSlices(1280, 720)).toEqual({
+			sky: { x: 0, y: 0, width: 1280, height: 232 },
+			ground: { x: 0, y: 462, width: 1280, height: 258 }
+		});
 	});
 });
 

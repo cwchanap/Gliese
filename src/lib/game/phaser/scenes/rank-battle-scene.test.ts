@@ -2,13 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { battleMusicFor } from '$lib/game/content/audio';
 import {
+	battleBackgroundAssets,
 	getActorAnimationAsset,
+	getEnemyActorId,
 	heroOriginX,
 	snareEffectAssets,
 	type ActorAnimationId,
 	type ActorAnimationKey
 } from '$lib/game/content/assets';
-import type { BattleStartPayload } from '$lib/game/core/battle';
+import { dreamLight, raidLight } from '$lib/game/content/lighting';
+import { rankEncounterIds, rankPacks, type RankEncounterId } from '$lib/game/content/rank-battle';
+import { getBattleEnemyDefinition, type BattleStartPayload } from '$lib/game/core/battle';
 import { battleHudBands } from '$lib/game/core/battle-presentation';
 import {
 	startRankBattle,
@@ -16,14 +20,14 @@ import {
 	type RankBattleState
 } from '$lib/game/core/rank-battle/battle';
 import type { Lane, Rank, Spot } from '$lib/game/core/rank-battle/board';
-import type { RankEncounterId } from '$lib/game/content/rank-battle';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import { setAmbience, setMusic, playSfx } from '$lib/game/phaser/audio';
 import { fitStage, standingPoint, visitorPoint } from '$lib/game/phaser/battle-stage';
 import { createRankTestPayload } from '$lib/game/phaser/rank-test-payload';
-import { RankBattleScene } from '$lib/game/phaser/scenes/RankBattleScene';
+import { RankBattleScene, type RankBattleStartData } from '$lib/game/phaser/scenes/RankBattleScene';
+import { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
 import { HUD_STATE_EVENT, type HudState } from '$lib/game/ui-bridge/events';
-import { floorColors, tileColors } from './test-harness/floor-paint';
+import { floorColors, floorSpots, tileColors } from './test-harness/floor-paint';
 import { localeState } from './test-harness/module-mocks';
 import { phaserState } from './test-harness/phaser-mock';
 import { installHudCommandTarget } from './test-harness/scene-harness';
@@ -48,6 +52,9 @@ const staggerTint = 0xff9d9d;
 const amber = 0xffb020;
 const gold = 0xffd166;
 const ringBlue = 0x8fd3ff;
+const shieldBlue = 0xa9c7ff;
+const healGreen = 0x7ef0a2;
+const summaryHoldMs = 500;
 
 const ours = (lane: Lane, rank: Rank): Spot => ({ side: 'ours', lane, rank });
 const theirs = (lane: Lane, rank: Rank = 'front'): Spot => ({ side: 'theirs', lane, rank });
@@ -81,15 +88,21 @@ afterEach(() => {
 
 function openFight(
 	fightId: RankEncounterId = 'wildwood-wolves-mouth',
-	prepare?: (scene: Mock, payload: BattleStartPayload) => void
+	prepare?: (scene: Mock, payload: BattleStartPayload) => void,
+	options: { live?: boolean; start?: boolean } = {}
 ) {
 	const scene = new RankBattleScene();
 	const mock = scene as unknown as Mock;
-	const data = { fightId, payload: createRankTestPayload(fightId) };
+	const data: RankBattleStartData = {
+		fightId,
+		payload: createRankTestPayload(fightId),
+		...(options.live ? {} : { throwaway: true as const })
+	};
 	prepare?.(mock, data.payload);
 	scene.create(data);
-	// These tests drive a fight after its first step; the opening is tested in the rules tests.
-	startRankBattle((scene as unknown as { state: RankBattleState }).state);
+	// These tests drive a fight after its first step; the opening has its own tests.
+	if (options.start !== false)
+		startRankBattle((scene as unknown as { state: RankBattleState }).state);
 
 	return {
 		scene,
@@ -163,7 +176,10 @@ function landSpears(fight: Fight, count: number, unitId = 'forest-wolf:0') {
 /** Leaves every foe one spear from falling, and fights on until they have. */
 function win(fight: Fight) {
 	vi.spyOn(console, 'info').mockImplementation(() => {});
-	for (const foe of fight.state().foes) foe.hp = 1;
+	for (const foe of fight.state().foes) {
+		foe.hp = 1;
+		foe.hpFloor = 0;
+	}
 	until(fight, () => fight.state().outcome === 'victory');
 }
 
@@ -176,6 +192,8 @@ const imagesOf = (texture: string) =>
 const shown = (texture: string) => imagesOf(texture).filter((image) => image.visible);
 const framed = (frame: string) => phaserState.imageMarkers.filter((image) => image.frame === frame);
 const drogg = () => framed('droggNpc')[0];
+const borak = () => framed('borakNpc')[0];
+const lirra = () => framed('lirraNpc')[0];
 
 /** The floor, shadow and mark layers, in the order the scene makes them. */
 const layer = (index: 0 | 1 | 2) => phaserState.graphicsMarkers.at(index - 3)!;
@@ -212,7 +230,9 @@ describe('opening a rank battle', () => {
 		expectAt(foeSprite(1), standingPoint(theirs(0, 'back')));
 		expect(foeSprite(0).flipX).toBe(true);
 		expect(foeSprite(1).flipX).toBe(true);
-		expectAt(drogg()!, standingPoint(ours(2, 'back')));
+		expectAt(lirra()!, standingPoint(ours(2, 'back')));
+		expect(framed('droggNpc')).toHaveLength(0);
+		expect(framed('borakNpc')).toHaveLength(0);
 		// The near lane is drawn over the far one, and everyone casts a shadow.
 		expect(foeSprite(1).depth).toBeGreaterThan(foeSprite(0).depth);
 		expect(shadows()).toHaveLength(4);
@@ -222,6 +242,9 @@ describe('opening a rank battle', () => {
 		const fight = openFight();
 
 		expect(drogg()).toBeUndefined();
+		expect(borak()).toBeUndefined();
+		expect(lirra()).toBeUndefined();
+		expect(active().allies).toEqual([]);
 		expect(shadows()).toHaveLength(3);
 
 		play(fight, 2_000);
@@ -686,7 +709,7 @@ describe('spears and arrows', () => {
 		expect(Math.atan2(spear!.y - y, spear!.x - x)).toBeCloseTo(rotation, 1);
 	});
 
-	it('are shorter from the ally, who kicks back as he shoots', () => {
+	it('are shorter from the ally, who kicks back as she shoots', () => {
 		const fight = openFight('wildwood-wolves-climb');
 		play(fight, 320);
 		const spear = shown(snareEffectAssets.spear.key)[0]!.scale;
@@ -695,7 +718,7 @@ describe('spears and arrows', () => {
 
 		expect(shown(snareEffectAssets.spear.key)[0]!.scale).toBeLessThan(spear);
 		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
-			expect.objectContaining({ targets: drogg(), x: '-=7', yoyo: true })
+			expect.objectContaining({ targets: lirra(), x: '-=7', yoyo: true })
 		);
 	});
 });
@@ -986,6 +1009,7 @@ describe('the HUD and the window', () => {
 
 		for (const [width, height] of [
 			[2_560, 720],
+			[1_280, 720],
 			[640, 360],
 			[800, 1_200]
 		] as const) {
@@ -1019,5 +1043,647 @@ describe('the HUD and the window', () => {
 
 		expect(published).toHaveLength(1);
 		expect(fight.mock.scale.off).toHaveBeenCalledWith('resize', resize);
+	});
+});
+
+describe('all seven enemies and every pack', () => {
+	it.each([
+		['dream-wolf', 'forest-wolf', 'forestWolf'],
+		['thornback-boar', 'thornback-boar', 'thornbackBoar'],
+		['mistfen-toads-curve', 'mist-toad', 'mistToad'],
+		['threshold-crawlers', 'tunnel-crawler', 'tunnelCrawler'],
+		['raid-soldiers-lane', 'human-soldier', 'humanSoldier'],
+		['boar-king', 'boar-king', 'boarKing'],
+		['sun-crest-captain', 'sun-crest-captain', 'sunCrestCaptain']
+	] as const)('renders %s with its own actor', (encounterId, enemyId, actorId) => {
+		openFight(encounterId);
+
+		expect(foeSprite(0).play).toHaveBeenLastCalledWith(clip(actorId, 'idle'));
+		expect(active().enemies[0]).toMatchObject({ enemyId, unitId: `${enemyId}:0` });
+	});
+
+	it('renders every live pack with one sprite per foe on its rank spot', () => {
+		for (const encounterId of rankEncounterIds) {
+			phaserState.reset();
+			const fight = openFight(encounterId);
+			const pack = rankPacks[encounterId];
+
+			expect(
+				fight.state().foes.map((foe) => foe.enemyId),
+				encounterId
+			).toEqual(pack.map((entry) => entry.enemyId));
+			expect(active().enemies, encounterId).toHaveLength(pack.length);
+			pack.forEach((entry, index) => {
+				expectAt(foeSprite(index), standingPoint(theirs(entry.lane, entry.rank)));
+			});
+			fight.mock.events.emit('shutdown');
+		}
+	});
+
+	it.each([
+		'dream-wolf',
+		'thornback-boar',
+		'mistfen-toads-curve',
+		'threshold-crawlers',
+		'raid-soldiers-lane',
+		'boar-king'
+	] as const)('lays every foe of %s down when defeated', (encounterId) => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight(encounterId);
+		const state = fight.state();
+
+		for (const foe of state.foes) {
+			foe.hp = 1;
+			foe.hpFloor = 0;
+			foe.stage = 'recovery';
+			foe.stageStartedAt = state.now;
+			foe.stageEndsAt = state.now + 500;
+			state.shots.push({
+				by: 'hero',
+				from: state.hero.spot,
+				targetId: foe.unitId,
+				firedAt: state.now,
+				landsAt: state.now
+			});
+		}
+		play(fight, frameMs);
+
+		expect(state.outcome).toBe('victory');
+		state.foes.forEach((foe, index) => {
+			expect(foe.hp).toBe(0);
+			expect(foeSprite(index).play).toHaveBeenLastCalledWith(
+				clip(getEnemyActorId(foe.enemyId), 'dead')
+			);
+		});
+		if (encounterId === 'dream-wolf') {
+			// A faced fight has no summary; a throwaway one starts over in place.
+			expect(fight.mock.scene.restart).toHaveBeenCalledWith(fight.data);
+		} else {
+			expect(latest().battle).toMatchObject({
+				phase: 'summary',
+				summary: { outcome: 'victory', enemiesDefeated: state.foes.length }
+			});
+		}
+	});
+});
+
+describe('the allies on stage', () => {
+	it('fields both Drogg and Borak in the dream with their own pictures and cards', () => {
+		const fight = openFight('dream-wolf');
+		play(fight, 200);
+
+		expect(framed('droggNpc')).toHaveLength(1);
+		expect(framed('borakNpc')).toHaveLength(1);
+		expect(framed('lirraNpc')).toHaveLength(0);
+		expectAt(drogg()!, standingPoint(ours(2, 'back')));
+		expectAt(borak()!, standingPoint(ours(0, 'back')));
+		expect(shadows()).toHaveLength(4);
+		expect(active().allies).toEqual([
+			{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+			{ allyId: 'borak', name: 'Borak', order: 'held' }
+		]);
+		expect(active()).toMatchObject({
+			nerve: { current: 1, max: 5, cost: 3 },
+			lesson: { index: 0, step: 'see-where-it-lands', done: false },
+			ordersEnabled: false,
+			started: true
+		});
+	});
+
+	it('fields Lirra alone with her own picture', () => {
+		openFight('wildwood-wolves-climb');
+
+		expect(framed('lirraNpc')).toHaveLength(1);
+		expect(drogg()).toBeUndefined();
+		expect(borak()).toBeUndefined();
+		expectAt(lirra()!, standingPoint(ours(2, 'back')));
+		expect(active().allies).toEqual([{ allyId: 'lirra', name: 'Lirra', order: 'held' }]);
+		expect(active().ordersEnabled).toBe(true);
+		expect(active().lesson).toBeNull();
+	});
+
+	it('fields Drogg alone in the third trial', () => {
+		openFight('boar-king');
+
+		expect(framed('droggNpc')).toHaveLength(1);
+		expect(lirra()).toBeUndefined();
+		expect(borak()).toBeUndefined();
+		expectAt(drogg()!, standingPoint(ours(2, 'back')));
+		expect(active().allies).toEqual([{ allyId: 'drogg', name: 'Drogg', order: 'held' }]);
+		expect(shadows()).toHaveLength(3);
+	});
+
+	it('kicks back each of two allies when both loose arrows', () => {
+		const fight = openFight('dream-wolf');
+		until(fight, () => fight.state().shots.filter((shot) => shot.by === 'ally').length >= 2);
+
+		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
+			expect.objectContaining({ targets: drogg(), x: '-=7', yoyo: true })
+		);
+		expect(fight.mock.tweens.add).toHaveBeenCalledWith(
+			expect.objectContaining({ targets: borak(), x: '-=7', yoyo: true })
+		);
+	});
+
+	it('calls Drogg with 1 for arrow rain on every foe', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callFirst);
+
+		expect(state.nerve).toBe(0);
+		expect(state.foes[0]!.hp).toBe(100);
+		expect(phaserState.textMarkers.some((label) => label.text === '-40')).toBe(true);
+		expect(sounds()).toContain('hero-swing');
+		expect(active().nerve!.current).toBe(0);
+		const arrowFalls = vi
+			.mocked(fight.mock.tweens.add)
+			.mock.calls.filter(
+				([config]) =>
+					(config as { targets?: { texture?: string } }).targets?.texture ===
+					snareEffectAssets.spear.key
+			);
+		expect(arrowFalls.length).toBeGreaterThanOrEqual(3);
+	});
+
+	it('calls Borak with 2 for a ground slam on Grik’s target', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callSecond);
+
+		expect(state.nerve).toBe(0);
+		expect(state.foes[0]!.hp).toBe(100);
+		expect(phaserState.textMarkers.some((label) => label.text === '-40')).toBe(true);
+		expect(imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+			true
+		);
+		expect(mainCamera.shake).toHaveBeenCalled();
+	});
+
+	it('still rains arrows when Drogg lands the last blow', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.foes[0]!.hp = 20;
+		state.foes[0]!.hpFloor = 0;
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callFirst);
+
+		expect(state.outcome).toBe('victory');
+		const arrowFalls = vi
+			.mocked(fight.mock.tweens.add)
+			.mock.calls.filter(
+				([config]) =>
+					(config as { targets?: { texture?: string } }).targets?.texture ===
+					snareEffectAssets.spear.key
+			);
+		expect(arrowFalls.length).toBeGreaterThanOrEqual(3);
+	});
+
+	it('still slams the target when Borak lands the last blow', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.foes[0]!.hp = 20;
+		state.foes[0]!.hpFloor = 0;
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callSecond);
+
+		expect(state.outcome).toBe('victory');
+		expect(imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+			true
+		);
+	});
+
+	it('calls Lirra to heal Grik and still shows feedback at full health', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		const state = fight.state();
+		state.hero.hp = state.hero.maxHp;
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callFirst);
+
+		expect(state.nerve).toBe(0);
+		expect(state.hero.hp).toBe(state.hero.maxHp);
+		expect(phaserState.textMarkers.some((label) => label.text === '+0')).toBe(true);
+		expect(sounds()).toContain('heal');
+		expect(imagesOf(snareEffectAssets.hitSpark.key).some((image) => image.tint === healGreen)).toBe(
+			true
+		);
+
+		state.hero.hp = 1;
+		state.nerve = 3;
+		tap(fight, actionKeys.callFirst);
+
+		const healed = Math.round(state.hero.maxHp * 0.4);
+		expect(state.hero.hp).toBe(1 + healed);
+		expect(phaserState.textMarkers.some((label) => label.text === `+${healed}`)).toBe(true);
+		expect(active().nerve!.current).toBe(0);
+	});
+
+	it('calls an ally from the HUD command too, and ignores an empty slot', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		const state = fight.state();
+		state.hero.hp = 1;
+		state.nerve = 3;
+
+		hud.dispatch({ type: 'battle-call-ally', slot: 0 });
+
+		const healed = Math.round(state.hero.maxHp * 0.4);
+		expect(state.nerve).toBe(0);
+		expect(state.hero.hp).toBe(1 + healed);
+		expect(active().nerve!.current).toBe(0);
+
+		state.nerve = 3;
+		hud.dispatch({ type: 'battle-call-ally', slot: 1 });
+		expect(state.nerve).toBe(3);
+	});
+
+	it('does not call when Nerve is short or no ally stands by', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		const state = fight.state();
+		state.nerve = 2;
+
+		tap(fight, actionKeys.callFirst);
+
+		expect(state.nerve).toBe(2);
+		expect(phaserState.textMarkers.some((label) => label.text.startsWith('+'))).toBe(false);
+
+		const alone = openFight('wildwood-wolves-mouth');
+		alone.state().nerve = 3;
+		tap(alone, actionKeys.callFirst);
+		expect(alone.state().nerve).toBe(3);
+	});
+
+	it('cycles the shared ally order with Z and the HUD command, and keeps it shut in the dream', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		const state = fight.state();
+
+		expect(state.allies[0]!.order).toBe('held');
+		tap(fight, actionKeys.order);
+		expect(state.allies[0]!.order).toBe('hero');
+		expect(active().allies![0]!.order).toBe('hero');
+
+		hud.dispatch({ type: 'battle-cycle-order' });
+		expect(state.allies[0]!.order).toBe('back');
+		tap(fight, actionKeys.order);
+		expect(state.allies[0]!.order).toBe('held');
+		fight.mock.events.emit('shutdown');
+
+		const dream = openFight('dream-wolf');
+		const dreamState = dream.state();
+		tap(dream, actionKeys.order);
+		hud.dispatch({ type: 'battle-cycle-order' });
+		expect(dreamState.allies.map((ally) => ally.order)).toEqual(['held', 'held']);
+	});
+});
+
+describe('the still opening', () => {
+	it('waits for a fresh step: no snare, no call, and only order works before then', () => {
+		const fight = openFight('wildwood-wolves-climb', undefined, { start: false });
+		const state = fight.state();
+		state.nerve = 3;
+
+		play(fight, 300);
+		expect(state.started).toBe(false);
+		expect(state.now).toBe(0);
+		expect(active().started).toBe(false);
+		expect(active().lesson).toBeNull();
+
+		tap(fight, actionKeys.snare);
+		expect(state.snares).toBe(3);
+		expect(state.traps).toHaveLength(0);
+
+		tap(fight, actionKeys.callFirst);
+		expect(state.nerve).toBe(3);
+		hud.dispatch({ type: 'battle-call-ally', slot: 0 });
+		expect(state.nerve).toBe(3);
+
+		tap(fight, actionKeys.order);
+		expect(state.allies[0]!.order).toBe('hero');
+		expect(state.started).toBe(false);
+		expect(state.now).toBe(0);
+
+		// A direction held from the field is not a fresh press.
+		cursorKeys.up.isDown = true;
+		play(fight, 200);
+		expect(state.started).toBe(false);
+		cursorKeys.up.isDown = false;
+
+		tap(fight, cursorKeys.up);
+		expect(state.started).toBe(true);
+		expect(state.now).toBeGreaterThan(0);
+
+		tap(fight, actionKeys.snare);
+		expect(state.snares).toBe(2);
+		tap(fight, actionKeys.callFirst);
+		expect(state.nerve).toBe(0);
+	});
+
+	it('lets a flee start the still fight clock and return to the field', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', undefined, {
+			live: true,
+			start: false
+		});
+		for (const foe of fight.state().foes) foe.readyAt = 99_999;
+
+		tap(fight, actionKeys.flee);
+		expect(fight.state().started).toBe(true);
+
+		until(fight, () => fight.mock.scene.start.mock.calls.length > 0, 5_000);
+
+		expect(fight.mock.scene.start).toHaveBeenCalledWith(
+			WorldScene.key,
+			expect.objectContaining({
+				reason: 'battle-result',
+				battleResult: expect.objectContaining({ outcome: 'fled' }),
+				recentlyFled: { encounterId: 'wildwood-wolves-mouth' }
+			})
+		);
+	});
+});
+
+describe('the shield, the enraged king and the captain', () => {
+	it('stops hero spears on a raised shield with a Blocked popup, and hides it while down', () => {
+		const fight = openFight('raid-soldiers-lane');
+		const state = fight.state();
+
+		expect(active().enemies.map((plate) => plate.shieldUp)).toEqual([true, true]);
+		expect(marks(shieldBlue, 'strokePath')).toHaveLength(2);
+
+		const before = state.foes[0]!.hp;
+		landSpears(fight, 1, 'human-soldier:0');
+
+		expect(state.foes[0]!.hp).toBe(before);
+		expect(phaserState.textMarkers.some((label) => label.text === text('ui.battleBlocked'))).toBe(
+			true
+		);
+		expect(active().enemies[0]!.blocked).toBe(true);
+		expect(sounds()).toContain('ui-select');
+
+		for (const stage of ['recovery', 'held'] as const) {
+			for (const foe of state.foes) {
+				foe.stage = stage;
+				foe.stageStartedAt = state.now;
+				foe.stageEndsAt = state.now + 2_000;
+				foe.lit = [];
+			}
+			play(fight, 210);
+
+			expect(active().enemies.every((plate) => !plate.shieldUp)).toBe(true);
+			expect(marks(shieldBlue, 'strokePath')).toHaveLength(0);
+		}
+	});
+
+	it('enrages the Boar King at half health: roar, enraged colour and a second charge', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('boar-king');
+		const state = fight.state();
+		state.hero.hp = 200;
+		state.hero.maxHp = 200;
+		const boar = state.foes[0]!;
+		const enrageTint = getBattleEnemyDefinition('boar-king').boss!.phaseTwoColor;
+		boar.hp = 600;
+
+		landSpears(fight, 1, boar.unitId);
+
+		expect(boar.phase).toBe(2);
+		expect(sounds()).toContain('boss-roar');
+		expect(published.some((state) => state.status === text('status.bossEnraged'))).toBe(true);
+		expect(
+			imagesOf(snareEffectAssets.stunDust.key).some((image) => image.tint === enrageTint)
+		).toBe(true);
+		play(fight, 150);
+		expect(foeSprite(0).tint).toBe(enrageTint);
+		expect(active().enemies[0]!.enraged).toBe(true);
+
+		until(fight, () => boar.stage === 'windup', 5_000);
+		expect(boar.secondCharge).toBe(false);
+		until(fight, () => boar.stage === 'run', 3_000);
+		until(fight, () => boar.stage === 'windup' && boar.secondCharge, 5_000);
+		expect(boar.secondCharge).toBe(true);
+	});
+
+	it('leaves the Sun-Crest Captain at 1 HP and lights all six spots for the finisher', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('sun-crest-captain', undefined, { live: true });
+		const state = fight.state();
+		const captain = state.foes[0]!;
+		captain.hp = 10;
+
+		landSpears(fight, 1, captain.unitId);
+
+		expect(captain.hp).toBe(1);
+		expect(active().enemies[0]).toMatchObject({ hp: 1, snareProof: true });
+
+		state.hero.hp = 20;
+		state.now = 24_990;
+		play(fight, 20);
+
+		expect(state.outcome).toBe('defeat');
+		const captainTint = getBattleEnemyDefinition('sun-crest-captain').boss!.phaseTwoColor;
+		expect(
+			imagesOf(snareEffectAssets.stunDust.key).filter((image) => image.tint === captainTint)
+		).toHaveLength(6);
+		for (const spot of floorSpots.filter((spot) => spot.side === 'ours')) {
+			expect(tileColors(floor(), spot)).toContain(floorColors.lit);
+		}
+		expect(fight.mock.scene.start).toHaveBeenCalledWith(
+			WorldScene.key,
+			expect.objectContaining({
+				saveState: fight.data.payload.saveState,
+				reason: 'battle-result',
+				battleResult: expect.objectContaining({ outcome: 'defeat' })
+			})
+		);
+		expect(fight.mock.scene.start.mock.calls[0]![1]).not.toHaveProperty('recentlyFled');
+		expect(published.every((state) => state.battle.phase === 'active')).toBe(true);
+	});
+});
+
+describe('the backdrop and the map light', () => {
+	it('uses the meadow painting for the overworld, slices its 1440x900 strips and grades it for the dream', () => {
+		openFight('dream-wolf');
+		const sky = framed('rank-sky')[0]!;
+		const ground = framed('rank-ground')[0]!;
+
+		expect(sky.texture).toBe(battleBackgroundAssets.meadow.key);
+		expect(ground.texture).toBe(battleBackgroundAssets.meadow.key);
+		expect(sky.colorMatrix).toEqual([...dreamLight]);
+		expect(ground.colorMatrix).toEqual([...dreamLight]);
+		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-sky', 0, 0, 0, 1440, 290);
+		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-ground', 0, 0, 578, 1440, 322);
+	});
+
+	it('slices the 1280x720 ruins painting by ratio and leaves its light as painted', () => {
+		openFight('threshold-crawlers');
+		const sky = framed('rank-sky')[0]!;
+
+		expect(sky.texture).toBe(battleBackgroundAssets.ruins.key);
+		expect(sky.colorMatrix).toBeNull();
+		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-sky', 0, 0, 0, 1280, 232);
+		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-ground', 0, 0, 462, 1280, 258);
+	});
+
+	it('uses the neutral painting for a map without its own backdrop', () => {
+		openFight('wildwood-wolves-mouth', (_scene, payload) => {
+			payload.sourceMapId = 'hero-house';
+		});
+
+		expect(framed('rank-sky')[0]!.texture).toBe(battleBackgroundAssets.neutral.key);
+	});
+
+	it('grades a raid fight with the smoke light', () => {
+		openFight('raid-soldiers-lane');
+
+		expect(framed('rank-sky')[0]!.colorMatrix).toEqual([...raidLight]);
+		expect(framed('rank-ground')[0]!.colorMatrix).toEqual([...raidLight]);
+	});
+});
+
+describe('returning to the field', () => {
+	it('shows a live victory summary and returns with the result on Continue after the hold', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
+		win(fight);
+
+		expect(latest().battle).toMatchObject({
+			phase: 'summary',
+			summary: { outcome: 'victory', enemiesDefeated: 2 }
+		});
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+
+		fight.mock.time.now += summaryHoldMs;
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+		expect(fight.mock.scene.start).toHaveBeenCalledOnce();
+		const [key, data] = fight.mock.scene.start.mock.calls[0]!;
+		expect(key).toBe(WorldScene.key);
+		expect(data).toMatchObject({
+			saveState: fight.data.payload.saveState,
+			reason: 'battle-result',
+			battleResult: expect.objectContaining({
+				outcome: 'victory',
+				sourceEncounterId: 'wildwood-wolves-mouth'
+			})
+		});
+		expect(data).not.toHaveProperty('recentlyFled');
+	});
+
+	it('keeps a drunk potion spent in the returned result', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', withPotions, { live: true });
+		fight.state().hero.hp = 5;
+
+		hud.dispatch({ type: 'heal' });
+		expect(active().heals).toBe(2);
+		win(fight);
+		fight.mock.time.now += summaryHoldMs;
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+
+		const [, data] = fight.mock.scene.start.mock.calls[0]!;
+		expect(data).toMatchObject({
+			battleResult: {
+				inventory: { stacks: [{ itemId: 'field-potion', quantity: 2 }] }
+			}
+		});
+	});
+
+	it('returns with a defeat result after the summary when Grik falls', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
+		fight.state().hero.hp = 1;
+
+		until(fight, () => fight.state().outcome === 'defeat');
+
+		expect(latest().battle.phase).toBe('summary');
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+		fight.mock.time.now += summaryHoldMs;
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+
+		expect(fight.mock.scene.start).toHaveBeenCalledWith(
+			WorldScene.key,
+			expect.objectContaining({
+				saveState: fight.data.payload.saveState,
+				reason: 'battle-result',
+				battleResult: expect.objectContaining({ outcome: 'defeat' })
+			})
+		);
+		expect(fight.mock.scene.start.mock.calls[0]![1]).not.toHaveProperty('recentlyFled');
+	});
+
+	it('returns at once when Grik flees, marking the encounter as recently fled', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
+		// Nothing winds up, so the flee channel is not broken off before it completes.
+		for (const foe of fight.state().foes) foe.readyAt = 99_999;
+
+		tap(fight, actionKeys.flee);
+		until(fight, () => fight.mock.scene.start.mock.calls.length > 0, 5_000);
+
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+		expect(fight.mock.scene.start).toHaveBeenCalledWith(
+			WorldScene.key,
+			expect.objectContaining({
+				saveState: fight.data.payload.saveState,
+				reason: 'battle-result',
+				battleResult: expect.objectContaining({ outcome: 'fled' }),
+				recentlyFled: { encounterId: 'wildwood-wolves-mouth' }
+			})
+		);
+		expect(published.every((state) => state.battle.phase === 'active')).toBe(true);
+	});
+
+	it.each(['victory', 'defeat', 'fled'] as const)(
+		'returns a faced fight on %s with no summary and never marks it fled',
+		(outcome) => {
+			vi.spyOn(console, 'info').mockImplementation(() => {});
+			const fight = openFight('dream-wolf', undefined, { live: true });
+			const state = fight.state();
+
+			if (outcome === 'victory') win(fight);
+			if (outcome === 'defeat') {
+				state.hero.hp = 1;
+				until(fight, () => state.outcome === 'defeat');
+			}
+			if (outcome === 'fled') {
+				for (const foe of state.foes) foe.readyAt = 99_999;
+				tap(fight, actionKeys.flee);
+				until(fight, () => fight.mock.scene.start.mock.calls.length > 0, 5_000);
+			}
+
+			expect(published.every((pub) => pub.battle.phase === 'active')).toBe(true);
+			expect(fight.mock.scene.start).toHaveBeenCalledWith(
+				WorldScene.key,
+				expect.objectContaining({
+					saveState: fight.data.payload.saveState,
+					reason: 'battle-result',
+					battleResult: expect.objectContaining({ outcome })
+				})
+			);
+			expect(fight.mock.scene.start.mock.calls[0]![1]).not.toHaveProperty('recentlyFled');
+		}
+	);
+
+	it('restarts a throwaway fight in place without starting the field or touching its save copy', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', withPotions);
+		const save = structuredClone(fight.data.payload.saveState);
+		win(fight);
+
+		expect(latest().battle.phase).toBe('summary');
+		fight.mock.time.now += summaryHoldMs;
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+
+		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+		expect(fight.data.payload.saveState).toEqual(save);
 	});
 });

@@ -100,6 +100,7 @@ export const en = {
 		battleSnared: 'Snared {{seconds}} s',
 		battleStunned: 'Stunned {{seconds}} s',
 		battleEnraged: 'Enraged',
+		battleBlocked: 'Blocked',
 		battleCantSnare: "Can't be snared",
 		battleStanceRunning: 'Running · laying the line',
 		battleStancePlanted: 'Planted · throwing',

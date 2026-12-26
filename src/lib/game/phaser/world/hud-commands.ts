@@ -26,6 +26,8 @@ const NON_MUTATING_HUD_COMMANDS: ReadonlySet<HudCommand['type']> = new Set([
 	'dismiss-battle-summary',
 	'battle-cycle-target',
 	'battle-select-target',
+	'battle-cycle-order',
+	'battle-call-ally',
 	'battle-flee',
 	'pause-game',
 	'resume-game',
@@ -64,8 +66,10 @@ function applyHudCommand(scene: WorldScene, command: HudCommand) {
 		case 'dismiss-battle-summary':
 		case 'battle-cycle-target':
 		case 'battle-select-target':
+		case 'battle-cycle-order':
+		case 'battle-call-ally':
 		case 'battle-flee':
-			// Battle-scoped commands are handled by SnareBattleScene.
+			// Battle-scoped commands are handled by the battle scene.
 			return;
 		case 'pause-game':
 			scene.simulationPaused = true;

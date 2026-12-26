@@ -1,6 +1,8 @@
 import type { EquipmentSlot, StatModifiers } from '$lib/game/content/items';
 import type { HudAreaMapState } from '$lib/game/core/area-map';
 import type { ScreenCover } from '$lib/game/core/field-camera';
+import type { RankAllyOrder, RankLessonStep } from '$lib/game/core/rank-battle/battle';
+import type { RankAllyId } from '$lib/game/core/rank-battle/tuning';
 import type { HudQuestState } from '$lib/game/core/quests';
 import type { SnareStep } from '$lib/game/core/snare-battle/lit-step';
 import type { HudShopBuyEntry, HudShopSellEntry } from '$lib/game/core/shop';
@@ -122,6 +124,10 @@ export type HudBattleEnemyPlate = {
 	snareProof: boolean;
 	/** Boss phase 2. */
 	enraged: boolean;
+	/** The rank battle's shield is up (a human soldier in his rank or running). */
+	shieldUp?: boolean;
+	/** A hero throw was just stopped by its shield. */
+	blocked?: boolean;
 	status: HudBattleEnemyStatus | null;
 };
 
@@ -142,6 +148,26 @@ export type HudBattleSnares = {
 	refill: number;
 };
 
+/** One ally card in the rank battle, in card order. */
+export type HudBattleAlly = {
+	allyId: RankAllyId;
+	name: string;
+	order: RankAllyOrder;
+};
+
+export type HudBattleNerve = {
+	current: number;
+	max: number;
+	/** Pips a big move costs. */
+	cost: number;
+};
+
+export type HudBattleLesson = {
+	index: number;
+	step: RankLessonStep | null;
+	done: boolean;
+};
+
 export type HudBattleActive = {
 	/** Living target the hero's throws prefer; `null` while no target is
 	 * selected (all enemies defeated, or none spawned). */
@@ -154,6 +180,13 @@ export type HudBattleActive = {
 	step: SnareStep | null;
 	/** Only the rank battle sends it: the HUD then shows snare pips and that battle's hint. */
 	snares?: HudBattleSnares;
+	/** Only the rank battle sends these. */
+	allies?: HudBattleAlly[];
+	nerve?: HudBattleNerve;
+	lesson?: HudBattleLesson | null;
+	ordersEnabled?: boolean;
+	/** False while the fight is still opening, before Grik's first step or flee. */
+	started?: boolean;
 };
 
 /** Discriminated on `phase` so summary/active can never disagree with it —
@@ -233,6 +266,8 @@ export type HudCommand =
 	| { type: 'dialogue-layout'; covers: ScreenCover[] }
 	| { type: 'battle-cycle-target'; direction: -1 | 1 }
 	| { type: 'battle-select-target'; unitId: string }
+	| { type: 'battle-cycle-order' }
+	| { type: 'battle-call-ally'; slot: 0 | 1 }
 	| { type: 'battle-flee' }
 	| { type: 'dismiss-battle-summary' }
 	| { type: 'chapter-title-done' };

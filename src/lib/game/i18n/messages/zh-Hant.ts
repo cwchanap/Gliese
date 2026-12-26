@@ -103,6 +103,7 @@ export const zhHant = {
 		battleSnared: '被套住 {{seconds}} 秒',
 		battleStunned: '暈眩 {{seconds}} 秒',
 		battleEnraged: '狂暴',
+		battleBlocked: '擋下',
 		battleCantSnare: '無法套住',
 		battleStanceRunning: '奔跑中 · 拉出繩索',
 		battleStancePlanted: '站定 · 投擲',

@@ -7,6 +7,25 @@ import type { Spot } from '$lib/game/core/rank-battle/board';
 
 export const stageSize = { width: 1280, height: 720 };
 
+export type StageRect = { x: number; y: number; width: number; height: number };
+
+/** The painted backdrop's sky and ground strips, as fractions of its own height. */
+const backdropCrop = { skyBottom: 290 / 900, groundTop: 578 / 900 } as const;
+
+/** Slices the sky and ground strips from a backdrop of any size, so neither asset is clipped. */
+export function backdropSlices(
+	width: number,
+	height: number
+): { sky: StageRect; ground: StageRect } {
+	const skyBottom = Math.round(height * backdropCrop.skyBottom);
+	const groundTop = Math.round(height * backdropCrop.groundTop);
+
+	return {
+		sky: { x: 0, y: 0, width, height: skyBottom },
+		ground: { x: 0, y: groundTop, width, height: height - groundTop }
+	};
+}
+
 /**
  * The vanishing height, the near edge's height, how much the floor shrinks by its far edge,
  * how much a fighter does (less, so the far ones stay readable), and the half width.
