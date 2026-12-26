@@ -1,4 +1,4 @@
-import { isRankFightId, type RankFightId } from '$lib/game/core/rank-battle/fights';
+import { isRankEncounterId, type RankEncounterId } from '$lib/game/content/rank-battle';
 import { isSnareFightId, type SnareFightId } from '$lib/game/core/snare-battle/fights';
 
 export interface WorldRenderOptions {
@@ -9,15 +9,15 @@ export interface WorldRenderOptions {
 	/** Dev link: start a fresh run on this map instead of the opening one. */
 	startMapId: string | null;
 	/** Dev link: open one test fight, of the live battle or the rank battle, instead of the game. */
-	battleTestId: SnareFightId | RankFightId | null;
+	battleTestId: SnareFightId | RankEncounterId | null;
 	regionalBackgroundFault: {
 		backgroundId: string;
 		mode: 'render';
 	} | null;
 }
 
-const isTestFightId = (value: unknown): value is SnareFightId | RankFightId =>
-	isSnareFightId(value) || isRankFightId(value);
+const isTestFightId = (value: unknown): value is SnareFightId | RankEncounterId =>
+	isSnareFightId(value) || isRankEncounterId(value);
 
 export function parseWorldRenderOptions(search: string): WorldRenderOptions {
 	const parameters = new URLSearchParams(search);

@@ -16,7 +16,7 @@ import {
 	type RankBattleState
 } from '$lib/game/core/rank-battle/battle';
 import type { Lane, Rank, Spot } from '$lib/game/core/rank-battle/board';
-import type { RankFightId } from '$lib/game/core/rank-battle/fights';
+import type { RankEncounterId } from '$lib/game/content/rank-battle';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import { setAmbience, setMusic, playSfx } from '$lib/game/phaser/audio';
 import { fitStage, standingPoint, visitorPoint } from '$lib/game/phaser/battle-stage';
@@ -80,7 +80,7 @@ afterEach(() => {
 // ---- Driving the scene --------------------------------------------------
 
 function openFight(
-	fightId: RankFightId = 'ranks-wolves',
+	fightId: RankEncounterId = 'wildwood-wolves-mouth',
 	prepare?: (scene: Mock, payload: BattleStartPayload) => void
 ) {
 	const scene = new RankBattleScene();
@@ -97,6 +97,11 @@ function openFight(
 		data,
 		state: () => (scene as unknown as { state: RankBattleState }).state
 	};
+}
+
+/** Adds three field potions to the dev payload, as Grik carries on the trials. */
+function withPotions(_scene: Mock, payload: BattleStartPayload) {
+	payload.saveState.inventory.stacks = [{ itemId: 'field-potion', quantity: 3 }];
 }
 
 type Mock = InstanceType<typeof phaserState.SceneMock>;
@@ -198,23 +203,23 @@ function expectAt(sprite: { x: number; y: number }, point: { x: number; y: numbe
 // -------------------------------------------------------------------------
 
 describe('opening a rank battle', () => {
-	it('stands Grik, Drogg and the foes on their spots, the two sides facing each other', () => {
-		openFight();
+	it('stands Grik, the ally and the foes on their spots, the two sides facing each other', () => {
+		openFight('wildwood-wolves-crossing');
 
 		expectAt(grik, standingPoint(start));
 		expect(grik.flipX).toBe(false);
-		expectAt(foeSprite(0), standingPoint(theirs(0)));
-		expectAt(foeSprite(1), standingPoint(theirs(2)));
+		expectAt(foeSprite(0), standingPoint(theirs(2)));
+		expectAt(foeSprite(1), standingPoint(theirs(0, 'back')));
 		expect(foeSprite(0).flipX).toBe(true);
 		expect(foeSprite(1).flipX).toBe(true);
 		expectAt(drogg()!, standingPoint(ours(2, 'back')));
 		// The near lane is drawn over the far one, and everyone casts a shadow.
-		expect(foeSprite(0).depth).toBeGreaterThan(foeSprite(1).depth);
+		expect(foeSprite(1).depth).toBeGreaterThan(foeSprite(0).depth);
 		expect(shadows()).toHaveLength(4);
 	});
 
-	it('has no Drogg in the fight Grik takes on alone', () => {
-		const fight = openFight('ranks-alone');
+	it('has no ally in the fight Grik takes on alone', () => {
+		const fight = openFight();
 
 		expect(drogg()).toBeUndefined();
 		expect(shadows()).toHaveLength(3);
@@ -348,7 +353,7 @@ describe('the keys', () => {
 	});
 
 	it('are not needed: the HUD tiles still work without a keyboard', () => {
-		const fight = openFight('ranks-wolves', (scene) => {
+		const fight = openFight('wildwood-wolves-mouth', (scene) => {
 			Object.assign(scene, { input: { keyboard: null } });
 		});
 		play(fight, 600);
@@ -362,7 +367,7 @@ describe('the keys', () => {
 
 describe('the potion', () => {
 	it('is not spent at full HP', () => {
-		const fight = openFight('ranks-mixed');
+		const fight = openFight('wildwood-wolves-climb', withPotions);
 
 		tap(fight, actionKeys.heal);
 
@@ -372,13 +377,13 @@ describe('the potion', () => {
 	});
 
 	it('heals Grik after a hit, from Q or the HUD tile', () => {
-		const fight = openFight('ranks-mixed');
-		until(fight, () => fight.state().hero.hp < 28);
+		const fight = openFight('wildwood-wolves-climb', withPotions);
+		until(fight, () => fight.state().hero.hp < 22);
 		const hurt = fight.state().hero.hp;
 
 		tap(fight, actionKeys.heal);
 
-		expect(latest().hp).toBe(Math.min(28, hurt + 8));
+		expect(latest().hp).toBe(Math.min(22, hurt + 8));
 		expect(latest().status).toBe(text('status.recoveredHp'));
 		expect(active().heals).toBe(2);
 		expect(sounds()).toContain('heal');
@@ -390,7 +395,8 @@ describe('the potion', () => {
 	});
 
 	it('skips what in the bag does not heal', () => {
-		const fight = openFight('ranks-mixed', (_scene, payload) => {
+		const fight = openFight('wildwood-wolves-climb', (_scene, payload) => {
+			withPotions(_scene, payload);
 			payload.saveState.inventory.stacks.unshift({ itemId: 'moonmoss', quantity: 1 });
 		});
 		fight.state().hero.hp = 10;
@@ -404,7 +410,7 @@ describe('the potion', () => {
 	});
 
 	it('says so when the bag holds none', () => {
-		const fight = openFight('ranks-wolves');
+		const fight = openFight();
 		fight.state().hero.hp = 5;
 
 		tap(fight, actionKeys.heal);
@@ -462,17 +468,17 @@ describe('a wind-up', () => {
 		expect(warnings()[0]!.y).toBeGreaterThan(targeted);
 	});
 
-	it('leans a back-rank "!" outward, clear of the foe in the lane behind', () => {
-		const fight = openFight('ranks-mixed');
-		untilStage(fight, 2, 'windup');
+	it('leans a back-rank "!" outward, clear of the front rank in the same lane', () => {
+		const fight = openFight('mistfen-toads-entry');
+		untilStage(fight, 1, 'windup');
 
 		const toad = standingPoint(theirs(1, 'back'));
-		const boar = standingPoint(theirs(1));
+		const wolf = standingPoint(theirs(1, 'front'));
 		const columns = warnings().map((mark) => mark.x);
 
 		expect(columns).toHaveLength(2);
-		expect(columns[0]).toBeCloseTo(boar.x);
-		expect(columns[1]).toBeGreaterThan(toad.x + 30);
+		expect(columns[0]).toBeGreaterThan(toad.x + 30);
+		expect(columns[1]).toBeCloseTo(wolf.x);
 	});
 });
 
@@ -513,7 +519,7 @@ describe('an attack', () => {
 	});
 
 	it('has reached Grik in the back rank on the frame its hit lands', () => {
-		const fight = openFight('ranks-mixed');
+		const fight = openFight('thornback-boar');
 		tap(fight, cursorKeys.left);
 		expect(fight.state().hero.spot).toEqual(ours(1, 'back'));
 		const full = fight.state().hero.hp;
@@ -525,16 +531,13 @@ describe('an attack', () => {
 	});
 
 	it("bursts the toad's spit on the tile it lit, even after Grik has left it", () => {
-		const fight = openFight('ranks-mixed');
-		play(fight, 1_100);
+		const fight = openFight('mistfen-toads-curve');
+		untilStage(fight, 0, 'windup');
+		const [lit] = fight.state().foes[0]!.lit;
 		tap(fight, cursorKeys.down);
-		untilStage(fight, 2, 'windup');
-		const [lit] = fight.state().foes[2]!.lit;
-		play(fight, 100);
-		tap(fight, cursorKeys.left);
 		expect(fight.state().hero.spot).not.toEqual(lit);
 
-		untilStage(fight, 2, 'home');
+		untilStage(fight, 0, 'home');
 
 		const [burst] = imagesOf(snareEffectAssets.stunDust.key);
 		expectAt(burst!, standingPoint(lit!));
@@ -578,7 +581,7 @@ describe('a snared beast', () => {
 	});
 
 	it("wears the boar's heavier rope if it is the boar", () => {
-		const fight = openFight('ranks-mixed');
+		const fight = openFight('thornback-boar');
 		catchWolf(fight);
 
 		expect(shown(snareEffectAssets.ropeCoilBoar.key)).toHaveLength(2);
@@ -683,8 +686,8 @@ describe('spears and arrows', () => {
 		expect(Math.atan2(spear!.y - y, spear!.x - x)).toBeCloseTo(rotation, 1);
 	});
 
-	it('are shorter from Drogg, who kicks back as he shoots', () => {
-		const fight = openFight();
+	it('are shorter from the ally, who kicks back as he shoots', () => {
+		const fight = openFight('wildwood-wolves-climb');
 		play(fight, 320);
 		const spear = shown(snareEffectAssets.spear.key)[0]!.scale;
 
@@ -713,7 +716,7 @@ describe('damage', () => {
 	});
 
 	it('names the flank on the first hit of each hold only, and keeps the rest gold', () => {
-		const fight = openFight();
+		const fight = openFight('wildwood-wolves-climb');
 		const named = text('ui.battleFlank', { multiplier: 3 });
 		const flanks = () => numbers().filter((label) => label.style.color === '#ffd166');
 		catchWolf(fight);
@@ -721,7 +724,7 @@ describe('damage', () => {
 
 		expect(flanks().length).toBeGreaterThan(2);
 		expect(flanks().filter((label) => label.text.includes(named))).toEqual([flanks()[0]]);
-		// Drogg's arrow flanks too, so the first one may be his 9 or Grik's 12.
+		// The ally's arrow flanks too, so the first one may be hers (9) or Grik's (12).
 		expect(flanks()[0]!.text).toMatch(/^-(9|12) {2}/);
 		expect(flanks()[0]!.text).toContain(named);
 		expect(imagesOf(snareEffectAssets.backHitSpark.key).length).toBe(flanks().length);
@@ -767,10 +770,10 @@ describe('damage', () => {
 	it('shows a hit on Grik: red number, flash, then a stagger, and a jolt of the camera', () => {
 		const fight = openFight();
 		const feet = standingPoint(start);
-		until(fight, () => fight.state().hero.hp < 24);
+		until(fight, () => fight.state().hero.hp < 22);
 
 		const hurt = numbers().at(-1)!;
-		expect(hurt).toMatchObject({ text: '-5', style: { color: '#ff8a8a' } });
+		expect(hurt).toMatchObject({ text: '-4', style: { color: '#ff8a8a' } });
 		expect(hurt.x).toBeCloseTo(feet.x);
 		expect(grik.tint).toBe(hitTint);
 		expect(mainCamera.shake).toHaveBeenCalledOnce();
@@ -789,14 +792,14 @@ describe('damage', () => {
 		localeState.motionReduced = true;
 		const fight = openFight();
 
-		until(fight, () => fight.state().hero.hp < 24);
+		until(fight, () => fight.state().hero.hp < 22);
 
 		expect(mainCamera.shake).not.toHaveBeenCalled();
 		expect(grik.tint).toBe(hitTint);
 	});
 
 	it('lays a fallen foe down to fade, and turns the spears on the next', () => {
-		const fight = openFight();
+		const fight = openFight('wildwood-wolves-climb');
 		fight.state().foes[0]!.hp = 1;
 		const wolf = foeSprite(0);
 
@@ -847,7 +850,9 @@ describe('the end of a fight', () => {
 		});
 		expect(latest().battle.summary!.xpGained).toBeGreaterThan(0);
 		expect(sounds()).toContain('victory');
-		expect(console.info).toHaveBeenCalledWith(expect.stringContaining('ranks-wolves: victory'));
+		expect(console.info).toHaveBeenCalledWith(
+			expect.stringContaining('wildwood-wolves-mouth: victory')
+		);
 		expect(fight.data.payload.saveState).toEqual(save);
 
 		const states = published.length;
@@ -889,8 +894,27 @@ describe('the end of a fight', () => {
 		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
 	});
 
+	it('restarts a throwaway dream fight without a summary and keeps its save copy', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('dream-wolf');
+		const save = structuredClone(fight.data.payload.saveState);
+		fight.state().foes[0]!.hpFloor = 0;
+		win(fight);
+
+		expect(fight.mock.scene.restart).toHaveBeenCalledWith(fight.data);
+		expect(fight.data.payload.saveState).toEqual(save);
+		expect(fight.state().allies.map((ally) => ally.allyId)).toEqual(['drogg', 'borak']);
+		expect(fight.state().settings).toMatchObject({
+			startingNerve: 1,
+			ordersEnabled: false,
+			lesson: true,
+			halfHpUntilSnared: true,
+			allyDamage: 1
+		});
+	});
+
 	it('starts the next round fresh: foes up, potions back, no summary', () => {
-		const fight = openFight('ranks-mixed');
+		const fight = openFight('wildwood-wolves-climb', withPotions);
 		fight.state().hero.hp = 5;
 		hud.dispatch({ type: 'heal' });
 		win(fight);
@@ -900,7 +924,7 @@ describe('the end of a fight', () => {
 		startRankBattle(fight.state());
 
 		expect(latest().battle.phase).toBe('active');
-		expect(latest().hp).toBe(28);
+		expect(latest().hp).toBe(22);
 		expect(active().heals).toBe(3);
 		expect(active().enemies.every((plate) => plate.hp === plate.maxHp)).toBe(true);
 		play(fight, 600);
@@ -932,8 +956,9 @@ describe('fleeing', () => {
 	it('is broken off by a hit', () => {
 		const fight = openFight();
 		tap(fight, actionKeys.flee);
+		const full = fight.state().hero.hp;
 
-		until(fight, () => fight.state().hero.hp < 24);
+		until(fight, () => fight.state().hero.hp < full);
 
 		expect(active().flee).toMatchObject({ status: 'idle', progress: 0 });
 		play(fight, 800);

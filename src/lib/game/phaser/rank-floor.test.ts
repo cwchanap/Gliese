@@ -3,7 +3,7 @@ import type * as Phaser from 'phaser';
 
 import { createRankBattle, type RankBattleState } from '$lib/game/core/rank-battle/battle';
 import { sameSpot, type Spot } from '$lib/game/core/rank-battle/board';
-import { rankFightSetup } from '$lib/game/core/rank-battle/fights';
+import { createReferenceRankBattleSetup } from '$lib/game/core/rank-battle/setup';
 import { drawFloor } from '$lib/game/phaser/rank-floor';
 import {
 	floorColors,
@@ -44,7 +44,7 @@ beforeEach(() => {
 	phaserState.reset();
 	new phaserState.SceneMock().add.graphics();
 	floor = phaserState.graphicsMarkers[0]!;
-	state = createRankBattle(rankFightSetup('ranks-wolves'));
+	state = createRankBattle(createReferenceRankBattleSetup('wildwood-wolves-mouth'));
 });
 
 describe('the rank battle floor', () => {

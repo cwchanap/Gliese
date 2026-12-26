@@ -3401,7 +3401,7 @@ test('rank battle playtest: two wolves open still, and Space spends a snare afte
 	test.setTimeout(testTimeout(90_000));
 	const battle = page.getByRole('region', { name: 'Battle' });
 
-	await page.goto('/?battleTest=ranks-wolves');
+	await page.goto('/?battleTest=wildwood-wolves-mouth');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
 	await expect(battle.getByTestId('battle-plate')).toHaveCount(2);
 	const snares = battle.getByTestId('battle-snares');

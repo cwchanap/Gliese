@@ -15,6 +15,7 @@ import {
 	type ActorAnimationKey
 } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
+import type { RankEncounterId } from '$lib/game/content/rank-battle';
 import {
 	applyBattleResultToSaveState,
 	type BattleOutcome,
@@ -49,7 +50,7 @@ import {
 	type Spot
 } from '$lib/game/core/rank-battle/board';
 import { buildRankBattleResult, stepRankFrame } from '$lib/game/core/rank-battle/encounter';
-import { rankFightSetup, type RankFightId } from '$lib/game/core/rank-battle/fights';
+import { createRankBattleSetup } from '$lib/game/core/rank-battle/setup';
 import { rankTuning, type RankEnemyId } from '$lib/game/core/rank-battle/tuning';
 import { getActiveLocale, motionReduced } from '$lib/game/i18n/store';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
@@ -69,8 +70,14 @@ import { ensureActorAnimations, registerAssetFrames } from '$lib/game/phaser/wor
 import type { SaveState } from '$lib/game/save/save-state';
 import { emitHudState, onHudCommand, type HudCommand } from '$lib/game/ui-bridge/events';
 
-/** What `BootScene` hands over for a `?battleTest=ranks-*` fight. */
-export type RankBattleStartData = { payload: BattleStartPayload; fightId: RankFightId };
+/** What `BootScene` or the field hands over for a rank fight. */
+export type RankBattleStartData = {
+	payload: BattleStartPayload;
+	/** The live encounter id this fight is for. */
+	fightId: RankEncounterId;
+	/** Set by `?battleTest=`: a throwaway fight that restarts in place and never writes a save. */
+	throwaway?: true;
+};
 
 type Fighter = {
 	sprite: Phaser.GameObjects.Sprite;
@@ -154,9 +161,9 @@ function foePoint(foe: RankFoe, now: number): StagePoint {
 }
 
 /**
- * The two-squad rank battle playtest (GLIESE-71), opened only by `?battleTest=ranks-*`. The rules
- * live in `core/rank-battle`; this scene reads the keys, steps the fight and draws it on the
- * tilted stage. A finished fight restarts and nothing is saved.
+ * The two-squad rank battle (GLIESE-71, GLIESE-72), opened by `?battleTest=<encounter id>` until
+ * the field swaps over. The rules live in `core/rank-battle`; this scene reads the keys, steps the
+ * fight and draws it on the tilted stage. A finished throwaway fight restarts and nothing is saved.
  */
 export class RankBattleScene extends Phaser.Scene {
 	static readonly key = 'rank-battle';
@@ -198,7 +205,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 	create(data: RankBattleStartData) {
 		this.startData = data;
-		this.state = createRankBattle(rankFightSetup(data.fightId));
+		this.state = createRankBattle(createRankBattleSetup(data.fightId, data.payload.saveState));
 		const { inventory } = data.payload.saveState;
 		this.inventory = {
 			stacks: inventory.stacks.map((stack) => ({ ...stack })),
