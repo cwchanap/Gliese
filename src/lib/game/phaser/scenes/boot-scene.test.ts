@@ -98,6 +98,40 @@ describe('BootScene', () => {
 		expect(scene.scene.start).not.toHaveBeenCalledWith(WorldScene.key, expect.anything());
 	});
 
+	it('opens the legacy snare boar-king alias in the old battle', async () => {
+		const restoreLocation = installLocationSearch('?battleTest=boar-king-snare');
+		const { BootScene } = await import('./BootScene');
+		const { SnareBattleScene } = await import('./SnareBattleScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
+		const scene = new BootScene();
+		Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
+
+		try {
+			scene.init();
+			scene.create();
+		} finally {
+			restoreLocation();
+		}
+
+		expect(scene.scene.start).toHaveBeenCalledWith(
+			SnareBattleScene.key,
+			expect.objectContaining({
+				testFightId: 'boar-king-snare',
+				payload: expect.objectContaining({
+					sourceEnemyId: 'boar-king',
+					enemyCount: 1,
+					sourceEncounterId: 'battle-test:boar-king-snare',
+					saveState: expect.objectContaining({
+						inventory: expect.objectContaining({
+							stacks: [{ itemId: 'field-potion', quantity: 3 }]
+						})
+					})
+				})
+			})
+		);
+		expect(scene.scene.start).not.toHaveBeenCalledWith(RankBattleScene.key, expect.anything());
+	});
+
 	it('opens a ?battleTest= live encounter in the rank battle with its reference payload', async () => {
 		const restoreLocation = installLocationSearch('?battleTest=wildwood-wolves-climb');
 		const { BootScene } = await import('./BootScene');

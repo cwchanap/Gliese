@@ -212,6 +212,7 @@ type RunResult = {
 	seconds: number;
 	hits: number;
 	calls: number;
+	missedCalls: number;
 	minDreamWolfHp: number | null;
 };
 
@@ -226,6 +227,7 @@ function play(row: TargetRow, kind: PolicyKind, random: () => number): RunResult
 	let frames = 0;
 	let hits = 0;
 	let calls = 0;
+	let missedCalls = 0;
 	let minDreamWolfHp = row.encounterId === 'dream-wolf' ? state.foes[0]!.hp : null;
 
 	while (!state.outcome && frames < frameLimit) {
@@ -237,6 +239,7 @@ function play(row: TargetRow, kind: PolicyKind, random: () => number): RunResult
 		) {
 			const events = callRankAlly(state, 0);
 			if (events.some((event) => event.type === 'big-move')) calls += 1;
+			else missedCalls += 1;
 			if (state.outcome) break;
 		}
 
@@ -258,6 +261,7 @@ function play(row: TargetRow, kind: PolicyKind, random: () => number): RunResult
 		seconds: state.now / 1000,
 		hits,
 		calls,
+		missedCalls,
 		minDreamWolfHp
 	};
 }
@@ -303,12 +307,32 @@ type Stats = {
 	timeouts: number;
 	hits: number;
 	calls: number;
+	missedCalls: number;
 	median: number | null;
 	p10: number | null;
 	p90: number | null;
 	minWolfHp: number | null;
 	calledRuns: number;
+	calledMedian: number | null;
 };
+
+function medianWinSeconds(results: RunResult[]): number | null {
+	const wins = results
+		.filter((result) => result.outcome === 'victory')
+		.map((result) => result.seconds)
+		.sort((a, b) => a - b);
+	return wins.length > 0 ? wins[Math.floor((wins.length - 1) / 2)]! : null;
+}
+
+/** The same runs that called, played by the baiting-only player. */
+function matchedBaitMedian(big: Stats, bait: Stats | undefined): number | null {
+	if (!bait) return null;
+	return medianWinSeconds(
+		big.results.flatMap((result, index) =>
+			result.calls > 0 && bait.results[index] ? [bait.results[index]!] : []
+		)
+	);
+}
 
 function summarize(results: RunResult[]): Stats {
 	const wins = results.filter((result) => result.outcome === 'victory');
@@ -321,6 +345,7 @@ function summarize(results: RunResult[]): Stats {
 	const minWolfHpValues = results
 		.map((result) => result.minDreamWolfHp)
 		.filter((value): value is number => value !== null);
+	const calledResults = results.filter((result) => result.calls > 0);
 
 	return {
 		results,
@@ -329,11 +354,13 @@ function summarize(results: RunResult[]): Stats {
 		timeouts: timeouts.length,
 		hits: results.reduce((total, result) => total + result.hits, 0),
 		calls: results.reduce((total, result) => total + result.calls, 0),
+		missedCalls: results.reduce((total, result) => total + result.missedCalls, 0),
 		median: at(sorted, 0.5),
 		p10: at(sorted, 0.1),
 		p90: at(sorted, 0.9),
 		minWolfHp: minWolfHpValues.length > 0 ? Math.min(...minWolfHpValues) : null,
-		calledRuns: results.filter((result) => result.calls > 0).length
+		calledRuns: calledResults.length,
+		calledMedian: medianWinSeconds(calledResults)
 	};
 }
 
@@ -386,7 +413,12 @@ for (const row of rows) {
 		}
 		if (stats.timeouts > 0) notes.push(`timeouts ${stats.timeouts}`);
 		if (stats.minWolfHp !== null) notes.push(`min wolf hp ${stats.minWolfHp}`);
-		if (kind === 'big-call') notes.push(`calls ${stats.calledRuns}/${runs}`);
+		if (kind === 'big-call') {
+			const matched = matchedBaitMedian(stats, rowStats.bait);
+			notes.push(
+				`calls ${stats.calledRuns}/${runs}, called median ${seconds(stats.calledMedian).trim()}, matched bait ${seconds(matched).trim()}`
+			);
+		}
 
 		console.log(
 			[
@@ -503,19 +535,26 @@ function checkRow(row: TargetRow, kinds: PolicyKind[], hasToad: boolean) {
 	if (big) {
 		check(big.wins === runs, `${prefix} big-call: must win every run, won ${big.wins}/${runs}`);
 		check(big.hits === 0, `${prefix} big-call: never hit, took ${big.hits} hits`);
-		if (big.median === null || bait?.median === null || bait?.median === undefined) {
-			failures.push(`${prefix} big-call: missing median win time to compare`);
-		} else {
-			if (row.allies.includes('drogg')) {
-				check(
-					big.median < bait.median,
-					`${prefix} big-call: ${big.median.toFixed(1)} s is not faster than bait ${bait.median.toFixed(1)} s`
+		check(
+			big.missedCalls === 0,
+			`${prefix} big-call: ${big.missedCalls} eligible calls did not fire`
+		);
+		check(big.calledRuns > 0, `${prefix} big-call: no run called the big move (0/${runs})`);
+		if (big.calledRuns > 0) {
+			const matched = matchedBaitMedian(big, bait ?? undefined);
+			if (big.calledMedian === null || matched === null) {
+				failures.push(
+					`${prefix} big-call: missing comparable called-run result (called ${big.calledRuns})`
 				);
-			}
-			if (row.allies.includes('lirra')) {
+			} else if (row.allies.includes('drogg')) {
 				check(
-					big.median <= bait.median + 1e-9,
-					`${prefix} big-call: ${big.median.toFixed(1)} s is slower than bait ${bait.median.toFixed(1)} s`
+					big.calledMedian < matched,
+					`${prefix} big-call: called median ${big.calledMedian.toFixed(1)} s is not faster than matched bait ${matched.toFixed(1)} s`
+				);
+			} else if (row.allies.includes('lirra')) {
+				check(
+					big.calledMedian <= matched + 1e-9,
+					`${prefix} big-call: called median ${big.calledMedian.toFixed(1)} s is slower than matched bait ${matched.toFixed(1)} s`
 				);
 			}
 		}
