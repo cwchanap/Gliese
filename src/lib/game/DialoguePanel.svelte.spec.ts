@@ -1464,7 +1464,8 @@ describe('DialoguePanel layout report', () => {
 	it('reports the boxes it draws over the field, and follows them as they change', async () => {
 		const onlayout = vi.fn<(covers: ScreenCover[]) => void>();
 		const props = { onadvance: vi.fn(), onclose: vi.fn(), onchoose: vi.fn(), onlayout };
-		const talk = { ...conversationDialogue, npcId: 'borak', speaker: 'Borak' };
+		// One short line: a longer one grows the bar when its typing reaches a second row.
+		const talk = { ...conversationDialogue, npcId: 'borak', speaker: 'Borak', line: 'Listen.' };
 		const screen = render(DialoguePanel, { props: { ...props, dialogue: talk } });
 		const reported = () => onlayout.mock.calls.at(-1)?.[0] ?? [];
 		const barTop = () => document.querySelector('.jrpg-dialogue-bar')!.getBoundingClientRect().top;
