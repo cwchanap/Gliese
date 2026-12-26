@@ -42,12 +42,16 @@ one battle to maintain and tune.
 The test's rules stay: 3 lanes by 2 ranks, lit spots, snares, ×3 from another lane.
 
 **Opening.** Every fight opens still, and the player can read the ranks first. This is the "before the
-fight" moment; there is no extra screen. The first step, snare, call or flee starts the clock. Until
-then nobody throws or attacks, and only the order, the target and a potion can be used.
+fight" moment; there is no extra screen. Grik's first step starts the clock, and so does fleeing. Until
+then nobody throws or attacks, only the order, the target and a potion can be used, and a _Step to
+begin_ sign shows under the foe plates. Snares wait for the clock: one set before the first attack lights
+up would be gone before the beast lands. A movement key still held from the field does not count as the
+first step.
 
 **Enemies.** Starting numbers. They come from a trial run of the simulator, 200 runs a pack, with the
-gear Grik really carries: Mott's amulet and the practice spear in the trials, the hunter's knife in the
-raid and the tunnel (13 to 14 attack). The simulator settles them once the real rules are in.
+gear Grik really carries on his first visit: Mott's amulet and the practice spear in the trials, the
+hunter's knife in the raid and the tunnel (13 to 14 attack). The plan lists his XP and gear for each pack.
+The simulator settles the numbers once the real rules are in.
 
 | Enemy                              | HP   | Attack                                  | Damage | Snare                          |
 | ---------------------------------- | ---- | --------------------------------------- | ------ | ------------------------------ |
@@ -88,7 +92,8 @@ one wolf every order picks the same target, so orders are taught with Lirra.
 flank on each held foe gives 1. The big move costs 3. The gauge shows only beside an ally.
 Key 1 calls the first ally on the card and key 2 the second, so Drogg is on 1 in both his fights.
 
-**The dream lesson.** Five steps light up in turn: see where it lands, leave a snare, step aside,
+**The dream lesson.** After Grik's first step the _Step to begin_ sign gives way to five steps, which
+light up in turn: see where it lands, leave a snare, step aside,
 strike from another lane, call your family. The wolf stays at half health until a snare has held it.
 The fight can end without the last step, and it still counts as done however it ends, as today.
 
@@ -152,7 +157,10 @@ counted early.
   gain the allies, Nerve and the lesson step. Orders and calls are two new HUD commands, so keys and
   clicks take the same path.
 - **Dev link and simulator use the real encounters.** `?battleTest=<encounter id>` opens any live fight
-  and the hand-made test fights go. The simulator plays the same list.
+  and the hand-made test fights go. Both build a fight from the encounter's reference point in the story
+  (objective, XP and gear) through the same setup code as the field, so a dev fight has the live allies,
+  lesson and settings. The encounter keeps its real id, and a separate mark says the fight is a throwaway
+  that never writes a save slot.
 
 ## Trade-offs
 
@@ -167,6 +175,10 @@ counted early.
 - **Wolves grow between trials.** Grik's attack goes from 4 to 9 over the trials. With one wolf for all of
   them, a player who stands still wins every Mistfen and Silverpine pack.
 
+- **Late returns are easy.** Wolf and toad packs stay on the map until bedtime. A Grik who comes back with
+  the hunter's knife can win some of them standing still. That is his reward for growing, so packs do not
+  scale with him.
+
 ## UI
 
 Mockup: `battle-hud-mockup.html` and six screenshots, attached to the ticket.
@@ -174,6 +186,8 @@ Mockup: `battle-hud-mockup.html` and six screenshots, attached to the ticket.
 - Bottom band: Grik, the ally card (order on Z, big move on 1), Nerve, the control hint, Potion, Flee.
 - Foe plates show _Shield up_, _Can't be snared_, _Snared_ and _Enraged_.
 - In the dream the ally card holds two rows, Drogg on 1 and Borak on 2, in the space of one card.
-- The lesson strip sits under the plates and shows in the dream only. At 640×360 it shows just the
+- _Step to begin_ sits under the plates in every fight until the first step. It is HUD text in all three
+  languages.
+- The lesson strip takes the same place and shows in the dream only. At 640×360 it shows just the
   current step and its number.
 - At 640×360 the ally card keeps its two keys and drops portraits, names and pip cost.
