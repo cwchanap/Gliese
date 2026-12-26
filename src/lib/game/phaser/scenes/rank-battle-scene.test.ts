@@ -814,14 +814,14 @@ describe('damage', () => {
 		expect(grik.tint).toBe(hitTint);
 		expect(mainCamera.shake).toHaveBeenCalledOnce();
 		expect(sounds()).toContain('hero-hurt');
-		expect(active().hero.stance).toBe('staggered');
+		expect(fight.state().hero.staggeredUntil).toBeGreaterThan(fight.state().now);
 
 		play(fight, 200);
 		expect(grik.tint).toBe(staggerTint);
 
 		play(fight, 400);
 		expect(grik.tint).toBeNull();
-		expect(active().hero.stance).toBe('planted');
+		expect(fight.state().now).toBeGreaterThanOrEqual(fight.state().hero.staggeredUntil);
 	});
 
 	it('does not jolt the camera with reduced motion', () => {

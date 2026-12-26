@@ -17,8 +17,6 @@ import {
 	type SnareBattleState,
 	type SnareEnemy
 } from '$lib/game/core/snare-battle/battle';
-import { currentSnareStep } from '$lib/game/core/snare-battle/lit-step';
-import { snareTuning } from '$lib/game/core/snare-battle/tuning';
 import { applyStoryGates } from '$lib/game/core/story-gates';
 import {
 	formatRewardSummary,
@@ -32,7 +30,6 @@ import type { SaveState } from '$lib/game/save/save-state';
 import type {
 	HudBattleActive,
 	HudBattleEnemyPlate,
-	HudBattleHero,
 	HudBattleSummary,
 	HudState
 } from '$lib/game/ui-bridge/events';
@@ -52,25 +49,26 @@ export type BattleHudInput = {
 	active: HudBattleActive;
 };
 
-/** What the live fight shows the HUD: the foes' plates, Grik's stance, potions and the flee
- *  channel. A `lesson` fight also lights the step the player is on. */
+/** What the live Snare fight shows the rank HUD (transitional until phase 6 removes it). */
 export function buildSnareHudActive(
 	state: SnareBattleState,
 	{
 		inventory,
-		fleeChannel,
-		lesson = false
-	}: { inventory: SaveState['inventory']; fleeChannel: FleeChannelState; lesson?: boolean }
+		fleeChannel
+	}: {
+		inventory: SaveState['inventory'];
+		fleeChannel: FleeChannelState;
+		/** Accepted for the old scene; the old Snare lesson hint is gone with the old HUD mode. */
+		lesson?: boolean;
+	}
 ): HudBattleActive {
 	const { now } = state;
 
 	return {
 		targetUnitId: state.targetId,
 		enemies: state.enemies.map((enemy) => buildEnemyPlate(enemy, now)),
-		hero: buildHeroHud(state),
 		heals: countHealingItems(inventory),
-		flee: { status: fleeChannel.status, progress: getFleeChannelProgress(fleeChannel, now) },
-		step: lesson ? currentSnareStep(state) : null
+		flee: { status: fleeChannel.status, progress: getFleeChannelProgress(fleeChannel, now) }
 	};
 }
 
@@ -86,8 +84,6 @@ function buildEnemyPlate(enemy: SnareEnemy, now: number): HudBattleEnemyPlate {
 		maxHp: enemy.maxHp,
 		defeated: enemy.defeated,
 		artPath: getEnemyPlateArtPath(enemy.enemyId),
-		boundRings: enemy.boundRings,
-		loopsToSnare: profile.loopsToSnare,
 		snareProof: profile.snareProof === true,
 		enraged: enemy.phase === 2,
 		status: hold && {
@@ -115,20 +111,6 @@ function enemyHold(enemy: SnareEnemy, now: number) {
 		};
 	}
 	return null;
-}
-
-function buildHeroHud({ hero, now, lineBlockedUntil }: SnareBattleState): HudBattleHero {
-	const { focusEvery } = snareTuning.hero;
-	const stance =
-		now < hero.staggeredUntil
-			? 'staggered'
-			: now < lineBlockedUntil
-				? 'line-cut'
-				: hero.planted
-					? 'planted'
-					: 'running';
-
-	return { stance, focus: hero.focusCount % focusEvery, focusSlots: focusEvery - 1 };
 }
 
 /** The whole HUD state of a battle: the live fight, or its summary once it ends. */

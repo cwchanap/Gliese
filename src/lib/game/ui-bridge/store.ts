@@ -143,6 +143,14 @@ export function requestBattleSelectTarget(unitId: string) {
 	emitHudCommand({ type: 'battle-select-target', unitId });
 }
 
+export function requestBattleCycleOrder() {
+	emitHudCommand({ type: 'battle-cycle-order' });
+}
+
+export function requestBattleCallAlly(slot: 0 | 1) {
+	emitHudCommand({ type: 'battle-call-ally', slot });
+}
+
 export function requestBattleFlee() {
 	emitHudCommand({ type: 'battle-flee' });
 }

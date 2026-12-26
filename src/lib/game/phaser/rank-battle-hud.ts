@@ -33,14 +33,8 @@ export function buildRankHudActive(
 	return {
 		targetUnitId: pickRankTarget(state)?.unitId ?? null,
 		enemies: buildPlates(state, blockedUntil),
-		hero: {
-			stance: state.now < state.hero.staggeredUntil ? 'staggered' : 'planted',
-			focus: 0,
-			focusSlots: 0
-		},
 		heals: countHealingItems(inventory),
 		flee: { status: fleeChannel.status, progress: getFleeChannelProgress(fleeChannel, state.now) },
-		step: null,
 		snares: {
 			carried: state.snares,
 			slots,
@@ -86,9 +80,6 @@ function buildPlates(
 			maxHp: foe.maxHp,
 			defeated: foe.hp === 0,
 			artPath: getEnemyPlateArtPath(foe.enemyId),
-			// No loops here: one snare holds a beast, so the plate shows no rings.
-			boundRings: 0,
-			loopsToSnare: 1,
 			snareProof: isSnareProof(foe),
 			enraged: foe.phase === 2,
 			shieldUp: isShieldUp(foe),

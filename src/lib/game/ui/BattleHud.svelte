@@ -7,14 +7,21 @@
 		battleHudCompactBelow,
 		fleeChannelDurationMs
 	} from '$lib/game/core/battle-presentation';
-	import { rankTuning } from '$lib/game/core/rank-battle/tuning';
-	import { snareTuning } from '$lib/game/core/snare-battle/tuning';
 	import {
+		rankAllyOrders,
+		rankLessonSteps,
+		type RankAllyOrder,
+		type RankLessonStep
+	} from '$lib/game/core/rank-battle/battle';
+	import { rankTuning, type RankAllyId } from '$lib/game/core/rank-battle/tuning';
+	import {
+		requestBattleCallAlly,
+		requestBattleCycleOrder,
 		requestBattleFlee,
 		requestBattleSelectTarget,
 		requestHeal
 	} from '$lib/game/ui-bridge/store';
-	import type { HudBattleActive, HudBattleHero, HudState } from '$lib/game/ui-bridge/events';
+	import type { HudBattleActive, HudState } from '$lib/game/ui-bridge/events';
 
 	interface Props {
 		hudState: HudState;
@@ -29,34 +36,76 @@
 	const bands = $derived(battleHudBands(innerHeight));
 	const compact = $derived(innerHeight < battleHudCompactBelow);
 
-	const lone = $derived(active.enemies.length === 1);
 	const hpRatio = $derived(hudState.hp / Math.max(hudState.maxHp, 1));
 	const lowHp = $derived(hpRatio <= 0.3);
+	const allies = $derived(active.allies ?? []);
+	const nerve = $derived(active.nerve);
+	const ordersEnabled = $derived(active.ordersEnabled !== false);
+	const started = $derived(active.started !== false);
+	const lesson = $derived(active.lesson ?? null);
+	const showStepToBegin = $derived(!started);
+	const showLesson = $derived(started && lesson !== null);
+	const showNerve = $derived(allies.length > 0 && nerve != null);
 	const fleeing = $derived(active.flee.status === 'channeling');
 	const potionDisabled = $derived(active.heals < 1 || hudState.hp >= hudState.maxHp);
-	const focusPips = $derived(
-		Array.from({ length: active.hero.focusSlots }, (_, index) => index < active.hero.focus)
+
+	const allyMoveKeys = {
+		drogg: 'ui.battleMoveArrowRain',
+		borak: 'ui.battleMoveGroundSlam',
+		lirra: 'ui.battleMoveHeal'
+	} as const satisfies Record<RankAllyId, MessageKey>;
+
+	const orderKeys = {
+		held: 'ui.battleOrderHeldFirst',
+		hero: 'ui.battleOrderWithGrik',
+		back: 'ui.battleOrderBackRank'
+	} as const satisfies Record<RankAllyOrder, MessageKey>;
+
+	const orderDescriptionKeys = {
+		held: 'ui.battleOrderHeldFirstDesc',
+		hero: 'ui.battleOrderWithGrikDesc',
+		back: 'ui.battleOrderBackRankDesc'
+	} as const satisfies Record<RankAllyOrder, MessageKey>;
+
+	const lessonLabels = {
+		'see-where-it-lands': 'ui.battleLessonSeeWhereItLands',
+		'leave-a-snare': 'ui.battleLessonLeaveASnare',
+		'step-aside': 'ui.battleLessonStepAside',
+		'strike-from-another-lane': 'ui.battleLessonStrikeFromAnotherLane',
+		'call-your-family': 'ui.battleLessonCallYourFamily'
+	} as const satisfies Record<RankLessonStep, MessageKey>;
+
+	const lessonItems = $derived(
+		rankLessonSteps.map((step, index) => ({
+			step,
+			label: lessonLabels[step],
+			done: lesson !== null && (lesson.done || index < lesson.index),
+			current: lesson !== null && !lesson.done && index === lesson.index
+		}))
 	);
 
-	const stanceLabels = {
-		running: 'ui.battleStanceRunning',
-		planted: 'ui.battleStancePlanted',
-		staggered: 'ui.battleStanceStaggered',
-		'line-cut': 'ui.battleStanceLineCut'
-	} as const satisfies Record<HudBattleHero['stance'], MessageKey>;
+	const currentLessonLabel = $derived.by(() => {
+		if (!lesson) return null;
+		const index = Math.min(Math.max(lesson.index, 0), rankLessonSteps.length - 1);
+		return lessonLabels[rankLessonSteps[index]!];
+	});
 
-	const stanceIcons = {
-		running: 'M2 12c3-6 5 2 8-3s3-4 4-5',
-		planted: 'M3 13 13 3M9 3h4v4',
-		staggered: 'M8 2v7M8 12.5v.5',
-		'line-cut': 'M2 12c3-6 5 2 6-1M10 7c1.5-2 3-3 4-4M7 5l3 3'
-	} as const satisfies Record<HudBattleHero['stance'], string>;
+	const lessonPosition = $derived(
+		lesson
+			? lesson.done
+				? rankLessonSteps.length
+				: Math.min(lesson.index + 1, rankLessonSteps.length)
+			: 0
+	);
 
 	const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
-	// In the rank battle Space lays a snare, so a clicked tile must not keep focus and take it.
+	const allyBustPath = (allyId: RankAllyId) => `/game/assets/heroic-ui/busts/${allyId}.png`;
+
+	// A pointer click must not leave a battle control focused and take Space from the field's
+	// snare key; keyboard activation keeps focus so Enter/Space can still repeat actions.
 	const releaseAfterClick = (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
-		if (active.snares && event.detail > 0) event.currentTarget.blur();
+		if (event.detail > 0) event.currentTarget.blur();
 	};
 </script>
 
@@ -74,18 +123,12 @@
 	<div class="foes" data-testid="battle-plates">
 		{#each active.enemies as enemy (enemy.unitId)}
 			{@const target = enemy.unitId === active.targetUnitId}
-			{@const ringsLeft = enemy.loopsToSnare - enemy.boundRings}
-			{@const showRings =
-				!enemy.defeated &&
-				enemy.loopsToSnare > 1 &&
-				!enemy.snareProof &&
-				enemy.status?.kind !== 'snared'}
 			<button
 				type="button"
 				class="foe panel"
-				class:foe-wide={lone}
 				class:foe-target={target}
 				class:foe-down={enemy.defeated}
+				class:foe-blocked={!enemy.defeated && enemy.blocked}
 				disabled={enemy.defeated}
 				data-testid="battle-plate"
 				data-unit-id={enemy.unitId}
@@ -93,7 +136,6 @@
 				aria-label={`${enemy.name} ${enemy.hp}/${enemy.maxHp}`}
 				onclick={(event) => {
 					requestBattleSelectTarget(enemy.unitId);
-					// A pointer click must not leave a focus ring on a plate the pin may leave.
 					if (event.detail > 0) event.currentTarget.blur();
 				}}
 			>
@@ -101,45 +143,34 @@
 				<span class="foe-body">
 					<span class="foe-top">
 						<span class="foe-name">{enemy.name}</span>
-						<span class="foe-hp">{lone ? `${enemy.hp} / ${enemy.maxHp}` : enemy.hp}</span>
+						<span class="foe-hp">{enemy.hp}</span>
 					</span>
 					<span class="bar"
-						><i style:width="{(enemy.hp / Math.max(enemy.maxHp, 1)) * 100}%"></i></span
+						><i style:width="{Math.min(1, enemy.hp / Math.max(enemy.maxHp, 1)) * 100}%"></i></span
 					>
 					<span class="foe-meta">
-						{#if showRings}
-							<span class="rings">
-								<b>{t($locale, 'ui.battleBound')}</b>
-								{#each { length: enemy.loopsToSnare }, ring (ring)}
-									<span class="ring" class:on={ring < enemy.boundRings}></span>
-								{/each}
-							</span>
-							{#if lone}
-								<span class="loops-left">
-									{ringsLeft === 1
-										? t($locale, 'ui.battleOneMoreLoop')
-										: t($locale, 'ui.battleMoreLoops', { count: ringsLeft })}
+						{#if !enemy.defeated}
+							{#if enemy.status}
+								<span class="tag tag-{enemy.status.kind}" data-testid="battle-plate-status">
+									<i class="drain" style:width="{enemy.status.ratioLeft * 100}%"></i>
+									<span class="tag-full">
+										{t(
+											$locale,
+											enemy.status.kind === 'snared' ? 'ui.battleSnared' : 'ui.battleStunned',
+											{ seconds: seconds(enemy.status.msLeft) }
+										)}
+									</span>
+									<span class="tag-time">{seconds(enemy.status.msLeft)}</span>
 								</span>
+							{:else if enemy.enraged}
+								<span class="tag tag-enraged"><span>{t($locale, 'ui.battleEnraged')}</span></span>
+							{:else if enemy.blocked}
+								<span class="tag tag-blocked"><span>{t($locale, 'ui.battleBlocked')}</span></span>
+							{:else if enemy.shieldUp}
+								<span class="tag tag-shield"><span>{t($locale, 'ui.battleShieldUp')}</span></span>
+							{:else if enemy.snareProof}
+								<span class="tag tag-proof"><span>{t($locale, 'ui.battleCantSnare')}</span></span>
 							{/if}
-						{/if}
-						{#if enemy.defeated}
-							<!-- nothing to say about a foe that is down -->
-						{:else if enemy.status}
-							<span class="tag tag-{enemy.status.kind}">
-								<i class="drain" style:width="{enemy.status.ratioLeft * 100}%"></i>
-								<span class="tag-full">
-									{t(
-										$locale,
-										enemy.status.kind === 'snared' ? 'ui.battleSnared' : 'ui.battleStunned',
-										{ seconds: seconds(enemy.status.msLeft) }
-									)}
-								</span>
-								<span class="tag-time">{seconds(enemy.status.msLeft)}</span>
-							</span>
-						{:else if enemy.enraged}
-							<span class="tag tag-enraged"><span>{t($locale, 'ui.battleEnraged')}</span></span>
-						{:else if enemy.snareProof}
-							<span class="tag tag-proof"><span>{t($locale, 'ui.battleCantSnare')}</span></span>
 						{/if}
 					</span>
 				</span>
@@ -150,7 +181,44 @@
 		{/each}
 	</div>
 
-	<!-- Grik, the controls hint and the two actions: the bottom band -->
+	<!-- Step to begin / the dream's five-step lesson strip -->
+	{#if showStepToBegin}
+		<div class="strip" data-testid="battle-step-to-begin">
+			<span class="step-begin panel">{t($locale, 'ui.battleStepToBegin')}</span>
+		</div>
+	{:else if showLesson && lesson}
+		<div
+			class="strip lesson-strip panel"
+			data-testid="battle-lesson"
+			role="group"
+			aria-label={t($locale, 'ui.battleLesson')}
+		>
+			<span class="lesson-steps">
+				{#each lessonItems as item (item.step)}
+					<span
+						class="lesson-step"
+						class:done={item.done}
+						class:current={item.current}
+						data-step={item.step}
+						data-testid="battle-lesson-step"
+						aria-current={item.current ? 'step' : undefined}
+					>
+						{#if item.done}<span class="check" aria-hidden="true">✓</span>{/if}
+						<span class="lesson-label">{t($locale, item.label)}</span>
+					</span>
+				{/each}
+			</span>
+			<span class="lesson-compact">
+				<span class="lesson-count">{lessonPosition} / {rankLessonSteps.length}</span>
+				<span class="lesson-current" class:done={lesson.done}>
+					{#if lesson.done}<span class="check" aria-hidden="true">✓</span>{/if}
+					{currentLessonLabel ? t($locale, currentLessonLabel) : ''}
+				</span>
+			</span>
+		</div>
+	{/if}
+
+	<!-- Grik, the ally card, Nerve, the controls hint and the two actions: the bottom band -->
 	<div class="bottom">
 		<div
 			class="hero panel"
@@ -168,12 +236,12 @@
 				{#if active.snares}
 					{@const { carried, slots, refill } = active.snares}
 					<span
-						class="stance stance-snares"
+						class="snares"
 						role="img"
 						aria-label={t($locale, 'ui.battleSnaresCarried', { count: carried, slots })}
 						data-testid="battle-snares"
 					>
-						<span class="stance-label">{t($locale, 'ui.battleSnares')}</span>
+						<span class="snares-label">{t($locale, 'ui.battleSnares')}</span>
 						<span class="pips">
 							{#each { length: slots }, pip (pip)}
 								<span
@@ -184,73 +252,170 @@
 							{/each}
 						</span>
 					</span>
-				{:else}
-					<span
-						class="stance"
-						class:stance-run={active.hero.stance === 'running'}
-						class:stance-plant={active.hero.stance === 'planted'}
-						class:stance-hurt={active.hero.stance === 'staggered' ||
-							active.hero.stance === 'line-cut'}
-					>
-						<svg viewBox="0 0 16 16" aria-hidden="true"
-							><path d={stanceIcons[active.hero.stance]} /></svg
-						>
-						<span class="stance-label">{t($locale, stanceLabels[active.hero.stance])}</span>
-						{#if active.hero.stance === 'planted'}
-							<span class="pips" class:pips-full={active.hero.focus === active.hero.focusSlots}>
-								{#each focusPips as filled, pip (pip)}
-									<span class="pip" class:on={filled}></span>
-								{/each}
-							</span>
-						{/if}
-					</span>
 				{/if}
 			</span>
 		</div>
 
-		<div class="hint">
-			{#if active.snares}
-				<div class="hint-body">
-					<div class="hint-row">
-						{#each ['W', 'A', 'S', 'D'] as key (key)}
-							<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
+		{#if allies.length > 0}
+			{@const twoAllies = allies.length > 1}
+			{@const cost = nerve?.cost ?? rankTuning.nerve.bigMoveCost}
+			{@const canPay = Boolean(nerve && nerve.current >= cost)}
+			<div
+				class="ally panel"
+				class:ally-dream={twoAllies}
+				data-testid="battle-ally-card"
+				role="group"
+				aria-label={`${t($locale, 'ui.battleAllies')}: ${allies.map((ally) => ally.name).join(', ')}`}
+			>
+				{#if twoAllies}
+					<div class="ally-rows">
+						{#each allies as ally, index (ally.allyId)}
+							<div class="ally-row">
+								<img
+									class="ally-bust ally-bust-small"
+									src={allyBustPath(ally.allyId)}
+									alt=""
+									aria-hidden="true"
+								/>
+								<button
+									type="button"
+									class="move"
+									class:move-disabled={!canPay}
+									disabled={!canPay}
+									data-testid="battle-ally-move"
+									data-ally-id={ally.allyId}
+									onclick={(event) => {
+										requestBattleCallAlly(index === 0 ? 0 : 1);
+										releaseAfterClick(event);
+									}}
+								>
+									<PromptGlyph
+										mode={$preferences.promptMode}
+										keys={String(index + 1)}
+										pad={String(index + 1)}
+										tone="enter"
+									/>
+									<span class="move-name">{t($locale, allyMoveKeys[ally.allyId])}</span>
+									<span class="move-cost" aria-hidden="true">
+										{#each { length: cost }, pip (pip)}
+											<i class="diamond"></i>
+										{/each}
+									</span>
+								</button>
+							</div>
 						{/each}
-						<span>{t($locale, 'ui.battleHintStep')}</span>
-						<span class="dot">·</span>
-						<kbd class="heroic-prompt-glyph" data-tone="enter">Space</kbd>
-						<span>{t($locale, 'ui.battleHintLeaveSnare')}</span>
-						<span class="dot">·</span>
-						<span>{t($locale, 'ui.battleHintThrow')}</span>
 					</div>
-					<div class="hint-row">
-						{t($locale, 'ui.battleHintFlank', { multiplier: rankTuning.flankMultiplier })}
-						<span class="dot">·</span>
-						<PromptGlyph mode={$preferences.promptMode} keys="E" pad="&#9664; &#9654;" />
-						{t($locale, 'ui.battleHintNextTarget')}
+				{:else}
+					{@const ally = allies[0]!}
+					<img class="ally-bust" src={allyBustPath(ally.allyId)} alt="" aria-hidden="true" />
+					<div class="ally-body">
+						<span class="ally-name">{ally.name}</span>
+						{#if ordersEnabled}
+							<div class="order-wrap">
+								<button
+									type="button"
+									class="order-button"
+									data-testid="battle-ally-order"
+									aria-label={`${t($locale, 'ui.battleOrder')}: ${t($locale, orderKeys[ally.order])}`}
+									onclick={(event) => {
+										requestBattleCycleOrder();
+										releaseAfterClick(event);
+									}}
+								>
+									<PromptGlyph mode={$preferences.promptMode} keys="Z" pad="Z" tone="enter" />
+									<span class="order-name">{t($locale, orderKeys[ally.order])}</span>
+								</button>
+								<div
+									class="order-menu panel"
+									role="list"
+									aria-label={t($locale, 'ui.battleOrder')}
+									data-testid="battle-order-menu"
+								>
+									{#each rankAllyOrders as order (order)}
+										<div
+											class="order-option"
+											class:current={order === ally.order}
+											role="listitem"
+											data-order={order}
+										>
+											<span class="order-option-name">{t($locale, orderKeys[order])}</span>
+											<span class="order-option-desc">
+												{t($locale, orderDescriptionKeys[order])}
+											</span>
+										</div>
+									{/each}
+								</div>
+							</div>
+						{/if}
+						<button
+							type="button"
+							class="move"
+							class:move-disabled={!canPay}
+							disabled={!canPay}
+							data-testid="battle-ally-move"
+							data-ally-id={ally.allyId}
+							onclick={(event) => {
+								requestBattleCallAlly(0);
+								releaseAfterClick(event);
+							}}
+						>
+							<PromptGlyph mode={$preferences.promptMode} keys="1" pad="1" tone="enter" />
+							<span class="move-name">{t($locale, allyMoveKeys[ally.allyId])}</span>
+							<span class="move-cost" aria-hidden="true">
+								{#each { length: cost }, pip (pip)}
+									<i class="diamond"></i>
+								{/each}
+							</span>
+						</button>
 					</div>
-				</div>
-			{:else}
-				<div class="hint-body">
-					<div class="hint-row">
-						{#each ['W', 'A', 'S', 'D'] as key (key)}
-							<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
-						{/each}
-						<span class:lit={active.step === 'run'}>{t($locale, 'ui.battleHintRun')}</span>
-						<span class="dot">·</span>
-						<span class:lit={active.step === 'snare'}>{t($locale, 'ui.battleHintSnare')}</span>
-						<span class="dot">·</span>
-						<span class:lit={active.step === 'throw'}>{t($locale, 'ui.battleHintThrow')}</span>
-					</div>
-					<div class="hint-row">
-						{t($locale, 'ui.battleHintBackHit', {
-							multiplier: snareTuning.hero.backHitMultiplier
-						})}
-						<span class="dot">·</span>
-						<PromptGlyph mode={$preferences.promptMode} keys="E" pad="&#9664; &#9654;" />
-						{t($locale, 'ui.battleHintNextTarget')}
-					</div>
-				</div>
-			{/if}
+				{/if}
+			</div>
+		{/if}
+
+		{#if showNerve && nerve}
+			<div
+				class="nerve"
+				role="img"
+				aria-label={t($locale, 'ui.battleNerveState', {
+					current: nerve.current,
+					max: nerve.max
+				})}
+				data-testid="battle-nerve"
+			>
+				<span class="nerve-label" aria-hidden="true">{t($locale, 'ui.battleNerve')}</span>
+				<span class="nerve-pips" aria-hidden="true">
+					{#each { length: nerve.max }, index (index)}
+						<span class="nerve-pip" class:on={index < nerve.current}></span>
+					{/each}
+				</span>
+			</div>
+		{/if}
+
+		<div class="hint" data-testid="battle-hint">
+			<div class="hint-body">
+				<span class="hint-item hint-step">
+					{#each ['W', 'A', 'S', 'D'] as key (key)}
+						<kbd class="heroic-prompt-glyph" data-tone="enter">{key}</kbd>
+					{/each}
+					<span>{t($locale, 'ui.battleHintStep')}</span>
+				</span>
+				<span class="dot hint-dot-a" aria-hidden="true">·</span>
+				<span class="hint-item hint-leave">
+					<kbd class="heroic-prompt-glyph" data-tone="enter">Space</kbd>
+					<span>{t($locale, 'ui.battleHintLeaveSnare')}</span>
+				</span>
+				<span class="dot hint-dot-b" aria-hidden="true">·</span>
+				<span class="hint-item hint-throw">{t($locale, 'ui.battleHintThrow')}</span>
+				<span class="hint-break" aria-hidden="true"></span>
+				<span class="hint-item hint-flank">
+					{t($locale, 'ui.battleHintFlank', { multiplier: rankTuning.flankMultiplier })}
+				</span>
+				<span class="dot hint-dot-c" aria-hidden="true">·</span>
+				<span class="hint-item hint-next">
+					<PromptGlyph mode={$preferences.promptMode} keys="E" pad="&#9664; &#9654;" />
+					<span>{t($locale, 'ui.battleHintNextTarget')}</span>
+				</span>
+			</div>
 		</div>
 
 		<div class="actions" data-testid="battle-tiles">
@@ -265,9 +430,6 @@
 					releaseAfterClick(event);
 				}}
 			>
-				<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"
-					><path d="M6 2.6h4M6.8 2.6v3L4.4 9.4a3.9 3.9 0 1 0 7.2 0L9.2 5.6v-3" /></svg
-				>
 				<span class="act-label">{t($locale, 'ui.battlePotion')}</span>
 				<span class="act-sub">
 					{active.heals > 0
@@ -287,9 +449,6 @@
 					releaseAfterClick(event);
 				}}
 			>
-				<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"
-					><path d="M4.5 14V2.5h7.4L9.6 5.4l2.3 2.9H4.5" /></svg
-				>
 				<span class="act-label">
 					{fleeing ? t($locale, 'ui.battleFleeing') : t($locale, 'ui.battleFlee')}
 				</span>
@@ -377,19 +536,14 @@
 		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 10px;
 		flex: 0 1 252px;
 		min-width: 0;
 		height: 76px;
-		padding: 10px 14px 10px 10px;
+		padding: 9px 12px 9px 9px;
 		container-type: inline-size;
 		pointer-events: auto;
 		cursor: pointer;
-	}
-
-	.foe-wide {
-		flex-basis: 580px;
-		padding-block: 8px;
 	}
 
 	.foe-target {
@@ -406,6 +560,13 @@
 		filter: grayscale(0.8);
 	}
 
+	.foe-blocked {
+		border-color: var(--color-sapphire);
+		box-shadow:
+			0 0 0 2px rgba(154, 210, 255, 0.45),
+			0 0 22px rgba(154, 210, 255, 0.55);
+	}
+
 	.foe-art {
 		flex: none;
 		width: 52px;
@@ -416,17 +577,12 @@
 		background: var(--color-ink);
 	}
 
-	.foe-wide .foe-art {
-		width: 56px;
-		height: 56px;
-	}
-
 	.foe-body {
 		flex: 1;
 		min-width: 0;
 		display: grid;
 		grid-template-rows: auto auto 18px;
-		gap: 6px;
+		gap: 5px;
 	}
 
 	.foe-top {
@@ -444,20 +600,13 @@
 		font-weight: 900;
 	}
 
-	.foe-wide .foe-name {
-		font-size: 17px;
-	}
-
 	.foe-hp {
 		flex: none;
-		color: var(--color-muted);
+		color: var(--color-parchment);
+		opacity: 0.85;
 		font-size: 12px;
 		font-weight: 900;
 		font-variant-numeric: tabular-nums;
-	}
-
-	.foe-wide .bar {
-		height: 10px;
 	}
 
 	.foe-meta {
@@ -467,45 +616,10 @@
 		min-width: 0;
 		height: 18px;
 		color: var(--color-muted);
-		font-size: 11px;
+		font-size: 10.5px;
 		font-weight: 900;
 		letter-spacing: 0.06em;
 		white-space: nowrap;
-	}
-
-	/* The sentence gives way to the status tag when the plate is short of room. */
-	.loops-left {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.rings {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		gap: 5px;
-	}
-
-	.rings b {
-		margin-right: 2px;
-		color: var(--color-gold);
-		font-size: 10px;
-		font-weight: 900;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-	}
-
-	.ring {
-		width: 13px;
-		height: 13px;
-		border: 2px solid rgba(255, 209, 102, 0.85);
-		border-radius: 999px;
-	}
-
-	.ring.on {
-		background: radial-gradient(circle, #ffd166 0 45%, transparent 50%);
-		box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
 	}
 
 	.tag {
@@ -518,7 +632,7 @@
 		overflow: hidden;
 		border: 1px solid currentColor;
 		border-radius: 999px;
-		font-size: 10.5px;
+		font-size: 9.5px;
 		font-weight: 900;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -552,7 +666,16 @@
 	}
 
 	.tag-enraged {
-		color: #ff6b6b;
+		color: #ff8a8e;
+	}
+
+	.tag-shield {
+		color: var(--color-gold);
+	}
+
+	.tag-blocked {
+		color: #c9e4ff;
+		background: color-mix(in srgb, var(--color-sapphire) 20%, transparent);
 	}
 
 	.tag-proof {
@@ -576,8 +699,7 @@
 
 	/*
 	 * A plate too narrow for its portrait gives the room to the name and cuts
-	 * what does not fit inside the plate. (Wider plates let a long name run into
-	 * the plate's right padding rather than cut it.)
+	 * what does not fit inside the plate.
 	 */
 	@container (max-width: 120px) {
 		.foe-art {
@@ -594,8 +716,7 @@
 		}
 
 		/* Centred, so the pin stays over its own plate. */
-		.foe .target-pin,
-		.compact .foe .target-pin {
+		.foe .target-pin {
 			right: 50%;
 			transform: translateX(50%);
 			letter-spacing: 0.08em;
@@ -642,7 +763,72 @@
 		}
 	}
 
-	/* ---- Bottom band: Grik, the hint, the actions -------------------------- */
+	/* ---- Step to begin / lesson strip -------------------------------------- */
+	.strip {
+		position: absolute;
+		top: calc(var(--band-top) + 8px);
+		left: 50%;
+		z-index: 1;
+		max-width: calc(100% - 24px);
+		transform: translateX(-50%);
+		pointer-events: none;
+	}
+
+	.step-begin {
+		display: inline-block;
+		padding: 9px 22px;
+		border-radius: 999px;
+		font-size: 14px;
+		font-weight: 800;
+		white-space: nowrap;
+	}
+
+	.lesson-strip {
+		display: flex;
+		align-items: center;
+		padding: 5px 8px;
+		border-radius: 999px;
+	}
+
+	.lesson-steps {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.lesson-step {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 4px 9px;
+		border-radius: 999px;
+		color: #dbe5ff;
+		font-size: 12.5px;
+		font-weight: 800;
+		white-space: nowrap;
+	}
+
+	.lesson-step .check {
+		color: var(--color-emerald);
+		font-weight: 900;
+	}
+
+	.lesson-step:not(.done):not(.current) {
+		opacity: 0.45;
+	}
+
+	.lesson-step.current {
+		background: linear-gradient(180deg, var(--color-gold-bright), var(--color-gold-shade));
+		color: #3a2c07;
+		font-weight: 900;
+		box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+	}
+
+	.lesson-compact {
+		display: none;
+	}
+
+	/* ---- Bottom band: Grik, the ally card, Nerve, hint, actions ------------ */
 	.bottom {
 		position: absolute;
 		inset: auto 24px 0;
@@ -654,13 +840,13 @@
 
 	.hero {
 		display: flex;
-		flex: 0 1 344px;
+		flex: 0 1 296px;
 		align-items: center;
-		gap: 14px;
+		gap: 12px;
 		min-width: 0;
 		container-type: inline-size;
 		height: 84px;
-		padding: 10px 16px 10px 10px;
+		padding: 10px 14px 10px 10px;
 		border-color: color-mix(in srgb, var(--color-gold) 70%, transparent);
 		background: linear-gradient(
 			135deg,
@@ -703,14 +889,15 @@
 	}
 
 	.hero-name {
-		font-size: 18px;
+		font-size: 17px;
 		font-weight: 900;
 	}
 
 	.hero-hp {
-		font-size: 14px;
+		font-size: 13px;
 		font-weight: 900;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 
 	.hero-hp i {
@@ -720,7 +907,7 @@
 	}
 
 	.hero .bar {
-		height: 10px;
+		height: 9px;
 	}
 
 	.hero .bar i {
@@ -731,76 +918,30 @@
 		background: linear-gradient(90deg, #ff5d5d, var(--color-rose));
 	}
 
-	.stance {
+	.snares {
 		display: inline-flex;
 		align-items: center;
-		gap: 7px;
+		gap: 8px;
 		min-width: 0;
-		font-size: 11.5px;
+		color: var(--color-gold);
+		font-size: 11px;
 		font-weight: 900;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.04em;
 	}
 
-	.stance svg {
-		flex: none;
-		width: 14px;
-		height: 14px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.8;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.stance-label {
-		overflow: hidden;
-		text-overflow: ellipsis;
+	.snares-label {
 		white-space: nowrap;
 	}
 
-	.stance-run {
-		color: var(--color-gold);
-	}
-
-	.stance-plant {
-		color: var(--color-sapphire);
-	}
-
-	.stance-hurt {
-		color: #ff8a8a;
-	}
-
-	/* Focus: every 4th planted throw doubles. A full set glows. */
 	.pips {
 		display: inline-flex;
 		flex: none;
-		gap: 4px;
-		margin-left: 2px;
-	}
-
-	.pip {
-		width: 9px;
-		height: 9px;
-		border: 1.5px solid #ffc83d;
-		border-radius: 999px;
-	}
-
-	.pip.on {
-		background: #ffc83d;
-	}
-
-	.pips-full .pip {
-		box-shadow: 0 0 8px rgba(255, 200, 61, 0.7);
-	}
-
-	/* The rank battle's snares: the next spent one fills as it comes back. */
-	.stance-snares {
-		color: var(--color-gold);
+		gap: 5px;
 	}
 
 	.snare-pip {
-		width: 12px;
-		height: 12px;
+		width: 11px;
+		height: 11px;
 		border: 2px solid var(--color-gold);
 		border-radius: 999px;
 		background: conic-gradient(
@@ -814,49 +955,358 @@
 		box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
 	}
 
-	/* ---- Hint ------------------------------------------------------------- */
+	/* ---- Ally card ---------------------------------------------------------- */
+	.ally {
+		position: relative;
+		display: flex;
+		flex: 0 1 238px;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		height: 84px;
+		padding: 8px 10px;
+		border-color: color-mix(in srgb, var(--color-frame-strong) 80%, transparent);
+		background: linear-gradient(180deg, rgba(24, 50, 122, 0.92), rgba(10, 22, 66, 0.96));
+	}
+
+	.ally-dream {
+		padding: 8px 10px;
+	}
+
+	.ally-bust {
+		flex: none;
+		width: 46px;
+		height: 46px;
+		border: 1px solid color-mix(in srgb, var(--color-gold) 65%, transparent);
+		border-radius: 999px;
+		object-fit: cover;
+		object-position: 50% 22%;
+		background: var(--color-ink);
+	}
+
+	.ally-bust-small {
+		width: 26px;
+		height: 26px;
+	}
+
+	.ally-body {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+
+	.ally-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		padding-left: 3px;
+		font-size: 13px;
+		font-weight: 900;
+	}
+
+	/* Shared row look for the order control and the big move. */
+	.order-wrap {
+		min-width: 0;
+	}
+
+	.order-button,
+	.move {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		width: 100%;
+		min-width: 0;
+		height: 23px;
+		padding: 0 7px 0 3px;
+		border: 1px solid color-mix(in srgb, var(--color-frame-strong) 72%, transparent);
+		border-radius: 8px;
+		background: color-mix(in srgb, var(--color-panel-deep) 55%, transparent);
+		font-size: 11.5px;
+		font-weight: 800;
+		pointer-events: auto;
+		cursor: pointer;
+	}
+
+	.order-button:hover,
+	.order-button:focus-visible {
+		border-color: color-mix(in srgb, var(--color-gold) 70%, transparent);
+	}
+
+	.move {
+		border-color: color-mix(in srgb, var(--color-gold) 75%, transparent);
+		background: linear-gradient(180deg, rgba(255, 224, 138, 0.13), rgba(60, 42, 18, 0.22));
+	}
+
+	.move:disabled,
+	.move-disabled {
+		border-color: color-mix(in srgb, var(--color-frame-strong) 45%, transparent);
+		background: color-mix(in srgb, var(--color-panel-deep) 50%, transparent);
+		color: color-mix(in srgb, var(--color-parchment) 48%, transparent);
+		cursor: default;
+	}
+
+	.order-name,
+	.move-name {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.ally :global(.heroic-prompt-glyph) {
+		flex: none;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 4px;
+		border-radius: 5px;
+		font-size: 10.5px;
+		line-height: 1;
+	}
+
+	.move-cost {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 4px;
+		color: var(--color-gold);
+	}
+
+	.move:disabled .move-cost,
+	.move-disabled .move-cost {
+		color: color-mix(in srgb, var(--color-muted) 75%, transparent);
+	}
+
+	.diamond {
+		display: block;
+		width: 7px;
+		height: 7px;
+		border-radius: 1.5px;
+		background: currentColor;
+		transform: rotate(45deg);
+	}
+
+	/* The three shared orders: shown above the card while the order control has focus or hover. */
+	.order-menu {
+		display: none;
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: calc(100% + 8px);
+		z-index: 2;
+		padding: 8px;
+		gap: 2px;
+		pointer-events: auto;
+	}
+
+	.order-wrap:hover .order-menu,
+	.order-wrap:focus-within .order-menu {
+		display: grid;
+	}
+
+	.order-option {
+		display: grid;
+		gap: 3px;
+		padding: 8px 10px;
+		border: 1px solid transparent;
+		border-radius: 10px;
+	}
+
+	.order-option + .order-option {
+		border-top-color: color-mix(in srgb, var(--color-frame) 60%, transparent);
+		border-radius: 0;
+	}
+
+	.order-option.current {
+		border: 1px solid color-mix(in srgb, var(--color-gold) 85%, transparent);
+		border-radius: 10px;
+		background: linear-gradient(135deg, rgba(255, 224, 138, 0.16), rgba(36, 60, 130, 0.35));
+	}
+
+	.order-option-name {
+		font-size: 12.5px;
+		font-weight: 900;
+	}
+
+	.order-option-desc {
+		color: var(--color-muted);
+		font-size: 10px;
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	/* Two allies fill one card with their two move rows. */
+	.ally-rows {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: 4px;
+	}
+
+	.ally-row {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.ally-dream .move {
+		height: 30px;
+	}
+
+	/* ---- Nerve -------------------------------------------------------------- */
+	.nerve {
+		flex: none;
+		width: 130px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 5px;
+	}
+
+	.nerve-label {
+		color: var(--color-gold);
+		font-size: 10px;
+		font-weight: 900;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.nerve-pips {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		padding: 0 5px;
+	}
+
+	.nerve-pip {
+		display: block;
+		width: 9px;
+		height: 9px;
+		border: 2px solid var(--color-gold);
+		border-radius: 2px;
+		transform: rotate(45deg);
+	}
+
+	.nerve-pip.on {
+		background: var(--color-gold);
+		box-shadow: 0 0 9px rgba(255, 209, 102, 0.65);
+	}
+
+	/* ---- Hint --------------------------------------------------------------- */
 	.hint {
 		flex: 1 1 0;
 		min-width: 0;
-		overflow: hidden;
 		container-type: inline-size;
-		/* Room for a lit step's outline inside the clip; it takes none from the layout. */
-		margin: -6px;
-		padding: 6px;
 	}
 
 	.hint-body {
-		display: grid;
-		justify-items: center;
-		gap: 8px;
-		color: rgba(238, 242, 255, 0.86);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		column-gap: 7px;
+		max-width: 100%;
+		color: rgba(238, 242, 255, 0.92);
 		font-size: 12px;
 		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 	}
 
-	.hint-row {
-		display: flex;
+	@container (max-width: 239px) {
+		.hint-body {
+			display: none;
+		}
+	}
+
+	.hint-item,
+	.hint-body .dot {
+		margin-block: 4px;
+	}
+
+	.hint-item {
+		display: inline-flex;
 		align-items: center;
-		gap: 7px;
+		gap: 4px;
 		white-space: nowrap;
 	}
 
-	.hint-row .dot {
+	.hint-body .dot {
 		color: var(--color-gold);
 		opacity: 0.8;
 	}
 
-	/* The step the dream fight is teaching. An outline, so lighting it moves nothing. */
-	.hint-row .lit {
-		outline: 1.5px solid var(--color-gold);
-		outline-offset: 3px;
-		border-radius: 6px;
+	.hint :global(.heroic-prompt-glyph) {
+		min-width: 18px;
+		height: 21px;
+		padding: 0 5px;
+		border-radius: 5px;
+		font-size: 10.5px;
+		line-height: 1;
 	}
 
-	/* The hint goes when the room between Grik and the actions is too small for it. */
-	@container (max-width: 470px) {
-		.hint-body {
-			display: none;
+	/* Narrow: row 1 Step · Leave a snare; row 2 Stand still to throw · Next target. */
+	.hint-step {
+		order: 0;
+	}
+
+	.hint-dot-a {
+		order: 1;
+	}
+
+	.hint-leave {
+		order: 2;
+	}
+
+	.hint-body .hint-dot-b,
+	.hint-body .hint-flank {
+		display: none;
+	}
+
+	.hint-break {
+		flex-basis: 100%;
+		height: 0;
+		order: 3;
+	}
+
+	.hint-throw {
+		order: 4;
+	}
+
+	.hint-dot-c {
+		order: 5;
+	}
+
+	.hint-next {
+		order: 6;
+	}
+
+	/* Wide: row 1 Step · Leave a snare · Stand still to throw; row 2 flank · Next target. */
+	@container (min-width: 430px) {
+		.hint-body .hint-dot-b {
+			display: inline;
+		}
+
+		.hint-dot-b {
+			order: 3;
+		}
+
+		.hint-break {
+			order: 5;
+		}
+
+		.hint-body .hint-flank {
+			display: inline-flex;
+			order: 6;
+		}
+
+		.hint-dot-c {
+			order: 7;
+		}
+
+		.hint-next {
+			order: 8;
 		}
 	}
 
@@ -864,19 +1314,20 @@
 	.actions {
 		display: flex;
 		flex: none;
-		gap: 12px;
+		gap: 10px;
 		margin-left: auto;
 	}
 
 	.act {
 		position: relative;
-		display: grid;
-		grid-template-columns: auto 1fr;
-		align-items: center;
-		column-gap: 10px;
-		width: 150px;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 2px;
+		width: 105px;
 		height: 84px;
-		padding: 12px 14px;
+		padding: 12px 10px;
 		overflow: hidden;
 		pointer-events: auto;
 		cursor: pointer;
@@ -886,36 +1337,29 @@
 		cursor: default;
 	}
 
-	.act .icon {
-		grid-row: span 2;
-		width: 26px;
-		height: 26px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.6;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.act-label {
-		align-self: end;
-		font-size: 15px;
-		font-weight: 900;
-	}
-
-	.act-sub {
-		align-self: start;
-		color: var(--color-muted);
-		font-size: 11px;
-		font-variant-numeric: tabular-nums;
-	}
-
 	.act :global(.heroic-prompt-glyph) {
 		position: absolute;
 		top: 8px;
 		right: 8px;
-		transform: scale(0.8);
-		transform-origin: top right;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 5px;
+		border-radius: 6px;
+		font-size: 10.5px;
+		line-height: 1;
+		transform: none;
+	}
+
+	.act-label {
+		font-size: 14px;
+		font-weight: 900;
+	}
+
+	.act-sub {
+		color: var(--color-muted);
+		font-size: 10.5px;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 
 	.act-potion {
@@ -929,10 +1373,8 @@
 		color: #6b5320;
 	}
 
-	/* Mute by desaturating, so the cream keeps its hue. */
 	.act-potion:disabled {
 		cursor: not-allowed;
-		filter: saturate(0.4) brightness(0.72);
 	}
 
 	.fill {
@@ -943,28 +1385,24 @@
 		transition: width 220ms linear;
 	}
 
-	/* ---- Short windows: smaller bands, smaller plates, no hint --------------- */
+	/* ---- Short windows: compact bands, cards and strip ---------------------- */
 	.compact .foes {
-		gap: 8px;
+		inset-inline: 8px;
+		gap: 6px;
 	}
 
 	.compact .foe {
-		flex-basis: 190px;
-		gap: 8px;
-		height: 52px;
-		padding: 6px 10px 6px 6px;
+		flex-basis: 150px;
+		gap: 7px;
+		height: 48px;
+		padding: 5px 8px 5px 5px;
 		border-radius: 11px;
 	}
 
-	.compact .foe-wide {
-		flex-basis: 440px;
-		padding-block: 6px;
-	}
-
-	.compact .foe-art,
-	.compact .foe-wide .foe-art {
-		width: 36px;
-		height: 36px;
+	.compact .foe-art {
+		width: 32px;
+		height: 32px;
+		border-width: 1.5px;
 	}
 
 	.compact .foe-body {
@@ -972,100 +1410,207 @@
 		gap: 3px;
 	}
 
-	.compact .foe-name,
-	.compact .foe-wide .foe-name {
-		font-size: 12.5px;
+	.compact .foe-name {
+		font-size: 11.5px;
 	}
 
 	.compact .foe-hp {
-		font-size: 10.5px;
-	}
-
-	.compact .bar,
-	.compact .foe-wide .bar {
-		height: 6px;
-	}
-
-	.compact .foe-meta {
-		gap: 6px;
-		height: 14px;
 		font-size: 9.5px;
 	}
 
-	.compact .rings {
-		gap: 3px;
+	.compact .foe .bar {
+		height: 5px;
 	}
 
-	.compact .rings b {
-		font-size: 8.5px;
-	}
-
-	.compact .ring {
-		width: 10px;
-		height: 10px;
-		border-width: 1.5px;
+	.compact .foe-meta {
+		gap: 5px;
+		height: 14px;
+		font-size: 8px;
 	}
 
 	.compact .tag {
-		height: 14px;
-		padding: 0 6px;
-		font-size: 9px;
+		height: 13px;
+		padding: 0 5px;
+		font-size: 8px;
+		letter-spacing: 0.05em;
 	}
 
 	.compact .target-pin {
 		right: 8px;
 		bottom: -6px;
 		padding: 0 6px;
-		font-size: 8px;
+		font-size: 7.5px;
+		letter-spacing: 0.1em;
+	}
+
+	.compact .strip {
+		top: calc(var(--band-top) + 4px);
+	}
+
+	.compact .step-begin {
+		padding: 6px 16px;
+		font-size: 11px;
+	}
+
+	.compact .lesson-strip {
+		padding: 3px 5px;
+	}
+
+	.compact .lesson-steps {
+		display: none;
+	}
+
+	.compact .lesson-compact {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 0 4px;
+		white-space: nowrap;
+	}
+
+	.compact .lesson-count {
+		font-size: 11px;
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.compact .lesson-current {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 4px 10px;
+		border-radius: 999px;
+		background: linear-gradient(180deg, var(--color-gold-bright), var(--color-gold-shade));
+		color: #3a2c07;
+		font-size: 11px;
+		font-weight: 900;
+		box-shadow: 0 0 12px rgba(255, 209, 102, 0.35);
+	}
+
+	.compact .lesson-current .check {
+		color: #1f5b33;
+	}
+
+	.compact .bottom {
+		inset-inline: 8px;
+		gap: 6px;
 	}
 
 	.compact .hero {
-		flex-basis: 250px;
-		gap: 10px;
-		height: 60px;
-		padding: 7px 10px 7px 7px;
+		flex-basis: 150px;
+		height: 56px;
+		gap: 6px;
+		padding: 6px 8px 6px 6px;
 		border-radius: 11px;
 	}
 
 	.compact .hero img {
-		width: 44px;
-		height: 44px;
+		width: 38px;
+		height: 38px;
 	}
 
 	.compact .hero-body {
-		gap: 4px;
+		gap: 3px;
 	}
 
 	.compact .hero-name {
-		font-size: 14px;
+		font-size: 12.5px;
 	}
 
 	.compact .hero-hp {
-		font-size: 12px;
+		font-size: 10.5px;
+	}
+
+	.compact .hero-hp i {
+		font-size: 9px;
 	}
 
 	.compact .hero .bar {
-		height: 7px;
+		height: 6px;
 	}
 
-	.compact .stance {
-		gap: 5px;
-		font-size: 10px;
+	.compact .snares {
+		gap: 4px;
 	}
 
-	.compact .stance svg {
-		width: 12px;
-		height: 12px;
+	.compact .snares-label {
+		display: none;
 	}
 
-	.compact .pip {
-		width: 7px;
-		height: 7px;
+	.compact .pips {
+		gap: 4px;
 	}
 
 	.compact .snare-pip {
-		width: 10px;
-		height: 10px;
+		width: 9px;
+		height: 9px;
+		border-width: 1.5px;
+	}
+
+	.compact .ally {
+		flex-basis: 130px;
+		height: 56px;
+		padding: 4px;
+		border-radius: 11px;
+	}
+
+	.compact .ally-bust,
+	.compact .ally-bust-small,
+	.compact .ally-name {
+		display: none;
+	}
+
+	.compact .ally-body {
+		gap: 3px;
+	}
+
+	.compact .ally-rows {
+		gap: 3px;
+	}
+
+	.compact .ally-row {
+		gap: 0;
+	}
+
+	.compact .order-button,
+	.compact .move,
+	.compact .ally-dream .move {
+		height: 22px;
+		gap: 5px;
+		padding: 0 5px 0 3px;
+		border-radius: 7px;
+		font-size: 10.5px;
+	}
+
+	.compact .ally :global(.heroic-prompt-glyph) {
+		min-width: 17px;
+		height: 17px;
+		padding: 0 3px;
+		border-radius: 4px;
+		font-size: 9px;
+	}
+
+	.compact .move-cost {
+		display: none;
+	}
+
+	.compact .nerve {
+		width: 72px;
+		gap: 3px;
+	}
+
+	.compact .nerve-label {
+		font-size: 8.5px;
+	}
+
+	.compact .nerve-pips {
+		gap: 5px;
+		padding: 0 3px;
+	}
+
+	.compact .nerve-pip {
+		width: 7px;
+		height: 7px;
 		border-width: 1.5px;
 	}
 
@@ -1074,90 +1619,114 @@
 	}
 
 	.compact .actions {
-		gap: 8px;
+		gap: 6px;
 	}
 
 	.compact .act {
-		width: 118px;
-		height: 60px;
-		padding: 8px 10px;
-		column-gap: 7px;
+		align-items: center;
+		justify-content: flex-end;
+		width: 56px;
+		height: 56px;
+		padding: 6px 2px;
 		border-radius: 11px;
 	}
 
-	.compact .act .icon {
-		width: 20px;
-		height: 20px;
-	}
-
 	.compact .act-label {
-		font-size: 13px;
+		font-size: 10px;
+		white-space: nowrap;
 	}
 
 	.compact .act-sub {
-		font-size: 9.5px;
+		display: none;
 	}
 
 	.compact .act :global(.heroic-prompt-glyph) {
-		top: 5px;
-		right: 5px;
-		transform: scale(0.65);
+		top: 4px;
+		right: 4px;
+		min-width: 16px;
+		height: 16px;
+		padding: 0 3px;
+		border-radius: 4px;
+		font-size: 8px;
 	}
 
 	.compact .fill {
 		height: 4px;
 	}
 
-	/*
-	 * Narrow windows: Grik takes what the two actions leave (the hint goes, so it
-	 * holds no room), and the actions drop their sub-labels.
-	 */
+	/* Narrow portrait windows: Grik takes what the two action cards leave. */
 	@media (max-width: 560px) {
 		.bottom {
-			inset-inline: 12px;
-		}
-
-		.hero {
-			flex: 1 1 0;
-			gap: 8px;
-			padding: 8px;
+			inset-inline: 8px;
+			gap: 6px;
 		}
 
 		.hint {
 			display: none;
 		}
 
-		.hero img,
-		.compact .hero img {
-			width: 40px;
-			height: 40px;
+		.hero {
+			flex: 1 1 0;
+			height: 56px;
+			gap: 6px;
+			padding: 6px 8px 6px 6px;
 		}
 
-		.hero-top {
+		.hero img {
+			width: 38px;
+			height: 38px;
+		}
+
+		.hero-body {
+			gap: 3px;
+		}
+
+		.hero-name {
+			font-size: 12.5px;
+		}
+
+		.hero-hp {
+			font-size: 10.5px;
 			white-space: nowrap;
 		}
 
-		.hero-hp i {
+		.hero .bar {
+			height: 6px;
+		}
+
+		.snares-label {
 			display: none;
 		}
 
-		.act,
-		.compact .act {
-			width: 84px;
-			padding: 10px;
-			grid-template-columns: 1fr;
-			justify-items: center;
+		.actions {
+			gap: 6px;
 		}
 
-		.act-label,
-		.compact .act-label {
-			align-self: center;
+		.act {
+			align-items: center;
+			justify-content: flex-end;
+			width: 56px;
+			height: 56px;
+			padding: 6px 2px;
 		}
 
-		.act .icon,
-		.act-sub,
+		.act-label {
+			font-size: 10px;
+			white-space: nowrap;
+		}
+
+		.act-sub {
+			display: none;
+		}
+
 		.act :global(.heroic-prompt-glyph) {
-			display: none;
+			top: 4px;
+			right: 4px;
+			min-width: 16px;
+			height: 16px;
+			padding: 0 3px;
+			border-radius: 4px;
+			font-size: 8px;
 		}
 	}
 </style>

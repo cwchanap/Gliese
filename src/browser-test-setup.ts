@@ -19,7 +19,7 @@ import { zhHant } from '$lib/game/i18n/messages/zh-Hant';
 // space face and CJK specs still measure fallback metrics. The sample is the
 // union of the CJK strings the specs render.
 const cjkSample =
-	'次へ閉じるミラモット爺グリクの家章の進行状況証明の朝の試練第一の試練：足跡藥水戦利品ポーション日本語已完成證明之晨的試煉';
+	'次へ閉じるミラモット爺グリクの家章の進行状況証明の朝の試練第一の試練：足跡藥水戦利品ポーション日本語已完成證明之晨的試煉盾構え気力指示捕縛を優先グリクに合わせる後列を狙う捕らえた敵いなければ一番近い狙っている隠れていても矢の雨大地叩き回復教え仲間舉盾氣力指令先打被套住的跟著格里克打後排再打最近的目標正在瞄準著躲在掩護後也箭雨震地重擊治療教學同伴';
 
 await Promise.all([
 	document.fonts.load('400 16px Spectral'),
