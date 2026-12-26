@@ -13,7 +13,7 @@ import {
 } from '$lib/game/content/assets';
 import { itemList } from '$lib/game/content/items';
 import { findMap, maps } from '$lib/game/content/maps';
-import { isRankFightId } from '$lib/game/core/rank-battle/fights';
+import { isRankEncounterId } from '$lib/game/content/rank-battle';
 import { itemIconTextureKey } from '$lib/game/content/maps/markers';
 import { GRID_OBJECT_SHEET } from '$lib/game/content/maps/grid/objects';
 import { GRID_SEA_TILESET, GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
@@ -192,10 +192,11 @@ export class BootScene extends Phaser.Scene {
 	create() {
 		// `?battleTest=<fight>` (dev only) opens one test fight and never saves.
 		const fightId = resolveWorldRenderOptions().battleTestId;
-		if (isRankFightId(fightId)) {
+		if (isRankEncounterId(fightId)) {
 			this.scene.start(RankBattleScene.key, {
 				payload: createRankTestPayload(fightId),
-				fightId
+				fightId,
+				throwaway: true
 			} satisfies RankBattleStartData);
 			return;
 		}

@@ -1,18 +1,21 @@
 import type { BattleStartPayload } from '$lib/game/core/battle';
-import { rankFights, rankFightSetup, type RankFightId } from '$lib/game/core/rank-battle/fights';
-import { createDevFightPayload } from '$lib/game/phaser/dev-fight-payload';
+import { rankPacks, type RankEncounterId } from '$lib/game/content/rank-battle';
+import {
+	createRankBattleSetup,
+	createRankReferenceSaveState
+} from '$lib/game/core/rank-battle/setup';
 
-export function createRankTestPayload(fightId: RankFightId): BattleStartPayload {
-	const fight = rankFights[fightId];
+export function createRankTestPayload(encounterId: RankEncounterId): BattleStartPayload {
+	const saveState = createRankReferenceSaveState(encounterId);
+	const setup = createRankBattleSetup(encounterId, saveState);
+	const pack = rankPacks[encounterId];
 
-	return createDevFightPayload(fightId, {
-		// The payload needs a map; the rank battle draws its own stage whichever it is.
-		mapId: 'overworld',
-		level: fight.hero.level,
-		items: fight.items,
-		// The first foe names the fight: it picks the music.
-		enemyId: fight.foes[0]!.enemyId,
-		enemyCount: fight.foes.length,
-		hero: rankFightSetup(fightId).hero
-	});
+	return {
+		saveState,
+		sourceMapId: saveState.mapId,
+		sourceEncounterId: encounterId,
+		sourceEnemyId: pack[0]!.enemyId,
+		enemyCount: pack.length,
+		hero: setup.hero
+	};
 }

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { BattleStartPayload } from '$lib/game/core/battle';
 import type { RegionalBackgroundRendererDiagnostic } from '$lib/game/phaser/renderer-diagnostics';
 import { MAP_BACKGROUND_DEFAULT_SELECTIONS } from '$lib/game/content/backgrounds/map-background-registry';
 import { GRID_SEA_TILESET, GRID_TILESET } from '$lib/game/content/maps/grid/tileset';
@@ -97,8 +98,8 @@ describe('BootScene', () => {
 		expect(scene.scene.start).not.toHaveBeenCalledWith(WorldScene.key, expect.anything());
 	});
 
-	it('opens a ?battleTest=ranks-* fight in the rank battle', async () => {
-		const restoreLocation = installLocationSearch('?battleTest=ranks-mixed');
+	it('opens a ?battleTest= live encounter in the rank battle with its reference payload', async () => {
+		const restoreLocation = installLocationSearch('?battleTest=wildwood-wolves-climb');
 		const { BootScene } = await import('./BootScene');
 		const { RankBattleScene } = await import('./RankBattleScene');
 		const scene = new BootScene();
@@ -114,15 +115,88 @@ describe('BootScene', () => {
 		expect(scene.scene.start).toHaveBeenCalledWith(
 			RankBattleScene.key,
 			expect.objectContaining({
-				fightId: 'ranks-mixed',
+				fightId: 'wildwood-wolves-climb',
+				throwaway: true,
 				payload: expect.objectContaining({
-					enemyCount: 4,
-					sourceEncounterId: 'battle-test:ranks-mixed'
+					enemyCount: 2,
+					sourceEnemyId: 'forest-wolf',
+					sourceEncounterId: 'wildwood-wolves-climb'
 				})
 			})
 		);
 		expect(scene.scene.start).toHaveBeenCalledOnce();
 	});
+
+	it('opens the dream dev link with both allies, dream settings and the raw encounter id', async () => {
+		const restoreLocation = installLocationSearch('?battleTest=dream-wolf');
+		const { BootScene } = await import('./BootScene');
+		const { RankBattleScene } = await import('./RankBattleScene');
+		const { isFacedFight } = await import('$lib/game/core/battle');
+		const { createRankBattleSetup } = await import('$lib/game/core/rank-battle/setup');
+		const scene = new BootScene();
+		Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
+
+		try {
+			scene.init();
+			scene.create();
+		} finally {
+			restoreLocation();
+		}
+
+		const call = vi
+			.mocked(scene.scene.start)
+			.mock.calls.find(([key]) => key === RankBattleScene.key);
+		expect(call).toBeDefined();
+		const startData = call![1] as {
+			fightId: string;
+			throwaway?: true;
+			payload: BattleStartPayload;
+		};
+		const setup = createRankBattleSetup('dream-wolf', startData.payload.saveState);
+
+		expect(startData.fightId).toBe('dream-wolf');
+		expect(startData.throwaway).toBe(true);
+		expect(startData.payload.sourceEncounterId).toBe('dream-wolf');
+		expect(isFacedFight(startData.payload.saveState, 'dream-wolf')).toBe(true);
+		expect(startData.payload.hero).toEqual(setup.hero);
+		expect(setup.allies).toEqual(['drogg', 'borak']);
+		expect(setup.settings).toEqual({
+			startingNerve: 1,
+			ordersEnabled: false,
+			lesson: true,
+			halfHpUntilSnared: true,
+			allyDamage: 1
+		});
+	});
+
+	it.each(['thornback-boar', 'boar-king'] as const)(
+		'resolves the live encounter id collision for %s to the rank battle',
+		async (encounterId) => {
+			const restoreLocation = installLocationSearch(`?battleTest=${encounterId}`);
+			const { BootScene } = await import('./BootScene');
+			const { RankBattleScene } = await import('./RankBattleScene');
+			const { SnareBattleScene } = await import('./SnareBattleScene');
+			const scene = new BootScene();
+			Object.assign(scene, { registry: { get: vi.fn(() => undefined) } });
+
+			try {
+				scene.init();
+				scene.create();
+			} finally {
+				restoreLocation();
+			}
+
+			expect(scene.scene.start).toHaveBeenCalledWith(
+				RankBattleScene.key,
+				expect.objectContaining({
+					fightId: encounterId,
+					throwaway: true,
+					payload: expect.objectContaining({ sourceEncounterId: encounterId })
+				})
+			);
+			expect(scene.scene.start).not.toHaveBeenCalledWith(SnareBattleScene.key, expect.anything());
+		}
+	);
 
 	it('ignores ?startMap= values that are not registered maps', async () => {
 		const restoreLocation = installLocationSearch('?startMap=constructor');

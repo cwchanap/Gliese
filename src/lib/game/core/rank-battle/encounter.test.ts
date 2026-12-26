@@ -1,39 +1,53 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+	rankEncounterIds,
+	rankPacks,
+	rankEncounterReferences
+} from '$lib/game/content/rank-battle';
 import { startFleeChannel } from '$lib/game/core/battle-presentation';
 import { createRankBattle } from '$lib/game/core/rank-battle/battle';
 import { buildRankBattleResult, stepRankFrame } from '$lib/game/core/rank-battle/encounter';
-import { rankFightIds, rankFights, rankFightSetup } from '$lib/game/core/rank-battle/fights';
+import { createReferenceRankBattleSetup } from '$lib/game/core/rank-battle/setup';
 import { createRankTestPayload } from '$lib/game/phaser/rank-test-payload';
 
 const idle = { press: null, held: null, snare: false };
 
-describe('the test fights', () => {
-	it.each(rankFightIds)('%s: stands every foe on its own spot, apart from Drogg', (fightId) => {
-		const state = createRankBattle(rankFightSetup(fightId));
-		const spots = [state.hero.spot, ...state.foes.map((foe) => foe.home)];
-		if (state.ally) spots.push(state.ally.spot);
+describe('the real encounter fights', () => {
+	it.each(rankEncounterIds)(
+		'%s: stands every foe on its own spot, apart from allies',
+		(encounterId) => {
+			const setup = createReferenceRankBattleSetup(encounterId);
+			const state = createRankBattle(setup);
+			const spots = [state.hero.spot, ...state.foes.map((foe) => foe.home)];
+			for (const ally of state.allies) spots.push(ally.spot);
 
-		expect(new Set(spots.map((spot) => JSON.stringify(spot))).size).toBe(spots.length);
-		expect(state.ally !== null).toBe(rankFights[fightId].ally);
-		expect(state.hero.hp).toBe(rankFights[fightId].hero.maxHp);
-	});
+			expect(new Set(spots.map((spot) => JSON.stringify(spot))).size).toBe(spots.length);
+			expect(state.foes).toHaveLength(rankPacks[encounterId].length);
+			expect(state.allies.map((ally) => ally.allyId)).toEqual(setup.allies ?? []);
+			expect(state.hero.hp).toBe(setup.hero.maxHp);
+		}
+	);
 
-	it.each(rankFightIds)('%s: has a payload with its preset hero and items', (fightId) => {
-		const fight = rankFights[fightId];
-		const { saveState, hero, sourceEncounterId, enemyCount } = createRankTestPayload(fightId);
+	it.each(rankEncounterIds)(
+		'%s: has a payload with its reference hero and items',
+		(encounterId) => {
+			const setup = createReferenceRankBattleSetup(encounterId);
+			const { saveState, hero, sourceEncounterId, sourceMapId, enemyCount } =
+				createRankTestPayload(encounterId);
 
-		expect(sourceEncounterId).toBe(`battle-test:${fightId}`);
-		expect(enemyCount).toBe(fight.foes.length);
-		expect(hero).toMatchObject({ hp: fight.hero.maxHp, attack: fight.hero.attack });
-		expect(saveState.player.level).toBe(fight.hero.level);
-		expect(saveState.inventory.stacks).toEqual(fight.items);
-	});
+			expect(sourceEncounterId).toBe(encounterId);
+			expect(sourceMapId).toBe(saveState.mapId);
+			expect(enemyCount).toBe(rankPacks[encounterId].length);
+			expect(hero).toEqual(setup.hero);
+			expect(saveState.inventory.equipment).toEqual(rankEncounterReferences[encounterId].gear);
+		}
+	);
 });
 
 describe('stepRankFrame', () => {
 	it('flees before a frame that would finish the channel', () => {
-		const state = createRankBattle(rankFightSetup('ranks-alone'));
+		const state = createRankBattle(createReferenceRankBattleSetup('wildwood-wolves-mouth'));
 		const flee = startFleeChannel(0, 20);
 
 		expect(stepRankFrame(state, flee, idle, 10).fled).toBe(false);
@@ -44,11 +58,11 @@ describe('stepRankFrame', () => {
 
 describe('buildRankBattleResult', () => {
 	it('pays the foes of a win only', () => {
-		const payload = createRankTestPayload('ranks-mixed');
-		const state = createRankBattle(rankFightSetup('ranks-mixed'));
+		const payload = createRankTestPayload('mistfen-toads-entry');
+		const state = createRankBattle(createReferenceRankBattleSetup('mistfen-toads-entry'));
 		const input = { payload, state, inventory: payload.saveState.inventory, random: () => 0 };
 
-		expect(buildRankBattleResult({ ...input, outcome: 'victory' }).defeatedUnits).toHaveLength(4);
+		expect(buildRankBattleResult({ ...input, outcome: 'victory' }).defeatedUnits).toHaveLength(2);
 		expect(buildRankBattleResult({ ...input, outcome: 'defeat' }).defeatedUnits).toEqual([]);
 	});
 });
