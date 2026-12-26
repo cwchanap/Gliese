@@ -113,6 +113,10 @@ type RunResult = { outcome: string; seconds: number; hits: number };
 
 /** A fight still running after this long stops as a timeout: neither a win nor a fall. */
 const timeLimitMs = 180_000;
+/** Caps a run even if the fight clock stays frozen (e.g. a still opening). */
+const frameLimit = Math.ceil(timeLimitMs / frameMs);
+/** Every simulated player takes one fresh opening step, which starts the clock. */
+const openingStep: RankInput = { ...idle, press: 'up' };
 
 function play(fightId: RankFightId, policy: Policy, random: () => number): RunResult {
 	const state = createRankBattle(rankFightSetup(fightId));
@@ -120,14 +124,17 @@ function play(fightId: RankFightId, policy: Policy, random: () => number): RunRe
 	const heal = potion?.type === 'consumable' ? potion.effect.amount : 0;
 	let potions = rankFights[fightId].items.reduce((total, item) => total + item.quantity, 0);
 	let hits = 0;
+	let frames = 0;
 
-	while (!state.outcome && state.now < timeLimitMs) {
+	while (!state.outcome && frames < frameLimit && state.now < timeLimitMs) {
 		// Every player drinks a potion once it would be spent in full.
 		if (potions > 0 && state.hero.maxHp - state.hero.hp >= heal) {
 			healRankHero(state, heal);
 			potions -= 1;
 		}
-		const events = stepRankBattle(state, policy(state, random), frameMs);
+		const input = frames === 0 ? openingStep : policy(state, random);
+		frames += 1;
+		const events = stepRankBattle(state, input, frameMs);
 		hits += events.filter((event) => event.type === 'hero-hit').length;
 	}
 
