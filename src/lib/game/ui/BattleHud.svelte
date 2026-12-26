@@ -21,7 +21,7 @@
 		requestBattleSelectTarget,
 		requestHeal
 	} from '$lib/game/ui-bridge/store';
-	import type { HudBattleActive, HudState } from '$lib/game/ui-bridge/events';
+	import type { HudBattleActive, HudBattleEnemyPlate, HudState } from '$lib/game/ui-bridge/events';
 
 	interface Props {
 		hudState: HudState;
@@ -100,6 +100,29 @@
 
 	const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
+	/** Fight-critical plate state for the button's accessible name (en/ja/zh-Hant). */
+	function plateStatusLabels(enemy: HudBattleEnemyPlate): string[] {
+		if (enemy.defeated) return [];
+		const labels: string[] = [];
+		if (enemy.shieldUp) labels.push(t($locale, 'ui.battleShieldUp'));
+		if (enemy.blocked) labels.push(t($locale, 'ui.battleBlocked'));
+		if (enemy.enraged) labels.push(t($locale, 'ui.battleEnraged'));
+		if (enemy.status) {
+			labels.push(
+				t($locale, enemy.status.kind === 'snared' ? 'ui.battleSnared' : 'ui.battleStunned', {
+					seconds: seconds(enemy.status.msLeft)
+				})
+			);
+		}
+		if (enemy.snareProof) labels.push(t($locale, 'ui.battleCantSnare'));
+		return labels;
+	}
+
+	function enemyAccessibleName(enemy: HudBattleEnemyPlate): string {
+		const statuses = plateStatusLabels(enemy);
+		return `${enemy.name} ${enemy.hp}/${enemy.maxHp}${statuses.length > 0 ? `, ${statuses.join(', ')}` : ''}`;
+	}
+
 	const allyBustPath = (allyId: RankAllyId) => `/game/assets/heroic-ui/busts/${allyId}.png`;
 
 	// A pointer click must not leave a battle control focused and take Space from the field's
@@ -133,7 +156,7 @@
 				data-testid="battle-plate"
 				data-unit-id={enemy.unitId}
 				aria-pressed={target}
-				aria-label={`${enemy.name} ${enemy.hp}/${enemy.maxHp}`}
+				aria-label={enemyAccessibleName(enemy)}
 				onclick={(event) => {
 					requestBattleSelectTarget(enemy.unitId);
 					if (event.detail > 0) event.currentTarget.blur();
@@ -813,6 +836,10 @@
 		font-weight: 900;
 	}
 
+	.lesson-step.done {
+		color: var(--color-emerald);
+	}
+
 	.lesson-step:not(.done):not(.current) {
 		opacity: 0.45;
 	}
@@ -867,7 +894,7 @@
 	}
 
 	/* A Grik plate too narrow for its portrait gives the room to the HP bar. */
-	@container (max-width: 150px) {
+	@container (max-width: 120px) {
 		.hero img {
 			display: none;
 		}
@@ -1436,11 +1463,7 @@
 	}
 
 	.compact .target-pin {
-		right: 8px;
-		bottom: -6px;
-		padding: 0 6px;
-		font-size: 7.5px;
-		letter-spacing: 0.1em;
+		display: none;
 	}
 
 	.compact .strip {
@@ -1505,8 +1528,8 @@
 	}
 
 	.compact .hero img {
-		width: 38px;
-		height: 38px;
+		width: 34px;
+		height: 34px;
 	}
 
 	.compact .hero-body {
@@ -1600,18 +1623,19 @@
 	}
 
 	.compact .nerve-label {
-		font-size: 8.5px;
+		font-size: 9px;
+		letter-spacing: 0.12em;
 	}
 
 	.compact .nerve-pips {
-		gap: 5px;
-		padding: 0 3px;
+		gap: 6px;
+		padding: 0 2px;
 	}
 
 	.compact .nerve-pip {
-		width: 7px;
-		height: 7px;
-		border-width: 1.5px;
+		width: 8px;
+		height: 8px;
+		border-width: 2px;
 	}
 
 	.compact .hint {

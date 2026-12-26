@@ -172,6 +172,30 @@ function expectHudFits(width: number, height: number, label: string) {
 			).toBe(false);
 		}
 	}
+
+	if (hud.classList.contains('compact')) {
+		const hero = hud.querySelector<HTMLElement>('[data-testid="battle-hero-plate"]')!;
+		const portrait = hero.querySelector<HTMLElement>('img')!;
+		expect(getComputedStyle(portrait).display, `${label}: compact Grik portrait`).not.toBe('none');
+		const heroRect = hero.getBoundingClientRect();
+		const portraitRect = portrait.getBoundingClientRect();
+		expect(portraitRect.width, `${label}: compact Grik portrait width`).toBeGreaterThan(20);
+		expect(portraitRect.left, `${label}: compact Grik portrait left`).toBeGreaterThanOrEqual(
+			heroRect.left - 0.5
+		);
+		expect(portraitRect.right, `${label}: compact Grik portrait right`).toBeLessThanOrEqual(
+			heroRect.right + 0.5
+		);
+		expect(portraitRect.top, `${label}: compact Grik portrait top`).toBeGreaterThanOrEqual(
+			heroRect.top - 0.5
+		);
+		expect(portraitRect.bottom, `${label}: compact Grik portrait bottom`).toBeLessThanOrEqual(
+			heroRect.bottom + 0.5
+		);
+		for (const pin of hud.querySelectorAll<HTMLElement>('.target-pin')) {
+			expect(getComputedStyle(pin).display, `${label}: compact Target pin hidden`).toBe('none');
+		}
+	}
 }
 
 afterEach(async () => {
@@ -269,7 +293,16 @@ describe('BattleHud in the rank battle', () => {
 			expect(snared.querySelector('.target-pin')).not.toBeNull();
 			expect(snared.getAttribute('aria-pressed')).toBe('true');
 			expect(shield.getAttribute('aria-pressed')).toBe('false');
-			expect(shield.getAttribute('aria-label')).toBe('Human Soldier 220/220');
+			expect(shield.getAttribute('aria-label')).toBe('Human Soldier 220/220, Shield up');
+			expect(proof.getAttribute('aria-label')).toBe("Mist Toad 5/8, Can't be snared");
+			expect(snared.getAttribute('aria-label')).toBe('Forest Wolf 104/200, Snared 3.1 s');
+			expect(enraged.getAttribute('aria-label')).toBe('Boar King 5/8, Enraged');
+			await expect
+				.element(page.getByRole('button', { name: 'Human Soldier 220/220, Shield up' }))
+				.toBeVisible();
+			await expect
+				.element(page.getByRole('button', { name: 'Forest Wolf 104/200, Snared 3.1 s' }))
+				.toBeVisible();
 		});
 
 		it('shows Blocked and the flash class while a soldier shield stops a throw', async () => {
@@ -290,6 +323,48 @@ describe('BattleHud in the rank battle', () => {
 			expect(textOf(shield)).toContain('Blocked');
 			expect(shield.classList.contains('foe-blocked')).toBe(true);
 			expect(shield.querySelector('.tag-blocked')).not.toBeNull();
+			expect(shield.getAttribute('aria-label')).toBe('Human Soldier 5/8, Shield up, Blocked');
+		});
+
+		it('localizes plate status names for screen readers in ja and zh-Hant', async () => {
+			for (const locale of ['ja', 'zh-Hant'] as const) {
+				updatePreferences({ locale });
+				const active = createBattleActive({
+					enemies: [
+						createBattleEnemyPlate({
+							unitId: 'shield',
+							name: 'Human Soldier',
+							shieldUp: true
+						}),
+						createBattleEnemyPlate({
+							unitId: 'snared',
+							name: 'Forest Wolf',
+							status: { kind: 'snared', msLeft: 3100, ratioLeft: 0.62 }
+						}),
+						createBattleEnemyPlate({
+							unitId: 'proof',
+							name: 'Mist Toad',
+							snareProof: true
+						}),
+						createBattleEnemyPlate({ unitId: 'enraged', name: 'Boar King', enraged: true })
+					]
+				});
+				const { unmount } = render(BattleHud, {
+					props: { hudState: hudStateFor(active), active }
+				});
+				await expect.element(page.getByTestId('battle-plates')).toBeVisible();
+				const label = (unitId: string) =>
+					document
+						.querySelector(`[data-testid="battle-plate"][data-unit-id="${unitId}"]`)!
+						.getAttribute('aria-label');
+				expect(label('shield')).toBe(`Human Soldier 5/8, ${t(locale, 'ui.battleShieldUp')}`);
+				expect(label('snared')).toBe(
+					`Forest Wolf 5/8, ${t(locale, 'ui.battleSnared', { seconds: '3.1' })}`
+				);
+				expect(label('proof')).toBe(`Mist Toad 5/8, ${t(locale, 'ui.battleCantSnare')}`);
+				expect(label('enraged')).toBe(`Boar King 5/8, ${t(locale, 'ui.battleEnraged')}`);
+				unmount();
+			}
 		});
 
 		it('keeps a defeated foe in place, dimmed and out of reach, with no status tag', async () => {
@@ -387,6 +462,11 @@ describe('BattleHud in the rank battle', () => {
 			expect(steps[3]!.classList.contains('current')).toBe(false);
 			expect(textOf(steps[2]!)).toBe('Step aside');
 			expect(steps).toHaveLength(5);
+			// Completed lesson labels (not only their checks) read green like the mockup.
+			expect(getComputedStyle(steps[0]!).color).toBe('rgb(141, 255, 189)');
+			expect(getComputedStyle(steps[1]!).color).toBe('rgb(141, 255, 189)');
+			expect(getComputedStyle(steps[3]!).color).not.toBe('rgb(141, 255, 189)');
+			expect(getComputedStyle(steps[3]!).opacity).toBe('0.45');
 		});
 
 		it('marks every step done once the lesson ends', async () => {
@@ -615,6 +695,86 @@ describe('BattleHud in the rank battle', () => {
 			expect(
 				document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
 			).toBe(true);
+		});
+
+		it('keeps Grik’s portrait visible in the compact card for solo, one-ally and dream fights', async () => {
+			await page.viewport(640, 360);
+			const allySets: Partial<HudBattleActive>['allies'][] = [
+				undefined,
+				[{ allyId: 'lirra', name: 'Lirra', order: 'held' }],
+				[
+					{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+					{ allyId: 'borak', name: 'Borak', order: 'held' }
+				]
+			];
+			for (const allies of allySets) {
+				const active = createBattleActive(
+					allies
+						? {
+								allies,
+								ordersEnabled: allies.length === 1,
+								nerve: { current: 3, max: 5, cost: 3 }
+							}
+						: { allies: [] }
+				);
+				const { unmount } = render(BattleHud, {
+					props: { hudState: hudStateFor(active), active }
+				});
+				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+				await vi.waitFor(() => {
+					expect(
+						document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
+					).toBe(true);
+				});
+				const hero = page.getByTestId('battle-hero-plate').element();
+				const portrait = hero.querySelector<HTMLImageElement>('img')!;
+				expect(getComputedStyle(portrait).display).not.toBe('none');
+				expect(portrait.getAttribute('src')).toBe('/game/assets/heroic-ui/grik-portrait.png');
+				const heroRect = hero.getBoundingClientRect();
+				const portraitRect = portrait.getBoundingClientRect();
+				expect(portraitRect.width).toBeGreaterThan(30);
+				expect(portraitRect.left).toBeGreaterThanOrEqual(heroRect.left);
+				expect(portraitRect.right).toBeLessThanOrEqual(heroRect.right);
+				expect(portraitRect.top).toBeGreaterThanOrEqual(heroRect.top);
+				expect(portraitRect.bottom).toBeLessThanOrEqual(heroRect.bottom);
+				unmount();
+			}
+		});
+
+		it('hides the compact Target pin while keeping it on the desktop plates', async () => {
+			await page.viewport(1280, 720);
+			const desktop = createBattleActive({
+				targetUnitId: 'wolf',
+				enemies: [createBattleEnemyPlate({ unitId: 'wolf' })]
+			});
+			const desktopRender = render(BattleHud, {
+				props: { hudState: hudStateFor(desktop), active: desktop }
+			});
+			await expect.element(page.getByTestId('battle-plate')).toBeVisible();
+			expect(document.querySelector('.target-pin')).not.toBeNull();
+			expect(
+				getComputedStyle(document.querySelector<HTMLElement>('.target-pin')!).display
+			).not.toBe('none');
+			desktopRender.unmount();
+
+			await page.viewport(640, 360);
+			const compact = createBattleActive({
+				targetUnitId: 'wolf',
+				enemies: [createBattleEnemyPlate({ unitId: 'wolf' })]
+			});
+			render(BattleHud, { props: { hudState: hudStateFor(compact), active: compact } });
+			await expect.element(page.getByTestId('battle-plate')).toBeVisible();
+			await vi.waitFor(() => {
+				expect(
+					document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
+				).toBe(true);
+			});
+			expect(
+				document.querySelector('[data-testid="battle-plate"]')!.getAttribute('aria-pressed')
+			).toBe('true');
+			expect(getComputedStyle(document.querySelector<HTMLElement>('.target-pin')!).display).toBe(
+				'none'
+			);
 		});
 	});
 
@@ -944,6 +1104,84 @@ describe('BattleHud in the rank battle', () => {
 						).toBe(height < 560);
 					});
 					expectHudFits(width, height, `${width}x${height} ${locale}`);
+					unmount();
+				}
+			});
+		}
+
+		for (const locale of ['en', 'ja', 'zh-Hant'] as const) {
+			it(`fits the compact solo and dream states with Grik’s portrait (${locale})`, async () => {
+				updatePreferences({ locale });
+				await page.viewport(640, 360);
+				const wolfName = t(locale, 'content.enemies.forest-wolf.name' as never);
+				const states: { label: string; active: HudBattleActive }[] = [
+					{
+						label: 'solo',
+						active: createBattleActive({
+							started: true,
+							enemies: [
+								createBattleEnemyPlate({
+									unitId: 'wolf',
+									enemyId: 'forest-wolf',
+									name: wolfName,
+									hp: 62,
+									maxHp: 140
+								})
+							],
+							allies: [],
+							lesson: null,
+							snares: { carried: 3, slots: 3, refill: 0 },
+							heals: 1,
+							targetUnitId: 'wolf'
+						})
+					},
+					{
+						label: 'dream',
+						active: createBattleActive({
+							started: true,
+							lesson: { index: 4, step: 'call-your-family', done: false },
+							enemies: [
+								createBattleEnemyPlate({
+									unitId: 'wolf',
+									enemyId: 'forest-wolf',
+									name: wolfName,
+									hp: 62,
+									maxHp: 140,
+									status: { kind: 'snared', msLeft: 1400, ratioLeft: 0.68 }
+								})
+							],
+							allies: [
+								{
+									allyId: 'drogg',
+									name: t(locale, 'content.maps.npcs.drogg.name'),
+									order: 'held'
+								},
+								{
+									allyId: 'borak',
+									name: t(locale, 'content.maps.npcs.borak.name'),
+									order: 'held'
+								}
+							],
+							ordersEnabled: false,
+							nerve: { current: 3, max: 5, cost: 3 },
+							snares: { carried: 2, slots: 3, refill: 0.5 },
+							heals: 0,
+							targetUnitId: 'wolf'
+						})
+					}
+				];
+				for (const { label, active } of states) {
+					const { unmount } = render(BattleHud, {
+						props: { hudState: hudStateFor(active, { hp: 20, maxHp: 20 }), active }
+					});
+					await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+					await document.fonts.ready;
+					await vi.waitFor(() => {
+						expect(
+							document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
+						).toBe(true);
+					});
+					expectHudFits(640, 360, `640x360 ${locale} ${label}`);
 					unmount();
 				}
 			});
