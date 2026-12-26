@@ -25,6 +25,12 @@ The Boar King roams Silverpine, up the north trail. Old, huge, and meaner than O
 
 Its trail starts up in the pines. Go and find it. I'll be right behind you.
 
+Since I'm already here, I'll help thin out the wolf packs in Silverpine. Can't have you becoming lunch before we even reach the Boar King.
+
+I brought my bow—I'll cover you from the back. Call my target however you like, and if things get crowded, shout and I'll rain arrows on the lot of them.
+
+[Grik] Don't sell me short—my legs aren't shaking this time. Let's go, Drogg!
+
 ::: dialogue
 npc: drogg-north-gate
 branch: objective:track-the-boar-king
@@ -69,7 +75,7 @@ Step to the side. Let it pass. Strike while it turns. That's all hunting is, rea
 
 [Grik] Drogg. Thank you.
 
-Don't make it strange. Go on. I'll be right here if it goes badly. Which it won't.
+Come on. I'm going in with you—let's bring it down together.
 
 ::: dialogue
 npc: drogg-falls

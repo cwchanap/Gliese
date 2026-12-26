@@ -47,6 +47,12 @@ Moonmoss glows faintly in the fog. Look for pale green light near the water. The
 
 The marsh flowers are pretty. Don't smell them. I'm serious.
 
+The toads in Mistfen are the worst—always hiding in the back spitting venom, and snares won't hold them.
+
+I'm coming into the marsh with you again. You draw in whatever charges up front, and tell me whenever you need me on the back rank or patching you up.
+
+[Grik] Thanks, Lirra. Having you along makes this a whole lot steadier.
+
 ::: dialogue
 npc: lirra-mistfen
 branch: objective:gather-moonmoss
