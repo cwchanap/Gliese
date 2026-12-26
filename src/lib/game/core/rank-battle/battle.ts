@@ -856,33 +856,32 @@ function arrive(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 	const profile = profileFor(foe.enemyId);
 	if (profile.attack === 'spit') return;
 	const enraged = foe.phase === 2 && profile.phaseTwo !== undefined;
+	const caught = snaredSpot(state, foe);
+	const snareProof = isSnareProof(foe);
+
+	// It tears through the snare it reaches, even when it lands on Grik standing there.
+	if (caught && snareProof) {
+		state.traps = state.traps.filter((trap) => !sameSpot(trap.spot, caught));
+	}
 
 	if (isLit(foe, state.hero.spot)) {
 		// It bites and springs back: the two never share a spot.
 		foe.secondChargeDue = enraged && !foe.secondCharge;
 		enter(foe, 'return', state.now, tuning.returnMs);
 		hurtHero(state, foe, events);
+	} else if (caught && !snareProof) {
+		state.traps = state.traps.filter((trap) => !sameSpot(trap.spot, caught));
+		state.pinnedId = null;
+		foe.hpFloor = 0;
+		foe.flankedByHero = false;
+		foe.secondChargeDue = false;
+		foe.secondCharge = false;
+		enter(foe, 'held', state.now, heldMs(foe));
+		events.push({ type: 'held', unitId: foe.unitId });
+		gainNerve(state, 1);
 	} else {
-		const caught = snaredSpot(state, foe);
-
-		if (caught && !isSnareProof(foe)) {
-			state.traps = state.traps.filter((trap) => !sameSpot(trap.spot, caught));
-			state.pinnedId = null;
-			foe.hpFloor = 0;
-			foe.flankedByHero = false;
-			foe.secondChargeDue = false;
-			foe.secondCharge = false;
-			enter(foe, 'held', state.now, heldMs(foe));
-			events.push({ type: 'held', unitId: foe.unitId });
-			gainNerve(state, 1);
-		} else {
-			if (caught) {
-				// It tears through the snare it stepped into.
-				state.traps = state.traps.filter((trap) => !sameSpot(trap.spot, caught));
-			}
-			foe.secondChargeDue = enraged && !foe.secondCharge;
-			enter(foe, 'recovery', state.now, profile.recoveryMs);
-		}
+		foe.secondChargeDue = enraged && !foe.secondCharge;
+		enter(foe, 'recovery', state.now, profile.recoveryMs);
 	}
 
 	foe.lit = [];

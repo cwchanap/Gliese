@@ -560,6 +560,32 @@ describe('the Sun Crest captain', () => {
 		expect(state.now).toBe(25_000);
 	});
 
+	it('tears through a snare even when it hits Grik standing on it', () => {
+		const state = make({
+			foes: [foe('sun-crest-captain', 1)],
+			hero: { hp: 100, maxHp: 100, attack: 4, defense: 0 }
+		});
+		disarmHero(state);
+		const captain = state.foes[0]!;
+
+		untilState(state, () => captain.stage === 'windup');
+		const placed = step(state, snare);
+		expect(placed).toContainEqual({ type: 'snare-set' });
+		expect(state.traps).toEqual([{ spot: ours(1, 'front'), expiresAt: expect.any(Number) }]);
+
+		const events = untilState(state, () => state.hero.hp < 100);
+
+		expect(events).toContainEqual({
+			type: 'hero-hit',
+			unitId: captain.unitId,
+			damage: 30
+		});
+		expect(events.some((event) => event.type === 'held')).toBe(false);
+		expect(captain.stage).toBe('return');
+		expect(state.traps).toEqual([]);
+		expect(state.nerve).toBe(0);
+	});
+
 	it('tears through a snare without being held or giving Nerve', () => {
 		const state = make({
 			foes: [foe('sun-crest-captain', 1)],
