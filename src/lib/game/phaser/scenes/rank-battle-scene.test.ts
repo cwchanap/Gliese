@@ -1503,6 +1503,9 @@ describe('the shield, the enraged king and the captain', () => {
 
 		expect(state.outcome).toBe('defeat');
 		expect(isFinished(fight)).toBe(true);
+		// The final active HUD state is published before the hold, with Grik down at 0 HP.
+		expect(latest().hp).toBe(0);
+		expect(latest().battle.phase).toBe('active');
 		const captainTint = getBattleEnemyDefinition('sun-crest-captain').boss!.phaseTwoColor;
 		expect(
 			imagesOf(snareEffectAssets.stunDust.key).filter((image) => image.tint === captainTint)
@@ -1518,6 +1521,7 @@ describe('the shield, the enraged king and the captain', () => {
 		expect(fight.mock.scene.start).not.toHaveBeenCalled();
 		expect(state.now).toBe(frozenNow);
 		expect(published).toHaveLength(publishedCount);
+		expect(latest().hp).toBe(0);
 		play(fight, frameMs);
 
 		expect(fight.mock.scene.start).toHaveBeenCalledWith(
@@ -1528,6 +1532,7 @@ describe('the shield, the enraged king and the captain', () => {
 				battleResult: expect.objectContaining({ outcome: 'defeat' })
 			})
 		);
+		expect(latest().hp).toBe(0);
 		expect(fight.mock.scene.start.mock.calls[0]![1]).not.toHaveProperty('recentlyFled');
 		expect(published.every((state) => state.battle.phase === 'active')).toBe(true);
 	});
@@ -1650,14 +1655,18 @@ describe('returning to the field', () => {
 		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
 		// Nothing winds up, so the flee channel is not broken off before it completes.
 		for (const foe of fight.state().foes) foe.readyAt = 99_999;
+		fight.state().hero.hp = 7;
 
 		tap(fight, actionKeys.flee);
 		until(fight, () => isFinished(fight), 5_000);
 
+		expect(latest().hp).toBe(7);
+		expect(latest().battle.phase).toBe('active');
 		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
 		expect(fight.mock.scene.start).not.toHaveBeenCalled();
 		play(fight, finalImpactHoldMs - frameMs);
 		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+		expect(latest().hp).toBe(7);
 		play(fight, frameMs);
 		expect(fight.mock.scene.start).toHaveBeenCalledWith(
 			WorldScene.key,
@@ -1685,14 +1694,20 @@ describe('returning to the field', () => {
 			}
 			if (outcome === 'fled') {
 				for (const foe of state.foes) foe.readyAt = 99_999;
+				state.hero.hp = 5;
 				tap(fight, actionKeys.flee);
 				until(fight, () => isFinished(fight), 5_000);
 			}
 
 			expect(isFinished(fight)).toBe(true);
+			expect(latest().battle.phase).toBe('active');
+			expect(latest().hp).toBe(state.hero.hp);
+			expect(latest().maxHp).toBe(state.hero.maxHp);
+			if (outcome === 'defeat') expect(latest().hp).toBe(0);
 			expect(fight.mock.scene.start).not.toHaveBeenCalled();
 			play(fight, finalImpactHoldMs - frameMs);
 			expect(fight.mock.scene.start).not.toHaveBeenCalled();
+			expect(latest().hp).toBe(state.hero.hp);
 			play(fight, frameMs);
 
 			expect(published.every((pub) => pub.battle.phase === 'active')).toBe(true);
@@ -1722,6 +1737,8 @@ describe('returning to the field', () => {
 
 			expect(state.outcome).toBe('victory');
 			expect(isFinished(fight)).toBe(true);
+			expect(latest().battle.phase).toBe('active');
+			expect(latest().hp).toBe(state.hero.hp);
 			if (ally === 'drogg') {
 				const arrowFalls = vi
 					.mocked(fight.mock.tweens.add)
