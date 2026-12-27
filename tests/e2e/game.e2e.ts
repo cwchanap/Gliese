@@ -2156,7 +2156,7 @@ async function interactJourneyInPage(
 	expectedInReach: string,
 	targetX: number,
 	targetY: number
-): Promise<string | null> {
+): Promise<{ opened: string } | 'battle'> {
 	return page.evaluate(
 		async ({ expectedId, targetX: tx, targetY: ty }) => {
 			const probeWindow = window as GlieseProbeWindow;
@@ -2170,6 +2170,7 @@ async function interactJourneyInPage(
 						: hud?.areaMap?.player;
 				return {
 					inReach: hud?.inReach ?? null,
+					inBattle: hud?.battle?.phase === 'active' || hud?.battle?.phase === 'summary',
 					dialogueId: hud?.dialogue?.id ?? null,
 					x: player && typeof player.x === 'number' ? player.x : null,
 					y: player && typeof player.y === 'number' ? player.y : null
@@ -2197,6 +2198,8 @@ async function interactJourneyInPage(
 			// Reach the target if a small frame overshoot left the hero outside reach.
 			for (let attempt = 0; attempt < 12; attempt += 1) {
 				const state = readState();
+				// A roaming pack can catch the hero beside the target: the fight comes first.
+				if (state.inBattle) return 'battle';
 				if (state.inReach === expectedId) break;
 				if (state.x === null || state.y === null) {
 					await wait(30);
@@ -2216,10 +2219,12 @@ async function interactJourneyInPage(
 				dispatchKey('keyup', key);
 				await wait(30);
 			}
-			if (readState().inReach !== expectedId) {
-				const state = readState();
+			const settled = readState();
+			if (settled.inBattle) return 'battle';
+			if (settled.inReach !== expectedId) {
+				const hud = probeWindow.__glieseLastHudState;
 				throw new Error(
-					`journey expected ${expectedId} in reach, got ${state.inReach ?? 'none'} at (${state.x},${state.y}) targeting (${tx},${ty})`
+					`journey expected ${expectedId} in reach, got ${settled.inReach ?? 'none'} at (${settled.x},${settled.y}) targeting (${tx},${ty}); objective ${hud?.quests?.main?.objectiveId}, dialogue ${settled.dialogueId}, story pending ${hud?.storyEffectPending}, field hidden ${hud?.fieldHidden}`
 				);
 			}
 			const waitForDialogue = () =>
@@ -2242,13 +2247,14 @@ async function interactJourneyInPage(
 				});
 			const startedAt = performance.now();
 			while (performance.now() - startedAt < 15_000) {
+				if (readState().inBattle) return 'battle';
 				const active = document.activeElement;
 				if (active instanceof HTMLElement && active !== document.body) active.blur();
 				const pendingOpen = waitForDialogue();
 				dispatchKey('keydown', 'e');
 				const opened = await pendingOpen;
 				dispatchKey('keyup', 'e');
-				if (opened) return opened;
+				if (opened) return { opened };
 				await wait(120);
 			}
 			throw new Error(`journey interact did not open dialogue for ${expectedId}`);
@@ -2257,26 +2263,47 @@ async function interactJourneyInPage(
 	);
 }
 
+/** Walks to the target and presses the interact key; a fight on the way is fled and the walk resumed. */
+async function approachAndInteract(
+	page: Page,
+	mapId: string,
+	target: { id: string; x: number; y: number },
+	acceptFor: (strict: boolean) => (point: JourneyPoint) => boolean,
+	initialSnapshot: JourneySnapshot
+): Promise<string> {
+	let snapshot: JourneySnapshot | undefined = initialSnapshot;
+	for (let attempt = 0; attempt < 5; attempt += 1) {
+		try {
+			await goToJourneyPoint(page, mapId, target.x, target.y, {
+				goalAccept: acceptFor(true),
+				initialSnapshot: snapshot
+			});
+		} catch (error) {
+			if (!(error instanceof Error) || !error.message.startsWith('No journey path')) throw error;
+			await goToJourneyPoint(page, mapId, target.x, target.y, { goalAccept: acceptFor(false) });
+		}
+		const result = await interactJourneyInPage(page, target.id, target.x, target.y);
+		if (result !== 'battle') return result.opened;
+		snapshot = undefined;
+	}
+	throw new Error(`journey was caught in battle at ${target.id} on every approach`);
+}
+
 async function journeyTalk(page: Page, mapId: string, dialogueId: string): Promise<void> {
 	const snapshot = await journeyObjectiveSnapshot(page);
 	const { objective } = snapshot;
 	const gated = journeyGatedMap(mapId, objective);
 	const npc = (gated.npcs ?? []).find((candidate) => candidate.dialogueId === dialogueId);
 	if (!npc) throw new Error(`NPC ${dialogueId} not active on ${mapId} at ${objective}`);
-	try {
-		await goToJourneyPoint(page, mapId, npc.x, npc.y, {
-			goalAccept: journeyTalkGoalAccept(gated, npc, true),
-			initialSnapshot: snapshot
-		});
-	} catch (error) {
-		if (!(error instanceof Error) || !error.message.startsWith('No journey path')) throw error;
-		await goToJourneyPoint(page, mapId, npc.x, npc.y, {
-			goalAccept: journeyTalkGoalAccept(gated, npc, false)
-		});
-	}
-	const openedId = await interactJourneyInPage(page, dialogueId, npc.x, npc.y);
-	if (!openedId?.includes(dialogueId)) {
-		throw new Error(`Expected talk ${dialogueId}, opened ${openedId ?? 'none'}`);
+	const openedId = await approachAndInteract(
+		page,
+		mapId,
+		{ id: dialogueId, x: npc.x, y: npc.y },
+		(strict) => journeyTalkGoalAccept(gated, npc, strict),
+		snapshot
+	);
+	if (!openedId.includes(dialogueId)) {
+		throw new Error(`Expected talk ${dialogueId}, opened ${openedId}`);
 	}
 	await settleJourney(page);
 }
@@ -2301,21 +2328,15 @@ async function journeyInspect(
 		await settleJourney(page, { watchEndCard: options.watchEndCard });
 		return;
 	}
-	const acceptFor = (strict: boolean) => journeyDiscoveryGoalAccept(gated, discovery, strict);
-	try {
-		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, {
-			goalAccept: acceptFor(true),
-			initialSnapshot: snapshot
-		});
-	} catch (error) {
-		if (!(error instanceof Error) || !error.message.startsWith('No journey path')) throw error;
-		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, {
-			goalAccept: acceptFor(false)
-		});
-	}
-	const openedId = await interactJourneyInPage(page, discovery.id, discovery.x, discovery.y);
-	if (discovery.sceneId && !openedId?.includes(discovery.sceneId)) {
-		throw new Error(`Expected inspect ${discovery.sceneId}, opened ${openedId ?? 'none'}`);
+	const openedId = await approachAndInteract(
+		page,
+		mapId,
+		discovery,
+		(strict) => journeyDiscoveryGoalAccept(gated, discovery, strict),
+		snapshot
+	);
+	if (discovery.sceneId && !openedId.includes(discovery.sceneId)) {
+		throw new Error(`Expected inspect ${discovery.sceneId}, opened ${openedId}`);
 	}
 	await settleJourney(page, { watchEndCard: options.watchEndCard });
 }
