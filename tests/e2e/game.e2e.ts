@@ -22,6 +22,7 @@ import {
 import { expectTimeout, testTimeout } from '../../tools/e2e-timeout-budget';
 import { blacksmithInteriorMap, maps, overworldMap } from '../../src/lib/game/content/maps';
 import { fieldCameraZoom } from '../../src/lib/game/core/field-camera';
+import { battleHudCompactBelow } from '../../src/lib/game/core/battle-presentation';
 import {
 	overworldDoorArrival,
 	type OverworldDoorMapId
@@ -31,14 +32,19 @@ import {
 	NPC_PACK_COLLISION_RADIUS,
 	PLAYER_COLLISION_RADIUS
 } from '../../src/lib/game/core/collision';
+import { applyStoryGates } from '../../src/lib/game/core/story-gates';
+import { OVERLAY_KEEP_GLYPH, TERRAIN_LEGEND } from '../../src/lib/game/content/maps/grid/legend';
+import type { WorldMapDefinition } from '../../src/lib/game/content/maps/types';
+import { t, type MessageKey } from '../../src/lib/game/i18n/translate';
 import {
 	expandedLayoutRectContainsPoint,
 	layoutRectContainsPoint
 } from '../../src/lib/game/content/maps/layouts/layout-rects';
 import { VILLAGE_INTERIOR_LAYOUTS } from '../../src/lib/game/content/maps/layouts/village-interiors-v2';
 import { anchorPoint } from '../../src/lib/game/content/maps/overworld/world';
-import { type QuestState } from '../../src/lib/game/core/quests';
+import { getStoryProgress, type QuestState } from '../../src/lib/game/core/quests';
 import { questStateAt } from '../../src/lib/game/core/quests.fixtures';
+import type { RankLessonStep } from '../../src/lib/game/core/rank-battle/battle';
 
 type HudStateSnapshot = {
 	ready?: boolean;
@@ -54,6 +60,8 @@ type HudStateSnapshot = {
 	areaMap?: { player?: { x?: number; y?: number } };
 	dialogue?: { id?: string; lineIndex?: number } | null;
 	storyEffectPending?: boolean;
+	fieldHidden?: boolean;
+	inReach?: string | null;
 	battle?: {
 		phase?: string;
 		summary?: {
@@ -75,6 +83,7 @@ type HudStateSnapshot = {
 				status?: { kind?: string; msLeft?: number } | null;
 			}>;
 			flee?: { status?: string; progress?: number };
+			heals?: number;
 			snares?: { carried?: number; slots?: number; refill?: number };
 			allies?: Array<{ allyId?: string; name?: string; order?: string }>;
 			nerve?: { current?: number; max?: number; cost?: number };
@@ -308,13 +317,39 @@ async function waitForHud(
 		.toBe(true);
 }
 
-async function waitForLessonStep(page: Page, step: string, timeoutMs = 20_000) {
-	const current = page
-		.getByTestId('battle-lesson')
-		.locator('[data-testid="battle-lesson-step"][aria-current="step"]');
-	await expect(current).toHaveAttribute('data-step', step, {
-		timeout: expectTimeout(timeoutMs)
-	});
+const journeyLessonSteps: ReadonlyArray<{ step: RankLessonStep; key: MessageKey }> = [
+	{ step: 'see-where-it-lands', key: 'ui.battleLessonSeeWhereItLands' },
+	{ step: 'leave-a-snare', key: 'ui.battleLessonLeaveASnare' },
+	{ step: 'step-aside', key: 'ui.battleLessonStepAside' },
+	{ step: 'strike-from-another-lane', key: 'ui.battleLessonStrikeFromAnotherLane' },
+	{ step: 'call-your-family', key: 'ui.battleLessonCallYourFamily' }
+];
+
+/** Waits for the visible current lesson step and asserts compact/desktop text. */
+async function waitForLessonStep(page: Page, step: RankLessonStep, timeoutMs = 20_000) {
+	const index = journeyLessonSteps.findIndex((item) => item.step === step);
+	const entry = journeyLessonSteps[index]!;
+	const label = t('en', entry.key);
+	const lesson = page.getByTestId('battle-lesson');
+	const compact = (page.viewportSize()?.height ?? 720) < battleHudCompactBelow;
+	if (compact) {
+		// One assertion: the visible compact strip must show both the current
+		// number and label (the desktop data-step list is hidden at 640×360).
+		const visibleCompact = lesson.locator('.lesson-compact:visible');
+		await expect(visibleCompact).toHaveText(
+			new RegExp(`^\\s*${index + 1} \\/ 5\\s+${label}\\s*$`),
+			{ timeout: expectTimeout(timeoutMs) }
+		);
+	} else {
+		const current = lesson.locator('[data-testid="battle-lesson-step"][aria-current="step"]');
+		await expect(current).toHaveAttribute('data-step', step, {
+			timeout: expectTimeout(timeoutMs)
+		});
+		await expect(current).toBeVisible({ timeout: expectTimeout(timeoutMs) });
+		await expect(current.locator('.lesson-label')).toHaveText(label, {
+			timeout: expectTimeout(timeoutMs)
+		});
+	}
 }
 
 /** Waits for a transient lesson step the page published, even if it advanced before a poll. */
@@ -374,11 +409,15 @@ async function playRankBattleByKeyboard(
 	{
 		orderFirst = false,
 		callAtNerve = false,
+		callRepeatedly = false,
+		healBelow,
 		onActive,
 		maxMs = 120_000
 	}: {
 		orderFirst?: boolean;
 		callAtNerve?: boolean;
+		callRepeatedly?: boolean;
+		healBelow?: number;
 		onActive?: (active: BattleActiveSnapshot) => void;
 		maxMs?: number;
 	} = {}
@@ -388,7 +427,9 @@ async function playRankBattleByKeyboard(
 	if (orderFirst) await pressAcrossFrame(page, 'z');
 	await stepToStartBattle(page);
 	let lane: 1 | 2 = 2;
-	let called = !callAtNerve;
+	let called = false;
+	let lastCallAt = 0;
+	let lastHealAt = 0;
 	const deadline = Date.now() + maxMs;
 
 	while (Date.now() < deadline) {
@@ -409,9 +450,30 @@ async function playRankBattleByKeyboard(
 		}
 		const active = hud.battle.active;
 		onActive?.(active);
-		if (!called && (active.nerve?.current ?? 0) >= (active.nerve?.cost ?? 3)) {
+		const cost = active.nerve?.cost ?? 3;
+		const canCall =
+			callAtNerve &&
+			(active.allies?.length ?? 0) > 0 &&
+			(active.nerve?.current ?? 0) >= cost &&
+			(callRepeatedly ? Date.now() - lastCallAt > 350 : !called);
+		if (canCall) {
 			await pressAcrossFrame(page, '1');
 			called = true;
+			lastCallAt = Date.now();
+			await page.waitForTimeout(30);
+			continue;
+		}
+		if (
+			healBelow !== undefined &&
+			(active.heals ?? 0) > 0 &&
+			hud.hp !== undefined &&
+			hud.maxHp !== undefined &&
+			hud.maxHp > 0 &&
+			hud.hp <= hud.maxHp * healBelow &&
+			Date.now() - lastHealAt > 450
+		) {
+			await page.keyboard.press('q', { delay: 60 });
+			lastHealAt = Date.now();
 			await page.waitForTimeout(30);
 			continue;
 		}
@@ -559,6 +621,1657 @@ async function enterDreamWolfFight(page: Page) {
 	await page.waitForTimeout(150);
 	await page.keyboard.up('w');
 	return { at };
+}
+
+// ---- Continuous journey autopilot ------------------------------------------
+
+type JourneyPoint = { x: number; y: number };
+
+type JourneySnapshot = {
+	mapId: string | null;
+	x: number | null;
+	y: number | null;
+	battle: 'none' | 'active' | 'summary';
+	dialogue: string | null;
+	storyPending: boolean;
+	fieldHidden: boolean;
+	objective: string | null;
+	questId: string | null;
+	progress: number | null;
+};
+
+type JourneyWalkGrid = {
+	cellSize: number;
+	cols: number;
+	rows: number;
+	blocked: Uint8Array;
+};
+
+const journeyGridCache = new Map<string, JourneyWalkGrid>();
+
+async function readJourneySnapshot(page: Page): Promise<JourneySnapshot> {
+	return page.evaluate(() => {
+		const probeWindow = window as GlieseProbeWindow;
+		const hud = probeWindow.__glieseLastHudState;
+		const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
+		const areaPlayer = hud?.areaMap?.player;
+		const position =
+			diagnostic && diagnostic.mapId === hud?.mapId
+				? diagnostic.resolvedPosition
+				: areaPlayer && typeof areaPlayer.x === 'number' && typeof areaPlayer.y === 'number'
+					? { x: areaPlayer.x, y: areaPlayer.y }
+					: null;
+		return {
+			mapId: hud?.mapId ?? null,
+			x: position?.x ?? null,
+			y: position?.y ?? null,
+			battle:
+				hud?.battle?.phase === 'active'
+					? ('active' as const)
+					: hud?.battle?.phase === 'summary'
+						? ('summary' as const)
+						: ('none' as const),
+			dialogue: hud?.dialogue?.id ?? null,
+			storyPending: Boolean(hud?.storyEffectPending),
+			fieldHidden: Boolean(hud?.fieldHidden),
+			objective: hud?.quests?.main?.objectiveId ?? null,
+			questId: hud?.quests?.main?.questId ?? null,
+			progress: hud?.quests?.main?.progress?.current ?? null
+		};
+	});
+}
+
+function journeyGatedMap(mapId: string, objectiveId: string): WorldMapDefinition {
+	const map = maps[mapId];
+	if (!map) throw new Error(`Unknown journey map ${mapId}`);
+	return applyStoryGates(map, getStoryProgress(questStateAt(objectiveId)));
+}
+
+function journeyTransitionRoute(
+	fromMapId: string,
+	toMapId: string,
+	objectiveId: string
+): Array<{ id: string; x: number; y: number; toMapId: string }> | null {
+	if (fromMapId === toMapId) return [];
+	const queue = [fromMapId];
+	const previous = new Map<
+		string,
+		{ fromMapId: string; transition: { id: string; x: number; y: number; toMapId: string } }
+	>();
+	const visited = new Set([fromMapId]);
+	for (let index = 0; index < queue.length; index += 1) {
+		const current = queue[index]!;
+		if (current === toMapId) break;
+		const gated = journeyGatedMap(current, objectiveId);
+		for (const transition of gated.transitions ?? []) {
+			if (visited.has(transition.toMapId)) continue;
+			visited.add(transition.toMapId);
+			previous.set(transition.toMapId, {
+				fromMapId: current,
+				transition: {
+					id: transition.id,
+					x: transition.x,
+					y: transition.y,
+					toMapId: transition.toMapId
+				}
+			});
+			queue.push(transition.toMapId);
+		}
+	}
+	if (!previous.has(toMapId)) return null;
+	const route: Array<{ id: string; x: number; y: number; toMapId: string }> = [];
+	let current = toMapId;
+	while (current !== fromMapId) {
+		const step = previous.get(current)!;
+		route.unshift(step.transition);
+		current = step.fromMapId;
+	}
+	return route;
+}
+
+function markJourneyGridCircle(grid: JourneyWalkGrid, x: number, y: number, radius: number): void {
+	const { cellSize, cols, rows, blocked } = grid;
+	const minCol = Math.max(0, Math.floor((x - radius) / cellSize));
+	const maxCol = Math.min(cols - 1, Math.floor((x + radius) / cellSize));
+	const minRow = Math.max(0, Math.floor((y - radius) / cellSize));
+	const maxRow = Math.min(rows - 1, Math.floor((y + radius) / cellSize));
+	const radiusSquared = radius * radius;
+	for (let row = minRow; row <= maxRow; row += 1) {
+		for (let col = minCol; col <= maxCol; col += 1) {
+			const cx = (col + 0.5) * cellSize;
+			const cy = (row + 0.5) * cellSize;
+			const dx = cx - x;
+			const dy = cy - y;
+			if (dx * dx + dy * dy <= radiusSquared) blocked[row * cols + col] = 1;
+		}
+	}
+}
+
+function markJourneyGridRect(
+	grid: JourneyWalkGrid,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	padding: number
+): void {
+	const { cellSize, cols, rows, blocked } = grid;
+	const left = x - width / 2 - padding;
+	const right = x + width / 2 + padding;
+	const top = y - height / 2 - padding;
+	const bottom = y + height / 2 + padding;
+	const minCol = Math.max(0, Math.floor(left / cellSize));
+	const maxCol = Math.min(cols - 1, Math.floor(right / cellSize));
+	const minRow = Math.max(0, Math.floor(top / cellSize));
+	const maxRow = Math.min(rows - 1, Math.floor(bottom / cellSize));
+	for (let row = minRow; row <= maxRow; row += 1) {
+		for (let col = minCol; col <= maxCol; col += 1) {
+			const cx = (col + 0.5) * cellSize;
+			const cy = (row + 0.5) * cellSize;
+			if (cx >= left && cx <= right && cy >= top && cy <= bottom) {
+				blocked[row * cols + col] = 1;
+			}
+		}
+	}
+}
+
+function buildJourneyWalkGrid(
+	mapId: string,
+	objectiveId: string,
+	options: { avoidEncounters?: readonly string[]; targetTransitionId?: string } = {}
+): JourneyWalkGrid {
+	const avoid = [...(options.avoidEncounters ?? [])].sort();
+	const key = `${mapId}|${objectiveId}|${avoid.join(',')}|${options.targetTransitionId ?? ''}`;
+	const cached = journeyGridCache.get(key);
+	if (cached) return cached;
+
+	const map = journeyGatedMap(mapId, objectiveId);
+	const worldWidth = map.width * 32;
+	const worldHeight = map.height * 32;
+	let cellSize: number;
+	let cols: number;
+	let rows: number;
+	let blocked: Uint8Array;
+
+	if (map.tileGrid) {
+		const tileCols = map.width;
+		const tileRows = map.height;
+		const rawBlocked = new Uint8Array(tileCols * tileRows);
+		const isBlockingGlyph = (glyph: string) =>
+			(TERRAIN_LEGEND as Record<string, { blocks?: boolean }>)[glyph]?.blocks === true;
+		for (let row = 0; row < tileRows; row += 1) {
+			const line = map.tileGrid.terrain[row]!;
+			for (let col = 0; col < tileCols; col += 1) {
+				if (isBlockingGlyph(line[col]!)) rawBlocked[row * tileCols + col] = 1;
+			}
+		}
+		for (const overlay of map.tileOverlays ?? []) {
+			for (const cell of overlay.cells) {
+				if (
+					cell.col < 0 ||
+					cell.row < 0 ||
+					cell.col >= tileCols ||
+					cell.row >= tileRows ||
+					cell.glyph === OVERLAY_KEEP_GLYPH
+				) {
+					continue;
+				}
+				rawBlocked[cell.row * tileCols + cell.col] = isBlockingGlyph(cell.glyph) ? 1 : 0;
+			}
+		}
+		for (const building of map.tileGrid.buildings) {
+			for (let row = building.row; row < building.row + building.height; row += 1) {
+				for (let col = building.col; col < building.col + building.width; col += 1) {
+					if (col >= 0 && row >= 0 && col < tileCols && row < tileRows) {
+						rawBlocked[row * tileCols + col] = 1;
+					}
+				}
+			}
+		}
+		cellSize = 16;
+		cols = worldWidth / cellSize;
+		rows = worldHeight / cellSize;
+		blocked = new Uint8Array(cols * rows);
+		const clearance = PLAYER_COLLISION_RADIUS;
+		for (let row = 0; row < rows; row += 1) {
+			for (let col = 0; col < cols; col += 1) {
+				const cx = (col + 0.5) * cellSize;
+				const cy = (row + 0.5) * cellSize;
+				if (
+					cx < clearance ||
+					cy < clearance ||
+					cx > worldWidth - clearance ||
+					cy > worldHeight - clearance
+				) {
+					blocked[row * cols + col] = 1;
+					continue;
+				}
+				const tileCol = Math.floor(cx / 32);
+				const tileRow = Math.floor(cy / 32);
+				let isBlocked = false;
+				for (let dr = -1; dr <= 1 && !isBlocked; dr += 1) {
+					for (let dc = -1; dc <= 1 && !isBlocked; dc += 1) {
+						const nc = tileCol + dc;
+						const nr = tileRow + dr;
+						if (
+							nc < 0 ||
+							nr < 0 ||
+							nc >= tileCols ||
+							nr >= tileRows ||
+							!rawBlocked[nr * tileCols + nc]
+						) {
+							continue;
+						}
+						const left = nc * 32;
+						const right = left + 32;
+						const top = nr * 32;
+						const bottom = top + 32;
+						const dx = cx < left ? left - cx : cx > right ? cx - right : 0;
+						const dy = cy < top ? top - cy : cy > bottom ? cy - bottom : 0;
+						if (dx * dx + dy * dy <= clearance * clearance) isBlocked = true;
+					}
+				}
+				if (isBlocked) blocked[row * cols + col] = 1;
+			}
+		}
+	} else if (map.navigationGrid) {
+		const navigation = map.navigationGrid;
+		cellSize = navigation.cellSizePx;
+		cols = navigation.widthCells;
+		rows = navigation.heightCells;
+		blocked = new Uint8Array(cols * rows);
+		for (let row = 0; row < rows; row += 1) {
+			for (let col = 0; col < cols; col += 1) {
+				const index = row * cols + col;
+				const occupied = (navigation.blockedBits[index >> 3]! & (1 << (index & 7))) !== 0;
+				const cx = (col + 0.5) * cellSize;
+				const cy = (row + 0.5) * cellSize;
+				if (
+					occupied ||
+					cx < PLAYER_COLLISION_RADIUS ||
+					cy < PLAYER_COLLISION_RADIUS ||
+					cx > worldWidth - PLAYER_COLLISION_RADIUS ||
+					cy > worldHeight - PLAYER_COLLISION_RADIUS
+				) {
+					blocked[index] = 1;
+				}
+			}
+		}
+	} else {
+		cellSize = 16;
+		cols = worldWidth / cellSize;
+		rows = worldHeight / cellSize;
+		blocked = new Uint8Array(cols * rows);
+		const clearance = PLAYER_COLLISION_RADIUS;
+		const rects = (map.blockers ?? []).map((blocker) => ({
+			left: blocker.x - blocker.width / 2 - clearance,
+			right: blocker.x + blocker.width / 2 + clearance,
+			top: blocker.y - blocker.height / 2 - clearance,
+			bottom: blocker.y + blocker.height / 2 + clearance
+		}));
+		for (let row = 0; row < rows; row += 1) {
+			for (let col = 0; col < cols; col += 1) {
+				const cx = (col + 0.5) * cellSize;
+				const cy = (row + 0.5) * cellSize;
+				if (
+					cx < clearance ||
+					cy < clearance ||
+					cx > worldWidth - clearance ||
+					cy > worldHeight - clearance ||
+					rects.some(
+						(rect) => cx >= rect.left && cx <= rect.right && cy >= rect.top && cy <= rect.bottom
+					)
+				) {
+					blocked[row * cols + col] = 1;
+				}
+			}
+		}
+	}
+
+	const grid: JourneyWalkGrid = { cellSize, cols, rows, blocked };
+	for (const prop of map.interiorProps ?? []) {
+		if (prop.collision) {
+			markJourneyGridRect(
+				grid,
+				prop.collision.x,
+				prop.collision.y,
+				prop.collision.width,
+				prop.collision.height,
+				PLAYER_COLLISION_RADIUS + 1
+			);
+		}
+	}
+	for (const npc of map.npcs ?? []) {
+		// Keep a cell-sized margin around round obstacles so a straight step between
+		// two free cell centres cannot graze the collision circle.
+		markJourneyGridCircle(
+			grid,
+			npc.x,
+			npc.y,
+			NPC_PACK_COLLISION_RADIUS + PLAYER_COLLISION_RADIUS + 8
+		);
+	}
+	for (const transition of map.transitions ?? []) {
+		if (transition.id === options.targetTransitionId) continue;
+		markJourneyGridCircle(grid, transition.x, transition.y, 42);
+	}
+	for (const encounter of map.encounters ?? []) {
+		if (!avoid.includes(encounter.id)) continue;
+		markJourneyGridCircle(grid, encounter.x, encounter.y, 215);
+	}
+	journeyGridCache.set(key, grid);
+	return grid;
+}
+
+function journeyCellIndex(grid: JourneyWalkGrid, point: JourneyPoint): number {
+	const col = Math.max(0, Math.min(grid.cols - 1, Math.floor(point.x / grid.cellSize)));
+	const row = Math.max(0, Math.min(grid.rows - 1, Math.floor(point.y / grid.cellSize)));
+	return row * grid.cols + col;
+}
+
+function journeyCellCenter(grid: JourneyWalkGrid, index: number): JourneyPoint {
+	const col = index % grid.cols;
+	const row = (index - col) / grid.cols;
+	return { x: (col + 0.5) * grid.cellSize, y: (row + 0.5) * grid.cellSize };
+}
+
+function journeyGoalCandidates(
+	grid: JourneyWalkGrid,
+	target: JourneyPoint,
+	accept?: (point: JourneyPoint) => boolean,
+	maxRings = 24
+): number[] {
+	const startCol = Math.max(0, Math.min(grid.cols - 1, Math.floor(target.x / grid.cellSize)));
+	const startRow = Math.max(0, Math.min(grid.rows - 1, Math.floor(target.y / grid.cellSize)));
+	const candidates: Array<{ index: number; distance: number }> = [];
+	for (let radius = 0; radius <= maxRings; radius += 1) {
+		for (let row = startRow - radius; row <= startRow + radius; row += 1) {
+			for (let col = startCol - radius; col <= startCol + radius; col += 1) {
+				if (
+					row < 0 ||
+					col < 0 ||
+					row >= grid.rows ||
+					col >= grid.cols ||
+					Math.max(Math.abs(row - startRow), Math.abs(col - startCol)) !== radius
+				) {
+					continue;
+				}
+				const index = row * grid.cols + col;
+				if (grid.blocked[index]) continue;
+				const center = journeyCellCenter(grid, index);
+				if (accept && !accept(center)) continue;
+				const dx = center.x - target.x;
+				const dy = center.y - target.y;
+				candidates.push({ index, distance: dx * dx + dy * dy });
+			}
+		}
+		if (candidates.length > 0 && radius >= 3) break;
+	}
+	candidates.sort((left, right) => left.distance - right.distance);
+	return candidates.slice(0, 12).map((candidate) => candidate.index);
+}
+
+function findJourneyPath(
+	grid: JourneyWalkGrid,
+	from: JourneyPoint,
+	goalIndex: number
+): number[] | null {
+	const { cols, rows, blocked } = grid;
+	const startIndex = journeyCellIndex(grid, from);
+	if (startIndex === goalIndex) return [startIndex];
+	const total = cols * rows;
+	const gScore = new Float32Array(total).fill(Number.POSITIVE_INFINITY);
+	const fScore = new Float32Array(total).fill(Number.POSITIVE_INFINITY);
+	const cameFrom = new Int32Array(total).fill(-1);
+	const closed = new Uint8Array(total);
+	const goalCol = goalIndex % cols;
+	const goalRow = (goalIndex - goalCol) / cols;
+	const heuristic = (index: number) => {
+		const col = index % cols;
+		const row = (index - col) / cols;
+		return Math.abs(col - goalCol) + Math.abs(row - goalRow);
+	};
+	const heap: number[] = [];
+	const lessNode = (left: number, right: number) => {
+		const leftF = fScore[left]!;
+		const rightF = fScore[right]!;
+		if (leftF !== rightF) return leftF < rightF;
+		// Prefer the deeper node on ties so a monotone route keeps one direction
+		// instead of stair-stepping one cell per turn.
+		const leftG = gScore[left]!;
+		const rightG = gScore[right]!;
+		if (leftG !== rightG) return leftG > rightG;
+		return left < right;
+	};
+	const push = (node: number) => {
+		heap.push(node);
+		let child = heap.length - 1;
+		while (child > 0) {
+			const parent = (child - 1) >> 1;
+			if (!lessNode(heap[child]!, heap[parent]!)) break;
+			[heap[parent], heap[child]] = [heap[child]!, heap[parent]!];
+			child = parent;
+		}
+	};
+	const pop = () => {
+		const top = heap[0]!;
+		const last = heap.pop()!;
+		if (heap.length > 0) {
+			heap[0] = last;
+			let parent = 0;
+			for (;;) {
+				const left = parent * 2 + 1;
+				const right = left + 1;
+				let smallest = parent;
+				if (left < heap.length && lessNode(heap[left]!, heap[smallest]!)) {
+					smallest = left;
+				}
+				if (right < heap.length && lessNode(heap[right]!, heap[smallest]!)) {
+					smallest = right;
+				}
+				if (smallest === parent) break;
+				[heap[parent], heap[smallest]] = [heap[smallest]!, heap[parent]!];
+				parent = smallest;
+			}
+		}
+		return top;
+	};
+	gScore[startIndex] = 0;
+	fScore[startIndex] = heuristic(startIndex);
+	push(startIndex);
+	while (heap.length > 0) {
+		const current = pop();
+		if (closed[current]) continue;
+		if (current === goalIndex) {
+			const path: number[] = [];
+			let node = current;
+			while (node !== -1) {
+				path.push(node);
+				node = cameFrom[node]!;
+			}
+			path.reverse();
+			return path;
+		}
+		closed[current] = 1;
+		const col = current % cols;
+		const row = (current - col) / cols;
+		for (const [dc, dr] of [
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1]
+		] as const) {
+			const nextCol = col + dc;
+			const nextRow = row + dr;
+			if (nextCol < 0 || nextRow < 0 || nextCol >= cols || nextRow >= rows) continue;
+			const next = nextRow * cols + nextCol;
+			if (blocked[next] || closed[next]) continue;
+			const tentative = gScore[current]! + 1;
+			if (tentative < gScore[next]!) {
+				cameFrom[next] = current;
+				gScore[next] = tentative;
+				fScore[next] = tentative + heuristic(next);
+				push(next);
+			}
+		}
+	}
+	return null;
+}
+
+function findJourneyPathToPoint(
+	grid: JourneyWalkGrid,
+	from: JourneyPoint,
+	target: JourneyPoint,
+	accept?: (point: JourneyPoint) => boolean
+): number[] | null {
+	for (const goal of journeyGoalCandidates(grid, target, accept)) {
+		const path = findJourneyPath(grid, from, goal);
+		if (path) return path;
+	}
+	return null;
+}
+
+type JourneyPathResult = 'arrived' | 'battle' | 'story' | 'map' | 'stuck' | 'timeout';
+
+async function moveJourneySteps(
+	page: Page,
+	mapId: string,
+	steps: readonly JourneyMoveStep[]
+): Promise<JourneyPathResult> {
+	if (steps.length === 0) return 'arrived';
+	return page.evaluate(
+		async ({ requestedMapId, moves }) => {
+			const probeWindow = window as GlieseProbeWindow;
+			const readPosition = () => {
+				const hud = probeWindow.__glieseLastHudState;
+				const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
+				const player =
+					diagnostic && diagnostic.mapId === hud?.mapId
+						? diagnostic.resolvedPosition
+						: hud?.areaMap?.player;
+				if (!player || typeof player.x !== 'number' || typeof player.y !== 'number') {
+					return null;
+				}
+				return { x: player.x, y: player.y };
+			};
+			const interrupted = (): 'battle' | 'story' | 'map' | null => {
+				const hud = probeWindow.__glieseLastHudState;
+				if (!hud) return null;
+				if (hud.mapId !== requestedMapId) return 'map';
+				if (hud.battle?.phase === 'active' || hud.battle?.phase === 'summary') {
+					return 'battle';
+				}
+				if (hud.dialogue || hud.storyEffectPending || hud.fieldHidden) return 'story';
+				return null;
+			};
+			const dispatchKey = (type: 'keydown' | 'keyup', key: string) => {
+				const code = `Key${key.toUpperCase()}`;
+				const keyCode = key.toUpperCase().charCodeAt(0);
+				const event = new KeyboardEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					key,
+					code,
+					location: 0,
+					repeat: false
+				});
+				for (const field of ['keyCode', 'which'] as const) {
+					try {
+						Object.defineProperty(event, field, { configurable: true, value: keyCode });
+					} catch {
+						// Chromium keeps legacy keyCode configurable.
+					}
+				}
+				window.dispatchEvent(event);
+			};
+			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+			const initial = interrupted();
+			if (initial) return initial;
+			const startedAt = performance.now();
+			for (const step of moves) {
+				const state = interrupted();
+				if (state) return state;
+				const start = readPosition();
+				if (!start) return 'timeout';
+				const coordinate = step.axis === 'x' ? start.x : start.y;
+				const perpendicular = step.axis === 'x' ? start.y : start.x;
+				const positive = step.value >= coordinate;
+				if (Math.abs(step.value - coordinate) <= 4) continue;
+				let crossed = false;
+				const onMove = (event: Event) => {
+					const point = (event as CustomEvent<PlayerMovementDiagnostic>).detail?.resolvedPosition;
+					if (!point) return;
+					const value = step.axis === 'x' ? point.x : point.y;
+					const side = step.axis === 'x' ? point.y : point.x;
+					if (Math.abs(side - perpendicular) > 8) return;
+					if ((positive && value >= step.value - 4) || (!positive && value <= step.value + 4)) {
+						crossed = true;
+						dispatchKey('keyup', step.key);
+					}
+				};
+				window.addEventListener('gliese:player-movement-diagnostic', onMove);
+				dispatchKey('keydown', step.key);
+				try {
+					let lastValue = coordinate;
+					let lastProgressAt = performance.now();
+					while (performance.now() - startedAt < 90_000) {
+						await wait(20);
+						const interruptedNow = interrupted();
+						if (interruptedNow) return interruptedNow;
+						const point = readPosition();
+						if (!point) continue;
+						const value = step.axis === 'x' ? point.x : point.y;
+						const side = step.axis === 'x' ? point.y : point.x;
+						if (Math.abs(side - perpendicular) > 8) return 'stuck';
+						if (
+							crossed ||
+							(positive && value >= step.value - 4) ||
+							(!positive && value <= step.value + 4)
+						) {
+							break;
+						}
+						if (Math.abs(value - lastValue) > 0.25) {
+							lastValue = value;
+							lastProgressAt = performance.now();
+						} else if (performance.now() - lastProgressAt > 700) {
+							return 'stuck';
+						}
+					}
+					if (performance.now() - startedAt >= 90_000) return 'timeout';
+				} finally {
+					window.removeEventListener('gliese:player-movement-diagnostic', onMove);
+					dispatchKey('keyup', step.key);
+				}
+			}
+			return 'arrived';
+		},
+		{ requestedMapId: mapId, moves: steps }
+	);
+}
+
+function journeyRunWaypoints(points: readonly JourneyPoint[]): JourneyPoint[] {
+	if (points.length <= 2) return [...points];
+	const directionBetween = (from: JourneyPoint, to: JourneyPoint) =>
+		to.x !== from.x ? `x${Math.sign(to.x - from.x)}` : `y${Math.sign(to.y - from.y)}`;
+	const waypoints: JourneyPoint[] = [points[0]!];
+	let direction = directionBetween(points[0]!, points[1]!);
+	for (let index = 1; index < points.length - 1; index += 1) {
+		const next = directionBetween(points[index]!, points[index + 1]!);
+		if (next !== direction) {
+			waypoints.push(points[index]!);
+			direction = next;
+		}
+	}
+	waypoints.push(points[points.length - 1]!);
+	return waypoints;
+}
+
+function journeyPathPoints(
+	grid: JourneyWalkGrid,
+	path: readonly number[],
+	start: JourneyPoint
+): JourneyPoint[] {
+	const startCell = journeyCellIndex(grid, start);
+	let cells = [...path];
+	if (cells[0] === startCell && cells.length > 1 && !grid.blocked[cells[0]!]) {
+		// Keep the start cell centre so the first straight run begins on the grid line.
+	} else if (cells.length > 1 && grid.blocked[startCell]) {
+		cells = cells.slice(1);
+	}
+	return cells.map((cell) => journeyCellCenter(grid, cell));
+}
+
+type JourneyMoveStep = { axis: 'x' | 'y'; key: MoveKey; value: number };
+
+function journeyStepsFromPoints(
+	points: readonly JourneyPoint[],
+	start: JourneyPoint,
+	budget = Number.POSITIVE_INFINITY
+): JourneyMoveStep[] {
+	if (points.length === 0) return [];
+	const waypoints = journeyRunWaypoints(points);
+	const steps: JourneyMoveStep[] = [];
+	let previous = { ...start };
+	let remaining = budget;
+	for (const waypoint of waypoints) {
+		const dx = waypoint.x - previous.x;
+		const dy = waypoint.y - previous.y;
+		if (Math.abs(dx) > 4 && remaining > 0) {
+			const magnitude = Math.min(Math.abs(dx), remaining);
+			steps.push({
+				axis: 'x',
+				key: dx > 0 ? 'd' : 'a',
+				value: previous.x + Math.sign(dx) * magnitude
+			});
+			remaining -= magnitude;
+			previous = { x: previous.x + Math.sign(dx) * magnitude, y: previous.y };
+		}
+		if (Math.abs(dy) > 4 && remaining > 0) {
+			const magnitude = Math.min(Math.abs(dy), remaining);
+			steps.push({
+				axis: 'y',
+				key: dy > 0 ? 's' : 'w',
+				value: previous.y + Math.sign(dy) * magnitude
+			});
+			remaining -= magnitude;
+			previous = { x: previous.x, y: previous.y + Math.sign(dy) * magnitude };
+		}
+		if (remaining <= 0) break;
+	}
+	return steps;
+}
+
+function journeyEscapeSteps(
+	mapId: string,
+	objective: string,
+	from: JourneyPoint,
+	target: JourneyPoint,
+	fightEncounterId: string | undefined
+): JourneyMoveStep[] {
+	const gated = journeyGatedMap(mapId, objective);
+	const avoidEncounters = (gated.encounters ?? [])
+		.filter((encounter) => encounter.id !== fightEncounterId)
+		.map((encounter) => encounter.id);
+	let grid = buildJourneyWalkGrid(mapId, objective, { avoidEncounters });
+	let path = findJourneyPathToPoint(grid, from, target);
+	if (!path && avoidEncounters.length > 0) {
+		grid = buildJourneyWalkGrid(mapId, objective, {});
+		path = findJourneyPathToPoint(grid, from, target);
+	}
+	if (!path) return [];
+	const points = journeyPathPoints(grid, path, from);
+	return journeyStepsFromPoints(points, from, 480);
+}
+
+async function followJourneyPath(
+	page: Page,
+	grid: JourneyWalkGrid,
+	path: readonly number[],
+	start: JourneyPoint,
+	mapId: string
+): Promise<JourneyPathResult> {
+	if (path.length === 0) return 'arrived';
+	const points = journeyPathPoints(grid, path, start);
+	if (points.length === 0) return 'arrived';
+	return moveJourneySteps(page, mapId, journeyStepsFromPoints(points, start));
+}
+
+async function journeyClearedEncounters(page: Page): Promise<readonly string[]> {
+	const envelope = await readSlotEnvelope(page);
+	const state = envelope?.slots[0]?.state as
+		| { flags?: { clearedEncounters?: string[] } }
+		| undefined;
+	return state?.flags?.clearedEncounters ?? [];
+}
+
+async function advanceJourneyDialogue(page: Page): Promise<void> {
+	for (let press = 0; press < 80; press += 1) {
+		const state = await page.evaluate(() => {
+			const panel = document.querySelector('dialog.jrpg-dialogue-panel');
+			if (panel instanceof HTMLElement) panel.focus({ preventScroll: true });
+			const dialogue = (window as GlieseProbeWindow).__glieseLastHudState?.dialogue as
+				| { id?: string; lineIndex?: number; choices?: unknown[] }
+				| null
+				| undefined;
+			if (!dialogue) return null;
+			return {
+				key: `${dialogue.id ?? ''}:${dialogue.lineIndex ?? 0}:${dialogue.choices?.length ?? 0}`,
+				choices: Array.isArray(dialogue.choices) ? dialogue.choices.length : 0
+			};
+		});
+		if (!state) return;
+		if (state.choices > 0) {
+			throw new Error(`journey dialogue ${state.key} opened choices`);
+		}
+		await page.keyboard.press('Enter');
+		const awaitAdvance = () =>
+			page.waitForFunction(
+				(prevKey) => {
+					const dialogue = (window as GlieseProbeWindow).__glieseLastHudState?.dialogue as
+						| { id?: string; lineIndex?: number; choices?: unknown[] }
+						| null
+						| undefined;
+					if (!dialogue) return true;
+					const key = `${dialogue.id ?? ''}:${dialogue.lineIndex ?? 0}:${dialogue.choices?.length ?? 0}`;
+					return key !== prevKey;
+				},
+				state.key,
+				{ timeout: 5_000, polling: 30 }
+			);
+		try {
+			await awaitAdvance();
+		} catch {
+			await page
+				.locator('dialog.jrpg-dialogue-panel')
+				.focus()
+				.catch(() => {});
+			await page.keyboard.press('Enter');
+			await awaitAdvance();
+		}
+	}
+	throw new Error('journey dialogue did not close after 80 advances');
+}
+
+let journeySettleSequence = 0;
+
+async function settleJourney(
+	page: Page,
+	options: { watchEndCard?: boolean; timeoutMs?: number } = {}
+): Promise<void> {
+	const deadline = Date.now() + (options.timeoutMs ?? 180_000);
+	const token = ++journeySettleSequence;
+	type SettleOutcome = 'settled' | 'battle' | 'dialogue' | 'end';
+	try {
+		while (Date.now() < deadline) {
+			await page.evaluate(
+				({ token, watchEndCard }) => {
+					(
+						window as GlieseProbeWindow & {
+							__glieseJourneySettle?: {
+								token: number;
+								since: number | null;
+								watchEndCard: boolean;
+							};
+						}
+					).__glieseJourneySettle = { token, since: null, watchEndCard };
+				},
+				{ token, watchEndCard: Boolean(options.watchEndCard) }
+			);
+			const remaining = Math.max(1_000, deadline - Date.now());
+			const handle = await page.waitForFunction(
+				(requestedToken) => {
+					const probeWindow = window as GlieseProbeWindow & {
+						__glieseJourneySettle?: {
+							token: number;
+							since: number | null;
+							watchEndCard: boolean;
+						};
+					};
+					const tracker = probeWindow.__glieseJourneySettle;
+					if (!tracker || tracker.token !== requestedToken) return null;
+					const hud = probeWindow.__glieseLastHudState;
+					if (!hud) return null;
+					if (hud.battle?.phase === 'active' || hud.battle?.phase === 'summary') {
+						tracker.since = null;
+						return 'battle';
+					}
+					if (hud.dialogue) {
+						tracker.since = null;
+						return 'dialogue';
+					}
+					if (tracker.watchEndCard && document.querySelector('.prologue-end-card')) {
+						return 'end';
+					}
+					if (document.querySelector('[data-testid="chapter-title-card"]')) {
+						tracker.since = null;
+						return null;
+					}
+					const menu = document.querySelector('button.jrpg-command-toggle');
+					const menuVisible = menu instanceof HTMLElement && menu.getClientRects().length > 0;
+					if (hud.storyEffectPending || hud.fieldHidden || !menuVisible) {
+						tracker.since = null;
+						return null;
+					}
+					if (tracker.since === null) tracker.since = performance.now();
+					return performance.now() - tracker.since >= 160 ? 'settled' : null;
+				},
+				token,
+				{ timeout: remaining, polling: 40 }
+			);
+			const outcome = (await handle.jsonValue()) as SettleOutcome;
+			if (outcome === 'end' || outcome === 'settled') return;
+			if (outcome === 'dialogue') {
+				await advanceJourneyDialogue(page);
+				continue;
+			}
+			if (outcome === 'battle') {
+				await fleeJourneyBattle(page);
+				continue;
+			}
+		}
+		throw new Error('journey did not settle');
+	} catch (error) {
+		if (error instanceof Error && error.message === 'journey did not settle') throw error;
+		const snapshot = await readJourneySnapshot(page).catch(() => null);
+		throw new Error(`journey did not settle (${JSON.stringify(snapshot)})`, { cause: error });
+	} finally {
+		await page
+			.evaluate((requestedToken) => {
+				const probeWindow = window as GlieseProbeWindow & {
+					__glieseJourneySettle?: { token: number; since: number | null; watchEndCard: boolean };
+				};
+				if (probeWindow.__glieseJourneySettle?.token === requestedToken) {
+					probeWindow.__glieseJourneySettle = undefined;
+				}
+			}, token)
+			.catch(() => {});
+	}
+}
+
+async function handleJourneyBattle(page: Page): Promise<'summary' | 'none'> {
+	const snapshot = await readJourneySnapshot(page);
+	const objective = snapshot.objective ?? '';
+	const summary = page.getByTestId('battle-summary');
+	let outcome: 'summary' | 'none';
+	if (snapshot.battle === 'summary' || (await summary.isVisible().catch(() => false))) {
+		outcome = 'summary';
+	} else {
+		outcome = await playRankBattleByKeyboard(page, {
+			callAtNerve: true,
+			callRepeatedly: true,
+			healBelow: 0.45,
+			maxMs: 180_000
+		});
+	}
+	if (outcome === 'summary') {
+		const hud = await readHudState(page);
+		if (hud?.battle?.summary?.outcome !== 'victory') {
+			throw new Error(
+				`journey battle was not a victory (${hud?.battle?.summary?.outcome ?? 'missing'}) at ${objective}`
+			);
+		}
+		await dismissBattleSummary(page);
+		await expect(page.getByTestId('battle-hud')).toHaveCount(0, {
+			timeout: expectTimeout(10_000)
+		});
+	}
+	await settleJourney(page);
+	return outcome;
+}
+
+async function battleMatchesTargetEncounter(
+	page: Page,
+	mapId: string,
+	objective: string,
+	encounterId: string
+): Promise<boolean> {
+	const hud = await readHudState(page);
+	const observed = (hud?.battle?.active?.enemies ?? [])
+		.map((enemy) => enemy.enemyId)
+		.filter((enemyId): enemyId is string => Boolean(enemyId))
+		.sort();
+	if (observed.length === 0) return false;
+	const gated = journeyGatedMap(mapId, objective);
+	const matching = (gated.encounters ?? []).filter((encounter) => {
+		const ids = encounter.foes.map((foe) => foe.enemyId).sort();
+		return ids.length === observed.length && ids.every((id, index) => id === observed[index]);
+	});
+	if (!matching.some((encounter) => encounter.id === encounterId)) return false;
+	if (matching.length === 1) return true;
+	const snapshot = await readJourneySnapshot(page);
+	if (snapshot.x === null || snapshot.y === null) return false;
+	let nearestId: string | null = null;
+	let nearestDistance = Number.POSITIVE_INFINITY;
+	for (const encounter of matching) {
+		const distance = Math.hypot(encounter.x - snapshot.x, encounter.y - snapshot.y);
+		if (distance < nearestDistance) {
+			nearestDistance = distance;
+			nearestId = encounter.id;
+		}
+	}
+	return nearestId === encounterId;
+}
+
+type JourneyRankLane = 0 | 1 | 2;
+type JourneyRank = 'front' | 'back';
+type JourneyRankSpot = { lane: JourneyRankLane; rank: JourneyRank };
+
+async function sprintAfterFlee(
+	page: Page,
+	steps: readonly JourneyMoveStep[],
+	toward?: JourneyPoint
+): Promise<void> {
+	await page.evaluate(
+		async ({ moves, fallbackToward }) => {
+			const probeWindow = window as GlieseProbeWindow;
+			const readState = () => {
+				const hud = probeWindow.__glieseLastHudState;
+				return hud?.battle?.phase === 'active' || hud?.battle?.phase === 'summary';
+			};
+			const position = () => {
+				const hud = probeWindow.__glieseLastHudState;
+				const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
+				const player =
+					diagnostic && diagnostic.mapId === hud?.mapId
+						? diagnostic.resolvedPosition
+						: hud?.areaMap?.player;
+				return player && typeof player.x === 'number' && typeof player.y === 'number'
+					? { x: player.x, y: player.y }
+					: null;
+			};
+			const dispatchKey = (type: 'keydown' | 'keyup', key: string) => {
+				const code = `Key${key.toUpperCase()}`;
+				const keyCode = key.toUpperCase().charCodeAt(0);
+				const event = new KeyboardEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					key,
+					code,
+					location: 0,
+					repeat: false
+				});
+				for (const field of ['keyCode', 'which'] as const) {
+					try {
+						Object.defineProperty(event, field, { configurable: true, value: keyCode });
+					} catch {
+						// Chromium keeps legacy keyCode configurable.
+					}
+				}
+				window.dispatchEvent(event);
+			};
+			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+			const planned = moves.length > 0 ? moves : null;
+			if (planned) {
+				for (const step of planned) {
+					if (readState()) return;
+					const start = position();
+					if (!start) break;
+					const coordinate = step.axis === 'x' ? start.x : start.y;
+					const positive = step.value >= coordinate;
+					if (Math.abs(step.value - coordinate) <= 4) continue;
+					dispatchKey('keydown', step.key);
+					try {
+						const startedAt = performance.now();
+						let lastValue = coordinate;
+						let lastProgressAt = startedAt;
+						while (performance.now() - startedAt < 2_500) {
+							await wait(25);
+							if (readState()) return;
+							const point = position();
+							if (!point) continue;
+							const value = step.axis === 'x' ? point.x : point.y;
+							if ((positive && value >= step.value - 4) || (!positive && value <= step.value + 4)) {
+								break;
+							}
+							if (Math.abs(value - lastValue) > 0.25) {
+								lastValue = value;
+								lastProgressAt = performance.now();
+							} else if (performance.now() - lastProgressAt > 500) {
+								break;
+							}
+						}
+					} finally {
+						dispatchKey('keyup', step.key);
+					}
+				}
+				return;
+			}
+			const start = position();
+			if (!start) return;
+			const dx = (fallbackToward?.x ?? start.x + 128) - start.x;
+			const dy = (fallbackToward?.y ?? start.y) - start.y;
+			const horizontal = Math.abs(dx) >= Math.abs(dy);
+			const primary = horizontal ? (dx >= 0 ? 'd' : 'a') : dy >= 0 ? 's' : 'w';
+			const secondary = horizontal ? (dy >= 0 ? 's' : 'w') : dx >= 0 ? 'd' : 'a';
+			const run = async (key: string) => {
+				dispatchKey('keydown', key);
+				await wait(650);
+				dispatchKey('keyup', key);
+			};
+			await run(primary);
+			const after = position();
+			if (!after || Math.hypot(after.x - start.x, after.y - start.y) < 20) {
+				await run(secondary);
+			}
+		},
+		{ moves: steps, fallbackToward: toward ?? null }
+	);
+}
+
+async function fleeJourneyBattle(
+	page: Page,
+	escapeSteps?: readonly JourneyMoveStep[],
+	escapeToward?: JourneyPoint
+): Promise<void> {
+	const battle = page.getByTestId('battle-hud');
+	await expect(battle).toBeVisible({ timeout: expectTimeout(10_000) });
+	await blurActiveElement(page);
+	let spot: JourneyRankSpot = { lane: 1, rank: 'front' };
+	const windupTargets = new Map<string, JourneyRankSpot>();
+	const deadline = Date.now() + 25_000;
+	const sameSpot = (a: JourneyRankSpot, b: JourneyRankSpot) =>
+		a.lane === b.lane && a.rank === b.rank;
+	const neighborStep = (from: JourneyRankSpot, to: JourneyRankSpot): string | null => {
+		if (to.lane === from.lane + 1) return 'ArrowUp';
+		if (to.lane === from.lane - 1) return 'ArrowDown';
+		if (from.rank === 'front' && to.rank === 'back') return 'ArrowLeft';
+		if (from.rank === 'back' && to.rank === 'front') return 'ArrowRight';
+		return null;
+	};
+	const spotAfter = (from: JourneyRankSpot, key: string): JourneyRankSpot => {
+		if (key === 'ArrowUp') return { ...from, lane: (from.lane + 1) as JourneyRankLane };
+		if (key === 'ArrowDown') return { ...from, lane: (from.lane - 1) as JourneyRankLane };
+		if (key === 'ArrowLeft') return { ...from, rank: 'back' };
+		return { ...from, rank: 'front' };
+	};
+	while (Date.now() < deadline) {
+		const state = await page.evaluate(() => {
+			const hud = (window as GlieseProbeWindow).__glieseLastHudState;
+			const active = hud?.battle?.active ?? null;
+			return {
+				battleDom: Boolean(document.querySelector('[data-testid="battle-hud"]')),
+				menuReady: document.querySelector('button.jrpg-command-toggle') !== null,
+				phase: hud?.battle?.phase ?? 'none',
+				flee: active?.flee?.status ?? null,
+				winding: (active?.enemies ?? [])
+					.filter((enemy) => !enemy.defeated && enemy.windup)
+					.map((enemy) => enemy.unitId),
+				allies: (active?.allies ?? []).map((ally) => ally.allyId ?? '')
+			};
+		});
+		if (state.phase === 'summary') {
+			throw new Error('journey flee ended in defeat');
+		}
+		if (!state.battleDom && state.phase === 'none' && state.menuReady) {
+			await sprintAfterFlee(page, escapeSteps ?? [], escapeToward);
+			return;
+		}
+		if (!state.battleDom && state.phase !== 'active') {
+			await page.waitForTimeout(40);
+			continue;
+		}
+		for (const unitId of [...windupTargets.keys()]) {
+			if (!state.winding.includes(unitId)) windupTargets.delete(unitId);
+		}
+		for (const unitId of state.winding) {
+			if (!windupTargets.has(unitId)) windupTargets.set(unitId, { ...spot });
+		}
+		const occupied = new Set<string>();
+		for (const allyId of state.allies) {
+			if (allyId === 'borak') occupied.add('0:back');
+			if (allyId === 'drogg' || allyId === 'lirra') occupied.add('2:back');
+		}
+		const forbidden = new Set(
+			[...windupTargets.values()].map((target) => `${target.lane}:${target.rank}`)
+		);
+		const isFree = (candidate: JourneyRankSpot) =>
+			!occupied.has(`${candidate.lane}:${candidate.rank}`);
+		const isForbidden = (candidate: JourneyRankSpot) =>
+			forbidden.has(`${candidate.lane}:${candidate.rank}`);
+		if (isForbidden(spot)) {
+			const candidates: JourneyRankSpot[] = [];
+			for (let lane = 0; lane <= 2; lane += 1) {
+				for (const rank of ['front', 'back'] as const) {
+					if (lane === spot.lane && rank === spot.rank) continue;
+					const candidate = { lane: lane as JourneyRankLane, rank };
+					if (!isFree(candidate) || isForbidden(candidate)) continue;
+					candidates.push(candidate);
+				}
+			}
+			const reachable = candidates
+				.map((candidate) => {
+					const steps: string[] = [];
+					let current = { ...spot };
+					while (!sameSpot(current, candidate) && steps.length < 3) {
+						const nextLane: JourneyRankLane =
+							candidate.lane > current.lane
+								? ((current.lane + 1) as JourneyRankLane)
+								: candidate.lane < current.lane
+									? ((current.lane - 1) as JourneyRankLane)
+									: current.lane;
+						const next: JourneyRankSpot =
+							nextLane !== current.lane
+								? { lane: nextLane, rank: current.rank }
+								: { lane: current.lane, rank: candidate.rank };
+						if (isForbidden(next) || !isFree(next)) break;
+						const key = neighborStep(current, next);
+						if (!key) break;
+						steps.push(key);
+						current = next;
+					}
+					return { end: current, candidate, steps };
+				})
+				.filter(({ candidate, steps, end }) => steps.length > 0 && sameSpot(end, candidate))
+				.sort((left, right) => left.steps.length - right.steps.length);
+			const move = reachable[0];
+			if (move) {
+				const key = move.steps[0]!;
+				await page.keyboard.press(key, { delay: 40 });
+				spot = spotAfter(spot, key);
+				await page.waitForTimeout(180);
+				continue;
+			}
+		}
+		if (state.flee !== 'channeling') {
+			await page.keyboard.press('Escape', { delay: 50 });
+			await page.waitForTimeout(40);
+			continue;
+		}
+		await page.waitForTimeout(30);
+	}
+	throw new Error('journey flee channel did not end');
+}
+
+async function resolveInterruptedJourneyBattle(
+	page: Page,
+	mapId: string,
+	objective: string,
+	fightEncounterId: string | undefined,
+	escapeSteps?: readonly JourneyMoveStep[],
+	escapeToward?: JourneyPoint
+): Promise<boolean> {
+	const isTarget =
+		fightEncounterId !== undefined &&
+		(await battleMatchesTargetEncounter(page, mapId, objective, fightEncounterId));
+	if (isTarget) {
+		await handleJourneyBattle(page);
+		return true;
+	}
+	await fleeJourneyBattle(page, escapeSteps, escapeToward);
+	return false;
+}
+
+async function goToJourneyPoint(
+	page: Page,
+	mapId: string,
+	targetX: number,
+	targetY: number,
+	options: {
+		stopOn?: 'battle' | 'story';
+		fightEncounterId?: string;
+		timeoutMs?: number;
+		goalAccept?: (point: JourneyPoint) => boolean;
+	} = {}
+): Promise<'arrived' | 'battle' | 'story'> {
+	const deadline = Date.now() + (options.timeoutMs ?? 240_000);
+	let stuckAttempts = 0;
+	while (Date.now() < deadline) {
+		const snapshot = await readJourneySnapshot(page);
+		if (snapshot.mapId === null || snapshot.x === null || snapshot.y === null) {
+			await page.waitForTimeout(40);
+			continue;
+		}
+		if (snapshot.battle !== 'none') {
+			const objective = snapshot.objective ?? '';
+			const mapIdNow = snapshot.mapId ?? '';
+			const battleSnapshot = await readJourneySnapshot(page);
+			const escapeFrom =
+				battleSnapshot.x !== null && battleSnapshot.y !== null
+					? { x: battleSnapshot.x, y: battleSnapshot.y }
+					: { x: snapshot.x, y: snapshot.y };
+			const escapeSteps =
+				mapIdNow === mapId
+					? journeyEscapeSteps(
+							mapIdNow,
+							objective,
+							escapeFrom,
+							{ x: targetX, y: targetY },
+							options.fightEncounterId
+						)
+					: [];
+			const targetBattle = await resolveInterruptedJourneyBattle(
+				page,
+				mapIdNow,
+				objective,
+				options.fightEncounterId,
+				escapeSteps,
+				{ x: targetX, y: targetY }
+			);
+			if (targetBattle && options.stopOn === 'battle') return 'battle';
+			continue;
+		}
+		if (snapshot.dialogue || snapshot.storyPending || snapshot.fieldHidden) {
+			await settleJourney(page);
+			if (options.stopOn === 'story') return 'story';
+			continue;
+		}
+		const objective = snapshot.objective ?? '';
+		let walkMapId = snapshot.mapId;
+		let walkX = targetX;
+		let walkY = targetY;
+		let targetTransitionId: string | undefined;
+		if (walkMapId !== mapId) {
+			const route = journeyTransitionRoute(walkMapId, mapId, objective);
+			if (!route || route.length === 0) {
+				throw new Error(`No journey route from ${walkMapId} to ${mapId} at ${objective}`);
+			}
+			const transition = route[0]!;
+			walkMapId = snapshot.mapId;
+			walkX = transition.x;
+			walkY = transition.y;
+			targetTransitionId = transition.id;
+		}
+		const gated = journeyGatedMap(walkMapId, objective);
+		const avoidEncounters = (gated.encounters ?? [])
+			.filter((encounter) => encounter.id !== options.fightEncounterId)
+			.map((encounter) => encounter.id);
+		let grid = buildJourneyWalkGrid(walkMapId, objective, {
+			avoidEncounters,
+			targetTransitionId
+		});
+		const goalAccept = walkMapId === mapId ? options.goalAccept : undefined;
+		let path = findJourneyPathToPoint(
+			grid,
+			{ x: snapshot.x, y: snapshot.y },
+			{ x: walkX, y: walkY },
+			goalAccept
+		);
+		if (!path && avoidEncounters.length > 0) {
+			grid = buildJourneyWalkGrid(walkMapId, objective, { targetTransitionId });
+			path = findJourneyPathToPoint(
+				grid,
+				{ x: snapshot.x, y: snapshot.y },
+				{ x: walkX, y: walkY },
+				goalAccept
+			);
+		}
+		if (!path) {
+			throw new Error(
+				`No journey path on ${walkMapId} at ${objective} from (${snapshot.x.toFixed(0)},${snapshot.y.toFixed(0)}) to (${walkX.toFixed(0)},${walkY.toFixed(0)})`
+			);
+		}
+		const result = await followJourneyPath(
+			page,
+			grid,
+			path,
+			{ x: snapshot.x, y: snapshot.y },
+			walkMapId
+		);
+		if (result === 'battle') {
+			const battleSnapshot = await readJourneySnapshot(page);
+			const escapeFrom =
+				battleSnapshot.x !== null && battleSnapshot.y !== null
+					? { x: battleSnapshot.x, y: battleSnapshot.y }
+					: { x: snapshot.x, y: snapshot.y };
+			const escapeSteps = journeyEscapeSteps(
+				walkMapId,
+				objective,
+				escapeFrom,
+				{ x: walkX, y: walkY },
+				options.fightEncounterId
+			);
+			const targetBattle = await resolveInterruptedJourneyBattle(
+				page,
+				walkMapId,
+				objective,
+				options.fightEncounterId,
+				escapeSteps,
+				{ x: walkX, y: walkY }
+			);
+			if (targetBattle && options.stopOn === 'battle') return 'battle';
+			continue;
+		}
+		if (result === 'story') {
+			await settleJourney(page);
+			if (options.stopOn === 'story') return 'story';
+			continue;
+		}
+		if (result === 'map') {
+			await settleJourney(page);
+			await page.waitForTimeout(80);
+			continue;
+		}
+		if (result === 'stuck' || result === 'timeout') {
+			stuckAttempts += 1;
+			if (stuckAttempts > 5) {
+				throw new Error(
+					`journey ${result} on ${walkMapId} at ${objective} near (${snapshot.x?.toFixed(0)},${snapshot.y?.toFixed(0)}) targeting (${walkX.toFixed(0)},${walkY.toFixed(0)})`
+				);
+			}
+			await settleJourney(page);
+			await page.waitForTimeout(80);
+			continue;
+		}
+		if (walkMapId !== mapId) {
+			await page.waitForTimeout(120);
+			continue;
+		}
+		return 'arrived';
+	}
+	throw new Error(`journey goTo timed out to ${mapId} (${targetX},${targetY})`);
+}
+
+async function journeyObjectiveSnapshot(page: Page): Promise<{
+	objective: string;
+	questId: string | null;
+	progress: number | null;
+}> {
+	const snapshot = await readJourneySnapshot(page);
+	if (!snapshot.objective) throw new Error('journey has no current objective');
+	return {
+		objective: snapshot.objective,
+		questId: snapshot.questId,
+		progress: snapshot.progress
+	};
+}
+
+function journeyDiscoveryGoalAccept(
+	gated: WorldMapDefinition,
+	discovery: { x: number; y: number; radius?: number },
+	strict: boolean
+): (point: JourneyPoint) => boolean {
+	const reach = PLAYER_COLLISION_RADIUS + (discovery.radius ?? 64) - (strict ? 8 : 2);
+	const npcClearance =
+		PLAYER_COLLISION_RADIUS +
+		NPC_INTERACTION_RADIUS +
+		NPC_PACK_COLLISION_RADIUS +
+		(strict ? 14 : 4);
+	return (point) => {
+		if (Math.hypot(point.x - discovery.x, point.y - discovery.y) > reach) return false;
+		return (gated.npcs ?? []).every(
+			(npc) => Math.hypot(point.x - npc.x, point.y - npc.y) > npcClearance
+		);
+	};
+}
+
+function journeyTalkGoalAccept(
+	gated: WorldMapDefinition,
+	target: { id: string; x: number; y: number },
+	strict: boolean
+): (point: JourneyPoint) => boolean {
+	const maxDistance = strict ? 56 : 62;
+	const margin = strict ? 8 : 3;
+	const others = (gated.npcs ?? []).filter((npc) => npc.id !== target.id);
+	return (point) => {
+		const targetDistance = Math.hypot(point.x - target.x, point.y - target.y);
+		if (targetDistance > maxDistance) return false;
+		return others.every((npc) => {
+			const otherDistance = Math.hypot(point.x - npc.x, point.y - npc.y);
+			if (otherDistance > 68) return true;
+			return targetDistance + margin < otherDistance;
+		});
+	};
+}
+
+async function ensureJourneyInReach(
+	page: Page,
+	expectedId: string,
+	targetX: number,
+	targetY: number
+): Promise<void> {
+	for (let attempt = 0; attempt < 12; attempt += 1) {
+		const hud = await readHudState(page);
+		if (hud?.inReach === expectedId) return;
+		const snapshot = await readJourneySnapshot(page);
+		if (snapshot.x === null || snapshot.y === null) {
+			await page.waitForTimeout(40);
+			continue;
+		}
+		const dx = targetX - snapshot.x;
+		const dy = targetY - snapshot.y;
+		const horizontal = Math.abs(dx) >= Math.abs(dy);
+		const key = horizontal ? (dx >= 0 ? 'd' : 'a') : dy >= 0 ? 's' : 'w';
+		await page.evaluate(async (pressedKey) => {
+			const keyCode = pressedKey.toUpperCase().charCodeAt(0);
+			const event = new KeyboardEvent('keydown', {
+				bubbles: true,
+				cancelable: true,
+				key: pressedKey,
+				code: `Key${pressedKey.toUpperCase()}`,
+				location: 0,
+				repeat: false
+			});
+			for (const field of ['keyCode', 'which'] as const) {
+				try {
+					Object.defineProperty(event, field, { configurable: true, value: keyCode });
+				} catch {
+					// Chromium keeps legacy keyCode configurable.
+				}
+			}
+			window.dispatchEvent(event);
+			await new Promise<void>((resolve) => setTimeout(resolve, 110));
+			const release = new KeyboardEvent('keyup', {
+				bubbles: true,
+				cancelable: true,
+				key: pressedKey,
+				code: `Key${pressedKey.toUpperCase()}`,
+				location: 0,
+				repeat: false
+			});
+			for (const field of ['keyCode', 'which'] as const) {
+				try {
+					Object.defineProperty(release, field, { configurable: true, value: keyCode });
+				} catch {
+					// Chromium keeps legacy keyCode configurable.
+				}
+			}
+			window.dispatchEvent(release);
+		}, key);
+		await page.waitForTimeout(40);
+	}
+	const hud = await readHudState(page);
+	const snapshot = await readJourneySnapshot(page);
+	throw new Error(
+		`journey expected ${expectedId} in reach, got ${hud?.inReach ?? 'none'} at (${snapshot.x},${snapshot.y}) targeting (${targetX},${targetY})`
+	);
+}
+
+async function journeyTalk(page: Page, mapId: string, dialogueId: string): Promise<void> {
+	const { objective } = await journeyObjectiveSnapshot(page);
+	const gated = journeyGatedMap(mapId, objective);
+	const npc = (gated.npcs ?? []).find((candidate) => candidate.dialogueId === dialogueId);
+	if (!npc) throw new Error(`NPC ${dialogueId} not active on ${mapId} at ${objective}`);
+	try {
+		await goToJourneyPoint(page, mapId, npc.x, npc.y, {
+			goalAccept: journeyTalkGoalAccept(gated, npc, true)
+		});
+	} catch (error) {
+		if (!(error instanceof Error) || !error.message.startsWith('No journey path')) throw error;
+		await goToJourneyPoint(page, mapId, npc.x, npc.y, {
+			goalAccept: journeyTalkGoalAccept(gated, npc, false)
+		});
+	}
+	await ensureJourneyInReach(page, dialogueId, npc.x, npc.y);
+	await pressInteractUntilPanel(page);
+	const hud = await readHudState(page);
+	if (!hud?.dialogue?.id?.includes(dialogueId)) {
+		throw new Error(`Expected talk ${dialogueId}, opened ${hud?.dialogue?.id ?? 'none'}`);
+	}
+	await settleJourney(page);
+}
+
+async function journeyInspect(
+	page: Page,
+	mapId: string,
+	discoveryId: string,
+	options: { watchEndCard?: boolean } = {}
+): Promise<void> {
+	const { objective } = await journeyObjectiveSnapshot(page);
+	const gated = journeyGatedMap(mapId, objective);
+	const discovery = (gated.discoveries ?? []).find((candidate) => candidate.id === discoveryId);
+	if (!discovery)
+		throw new Error(`Discovery ${discoveryId} not active on ${mapId} at ${objective}`);
+	if (discovery.trigger === 'enter') {
+		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, { stopOn: 'story' });
+		await settleJourney(page, { watchEndCard: options.watchEndCard });
+		return;
+	}
+	const acceptFor = (strict: boolean) => journeyDiscoveryGoalAccept(gated, discovery, strict);
+	try {
+		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, {
+			goalAccept: acceptFor(true)
+		});
+	} catch (error) {
+		if (!(error instanceof Error) || !error.message.startsWith('No journey path')) throw error;
+		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, {
+			goalAccept: acceptFor(false)
+		});
+	}
+	await ensureJourneyInReach(page, discovery.id, discovery.x, discovery.y);
+	await pressInteractUntilPanel(page);
+	if (discovery.sceneId) {
+		const hud = await readHudState(page);
+		if (!hud?.dialogue?.id?.includes(discovery.sceneId)) {
+			throw new Error(
+				`Expected inspect ${discovery.sceneId}, opened ${hud?.dialogue?.id ?? 'none'}`
+			);
+		}
+	}
+	await settleJourney(page, { watchEndCard: options.watchEndCard });
+}
+
+async function journeyPickup(page: Page, mapId: string, pickupId: string): Promise<void> {
+	const before = await journeyObjectiveSnapshot(page);
+	const gated = journeyGatedMap(mapId, before.objective);
+	const pickup = (gated.pickups ?? []).find((candidate) => candidate.id === pickupId);
+	if (!pickup) throw new Error(`Pickup ${pickupId} not active on ${mapId} at ${before.objective}`);
+	await goToJourneyPoint(page, mapId, pickup.x, pickup.y);
+	await expect
+		.poll(
+			async () => {
+				const hud = await readHudState(page);
+				const progress = hud?.quests?.main?.progress?.current ?? 0;
+				const objective = hud?.quests?.main?.objectiveId;
+				return progress > (before.progress ?? 0) || objective !== before.objective;
+			},
+			{ timeout: expectTimeout(10_000), intervals: [50] }
+		)
+		.toBe(true);
+	await settleJourney(page);
+}
+
+async function journeyFight(
+	page: Page,
+	mapId: string,
+	encounterId: string,
+	done: (hud: HudStateSnapshot) => boolean
+): Promise<void> {
+	const deadline = Date.now() + 240_000;
+	while (Date.now() < deadline) {
+		const hud = await readHudState(page);
+		if (hud && done(hud)) {
+			await settleJourney(page);
+			return;
+		}
+		const snapshot = await readJourneySnapshot(page);
+		if (snapshot.battle !== 'none') {
+			await handleJourneyBattle(page);
+			continue;
+		}
+		const objective = snapshot.objective;
+		if (!objective) throw new Error('journey fight without objective');
+		const gated = journeyGatedMap(mapId, objective);
+		const encounter = (gated.encounters ?? []).find((candidate) => candidate.id === encounterId);
+		if (!encounter)
+			throw new Error(`Encounter ${encounterId} not active on ${mapId} at ${objective}`);
+		const cleared = await journeyClearedEncounters(page);
+		if (cleared.includes(encounterId)) {
+			await settleJourney(page);
+			await page.waitForTimeout(150);
+			continue;
+		}
+		await goToJourneyPoint(page, mapId, encounter.x, encounter.y, {
+			stopOn: 'battle',
+			fightEncounterId: encounterId
+		});
+		await page.waitForTimeout(80);
+	}
+	throw new Error(`journey fight ${encounterId} did not resolve`);
+}
+
+async function journeyClearEncounter(
+	page: Page,
+	mapId: string,
+	encounterId: string
+): Promise<void> {
+	if ((await journeyClearedEncounters(page)).includes(encounterId)) return;
+	for (let attempt = 0; attempt < 4; attempt += 1) {
+		const { objective } = await journeyObjectiveSnapshot(page);
+		const gated = journeyGatedMap(mapId, objective);
+		const encounter = (gated.encounters ?? []).find((candidate) => candidate.id === encounterId);
+		if (!encounter)
+			throw new Error(`Encounter ${encounterId} not active on ${mapId} at ${objective}`);
+		await goToJourneyPoint(page, mapId, encounter.x, encounter.y, {
+			stopOn: 'battle',
+			fightEncounterId: encounterId
+		});
+		try {
+			await expect
+				.poll(async () => (await journeyClearedEncounters(page)).includes(encounterId), {
+					timeout: expectTimeout(10_000),
+					intervals: [50]
+				})
+				.toBe(true);
+			await settleJourney(page);
+			return;
+		} catch (error) {
+			if (attempt === 3) throw error;
+		}
+	}
+}
+
+async function journeyStep(
+	page: Page,
+	_label: string,
+	action: () => Promise<void>,
+	expectedObjective: string
+): Promise<void> {
+	await action();
+	await expect
+		.poll(
+			async () => {
+				const hud = await readHudState(page);
+				return Boolean(
+					hud &&
+					!hud.dialogue &&
+					!hud.storyEffectPending &&
+					!hud.fieldHidden &&
+					hud.quests?.main?.objectiveId === expectedObjective
+				);
+			},
+			{ timeout: expectTimeout(60_000), intervals: [50] }
+		)
+		.toBe(true);
 }
 
 type MoveKey = 'w' | 'a' | 's' | 'd';
@@ -3493,6 +5206,398 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	expect(log.statuses.filter((status) => /quest complete/i.test(status))).toEqual([]);
 });
 
+async function journeyDreamHunt(page: Page): Promise<void> {
+	// ---- The dream hunt (prologue-dream-hunt) --------------------------------
+	await journeyStep(
+		page,
+		'dream: catch up with Father',
+		() => journeyTalk(page, 'overworld', 'dream-borak-trail'),
+		'read-the-land'
+	);
+	await journeyStep(
+		page,
+		'dream: read the four signs',
+		async () => {
+			await journeyInspect(page, 'overworld', 'dream-sign-bedding');
+			await journeyInspect(page, 'overworld', 'dream-sign-web');
+			await journeyInspect(page, 'overworld', 'dream-sign-silence');
+			await journeyInspect(page, 'overworld', 'dream-sign-wind');
+		},
+		'learn-the-snare'
+	);
+	await journeyStep(
+		page,
+		'dream: Drogg teaches the snare',
+		() => journeyTalk(page, 'overworld', 'dream-drogg-clearing'),
+		'face-the-wolf'
+	);
+	await journeyStep(
+		page,
+		'dream: face the wolf',
+		() =>
+			journeyFight(
+				page,
+				'overworld',
+				'dream-wolf',
+				(hud) => hud.quests?.main?.objectiveId === 'rest-on-the-rise'
+			),
+		'rest-on-the-rise'
+	);
+	expect((await readHudState(page))?.hp).toBe((await readHudState(page))?.maxHp);
+	await journeyStep(
+		page,
+		'dream: talk on the rise',
+		() => journeyTalk(page, 'overworld', 'dream-borak-rise'),
+		'wake-drogg'
+	);
+	await journeyStep(
+		page,
+		'dream: wake Drogg',
+		() => journeyTalk(page, 'overworld', 'dream-drogg-rise'),
+		'find-father-and-drogg'
+	);
+	await journeyStep(
+		page,
+		'dream: find the footprints',
+		() => journeyInspect(page, 'overworld', 'dream-footprints'),
+		'follow-the-fog'
+	);
+	await journeyStep(
+		page,
+		'dream: walk into the fog and wake at home',
+		() => journeyInspect(page, 'overworld', 'dream-ending'),
+		'put-on-hunting-gear'
+	);
+	expect((await readHudState(page))?.mapId).toBe('hero-house');
+}
+
+async function journeyFromMorning(page: Page): Promise<void> {
+	// ---- The proving morning (prologue-proving-morning) -----------------------
+	await journeyStep(
+		page,
+		'morning: gear hooks',
+		() => journeyInspect(page, 'hero-house', 'home-gear-hooks'),
+		'read-father-desk'
+	);
+	await journeyStep(
+		page,
+		'morning: desk',
+		() => journeyInspect(page, 'hero-house', 'home-father-desk'),
+		'eat-breakfast'
+	);
+	await journeyStep(
+		page,
+		'morning: breakfast',
+		() => journeyInspect(page, 'hero-house', 'home-breakfast-table'),
+		'talk-to-mott'
+	);
+	await journeyStep(
+		page,
+		'morning: Mott',
+		() => journeyTalk(page, 'hero-house', 'mott-hearth'),
+		'talk-to-drogg-door'
+	);
+	await journeyStep(
+		page,
+		'morning: Drogg on the doorstep',
+		() => journeyTalk(page, 'overworld', 'drogg-door'),
+		'collect-practice-spear'
+	);
+	await journeyStep(
+		page,
+		'morning: Oren',
+		() => journeyTalk(page, 'blacksmith-interior', 'oren'),
+		'collect-herb-pouch'
+	);
+	expect((await readHudState(page))?.inventory?.equipped?.weapon).toBe('practice-spear');
+	await journeyStep(
+		page,
+		'morning: Mira',
+		() => journeyTalk(page, 'item-shop', 'mira'),
+		'report-to-borak'
+	);
+	await journeyStep(
+		page,
+		'morning: report to Borak',
+		() => journeyTalk(page, 'guild-hall', 'borak'),
+		'meet-lirra-forest'
+	);
+
+	// ---- First trial: the tracks (prologue-trial-tracks) ---------------------
+	await journeyStep(
+		page,
+		'trial 1: Lirra in the Wildwood',
+		() => journeyTalk(page, 'overworld', 'lirra-forest'),
+		'read-boar-signs'
+	);
+	await journeyStep(
+		page,
+		'trial 1: read the boar signs',
+		async () => {
+			await journeyInspect(page, 'overworld', 'boar-sign-hoofprints');
+			await journeyInspect(page, 'overworld', 'boar-sign-sapling');
+			await journeyInspect(page, 'overworld', 'boar-sign-tusk-scrape');
+		},
+		'defeat-thornback-boar'
+	);
+	await journeyStep(
+		page,
+		'trial 1: defeat the thornback boar',
+		() =>
+			journeyFight(
+				page,
+				'overworld',
+				'thornback-boar',
+				(hud) => hud.quests?.main?.objectiveId === 'report-first-trial'
+			),
+		'report-first-trial'
+	);
+	await journeyStep(
+		page,
+		'trial 1: report to Borak',
+		() => journeyTalk(page, 'guild-hall', 'borak'),
+		'ask-mira-about-stores'
+	);
+
+	// ---- Second trial: the Mistfen (prologue-trial-mistfen) ------------------
+	await journeyStep(
+		page,
+		'trial 2: Mira asks for moonmoss',
+		() => journeyTalk(page, 'item-shop', 'mira'),
+		'meet-lirra-mistfen'
+	);
+	await journeyStep(
+		page,
+		'trial 2: Lirra at the Mistfen bridge',
+		() => journeyTalk(page, 'overworld', 'lirra-mistfen'),
+		'gather-moonmoss'
+	);
+	await journeyPickup(page, 'overworld', 'mistfen-moonmoss-1');
+	await journeyPickup(page, 'overworld', 'mistfen-moonmoss-2');
+	await journeyPickup(page, 'overworld', 'mistfen-moonmoss-3');
+	await journeyStep(
+		page,
+		'trial 2: fourth moonmoss',
+		() => journeyPickup(page, 'overworld', 'mistfen-moonmoss-4'),
+		'rest-at-the-pond'
+	);
+	await journeyStep(
+		page,
+		'trial 2: rest at the pond',
+		() => journeyInspect(page, 'overworld', 'mistfen-pond-rest'),
+		'deliver-moonmoss'
+	);
+	await journeyStep(
+		page,
+		'trial 2: deliver the moonmoss',
+		() => journeyTalk(page, 'item-shop', 'mira'),
+		'meet-drogg-north-gate'
+	);
+
+	// ---- Third trial: the Boar King (prologue-trial-boar-king) ---------------
+	await journeyStep(
+		page,
+		'trial 3: Drogg at the north gate',
+		() => journeyTalk(page, 'overworld', 'drogg-north-gate'),
+		'track-the-boar-king'
+	);
+	await journeyStep(
+		page,
+		'trial 3: read the boar trail',
+		() => journeyInspect(page, 'overworld', 'boar-king-trail'),
+		'talk-to-drogg-falls'
+	);
+	await journeyStep(
+		page,
+		'trial 3: Drogg at the falls',
+		() => journeyTalk(page, 'overworld', 'drogg-falls'),
+		'defeat-boar-king'
+	);
+	await journeyStep(
+		page,
+		'trial 3: defeat the Boar King',
+		() =>
+			journeyFight(
+				page,
+				'overworld',
+				'boar-king',
+				(hud) => hud.quests?.main?.objectiveId === 'report-boar-king' && hud.mapId === 'guild-hall'
+			),
+		'report-boar-king'
+	);
+}
+
+async function journeyEveningToEnd(page: Page): Promise<void> {
+	// ---- The hunter's name (prologue-hunters-name) ---------------------------
+	await journeyStep(
+		page,
+		'hunters name: report the Boar King',
+		() => journeyTalk(page, 'guild-hall', 'borak'),
+		'share-the-dinner'
+	);
+	expect((await readHudState(page))?.inventory?.equipped?.weapon).toBe('hunters-knife');
+	await journeyStep(
+		page,
+		'hunters name: share the dinner',
+		async () => {
+			await journeyTalk(page, 'hero-house', 'tikka-home');
+			await journeyTalk(page, 'hero-house', 'drogg-home');
+			await journeyTalk(page, 'hero-house', 'borak-home');
+		},
+		'hear-motts-tale'
+	);
+	await journeyStep(
+		page,
+		'hunters name: hear Mott',
+		() => journeyTalk(page, 'hero-house', 'mott-hearth'),
+		'walk-lirra-home'
+	);
+	await journeyStep(
+		page,
+		'hunters name: walk Lirra home',
+		() => journeyTalk(page, 'item-shop', 'lirra-herb-hut'),
+		'go-to-sleep'
+	);
+	await journeyStep(
+		page,
+		'hunters name: go to sleep',
+		() => journeyInspect(page, 'hero-house', 'grik-bed'),
+		'heed-mott'
+	);
+	expect((await readHudState(page))?.mapId).toBe('hero-house');
+
+	// ---- The raid (prologue-raid) --------------------------------------------
+	await journeyStep(
+		page,
+		'raid: Mott at the hearth',
+		() => journeyTalk(page, 'hero-house', 'mott-hearth'),
+		'repel-the-soldiers'
+	);
+	await journeyFight(
+		page,
+		'overworld',
+		'raid-soldiers-lane',
+		(hud) => (hud.quests?.main?.progress?.current ?? 0) >= 2
+	);
+	await journeyFight(
+		page,
+		'overworld',
+		'raid-soldiers-street',
+		(hud) => (hud.quests?.main?.progress?.current ?? 0) >= 4
+	);
+	await journeyStep(
+		page,
+		'raid: repel the last soldiers',
+		() =>
+			journeyFight(
+				page,
+				'overworld',
+				'raid-soldiers-forge',
+				(hud) => hud.quests?.main?.objectiveId === 'reach-the-gate'
+			),
+		'reach-the-gate'
+	);
+	await journeyStep(
+		page,
+		'raid: Borak at the south gate',
+		() => journeyTalk(page, 'overworld', 'borak-gate'),
+		'find-drogg'
+	);
+	await journeyStep(
+		page,
+		'raid: Drogg at the well',
+		() => journeyTalk(page, 'overworld', 'drogg-well'),
+		'charge-the-captain'
+	);
+	await journeyStep(
+		page,
+		'raid: the Sun Crest Captain',
+		() =>
+			journeyFight(
+				page,
+				'overworld',
+				'sun-crest-captain',
+				(hud) =>
+					hud.quests?.main?.questId === 'prologue-escape' &&
+					hud.quests.main.objectiveId === 'wake-in-the-shrine' &&
+					hud.mapId === 'shrine-of-aurora-interior'
+			),
+		'wake-in-the-shrine'
+	);
+
+	// ---- The escape (prologue-escape) ----------------------------------------
+	await journeyStep(
+		page,
+		'escape: Mott in the shrine',
+		() => journeyTalk(page, 'shrine-of-aurora-interior', 'mott-shrine'),
+		'climb-to-the-ridge'
+	);
+	expect((await readHudState(page))?.mapId).toBe('ruins-core');
+	await journeyEscapeToEnd(page);
+}
+
+async function journeyEscapeToEnd(page: Page): Promise<void> {
+	await journeyClearEncounter(page, 'ruins-core', 'core-crawlers');
+	await goToJourneyPoint(page, 'ruins-threshold', 5504, 3200);
+	await settleJourney(page);
+	expect((await readHudState(page))?.mapId).toBe('ruins-threshold');
+	await journeyClearEncounter(page, 'ruins-threshold', 'threshold-crawlers');
+	await journeyInspect(page, 'overworld', 'ridge-overlook', { watchEndCard: true });
+}
+
+async function expectJourneyPrologueEnd(page: Page): Promise<void> {
+	const endCard = page.getByRole('dialog', { name: 'End of the Prologue' });
+	await expect(endCard).toBeVisible({ timeout: expectTimeout(30_000) });
+	await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0);
+
+	// The terminal autosave carries the whole run: every quest done, the gear
+	// and progression earned along the way, and no pending effect.
+	const envelope = await readSlotEnvelope(page);
+	const terminal = envelope?.slots[0]?.state as
+		| {
+				mapId?: string;
+				player?: { level?: number; xp?: number };
+				equipment?: { weapon?: string | null; accessory?: string | null };
+				inventory?: { equipment?: string[] };
+				wallet?: { coins?: number };
+				quests?: {
+					entries?: Record<string, { status?: string }>;
+					pendingEffects?: unknown[];
+				};
+				seenDiscoveries?: string[];
+		  }
+		| undefined;
+	expect(terminal?.mapId).toBe('overworld');
+	expect(terminal?.quests?.pendingEffects).toEqual([]);
+	const entries = Object.values(terminal?.quests?.entries ?? {});
+	expect(entries).toHaveLength(8);
+	expect(entries.every((entry) => entry.status === 'completed')).toBe(true);
+	expect(terminal?.equipment?.weapon).toBe('hunters-knife');
+	expect(terminal?.equipment?.accessory).toBe('ancestral-amulet');
+	expect(terminal?.inventory?.equipment).toContain('practice-spear');
+	expect(terminal?.player?.level ?? 1).toBeGreaterThan(1);
+	expect(terminal?.wallet?.coins ?? 0).toBeGreaterThan(20);
+	expect(terminal?.seenDiscoveries).toContain('ridge-overlook');
+}
+
+test('a continuous New Run carries one save from the dream through every trial to the prologue end', async ({
+	page
+}) => {
+	// One page, one real save: the whole prologue from the title screen with
+	// keyboard travel, story talks, trials, the raid and the escape. No seeded
+	// state, reload or second page carries progress between fights.
+	test.setTimeout(testTimeout(1_200_000));
+	await page.setViewportSize({ width: 640, height: 360 });
+	await installInstantPreferences(page);
+	await installRuntimeProbes(page);
+	await startNewRunFromTitle(page, { movementDiagnostics: true });
+	await expect(page.locator('canvas')).toBeVisible();
+	await journeyDreamHunt(page);
+	await journeyFromMorning(page);
+	await journeyEveningToEnd(page);
+	await expectJourneyPrologueEnd(page);
+});
+
 test('game route boots', async ({ page }) => {
 	await startMorningThroughOpening(page);
 
@@ -3825,6 +5930,11 @@ test('the dream wolf opens still, teaches every lesson step and a win moves the 
 	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('0 of 5 Nerve');
 	await waitForHud(page, (hud) => hud.battle?.active?.lesson?.done === true, 10_000);
 	await expect(page.getByTestId('battle-lesson').locator('.lesson-step.done')).toHaveCount(5);
+	const compactLessonDone = page.getByTestId('battle-lesson').locator('.lesson-compact');
+	await expect(compactLessonDone).toBeVisible();
+	await expect(compactLessonDone.locator('.lesson-count')).toHaveText('5 / 5');
+	await expect(compactLessonDone.locator('.lesson-current')).toContainText('Call your family');
+	await expect(compactLessonDone.locator('.lesson-current')).toHaveClass(/done/);
 	await expect(page.getByTestId('battle-ally-move').first()).toBeDisabled();
 
 	// Grik stands his ground; the pack falls and the faced fight returns to the
