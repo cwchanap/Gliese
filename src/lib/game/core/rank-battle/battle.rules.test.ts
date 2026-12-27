@@ -628,6 +628,12 @@ describe('allies', () => {
 		const legacy = make({ foes: [foe('forest-wolf', 1)], ally: true });
 		expect(legacy.allies.map((ally) => ally.allyId)).toEqual(['drogg']);
 
+		const crossingPair = make({ foes: [foe('forest-wolf', 1)], allies: ['drogg', 'lirra'] });
+		expect(crossingPair.allies.map((ally) => [ally.allyId, ally.spot])).toEqual([
+			['drogg', ours(2, 'back')],
+			['lirra', ours(0, 'back')]
+		]);
+
 		for (const allies of [
 			['drogg', 'borak', 'lirra'],
 			['drogg', 'drogg']

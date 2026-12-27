@@ -224,7 +224,6 @@ const allyPreferredSpots: Record<RankAllyId, Spot> = {
 	lirra: { side: 'ours', lane: 2, rank: 'back' },
 	borak: { side: 'ours', lane: 0, rank: 'back' }
 };
-const backLanes: Lane[] = [2, 0, 1];
 
 function resolveAllyIds(setup: RankBattleSetup): RankAllyId[] {
 	const ids = setup.allies !== undefined ? [...setup.allies] : setup.ally ? ['drogg' as const] : [];
@@ -254,10 +253,10 @@ function placeAllies(allyIds: RankAllyId[]): RankAlly[] {
 
 	return allyIds.map((allyId) => {
 		const preferred = allyPreferredSpots[allyId];
+		// Drogg and Lirra share the far corner but never fight together; if a test
+		// fields them together anyway, the second one takes Borak's empty corner.
 		const spot = taken.some((other) => sameSpot(other, preferred))
-			? (backLanes
-					.map((lane): Spot => ({ side: 'ours', lane, rank: 'back' }))
-					.find((candidate) => !taken.some((other) => sameSpot(other, candidate))) ?? preferred)
+			? { side: 'ours' as const, lane: 0 as const, rank: 'back' as const }
 			: preferred;
 		taken.push(spot);
 
@@ -776,9 +775,7 @@ function enter(foe: RankFoe, stage: FoeStage, now: number, ms: number) {
 	foe.stageEndsAt = now + ms;
 }
 
-function heldMs(foe: RankFoe): number {
-	const profile = profileFor(foe.enemyId);
-	if (profile.attack === 'spit') return 0;
+function heldMs(profile: { heldMs: number; phaseTwo?: { heldMs: number } }, foe: RankFoe): number {
 	return foe.phase === 2 && profile.phaseTwo ? profile.phaseTwo.heldMs : profile.heldMs;
 }
 
@@ -876,7 +873,7 @@ function arrive(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 		foe.flankedByHero = false;
 		foe.secondChargeDue = false;
 		foe.secondCharge = false;
-		enter(foe, 'held', state.now, heldMs(foe));
+		enter(foe, 'held', state.now, heldMs(profile, foe));
 		events.push({ type: 'held', unitId: foe.unitId });
 		gainNerve(state, 1);
 	} else {

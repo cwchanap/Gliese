@@ -190,12 +190,7 @@ function createPolicy(kind: PolicyKind): Policy {
 					random
 				);
 				if (now >= readyAt && now >= hero.nextStepAt && now >= hero.staggeredUntil) {
-					const free = freeDirections(state);
-					const sideways = free.filter((direction) => direction === 'up' || direction === 'down');
-					const direction =
-						sideways[Math.floor(random() * sideways.length)] ??
-						free[Math.floor(random() * free.length)] ??
-						null;
+					const direction = escapeDirection(state, true, random);
 					if (direction) return { ...idle, press: direction };
 				}
 			}
