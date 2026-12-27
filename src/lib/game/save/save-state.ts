@@ -41,12 +41,12 @@ import {
 } from '$lib/game/core/shop';
 import type { Direction } from '$lib/game/core/types';
 import {
-	collectQuestSceneIds,
 	getQuest,
 	isQuestId,
 	type QuestDefinition,
 	type QuestEffect
 } from '$lib/game/content/quests';
+import { collectReferencedSceneIds } from '$lib/game/content/story-references';
 
 export const SAVE_STATE_VERSION = 14 as const;
 
@@ -306,19 +306,22 @@ function isQuestState(value: unknown): value is QuestState {
 	);
 }
 
-const RESOLVABLE_SCENE_IDS = new Set([
-	...collectQuestSceneIds(),
-	...Object.values(maps).flatMap((map) =>
-		(map.discoveries ?? []).flatMap((discovery) => (discovery.sceneId ? [discovery.sceneId] : []))
-	)
-]);
+const REFERENCED_SCENE_IDS = new Set(collectReferencedSceneIds());
+// The first GLIESE-72 PR head queued this scene after `heed-mott` before its
+// wiring was held for the battle swap. Both catalogs still contain it, so a
+// checkpoint written by that build remains finishable here.
+const COMPATIBLE_UNREFERENCED_SCENE_IDS = new Set(['prologue.why-alone']);
 
 function isQuestEffect(value: unknown): value is QuestEffect {
 	if (!isRecord(value)) return false;
 	if (value.type === 'show-prologue-end') return true;
 	if (value.type === 'show-chapter-title') return true;
 	if (value.type === 'play-scene') {
-		return typeof value.sceneId === 'string' && RESOLVABLE_SCENE_IDS.has(value.sceneId);
+		return (
+			typeof value.sceneId === 'string' &&
+			(REFERENCED_SCENE_IDS.has(value.sceneId) ||
+				COMPATIBLE_UNREFERENCED_SCENE_IDS.has(value.sceneId))
+		);
 	}
 	return (
 		value.type === 'move-player' &&

@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, resolve } from 'node:path';
 
 import { maps } from '../src/lib/game/content/maps';
-import { collectQuestSceneIds, questList } from '../src/lib/game/content/quests';
+import { questList } from '../src/lib/game/content/quests';
+import { collectReferencedSceneIds } from '../src/lib/game/content/story-references';
 import { shopList } from '../src/lib/game/content/shops';
 
 /**
@@ -77,14 +78,7 @@ export function collectStoryContentReferences(): StoryContentReferences {
 		questIds: questList.map((quest) => quest.id),
 		objectiveIds: questList.flatMap((quest) => quest.objectives.map((objective) => objective.id)),
 		shopIds: shopList.map((shop) => shop.id),
-		sceneIds: [
-			...collectQuestSceneIds(),
-			...mapList.flatMap((map) =>
-				(map.discoveries ?? []).flatMap((discovery) =>
-					discovery.sceneId ? [discovery.sceneId] : []
-				)
-			)
-		],
+		sceneIds: collectReferencedSceneIds(),
 		npcPlacements: mapList.flatMap((map) =>
 			(map.npcs ?? []).map((npc) => [map.id, npc.dialogueId] as const)
 		)
