@@ -645,6 +645,7 @@ type JourneyWalkGrid = {
 	cols: number;
 	rows: number;
 	blocked: Uint8Array;
+	penalty: Uint8Array;
 };
 
 const journeyGridCache = new Map<string, JourneyWalkGrid>();
@@ -743,6 +744,24 @@ function markJourneyGridCircle(grid: JourneyWalkGrid, x: number, y: number, radi
 			const dx = cx - x;
 			const dy = cy - y;
 			if (dx * dx + dy * dy <= radiusSquared) blocked[row * cols + col] = 1;
+		}
+	}
+}
+
+function markJourneyGridPenalty(grid: JourneyWalkGrid, x: number, y: number, radius: number): void {
+	const { cellSize, cols, rows, penalty } = grid;
+	const minCol = Math.max(0, Math.floor((x - radius) / cellSize));
+	const maxCol = Math.min(cols - 1, Math.floor((x + radius) / cellSize));
+	const minRow = Math.max(0, Math.floor((y - radius) / cellSize));
+	const maxRow = Math.min(rows - 1, Math.floor((y + radius) / cellSize));
+	const radiusSquared = radius * radius;
+	for (let row = minRow; row <= maxRow; row += 1) {
+		for (let col = minCol; col <= maxCol; col += 1) {
+			const cx = (col + 0.5) * cellSize;
+			const cy = (row + 0.5) * cellSize;
+			const dx = cx - x;
+			const dy = cy - y;
+			if (dx * dx + dy * dy <= radiusSquared) penalty[row * cols + col] = 8;
 		}
 	}
 }
@@ -928,7 +947,13 @@ function buildJourneyWalkGrid(
 		}
 	}
 
-	const grid: JourneyWalkGrid = { cellSize, cols, rows, blocked };
+	const grid: JourneyWalkGrid = {
+		cellSize,
+		cols,
+		rows,
+		blocked,
+		penalty: new Uint8Array(cols * rows)
+	};
 	for (const prop of map.interiorProps ?? []) {
 		if (prop.collision) {
 			markJourneyGridRect(
@@ -957,7 +982,7 @@ function buildJourneyWalkGrid(
 	}
 	for (const encounter of map.encounters ?? []) {
 		if (!avoid.includes(encounter.id)) continue;
-		markJourneyGridCircle(grid, encounter.x, encounter.y, 215);
+		markJourneyGridPenalty(grid, encounter.x, encounter.y, 215);
 	}
 	journeyGridCache.set(key, grid);
 	return grid;
@@ -1029,7 +1054,9 @@ function findJourneyPath(
 	const heuristic = (index: number) => {
 		const col = index % cols;
 		const row = (index - col) / cols;
-		return Math.abs(col - goalCol) + Math.abs(row - goalRow);
+		const dx = Math.abs(col - goalCol);
+		const dy = Math.abs(row - goalRow);
+		return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
 	};
 	const heap: number[] = [];
 	const lessNode = (left: number, right: number) => {
@@ -1099,14 +1126,33 @@ function findJourneyPath(
 			[1, 0],
 			[-1, 0],
 			[0, 1],
-			[0, -1]
+			[0, -1],
+			[1, 1],
+			[1, -1],
+			[-1, 1],
+			[-1, -1]
 		] as const) {
 			const nextCol = col + dc;
 			const nextRow = row + dr;
 			if (nextCol < 0 || nextRow < 0 || nextCol >= cols || nextRow >= rows) continue;
 			const next = nextRow * cols + nextCol;
 			if (blocked[next] || closed[next]) continue;
-			const tentative = gScore[current]! + 1;
+			let stepCost = 1;
+			if (dc !== 0 && dr !== 0) {
+				const sideCol = row * cols + nextCol;
+				const sideRow = nextRow * cols + col;
+				if (blocked[sideCol] || blocked[sideRow]) continue;
+				// Never cut a corner through an avoided encounter's zone.
+				if (
+					(grid.penalty[next] ?? 0) > 0 ||
+					(grid.penalty[sideCol] ?? 0) > 0 ||
+					(grid.penalty[sideRow] ?? 0) > 0
+				) {
+					continue;
+				}
+				stepCost = Math.SQRT2;
+			}
+			const tentative = gScore[current]! + stepCost + (grid.penalty[next] ?? 0);
 			if (tentative < gScore[next]!) {
 				cameFrom[next] = current;
 				gScore[next] = tentative;
@@ -1184,63 +1230,133 @@ async function moveJourneySteps(
 				}
 				window.dispatchEvent(event);
 			};
-			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 			const initial = interrupted();
 			if (initial) return initial;
 			const startedAt = performance.now();
+			type AxisPlan = {
+				axis: 'x' | 'y';
+				key: string;
+				target: number;
+				sign: 1 | -1;
+				done: boolean;
+				keyDown: boolean;
+				last: number;
+			};
 			for (const step of moves) {
 				const state = interrupted();
 				if (state) return state;
 				const start = readPosition();
 				if (!start) return 'timeout';
-				const coordinate = step.axis === 'x' ? start.x : start.y;
-				const perpendicular = step.axis === 'x' ? start.y : start.x;
-				const positive = step.value >= coordinate;
-				if (Math.abs(step.value - coordinate) <= 4) continue;
-				let crossed = false;
+				const plannedAxes: AxisPlan[] = [];
+				let cardinalStep: JourneyCardinalMove | null = null;
+				if ('diagonal' in step) {
+					for (const [axis, key, target] of [
+						['x', step.xKey, step.x],
+						['y', step.yKey, step.y]
+					] as const) {
+						const current = axis === 'x' ? start.x : start.y;
+						plannedAxes.push({
+							axis,
+							key,
+							target,
+							sign: target >= current ? 1 : -1,
+							done: Math.abs(target - current) <= 4,
+							keyDown: false,
+							last: current
+						});
+					}
+				} else {
+					cardinalStep = step;
+					const current = step.axis === 'x' ? start.x : start.y;
+					plannedAxes.push({
+						axis: step.axis,
+						key: step.key,
+						target: step.value,
+						sign: step.value >= current ? 1 : -1,
+						done: Math.abs(step.value - current) <= 4,
+						keyDown: false,
+						last: current
+					});
+				}
+				const cardinalSide = cardinalStep ? (cardinalStep.axis === 'x' ? start.y : start.x) : null;
+				let lastProgressAt = performance.now();
+				let wake: (() => void) | null = null;
+				const releaseAxis = (axis: AxisPlan) => {
+					if (!axis.keyDown) return;
+					axis.keyDown = false;
+					dispatchKey('keyup', axis.key);
+				};
+				const checkPoint = (point: JourneyPoint) => {
+					let allDone = true;
+					for (const axis of plannedAxes) {
+						if (axis.done) continue;
+						const value = axis.axis === 'x' ? point.x : point.y;
+						if (
+							(axis.sign > 0 && value >= axis.target - 4) ||
+							(axis.sign < 0 && value <= axis.target + 4)
+						) {
+							axis.done = true;
+							releaseAxis(axis);
+							continue;
+						}
+						allDone = false;
+						if (Math.abs(value - axis.last) > 0.25) {
+							axis.last = value;
+							lastProgressAt = performance.now();
+						}
+					}
+					return allDone;
+				};
 				const onMove = (event: Event) => {
 					const point = (event as CustomEvent<PlayerMovementDiagnostic>).detail?.resolvedPosition;
 					if (!point) return;
-					const value = step.axis === 'x' ? point.x : point.y;
-					const side = step.axis === 'x' ? point.y : point.x;
-					if (Math.abs(side - perpendicular) > 8) return;
-					if ((positive && value >= step.value - 4) || (!positive && value <= step.value + 4)) {
-						crossed = true;
-						dispatchKey('keyup', step.key);
+					if (cardinalSide !== null && cardinalStep) {
+						const side = cardinalStep.axis === 'x' ? point.y : point.x;
+						if (Math.abs(side - cardinalSide) > 8) return;
 					}
+					if (checkPoint(point)) wake?.();
 				};
+				if (plannedAxes.every((axis) => axis.done)) continue;
 				window.addEventListener('gliese:player-movement-diagnostic', onMove);
-				dispatchKey('keydown', step.key);
+				for (const axis of plannedAxes) {
+					if (axis.done) continue;
+					axis.keyDown = true;
+					dispatchKey('keydown', axis.key);
+				}
+				const waitTick = () =>
+					new Promise<void>((resolve) => {
+						let settled = false;
+						const finish = () => {
+							if (settled) return;
+							settled = true;
+							clearTimeout(timer);
+							if (wake === finish) wake = null;
+							resolve();
+						};
+						const timer = setTimeout(finish, 20);
+						wake = finish;
+					});
 				try {
-					let lastValue = coordinate;
-					let lastProgressAt = performance.now();
-					while (performance.now() - startedAt < 90_000) {
-						await wait(20);
+					let done = checkPoint(start);
+					while (!done) {
+						await waitTick();
 						const interruptedNow = interrupted();
 						if (interruptedNow) return interruptedNow;
 						const point = readPosition();
-						if (!point) continue;
-						const value = step.axis === 'x' ? point.x : point.y;
-						const side = step.axis === 'x' ? point.y : point.x;
-						if (Math.abs(side - perpendicular) > 8) return 'stuck';
-						if (
-							crossed ||
-							(positive && value >= step.value - 4) ||
-							(!positive && value <= step.value + 4)
-						) {
-							break;
+						if (point) {
+							if (cardinalStep && cardinalSide !== null) {
+								const side = cardinalStep.axis === 'x' ? point.y : point.x;
+								if (Math.abs(side - cardinalSide) > 8) return 'stuck';
+							}
+							done = checkPoint(point);
+							if (done) break;
 						}
-						if (Math.abs(value - lastValue) > 0.25) {
-							lastValue = value;
-							lastProgressAt = performance.now();
-						} else if (performance.now() - lastProgressAt > 700) {
-							return 'stuck';
-						}
+						if (performance.now() - lastProgressAt > 700) return 'stuck';
+						if (performance.now() - startedAt >= 90_000) return 'timeout';
 					}
-					if (performance.now() - startedAt >= 90_000) return 'timeout';
 				} finally {
 					window.removeEventListener('gliese:player-movement-diagnostic', onMove);
-					dispatchKey('keyup', step.key);
+					for (const axis of plannedAxes) releaseAxis(axis);
 				}
 			}
 			return 'arrived';
@@ -1251,8 +1367,11 @@ async function moveJourneySteps(
 
 function journeyRunWaypoints(points: readonly JourneyPoint[]): JourneyPoint[] {
 	if (points.length <= 2) return [...points];
-	const directionBetween = (from: JourneyPoint, to: JourneyPoint) =>
-		to.x !== from.x ? `x${Math.sign(to.x - from.x)}` : `y${Math.sign(to.y - from.y)}`;
+	const directionBetween = (from: JourneyPoint, to: JourneyPoint) => {
+		const dx = Math.abs(to.x - from.x) <= 1 ? 0 : Math.sign(to.x - from.x);
+		const dy = Math.abs(to.y - from.y) <= 1 ? 0 : Math.sign(to.y - from.y);
+		return `${dx}:${dy}`;
+	};
 	const waypoints: JourneyPoint[] = [points[0]!];
 	let direction = directionBetween(points[0]!, points[1]!);
 	for (let index = 1; index < points.length - 1; index += 1) {
@@ -1281,12 +1400,21 @@ function journeyPathPoints(
 	return cells.map((cell) => journeyCellCenter(grid, cell));
 }
 
-type JourneyMoveStep = { axis: 'x' | 'y'; key: MoveKey; value: number };
+type JourneyCardinalMove = { axis: 'x' | 'y'; key: MoveKey; value: number };
+type JourneyDiagonalMove = {
+	diagonal: true;
+	xKey: MoveKey;
+	yKey: MoveKey;
+	x: number;
+	y: number;
+};
+type JourneyMoveStep = JourneyCardinalMove | JourneyDiagonalMove;
 
 function journeyStepsFromPoints(
 	points: readonly JourneyPoint[],
 	start: JourneyPoint,
-	budget = Number.POSITIVE_INFINITY
+	budget = Number.POSITIVE_INFINITY,
+	allowDiagonal = true
 ): JourneyMoveStep[] {
 	if (points.length === 0) return [];
 	const waypoints = journeyRunWaypoints(points);
@@ -1296,6 +1424,26 @@ function journeyStepsFromPoints(
 	for (const waypoint of waypoints) {
 		const dx = waypoint.x - previous.x;
 		const dy = waypoint.y - previous.y;
+		if (
+			allowDiagonal &&
+			Math.abs(dx) > 4 &&
+			Math.abs(dy) > 4 &&
+			Math.abs(Math.abs(dx) - Math.abs(dy)) <= 1 &&
+			remaining === Number.POSITIVE_INFINITY
+		) {
+			const x = previous.x + dx;
+			const y = previous.y + dy;
+			const diagonalStep: JourneyDiagonalMove = {
+				diagonal: true,
+				xKey: dx > 0 ? 'd' : 'a',
+				yKey: dy > 0 ? 's' : 'w',
+				x,
+				y
+			};
+			steps.push(diagonalStep);
+			previous = { x, y };
+			continue;
+		}
 		if (Math.abs(dx) > 4 && remaining > 0) {
 			const magnitude = Math.min(Math.abs(dx), remaining);
 			steps.push({
@@ -1327,20 +1475,18 @@ function journeyEscapeSteps(
 	from: JourneyPoint,
 	target: JourneyPoint,
 	fightEncounterId: string | undefined
-): JourneyMoveStep[] {
+): JourneyCardinalMove[] {
 	const gated = journeyGatedMap(mapId, objective);
 	const avoidEncounters = (gated.encounters ?? [])
 		.filter((encounter) => encounter.id !== fightEncounterId)
 		.map((encounter) => encounter.id);
-	let grid = buildJourneyWalkGrid(mapId, objective, { avoidEncounters });
-	let path = findJourneyPathToPoint(grid, from, target);
-	if (!path && avoidEncounters.length > 0) {
-		grid = buildJourneyWalkGrid(mapId, objective, {});
-		path = findJourneyPathToPoint(grid, from, target);
-	}
+	const grid = buildJourneyWalkGrid(mapId, objective, { avoidEncounters });
+	const path = findJourneyPathToPoint(grid, from, target);
 	if (!path) return [];
 	const points = journeyPathPoints(grid, path, from);
-	return journeyStepsFromPoints(points, from, 480);
+	return journeyStepsFromPoints(points, from, 320, false).filter(
+		(step): step is JourneyCardinalMove => !('diagonal' in step)
+	);
 }
 
 async function followJourneyPath(
@@ -1364,148 +1510,120 @@ async function journeyClearedEncounters(page: Page): Promise<readonly string[]> 
 	return state?.flags?.clearedEncounters ?? [];
 }
 
-async function advanceJourneyDialogue(page: Page): Promise<void> {
-	for (let press = 0; press < 80; press += 1) {
-		const state = await page.evaluate(() => {
-			const panel = document.querySelector('dialog.jrpg-dialogue-panel');
-			if (panel instanceof HTMLElement) panel.focus({ preventScroll: true });
-			const dialogue = (window as GlieseProbeWindow).__glieseLastHudState?.dialogue as
-				| { id?: string; lineIndex?: number; choices?: unknown[] }
-				| null
-				| undefined;
-			if (!dialogue) return null;
-			return {
-				key: `${dialogue.id ?? ''}:${dialogue.lineIndex ?? 0}:${dialogue.choices?.length ?? 0}`,
-				choices: Array.isArray(dialogue.choices) ? dialogue.choices.length : 0
-			};
-		});
-		if (!state) return;
-		if (state.choices > 0) {
-			throw new Error(`journey dialogue ${state.key} opened choices`);
-		}
-		await page.keyboard.press('Enter');
-		const awaitAdvance = () =>
-			page.waitForFunction(
-				(prevKey) => {
-					const dialogue = (window as GlieseProbeWindow).__glieseLastHudState?.dialogue as
-						| { id?: string; lineIndex?: number; choices?: unknown[] }
-						| null
-						| undefined;
-					if (!dialogue) return true;
-					const key = `${dialogue.id ?? ''}:${dialogue.lineIndex ?? 0}:${dialogue.choices?.length ?? 0}`;
-					return key !== prevKey;
-				},
-				state.key,
-				{ timeout: 5_000, polling: 30 }
-			);
-		try {
-			await awaitAdvance();
-		} catch {
-			await page
-				.locator('dialog.jrpg-dialogue-panel')
-				.focus()
-				.catch(() => {});
-			await page.keyboard.press('Enter');
-			await awaitAdvance();
-		}
-	}
-	throw new Error('journey dialogue did not close after 80 advances');
-}
-
-let journeySettleSequence = 0;
-
 async function settleJourney(
 	page: Page,
 	options: { watchEndCard?: boolean; timeoutMs?: number } = {}
 ): Promise<void> {
 	const deadline = Date.now() + (options.timeoutMs ?? 180_000);
-	const token = ++journeySettleSequence;
-	type SettleOutcome = 'settled' | 'battle' | 'dialogue' | 'end';
-	try {
-		while (Date.now() < deadline) {
-			await page.evaluate(
-				({ token, watchEndCard }) => {
-					(
-						window as GlieseProbeWindow & {
-							__glieseJourneySettle?: {
-								token: number;
-								since: number | null;
-								watchEndCard: boolean;
-							};
-						}
-					).__glieseJourneySettle = { token, since: null, watchEndCard };
-				},
-				{ token, watchEndCard: Boolean(options.watchEndCard) }
-			);
-			const remaining = Math.max(1_000, deadline - Date.now());
-			const handle = await page.waitForFunction(
-				(requestedToken) => {
-					const probeWindow = window as GlieseProbeWindow & {
-						__glieseJourneySettle?: {
-							token: number;
-							since: number | null;
-							watchEndCard: boolean;
-						};
-					};
-					const tracker = probeWindow.__glieseJourneySettle;
-					if (!tracker || tracker.token !== requestedToken) return null;
+	const watchEndCard = Boolean(options.watchEndCard);
+	while (Date.now() < deadline) {
+		const remaining = Math.max(1_000, deadline - Date.now());
+		const outcome = await page.evaluate(
+			async ({ watchEndCard: watchEnd, timeoutMs }) => {
+				const probeWindow = window as GlieseProbeWindow;
+				const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+				const startedAt = performance.now();
+				let stableSince: number | null = null;
+				const pressEnter = (panel: HTMLDialogElement) => {
+					const event = new KeyboardEvent('keydown', {
+						key: 'Enter',
+						code: 'Enter',
+						keyCode: 13,
+						which: 13,
+						bubbles: true,
+						cancelable: true
+					});
+					try {
+						Object.defineProperty(event, 'keyCode', { configurable: true, value: 13 });
+						Object.defineProperty(event, 'which', { configurable: true, value: 13 });
+					} catch {
+						// Modern key fields suffice where legacy fields are read-only.
+					}
+					panel.dispatchEvent(event);
+				};
+				while (performance.now() - startedAt < timeoutMs) {
 					const hud = probeWindow.__glieseLastHudState;
-					if (!hud) return null;
+					if (!hud) {
+						stableSince = null;
+						await wait(20);
+						continue;
+					}
 					if (hud.battle?.phase === 'active' || hud.battle?.phase === 'summary') {
-						tracker.since = null;
 						return 'battle';
 					}
 					if (hud.dialogue) {
-						tracker.since = null;
-						return 'dialogue';
+						stableSince = null;
+						const dialogue = hud.dialogue as {
+							id?: string;
+							lineIndex?: number;
+							choices?: unknown[];
+						};
+						if (Array.isArray(dialogue.choices) && dialogue.choices.length > 0) {
+							throw new Error(`journey dialogue ${dialogue.id ?? ''} opened choices`);
+						}
+						const panel = document.querySelector<HTMLDialogElement>('dialog.jrpg-dialogue-panel');
+						if (!panel) {
+							await wait(10);
+							continue;
+						}
+						panel.focus({ preventScroll: true });
+						const key = `${dialogue.id ?? ''}:${dialogue.lineIndex ?? 0}`;
+						pressEnter(panel);
+						const syncNow = probeWindow.__glieseLastHudState?.dialogue as
+							| { id?: string; lineIndex?: number }
+							| null
+							| undefined;
+						const syncKey = syncNow ? `${syncNow.id ?? ''}:${syncNow.lineIndex ?? 0}` : 'closed';
+						let advanced = syncKey !== key;
+						if (advanced) {
+							// Let Svelte flush the next line's props/reveal before the next Enter.
+							await Promise.resolve();
+							await Promise.resolve();
+						} else {
+							const advanceDeadline = performance.now() + 1_000;
+							while (performance.now() < advanceDeadline) {
+								await wait(5);
+								const now = probeWindow.__glieseLastHudState?.dialogue as
+									| { id?: string; lineIndex?: number }
+									| null
+									| undefined;
+								if (!now || `${now.id ?? ''}:${now.lineIndex ?? 0}` !== key) {
+									advanced = true;
+									break;
+								}
+							}
+						}
+						if (!advanced) {
+							throw new Error(`journey dialogue did not advance at ${key}`);
+						}
+						continue;
 					}
-					if (tracker.watchEndCard && document.querySelector('.prologue-end-card')) {
-						return 'end';
-					}
-					if (document.querySelector('[data-testid="chapter-title-card"]')) {
-						tracker.since = null;
-						return null;
-					}
+					if (watchEnd && document.querySelector('.prologue-end-card')) return 'end';
+					const titleCard = document.querySelector('[data-testid="chapter-title-card"]');
 					const menu = document.querySelector('button.jrpg-command-toggle');
 					const menuVisible = menu instanceof HTMLElement && menu.getClientRects().length > 0;
-					if (hud.storyEffectPending || hud.fieldHidden || !menuVisible) {
-						tracker.since = null;
-						return null;
+					if (titleCard || hud.storyEffectPending || hud.fieldHidden || !menuVisible) {
+						stableSince = null;
+						await wait(15);
+						continue;
 					}
-					if (tracker.since === null) tracker.since = performance.now();
-					return performance.now() - tracker.since >= 160 ? 'settled' : null;
-				},
-				token,
-				{ timeout: remaining, polling: 40 }
-			);
-			const outcome = (await handle.jsonValue()) as SettleOutcome;
-			if (outcome === 'end' || outcome === 'settled') return;
-			if (outcome === 'dialogue') {
-				await advanceJourneyDialogue(page);
-				continue;
-			}
-			if (outcome === 'battle') {
-				await fleeJourneyBattle(page);
-				continue;
-			}
-		}
-		throw new Error('journey did not settle');
-	} catch (error) {
-		if (error instanceof Error && error.message === 'journey did not settle') throw error;
-		const snapshot = await readJourneySnapshot(page).catch(() => null);
-		throw new Error(`journey did not settle (${JSON.stringify(snapshot)})`, { cause: error });
-	} finally {
-		await page
-			.evaluate((requestedToken) => {
-				const probeWindow = window as GlieseProbeWindow & {
-					__glieseJourneySettle?: { token: number; since: number | null; watchEndCard: boolean };
-				};
-				if (probeWindow.__glieseJourneySettle?.token === requestedToken) {
-					probeWindow.__glieseJourneySettle = undefined;
+					if (stableSince === null) stableSince = performance.now();
+					if (performance.now() - stableSince >= 110) return 'settled';
+					await wait(15);
 				}
-			}, token)
-			.catch(() => {});
+				return 'timeout';
+			},
+			{ watchEndCard, timeoutMs: remaining }
+		);
+		if (outcome === 'settled' || outcome === 'end') return;
+		if (outcome === 'battle') {
+			await fleeJourneyBattle(page);
+			continue;
+		}
+		const snapshot = await readJourneySnapshot(page).catch(() => null);
+		throw new Error(`journey did not settle (${JSON.stringify(snapshot)})`);
 	}
+	throw new Error('journey did not settle (deadline)');
 }
 
 async function handleJourneyBattle(page: Page): Promise<'summary' | 'none'> {
@@ -1578,7 +1696,7 @@ type JourneyRankSpot = { lane: JourneyRankLane; rank: JourneyRank };
 
 async function sprintAfterFlee(
 	page: Page,
-	steps: readonly JourneyMoveStep[],
+	steps: readonly JourneyCardinalMove[],
 	toward?: JourneyPoint
 ): Promise<void> {
 	await page.evaluate(
@@ -1680,7 +1798,7 @@ async function sprintAfterFlee(
 
 async function fleeJourneyBattle(
 	page: Page,
-	escapeSteps?: readonly JourneyMoveStep[],
+	escapeSteps?: readonly JourneyCardinalMove[],
 	escapeToward?: JourneyPoint
 ): Promise<void> {
 	const battle = page.getByTestId('battle-hud');
@@ -1807,7 +1925,7 @@ async function resolveInterruptedJourneyBattle(
 	mapId: string,
 	objective: string,
 	fightEncounterId: string | undefined,
-	escapeSteps?: readonly JourneyMoveStep[],
+	escapeSteps?: readonly JourneyCardinalMove[],
 	escapeToward?: JourneyPoint
 ): Promise<boolean> {
 	const isTarget =
@@ -1831,12 +1949,15 @@ async function goToJourneyPoint(
 		fightEncounterId?: string;
 		timeoutMs?: number;
 		goalAccept?: (point: JourneyPoint) => boolean;
+		initialSnapshot?: JourneySnapshot;
 	} = {}
 ): Promise<'arrived' | 'battle' | 'story'> {
 	const deadline = Date.now() + (options.timeoutMs ?? 240_000);
 	let stuckAttempts = 0;
+	let pendingSnapshot = options.initialSnapshot;
 	while (Date.now() < deadline) {
-		const snapshot = await readJourneySnapshot(page);
+		const snapshot = pendingSnapshot ?? (await readJourneySnapshot(page));
+		pendingSnapshot = undefined;
 		if (snapshot.mapId === null || snapshot.x === null || snapshot.y === null) {
 			await page.waitForTimeout(40);
 			continue;
@@ -1895,26 +2016,17 @@ async function goToJourneyPoint(
 		const avoidEncounters = (gated.encounters ?? [])
 			.filter((encounter) => encounter.id !== options.fightEncounterId)
 			.map((encounter) => encounter.id);
-		let grid = buildJourneyWalkGrid(walkMapId, objective, {
+		const grid = buildJourneyWalkGrid(walkMapId, objective, {
 			avoidEncounters,
 			targetTransitionId
 		});
 		const goalAccept = walkMapId === mapId ? options.goalAccept : undefined;
-		let path = findJourneyPathToPoint(
+		const path = findJourneyPathToPoint(
 			grid,
 			{ x: snapshot.x, y: snapshot.y },
 			{ x: walkX, y: walkY },
 			goalAccept
 		);
-		if (!path && avoidEncounters.length > 0) {
-			grid = buildJourneyWalkGrid(walkMapId, objective, { targetTransitionId });
-			path = findJourneyPathToPoint(
-				grid,
-				{ x: snapshot.x, y: snapshot.y },
-				{ x: walkX, y: walkY },
-				goalAccept
-			);
-		}
 		if (!path) {
 			throw new Error(
 				`No journey path on ${walkMapId} at ${objective} from (${snapshot.x.toFixed(0)},${snapshot.y.toFixed(0)}) to (${walkX.toFixed(0)},${walkY.toFixed(0)})`
@@ -1958,7 +2070,6 @@ async function goToJourneyPoint(
 		}
 		if (result === 'map') {
 			await settleJourney(page);
-			await page.waitForTimeout(80);
 			continue;
 		}
 		if (result === 'stuck' || result === 'timeout') {
@@ -1981,18 +2092,12 @@ async function goToJourneyPoint(
 	throw new Error(`journey goTo timed out to ${mapId} (${targetX},${targetY})`);
 }
 
-async function journeyObjectiveSnapshot(page: Page): Promise<{
-	objective: string;
-	questId: string | null;
-	progress: number | null;
-}> {
+async function journeyObjectiveSnapshot(
+	page: Page
+): Promise<JourneySnapshot & { objective: string }> {
 	const snapshot = await readJourneySnapshot(page);
 	if (!snapshot.objective) throw new Error('journey has no current objective');
-	return {
-		objective: snapshot.objective,
-		questId: snapshot.questId,
-		progress: snapshot.progress
-	};
+	return { ...snapshot, objective: snapshot.objective };
 }
 
 function journeyDiscoveryGoalAccept(
@@ -2033,77 +2138,122 @@ function journeyTalkGoalAccept(
 	};
 }
 
-async function ensureJourneyInReach(
+async function interactJourneyInPage(
 	page: Page,
-	expectedId: string,
+	expectedInReach: string,
 	targetX: number,
 	targetY: number
-): Promise<void> {
-	for (let attempt = 0; attempt < 12; attempt += 1) {
-		const hud = await readHudState(page);
-		if (hud?.inReach === expectedId) return;
-		const snapshot = await readJourneySnapshot(page);
-		if (snapshot.x === null || snapshot.y === null) {
-			await page.waitForTimeout(40);
-			continue;
-		}
-		const dx = targetX - snapshot.x;
-		const dy = targetY - snapshot.y;
-		const horizontal = Math.abs(dx) >= Math.abs(dy);
-		const key = horizontal ? (dx >= 0 ? 'd' : 'a') : dy >= 0 ? 's' : 'w';
-		await page.evaluate(async (pressedKey) => {
-			const keyCode = pressedKey.toUpperCase().charCodeAt(0);
-			const event = new KeyboardEvent('keydown', {
-				bubbles: true,
-				cancelable: true,
-				key: pressedKey,
-				code: `Key${pressedKey.toUpperCase()}`,
-				location: 0,
-				repeat: false
-			});
-			for (const field of ['keyCode', 'which'] as const) {
-				try {
-					Object.defineProperty(event, field, { configurable: true, value: keyCode });
-				} catch {
-					// Chromium keeps legacy keyCode configurable.
+): Promise<string | null> {
+	return page.evaluate(
+		async ({ expectedId, targetX: tx, targetY: ty }) => {
+			const probeWindow = window as GlieseProbeWindow;
+			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+			const readState = () => {
+				const hud = probeWindow.__glieseLastHudState;
+				const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
+				const player =
+					diagnostic && diagnostic.mapId === hud?.mapId
+						? diagnostic.resolvedPosition
+						: hud?.areaMap?.player;
+				return {
+					inReach: hud?.inReach ?? null,
+					dialogueId: hud?.dialogue?.id ?? null,
+					x: player && typeof player.x === 'number' ? player.x : null,
+					y: player && typeof player.y === 'number' ? player.y : null
+				};
+			};
+			const dispatchKey = (type: 'keydown' | 'keyup', key: string) => {
+				const keyCode = key.toUpperCase().charCodeAt(0);
+				const event = new KeyboardEvent(type, {
+					bubbles: true,
+					cancelable: true,
+					key,
+					code: `Key${key.toUpperCase()}`,
+					location: 0,
+					repeat: false
+				});
+				for (const field of ['keyCode', 'which'] as const) {
+					try {
+						Object.defineProperty(event, field, { configurable: true, value: keyCode });
+					} catch {
+						// Chromium keeps legacy keyCode configurable.
+					}
 				}
-			}
-			window.dispatchEvent(event);
-			await new Promise<void>((resolve) => setTimeout(resolve, 110));
-			const release = new KeyboardEvent('keyup', {
-				bubbles: true,
-				cancelable: true,
-				key: pressedKey,
-				code: `Key${pressedKey.toUpperCase()}`,
-				location: 0,
-				repeat: false
-			});
-			for (const field of ['keyCode', 'which'] as const) {
-				try {
-					Object.defineProperty(release, field, { configurable: true, value: keyCode });
-				} catch {
-					// Chromium keeps legacy keyCode configurable.
+				window.dispatchEvent(event);
+			};
+			// Reach the target if a small frame overshoot left the hero outside reach.
+			for (let attempt = 0; attempt < 12; attempt += 1) {
+				const state = readState();
+				if (state.inReach === expectedId) break;
+				if (state.x === null || state.y === null) {
+					await wait(30);
+					continue;
 				}
+				if (attempt === 0) {
+					// The arrival frame can return before the next HUD refresh reports reach.
+					await wait(16);
+					continue;
+				}
+				const dx = tx - state.x;
+				const dy = ty - state.y;
+				const horizontal = Math.abs(dx) >= Math.abs(dy);
+				const key = horizontal ? (dx >= 0 ? 'd' : 'a') : dy >= 0 ? 's' : 'w';
+				dispatchKey('keydown', key);
+				await wait(110);
+				dispatchKey('keyup', key);
+				await wait(30);
 			}
-			window.dispatchEvent(release);
-		}, key);
-		await page.waitForTimeout(40);
-	}
-	const hud = await readHudState(page);
-	const snapshot = await readJourneySnapshot(page);
-	throw new Error(
-		`journey expected ${expectedId} in reach, got ${hud?.inReach ?? 'none'} at (${snapshot.x},${snapshot.y}) targeting (${targetX},${targetY})`
+			if (readState().inReach !== expectedId) {
+				const state = readState();
+				throw new Error(
+					`journey expected ${expectedId} in reach, got ${state.inReach ?? 'none'} at (${state.x},${state.y}) targeting (${tx},${ty})`
+				);
+			}
+			const waitForDialogue = () =>
+				new Promise<string | null>((resolve) => {
+					let settled = false;
+					const finish = (dialogueId: string | null) => {
+						if (settled) return;
+						settled = true;
+						window.removeEventListener('gliese:hud-state', onHud);
+						clearTimeout(timer);
+						resolve(dialogueId);
+					};
+					const onHud = () => {
+						const state = readState();
+						if (state.dialogueId) finish(state.dialogueId);
+					};
+					const timer = setTimeout(() => finish(null), 500);
+					window.addEventListener('gliese:hud-state', onHud);
+					onHud();
+				});
+			const startedAt = performance.now();
+			while (performance.now() - startedAt < 15_000) {
+				const active = document.activeElement;
+				if (active instanceof HTMLElement && active !== document.body) active.blur();
+				const pendingOpen = waitForDialogue();
+				dispatchKey('keydown', 'e');
+				const opened = await pendingOpen;
+				dispatchKey('keyup', 'e');
+				if (opened) return opened;
+				await wait(120);
+			}
+			throw new Error(`journey interact did not open dialogue for ${expectedId}`);
+		},
+		{ expectedId: expectedInReach, targetX, targetY }
 	);
 }
 
 async function journeyTalk(page: Page, mapId: string, dialogueId: string): Promise<void> {
-	const { objective } = await journeyObjectiveSnapshot(page);
+	const snapshot = await journeyObjectiveSnapshot(page);
+	const { objective } = snapshot;
 	const gated = journeyGatedMap(mapId, objective);
 	const npc = (gated.npcs ?? []).find((candidate) => candidate.dialogueId === dialogueId);
 	if (!npc) throw new Error(`NPC ${dialogueId} not active on ${mapId} at ${objective}`);
 	try {
 		await goToJourneyPoint(page, mapId, npc.x, npc.y, {
-			goalAccept: journeyTalkGoalAccept(gated, npc, true)
+			goalAccept: journeyTalkGoalAccept(gated, npc, true),
+			initialSnapshot: snapshot
 		});
 	} catch (error) {
 		if (!(error instanceof Error) || !error.message.startsWith('No journey path')) throw error;
@@ -2111,11 +2261,9 @@ async function journeyTalk(page: Page, mapId: string, dialogueId: string): Promi
 			goalAccept: journeyTalkGoalAccept(gated, npc, false)
 		});
 	}
-	await ensureJourneyInReach(page, dialogueId, npc.x, npc.y);
-	await pressInteractUntilPanel(page);
-	const hud = await readHudState(page);
-	if (!hud?.dialogue?.id?.includes(dialogueId)) {
-		throw new Error(`Expected talk ${dialogueId}, opened ${hud?.dialogue?.id ?? 'none'}`);
+	const openedId = await interactJourneyInPage(page, dialogueId, npc.x, npc.y);
+	if (!openedId?.includes(dialogueId)) {
+		throw new Error(`Expected talk ${dialogueId}, opened ${openedId ?? 'none'}`);
 	}
 	await settleJourney(page);
 }
@@ -2126,20 +2274,25 @@ async function journeyInspect(
 	discoveryId: string,
 	options: { watchEndCard?: boolean } = {}
 ): Promise<void> {
-	const { objective } = await journeyObjectiveSnapshot(page);
+	const snapshot = await journeyObjectiveSnapshot(page);
+	const { objective } = snapshot;
 	const gated = journeyGatedMap(mapId, objective);
 	const discovery = (gated.discoveries ?? []).find((candidate) => candidate.id === discoveryId);
 	if (!discovery)
 		throw new Error(`Discovery ${discoveryId} not active on ${mapId} at ${objective}`);
 	if (discovery.trigger === 'enter') {
-		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, { stopOn: 'story' });
+		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, {
+			stopOn: 'story',
+			initialSnapshot: snapshot
+		});
 		await settleJourney(page, { watchEndCard: options.watchEndCard });
 		return;
 	}
 	const acceptFor = (strict: boolean) => journeyDiscoveryGoalAccept(gated, discovery, strict);
 	try {
 		await goToJourneyPoint(page, mapId, discovery.x, discovery.y, {
-			goalAccept: acceptFor(true)
+			goalAccept: acceptFor(true),
+			initialSnapshot: snapshot
 		});
 	} catch (error) {
 		if (!(error instanceof Error) || !error.message.startsWith('No journey path')) throw error;
@@ -2147,15 +2300,9 @@ async function journeyInspect(
 			goalAccept: acceptFor(false)
 		});
 	}
-	await ensureJourneyInReach(page, discovery.id, discovery.x, discovery.y);
-	await pressInteractUntilPanel(page);
-	if (discovery.sceneId) {
-		const hud = await readHudState(page);
-		if (!hud?.dialogue?.id?.includes(discovery.sceneId)) {
-			throw new Error(
-				`Expected inspect ${discovery.sceneId}, opened ${hud?.dialogue?.id ?? 'none'}`
-			);
-		}
+	const openedId = await interactJourneyInPage(page, discovery.id, discovery.x, discovery.y);
+	if (discovery.sceneId && !openedId?.includes(discovery.sceneId)) {
+		throw new Error(`Expected inspect ${discovery.sceneId}, opened ${openedId ?? 'none'}`);
 	}
 	await settleJourney(page, { watchEndCard: options.watchEndCard });
 }
@@ -2165,7 +2312,7 @@ async function journeyPickup(page: Page, mapId: string, pickupId: string): Promi
 	const gated = journeyGatedMap(mapId, before.objective);
 	const pickup = (gated.pickups ?? []).find((candidate) => candidate.id === pickupId);
 	if (!pickup) throw new Error(`Pickup ${pickupId} not active on ${mapId} at ${before.objective}`);
-	await goToJourneyPoint(page, mapId, pickup.x, pickup.y);
+	await goToJourneyPoint(page, mapId, pickup.x, pickup.y, { initialSnapshot: before });
 	await expect
 		.poll(
 			async () => {
@@ -2195,7 +2342,37 @@ async function journeyFight(
 		}
 		const snapshot = await readJourneySnapshot(page);
 		if (snapshot.battle !== 'none') {
-			await handleJourneyBattle(page);
+			const objectiveNow = snapshot.objective ?? '';
+			const mapNow = snapshot.mapId ?? mapId;
+			let toward: JourneyPoint | undefined;
+			if (objectiveNow) {
+				try {
+					const encounterNow = (journeyGatedMap(mapId, objectiveNow).encounters ?? []).find(
+						(candidate) => candidate.id === encounterId
+					);
+					if (encounterNow) toward = { x: encounterNow.x, y: encounterNow.y };
+				} catch {
+					// The objective may belong to another map's gated set.
+				}
+			}
+			const escapeSteps =
+				toward && mapNow === mapId && snapshot.x !== null && snapshot.y !== null
+					? journeyEscapeSteps(
+							mapId,
+							objectiveNow,
+							{ x: snapshot.x, y: snapshot.y },
+							toward,
+							encounterId
+						)
+					: [];
+			await resolveInterruptedJourneyBattle(
+				page,
+				mapNow,
+				objectiveNow,
+				encounterId,
+				escapeSteps,
+				toward
+			);
 			continue;
 		}
 		const objective = snapshot.objective;
@@ -2212,7 +2389,8 @@ async function journeyFight(
 		}
 		await goToJourneyPoint(page, mapId, encounter.x, encounter.y, {
 			stopOn: 'battle',
-			fightEncounterId: encounterId
+			fightEncounterId: encounterId,
+			initialSnapshot: snapshot
 		});
 		await page.waitForTimeout(80);
 	}
@@ -2226,14 +2404,16 @@ async function journeyClearEncounter(
 ): Promise<void> {
 	if ((await journeyClearedEncounters(page)).includes(encounterId)) return;
 	for (let attempt = 0; attempt < 4; attempt += 1) {
-		const { objective } = await journeyObjectiveSnapshot(page);
+		const snapshot = await journeyObjectiveSnapshot(page);
+		const { objective } = snapshot;
 		const gated = journeyGatedMap(mapId, objective);
 		const encounter = (gated.encounters ?? []).find((candidate) => candidate.id === encounterId);
 		if (!encounter)
 			throw new Error(`Encounter ${encounterId} not active on ${mapId} at ${objective}`);
 		await goToJourneyPoint(page, mapId, encounter.x, encounter.y, {
 			stopOn: 'battle',
-			fightEncounterId: encounterId
+			fightEncounterId: encounterId,
+			initialSnapshot: snapshot
 		});
 		try {
 			await expect
