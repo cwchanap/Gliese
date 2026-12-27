@@ -121,7 +121,7 @@ export const ja = {
 		battleLessonSeeWhereItLands: '来る場所を見ろ',
 		battleLessonLeaveASnare: '罠を仕掛けろ',
 		battleLessonStepAside: '横へ避けろ',
-		battleLessonStrikeFromAnotherLane: '別の列から叩け',
+		battleLessonStrikeFromAnotherLane: '別のレーンから叩け',
 		battleLessonCallYourFamily: '家族を呼べ',
 		battleHintFlank: '捕らえた獣を別のレーンから攻撃すると×{{multiplier}}',
 		battleFlank: '側面攻撃 ×{{multiplier}}',

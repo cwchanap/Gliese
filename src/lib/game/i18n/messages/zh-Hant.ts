@@ -121,7 +121,7 @@ export const zhHant = {
 		battleLessonSeeWhereItLands: '看準落點',
 		battleLessonLeaveASnare: '留下套索',
 		battleLessonStepAside: '往旁邊閃',
-		battleLessonStrikeFromAnotherLane: '從別道出手',
+		battleLessonStrikeFromAnotherLane: '從別的橫列出手',
 		battleLessonCallYourFamily: '呼喚家人',
 		battleHintFlank: '從別的橫列攻擊被套住的野獸 ×{{multiplier}}',
 		battleFlank: '側擊 ×{{multiplier}}',
