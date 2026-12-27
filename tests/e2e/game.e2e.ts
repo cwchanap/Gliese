@@ -5832,7 +5832,7 @@ test('encounter opens battle scene and returns through battle summary', async ({
 	await expect(battleSummary).toBeVisible({ timeout: 30_000 });
 	// Heroic summary renders foes defeated as the structured stat tile.
 	await expect(battleSummary.getByTestId('battle-stat-foes')).toContainText(/[1-9]/);
-	await battleSummary.getByRole('button', { name: /continue/i }).click();
+	await dismissBattleSummary(page);
 	await expect(battleSummary).toHaveCount(0);
 	await expect(fieldStatus(page)).toContainText('Returned from battle');
 });
