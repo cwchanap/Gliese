@@ -430,20 +430,40 @@ describe('save slots', () => {
 		expect(storage.getItem(saveSlotBackupStorageKey(1))).toBe(JSON.stringify(invalidSlot));
 	});
 
-	it('refreshes a slot backup with the exact invalid payload being replaced', () => {
+	it('appends a replaced invalid payload without discarding the prior slot backup', () => {
 		const invalidSlot = { kind: 'manual', savedAt: 'not-a-timestamp', state: { keep: 'new' } };
+		const olderBackup = JSON.stringify({ keep: 'older-already-replaced' });
 		const storage = memoryStorage({
 			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify({
 				version: 1,
 				slots: [null, invalidSlot, null]
 			}),
-			[saveSlotBackupStorageKey(1)]: JSON.stringify({ keep: 'older-already-replaced' })
+			[saveSlotBackupStorageKey(1)]: olderBackup
 		});
 		setSaveStorage(storage);
 
 		writeSaveSlot(1, record('2026-09-04T12:00:00.000Z'), storage);
 
-		expect(storage.getItem(saveSlotBackupStorageKey(1))).toBe(JSON.stringify(invalidSlot));
+		expect(storage.getItem(saveSlotBackupStorageKey(1))).toBe(
+			`${olderBackup}\n${JSON.stringify(invalidSlot)}`
+		);
+	});
+
+	it('does not duplicate a slot backup payload that is already secured', () => {
+		const invalidSlot = { kind: 'manual', savedAt: 'not-a-timestamp', state: { keep: 'same' } };
+		const backup = JSON.stringify(invalidSlot);
+		const storage = memoryStorage({
+			[SAVE_SLOTS_STORAGE_KEY]: JSON.stringify({
+				version: 1,
+				slots: [null, invalidSlot, null]
+			}),
+			[saveSlotBackupStorageKey(1)]: backup
+		});
+		setSaveStorage(storage);
+
+		writeSaveSlot(1, record('2026-09-04T12:00:00.000Z'), storage);
+
+		expect(storage.getItem(saveSlotBackupStorageKey(1))).toBe(backup);
 	});
 
 	it('backs up each replaced corrupt slot under its own key', () => {
