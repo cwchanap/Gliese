@@ -1,13 +1,17 @@
 # Sound effect sources
 
-Every file in `public/game/audio/` was generated with ElevenLabs Sound Effects
+Each key maps to `public/game/audio/<key>.mp3` via `src/lib/game/content/audio.ts`.
+
+## Original effects and ambience
+
+The sounds in this table were generated with ElevenLabs Sound Effects
 (`eleven_text_to_sound_v2`, prompt influence 0.3 unless noted). The best take was
 levelled to I=-16 LUFS for one-shots, trimmed of leading/trailing silence first, and to
 I=-20 for loops, left untrimmed so they stay seamless, then encoded as 128 kbps MP3. The
 first twenty sounds were levelled with ffmpeg `loudnorm`. `dream-charge`, `title-card` and
 `amb-dream` get one static gain instead, aimed with an ffmpeg `ebur128` measurement, so their
 level never moves over time; `amb-dream` then passes a peak limiter at -1.5 dBFS (`alimiter`,
-sample peak). Keys and playback hooks live in `src/lib/game/content/audio.ts`.
+sample peak).
 
 A loop must also stay seamless through the MP3 encoder, which otherwise codes each end of
 the file as sound starting from silence and leaves a faint tick at the join. `amb-dream` was
@@ -43,3 +47,26 @@ of it and keeps the middle one, so its end still meets its start.
 | `amb-raid` | Burning village at night, crackling fire, distant shouting and clashing metal | 20 s | yes |
 | `amb-tunnel` | Dark cave tunnel ambience, slow water drips, low hollow wind | 20 s | yes |
 | `amb-dream` | Misty forest before dawn ambience, slow hollow wind through tall trees, a faint low drone underneath, sparse distant birdsong, soft and hazy, no voices (generated with Loop on; a 24 dB high-shelf cut at 2 kHz, an RBJ -12 dB shelf run twice, sets the birds under the wind) | 20 s | yes |
+
+## Two-squad battle (GLIESE-75)
+
+OpenAI Sound generated these one-shots. Each prompt ended with the same direction.
+
+> Isolated fantasy battle sound effect, close and dry, clean decay to silence. No music, voices or background ambience.
+
+The edits trim silence and fade the edges. Slowing the snare set to 82%, the shield
+glance to 85%, the bow to 66% and the arrow rain to 86% gives those impacts more weight.
+Each clip was gain-matched to the battle effects with a peak limiter, aiming for
+−16 LUFS, then encoded as a 128 kbps MP3. Durations below are for decoded audio.
+
+| Key | Prompt | Requested | Final |
+| --- | --- | --- | --- |
+| `snare-set` | A hunter plants a rope trap on dirt. Soft earthy pat immediately followed by a little wooden peg clicking into place and a short fibrous rustle. | 0.8 s | 0.416 s |
+| `snare-spring` | A spring pole trap fires! Sharp wooden trigger snap right at the start, rope whipping upward and pulling taut around a heavy animal with a tight twang. | 0.8 s | 0.475 s |
+| `snare-break` | A strong beast tears free of a hemp rope. Short strained creak ripping into a loud fraying rope crack and loose ends flapping away. | 0.9 s | 0.610 s |
+| `shield-glance` | A spear glances off an iron shield rim. Immediate sharp metallic clang sliding upward into a brief scraping ricochet, quickly damped ring. | 0.8 s | 0.441 s |
+| `drogg-bow` | One arrow being shot from a medieval longbow. The elastic vibrating THRUM of the bowstring snapping forward is prominent and resonates in the wooden bow, followed by the soft airy swish of a single arrow in flight. | 1.2 s | 0.444 s |
+| `drogg-arrow-rain` | A tight volley of arrows rains down around the listener. A split-second rush of air then six fast staggered woody thunks into packed soil, shafts rattling briefly as they land. | 1.3 s | 0.790 s |
+| `borak-axe` | An enormous iron axe slams blade-first into hard ground. Very short downrush then one deep crushing impact with a gritty scatter of pebbles dying away. | 1.1 s | 0.773 s |
+| `lirra-heal` | A soothing restorative magic spell, a gentle airy puff releases a glittering cascade of tiny glassy chimes and soft trickling water that fades away. Organic, delicate, warm and enchanted. | 1.4 s | 1.381 s |
+| `nerve-ready` | A vivid ability-ready signal. A tight rising pulse of energy bursts into one bright, clear crystalline ping with a short sparkling decay. | 0.9 s | 0.532 s |

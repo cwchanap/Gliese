@@ -3,7 +3,7 @@ import { storyWindows } from '$lib/game/content/quests';
 import type { StoryProgress } from '$lib/game/core/quests';
 import { isActiveInStory } from '$lib/game/core/story-gates';
 
-/** One-shot sound effects, generated with ElevenLabs (see `public/game/audio/`). */
+/** One-shot sound effects (see `docs/audio/sfx-sources.md`). */
 export const sfxKeys = [
 	'ui-select',
 	'hero-swing',
@@ -23,7 +23,16 @@ export const sfxKeys = [
 	'war-horn',
 	'flee',
 	'dream-charge',
-	'title-card'
+	'title-card',
+	'snare-set',
+	'snare-spring',
+	'snare-break',
+	'shield-glance',
+	'drogg-bow',
+	'drogg-arrow-rain',
+	'borak-axe',
+	'lirra-heal',
+	'nerve-ready'
 ] as const;
 
 /** Seamless background loops; at most one plays at a time. */
