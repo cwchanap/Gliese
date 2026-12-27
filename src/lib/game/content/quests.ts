@@ -363,12 +363,7 @@ const questDefinitions: Record<QuestId, QuestDefinitionSource> = {
 		id: 'prologue-raid',
 		onStart: [scene('prologue.raid-wakes')],
 		objectives: [
-			{
-				id: 'heed-mott',
-				kind: 'talk-to-npc',
-				npcIds: ['mott-hearth'],
-				onComplete: [scene('prologue.why-alone')]
-			},
+			{ id: 'heed-mott', kind: 'talk-to-npc', npcIds: ['mott-hearth'] },
 			{
 				id: 'repel-the-soldiers',
 				kind: 'defeat-enemy',
