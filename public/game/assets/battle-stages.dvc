@@ -1,0 +1,6 @@
+outs:
+- md5: fa285766ce9504d23be01e389d1eeaee.dir
+  size: 5274277
+  nfiles: 5
+  hash: md5
+  path: battle-stages

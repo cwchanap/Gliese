@@ -355,6 +355,27 @@ export const animationPackAsset = {
 	frames: buildAnimationFrames()
 } as const;
 
+function allyRow(row: number) {
+	return Array.from({ length: animationFrameCount }, (_, column) => ({
+		x: column * animationCellSize,
+		y: row * animationCellSize,
+		w: animationCellSize,
+		h: animationCellSize
+	}));
+}
+
+/** All three attacks release on the third frame (index 2). */
+export const battleAlliesAsset = {
+	key: 'battle-allies',
+	path: '/game/assets/battle-allies.png',
+	groundContactY: 187,
+	clips: {
+		borak: { idle: allyRow(0), attack: allyRow(1), bigMove: allyRow(2) },
+		drogg: { idle: allyRow(3), attack: allyRow(4), bigMove: allyRow(5) },
+		lirra: { idle: allyRow(6), attack: allyRow(7), bigMove: allyRow(8) }
+	}
+} as const;
+
 export const actorAnimationAssets: Record<ActorAnimationId, ActorAnimationAsset> = {
 	hero: buildActorAnimationAsset(
 		'hero',

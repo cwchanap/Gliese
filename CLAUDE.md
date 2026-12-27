@@ -129,9 +129,10 @@ it; `.dvc/` and `**/*.dvc` are in `.prettierignore` but stay tracked in Git).
 directories, or `dvc add` would track them as assets): `public/game/audio/`,
 `public/game/assets/interiors/`, `public/game/assets/items/`,
 `public/game/assets/overworld/`, `public/game/assets/snare-battle/`,
+`public/game/assets/battle-effects/`, `public/game/assets/battle-stages/`,
 `public/game/assets/heroic-ui/busts/`, `public/game/assets/heroic-ui/enemies/`,
-`art/overworld/`, the nine top-level PNGs in `public/game/assets/`
-(`animation-pack`, `battle-neutral`, `battle-ruins`, `environment-dressing`,
+`art/overworld/`, the ten top-level PNGs in `public/game/assets/`
+(`animation-pack`, `battle-allies`, `battle-neutral`, `battle-ruins`, `environment-dressing`,
 `hero-facings`, `interior-props`, `npc-pack`, `starter-pack`, `terrain-tiles`),
 and the five top-level PNGs in `public/game/assets/heroic-ui/` (`battle-backdrop`,
 `grik-paper-doll`, `grik-portrait`, `title-key-art`, `victory-flourish`).
