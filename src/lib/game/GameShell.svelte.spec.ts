@@ -4738,6 +4738,32 @@ describe('GameShell title mode', () => {
 		await expect.element(page.getByRole('button', { name: /menu/i })).toBeVisible();
 	});
 
+	it('asks before overwriting an autosave this build cannot parse', async () => {
+		localStorage.setItem(
+			SAVE_SLOTS_STORAGE_KEY,
+			JSON.stringify({
+				version: 1,
+				slots: [
+					{
+						kind: 'autosave',
+						savedAt: '2026-09-04T12:00:00.000Z',
+						playtimeSeconds: 42,
+						state: { ...createMorningSaveState(), version: 11 }
+					},
+					null,
+					null
+				]
+			})
+		);
+		render(GameShell);
+		await expect.element(page.getByRole('heading', { name: 'GLIESE' })).toBeVisible();
+
+		await page.getByRole('button', { name: /new run/i }).click();
+
+		await expect.element(page.getByRole('alertdialog')).toBeVisible();
+		expect(document.querySelector('canvas')).toBeNull();
+	});
+
 	it('starts a New Run without asking when no autosave exists', async () => {
 		writeSaveSlot(1, createSlotRecord());
 		render(GameShell);

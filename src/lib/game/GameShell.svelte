@@ -122,13 +122,12 @@
 	// Title save metadata is a refreshable snapshot: a finished run rewrites
 	// the autosave while the completion card is up, so every return to Title
 	// re-reads the slots instead of showing boot-time numbers (HPA-841).
-	let titleSlots = $state(loadSaveSlots());
 	let titleSlot = $state(getNewestSaveSlot());
 	let titleSaveUnreadable = $state(saveSlotsUnreadable());
-	// Only the autosave slot is destroyed by starting a new run — the
-	// overwrite confirmation guards exactly that case (review finding 2). An
-	// unreadable envelope may still hold a real autosave, so it confirms too.
-	let titleHasAutosave = $derived(titleSlots.slots[0] !== null || titleSaveUnreadable);
+	let titleAutosaveOccupied = $state(saveSlotOccupied(0));
+	// Only the autosave slot is destroyed by starting a new run — the overwrite
+	// confirmation guards even raw data this build cannot parse (review finding 2).
+	let titleHasAutosave = $derived(titleAutosaveOccupied);
 	let titleCanContinue = $derived(titleSlot !== null);
 	let titleContinueSubtitle = $derived(
 		titleSlot
@@ -137,9 +136,9 @@
 	);
 
 	function refreshTitleSaveState() {
-		titleSlots = loadSaveSlots();
 		titleSlot = getNewestSaveSlot();
 		titleSaveUnreadable = saveSlotsUnreadable();
+		titleAutosaveOccupied = saveSlotOccupied(0);
 	}
 
 	function beginRun(request: GameStartRequest, playtimeBaseSeconds: number) {

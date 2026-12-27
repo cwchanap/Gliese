@@ -14,9 +14,9 @@ export const SAVE_SLOTS_BACKUP_STORAGE_KEY = 'gliese.saves.v1.backup';
 
 /**
  * Forensic backup key for a single replaced slot entry. Per-slot keys keep
- * a second corrupt slot from overwriting the first slot's backup — each
- * replaced raw payload is secured under its own key (review: second corrupt
- * slot loses its backup).
+ * a second corrupt slot from overwriting the first slot's backup. Each
+ * replacement refreshes that slot's copy: the older backup's payload has
+ * already been replaced, while this raw payload is the one now at risk.
  */
 export function saveSlotBackupStorageKey(index: SaveSlotIndex): string {
 	return `${SAVE_SLOTS_STORAGE_KEY}.backup.slot${index}`;
@@ -479,9 +479,7 @@ export function writeSaveSlot(
 	if (replaced !== null && replaced !== undefined && previousSlot === null) {
 		try {
 			const slotBackupKey = saveSlotBackupStorageKey(index);
-			if (resolved.getItem(slotBackupKey) === null) {
-				resolved.setItem(slotBackupKey, JSON.stringify(replaced));
-			}
+			resolved.setItem(slotBackupKey, JSON.stringify(replaced));
 		} catch {
 			// Same rule as the envelope path: never overwrite raw slot data whose
 			// forensic backup could not be secured — report the save as failed
