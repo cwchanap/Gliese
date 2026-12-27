@@ -182,6 +182,8 @@ type GlieseProbeWindow = Window & {
 	__glieseLastHudAt?: number;
 	__glieseMovementDiagnostics?: PlayerMovementDiagnostic[];
 	__glieseLastMovementDiagnostic?: PlayerMovementDiagnostic;
+	/** Where the hero is by the newest event, HUD or movement: a story move has no movement event. */
+	__glieseHeroPosition?: { x: number; y: number };
 	__glieseLastMovementAt?: number;
 	__glieseRegionalBackgroundDiagnostics?: RegionalBackgroundPlaneRenderDiagnostic[];
 	__glieseRegionalBackgroundRendererDiagnostics?: RegionalBackgroundRendererDiagnostic[];
@@ -274,20 +276,7 @@ function readHudState(page: Page): Promise<HudStateSnapshot | null> {
 }
 
 function readPlayerPosition(page: Page) {
-	return page.evaluate(() => {
-		const probeWindow = window as GlieseProbeWindow;
-		const state = probeWindow.__glieseLastHudState;
-		// The movement diagnostic publishes the resolved player position every
-		// frame the player moves — fresher than the throttled HUD snapshot.
-		const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
-		if (diagnostic && diagnostic.mapId === state?.mapId) {
-			return { ...diagnostic.resolvedPosition };
-		}
-		const player = state?.areaMap?.player;
-		return typeof player?.x === 'number' && typeof player.y === 'number'
-			? { x: player.x, y: player.y }
-			: null;
-	});
+	return page.evaluate(() => (window as GlieseProbeWindow).__glieseHeroPosition ?? null);
 }
 
 type BattleActiveSnapshot = NonNullable<NonNullable<HudStateSnapshot['battle']>['active']>;
@@ -667,14 +656,7 @@ async function readJourneySnapshot(page: Page): Promise<JourneySnapshot> {
 	return page.evaluate(() => {
 		const probeWindow = window as GlieseProbeWindow;
 		const hud = probeWindow.__glieseLastHudState;
-		const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
-		const areaPlayer = hud?.areaMap?.player;
-		const position =
-			diagnostic && diagnostic.mapId === hud?.mapId
-				? diagnostic.resolvedPosition
-				: areaPlayer && typeof areaPlayer.x === 'number' && typeof areaPlayer.y === 'number'
-					? { x: areaPlayer.x, y: areaPlayer.y }
-					: null;
+		const position = probeWindow.__glieseHeroPosition;
 		return {
 			mapId: hud?.mapId ?? null,
 			x: position?.x ?? null,
@@ -1201,18 +1183,7 @@ async function moveJourneySteps(
 	return page.evaluate(
 		async ({ requestedMapId, moves }) => {
 			const probeWindow = window as GlieseProbeWindow;
-			const readPosition = () => {
-				const hud = probeWindow.__glieseLastHudState;
-				const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
-				const player =
-					diagnostic && diagnostic.mapId === hud?.mapId
-						? diagnostic.resolvedPosition
-						: hud?.areaMap?.player;
-				if (!player || typeof player.x !== 'number' || typeof player.y !== 'number') {
-					return null;
-				}
-				return { x: player.x, y: player.y };
-			};
+			const readPosition = () => probeWindow.__glieseHeroPosition ?? null;
 			const interrupted = (): 'battle' | 'story' | 'map' | null => {
 				const hud = probeWindow.__glieseLastHudState;
 				if (!hud) return null;
@@ -1719,17 +1690,7 @@ async function sprintAfterFlee(
 				const hud = probeWindow.__glieseLastHudState;
 				return hud?.battle?.phase === 'active' || hud?.battle?.phase === 'summary';
 			};
-			const position = () => {
-				const hud = probeWindow.__glieseLastHudState;
-				const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
-				const player =
-					diagnostic && diagnostic.mapId === hud?.mapId
-						? diagnostic.resolvedPosition
-						: hud?.areaMap?.player;
-				return player && typeof player.x === 'number' && typeof player.y === 'number'
-					? { x: player.x, y: player.y }
-					: null;
-			};
+			const position = () => probeWindow.__glieseHeroPosition ?? null;
 			const dispatchKey = (type: 'keydown' | 'keyup', key: string) => {
 				const code = `Key${key.toUpperCase()}`;
 				const keyCode = key.toUpperCase().charCodeAt(0);
@@ -2163,17 +2124,12 @@ async function interactJourneyInPage(
 			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 			const readState = () => {
 				const hud = probeWindow.__glieseLastHudState;
-				const diagnostic = probeWindow.__glieseLastMovementDiagnostic;
-				const player =
-					diagnostic && diagnostic.mapId === hud?.mapId
-						? diagnostic.resolvedPosition
-						: hud?.areaMap?.player;
 				return {
 					inReach: hud?.inReach ?? null,
 					inBattle: hud?.battle?.phase === 'active' || hud?.battle?.phase === 'summary',
 					dialogueId: hud?.dialogue?.id ?? null,
-					x: player && typeof player.x === 'number' ? player.x : null,
-					y: player && typeof player.y === 'number' ? player.y : null
+					x: probeWindow.__glieseHeroPosition?.x ?? null,
+					y: probeWindow.__glieseHeroPosition?.y ?? null
 				};
 			};
 			const dispatchKey = (type: 'keydown' | 'keyup', key: string) => {
@@ -2995,6 +2951,7 @@ async function installRuntimeProbes(page: Page) {
 			probeWindow.__glieseMovementDiagnostics?.push(detail);
 			probeWindow.__glieseLastMovementDiagnostic = detail;
 			probeWindow.__glieseLastMovementAt = performance.now();
+			probeWindow.__glieseHeroPosition = { ...detail.resolvedPosition };
 			// The journey trace records every resolved step once the test arms it;
 			// mapId tags each point so multi-map legs filter client-side.
 			const trace = probeWindow.__glieseJourneyTrace;

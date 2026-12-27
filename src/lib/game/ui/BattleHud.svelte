@@ -44,6 +44,9 @@
 	const compact = $derived(
 		innerWidth < battleHudCompactWidth || innerHeight < battleHudCompactBelow
 	);
+	// The dream bottom row leaves the hint under its 240px container cutoff below
+	// 1220px: gutters, cards, Nerve, actions and gaps take the first 980px.
+	const fullStripHidesHint = $derived(!compact && innerWidth < 1220);
 
 	const hpRatio = $derived(hudState.hp / Math.max(hudState.maxHp, 1));
 	const lowHp = $derived(hpRatio <= 0.3);
@@ -59,6 +62,11 @@
 	const showLesson = $derived(started && lesson !== null);
 	const showNerve = $derived(allies.length > 0);
 	const fleeing = $derived(active.flee.status === 'channeling');
+	const potionsLeft = $derived(
+		active.heals > 0
+			? t($locale, 'ui.battlePotionsLeft', { count: active.heals })
+			: t($locale, 'ui.battleNoPotions')
+	);
 	const potionDisabled = $derived(active.heals < 1 || hudState.hp >= hudState.maxHp);
 
 	const allyMoveKeys = {
@@ -254,7 +262,6 @@
 	{:else if showLesson && lesson}
 		<div
 			class="strip lesson-strip panel"
-			class:compact={compactRows}
 			data-testid="battle-lesson"
 			role="group"
 			aria-label={t($locale, 'ui.battleLesson')}
@@ -293,7 +300,7 @@
 	{/if}
 
 	<!-- Grik, the ally card, Nerve, the controls hint and the two actions: the bottom band -->
-	<div class="bottom" class:compact={compactRows}>
+	<div class="bottom">
 		<div
 			class="hero panel"
 			role="group"
@@ -452,7 +459,7 @@
 				type="button"
 				class="act act-potion panel"
 				disabled={potionDisabled}
-				aria-label={t($locale, 'ui.battlePotion')}
+				aria-label="{t($locale, 'ui.battlePotion')}, {potionsLeft}"
 				data-testid="battle-tile-heal"
 				onclick={(event) => {
 					requestHeal();
@@ -460,11 +467,8 @@
 				}}
 			>
 				<span class="act-label">{t($locale, 'ui.battlePotion')}</span>
-				<span class="act-sub">
-					{active.heals > 0
-						? t($locale, 'ui.battlePotionsLeft', { count: active.heals })
-						: t($locale, 'ui.battleNoPotions')}
-				</span>
+				<span class="act-sub">{potionsLeft}</span>
+				<span class="act-count">×{active.heals}</span>
 				<PromptGlyph mode={$preferences.promptMode} keys="Q" pad="A" tone="a" />
 			</button>
 			<button
@@ -1412,6 +1416,18 @@
 		white-space: nowrap;
 	}
 
+	/* Small buttons hide the line of small print, and show the count in the corner instead. */
+	.act-count {
+		position: absolute;
+		top: 4px;
+		left: 6px;
+		display: none;
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+		font-weight: 900;
+		line-height: 16px;
+	}
+
 	.act-potion {
 		border-color: rgba(255, 255, 255, 0.9);
 		background: linear-gradient(180deg, var(--color-gold-bright), var(--color-gold-shade));
@@ -1687,6 +1703,10 @@
 		display: none;
 	}
 
+	.compact .act-count {
+		display: block;
+	}
+
 	.compact .act :global(.heroic-prompt-glyph) {
 		top: 4px;
 		right: 4px;
@@ -1745,25 +1765,25 @@
 			display: none;
 		}
 
-		.bottom.compact .hero {
+		.compact .bottom .hero {
 			flex-basis: 0;
 		}
 
-		.bottom.compact .ally {
+		.compact .bottom .ally {
 			flex-basis: 96px;
 		}
 
-		.bottom.compact .nerve {
+		.compact .bottom .nerve {
 			width: 52px;
 			gap: 2px;
 		}
 
-		.bottom.compact .nerve-pips {
+		.compact .bottom .nerve-pips {
 			gap: 1px;
 			padding: 0;
 		}
 
-		.bottom.compact .nerve-pip {
+		.compact .bottom .nerve-pip {
 			width: 7px;
 			height: 7px;
 		}
@@ -1772,7 +1792,7 @@
 			gap: 4px;
 		}
 
-		.bottom.compact .act {
+		.compact .bottom .act {
 			align-items: center;
 			justify-content: flex-end;
 			width: 48px;
@@ -1787,6 +1807,10 @@
 
 		.act-sub {
 			display: none;
+		}
+
+		.act-count {
+			display: block;
 		}
 
 		.act :global(.heroic-prompt-glyph) {

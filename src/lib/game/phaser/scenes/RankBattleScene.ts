@@ -121,16 +121,6 @@ const allyFrames: Record<RankAllyId, NpcPackFrameName> = {
 	borak: 'borakNpc',
 	lirra: 'lirraNpc'
 };
-
-/**
- * A genuine key press, not the first OS auto-repeat of a key held from the
- * field: a freshly created Phaser Key starts up, so that repeat sets justDown.
- */
-function isFreshKeyPress(key: Phaser.Input.Keyboard.Key | undefined): boolean {
-	if (!key) return false;
-	const pressed = Phaser.Input.Keyboard.JustDown(key);
-	return pressed && key.originalEvent?.repeat !== true;
-}
 const foeSizes: Record<RankEnemyId, number> = {
 	'forest-wolf': 200,
 	'thornback-boar': 232,
@@ -424,12 +414,13 @@ export class RankBattleScene extends Phaser.Scene {
 	}
 
 	private readInput(): RankInput {
+		const { JustDown } = Phaser.Input.Keyboard;
 		const sets = [this.cursorKeys, this.wasdKeys];
 		let press: Direction | null = null;
 
 		for (const direction of directions) {
 			for (const keys of sets) {
-				if (keys && isFreshKeyPress(keys[direction])) press = this.lastPressed = direction;
+				if (keys && JustDown(keys[direction])) press = this.lastPressed = direction;
 			}
 		}
 
@@ -440,7 +431,7 @@ export class RankBattleScene extends Phaser.Scene {
 				? this.lastPressed
 				: (directions.find(down) ?? null);
 		const snare = Boolean(
-			this.actionKeys && !isBattleHudControlFocused() && isFreshKeyPress(this.actionKeys.snare)
+			this.actionKeys && !isBattleHudControlFocused() && JustDown(this.actionKeys.snare)
 		);
 
 		return { press, held, snare };
@@ -450,16 +441,15 @@ export class RankBattleScene extends Phaser.Scene {
 	private readActionKeys() {
 		const keys = this.actionKeys;
 		if (!keys) return;
+		const { JustDown } = Phaser.Input.Keyboard;
 
-		if (isFreshKeyPress(keys.heal)) this.handleHudCommand({ type: 'heal' });
-		if (isFreshKeyPress(keys.nextTarget))
+		if (JustDown(keys.heal)) this.handleHudCommand({ type: 'heal' });
+		if (JustDown(keys.nextTarget))
 			this.handleHudCommand({ type: 'battle-cycle-target', direction: 1 });
-		if (isFreshKeyPress(keys.order)) this.handleHudCommand({ type: 'battle-cycle-order' });
-		if (isFreshKeyPress(keys.callFirst))
-			this.handleHudCommand({ type: 'battle-call-ally', slot: 0 });
-		if (isFreshKeyPress(keys.callSecond))
-			this.handleHudCommand({ type: 'battle-call-ally', slot: 1 });
-		if (isFreshKeyPress(keys.flee)) this.handleHudCommand({ type: 'battle-flee' });
+		if (JustDown(keys.order)) this.handleHudCommand({ type: 'battle-cycle-order' });
+		if (JustDown(keys.callFirst)) this.handleHudCommand({ type: 'battle-call-ally', slot: 0 });
+		if (JustDown(keys.callSecond)) this.handleHudCommand({ type: 'battle-call-ally', slot: 1 });
+		if (JustDown(keys.flee)) this.handleHudCommand({ type: 'battle-flee' });
 	}
 
 	// ---- Events -----------------------------------------------------------
