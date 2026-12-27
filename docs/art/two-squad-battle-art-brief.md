@@ -30,9 +30,19 @@ quarter for the HUD. The night raid and tunnel lighting are baked into the paint
 
 ## Effects
 
-Each PNG in `battle-effects/` is a single horizontal strip. Use the centre of the
-axe and pouch cells as their spin pivots. The snare and falling arrow include vertical
-travel within their cells. Keep the cells aligned through playback.
+Each PNG in `battle-effects/` is a single horizontal strip. Measure placement points
+in pixels from the top left of each cell. Keep the same point on the battle spot
+throughout a clip so the lift, fall and dispersal play as drawn.
+
+| Effect | Place on the battle spot | Placement |
+| --- | --- | --- |
+| `snare-set` | (124, 84) | Centre of the open loop. The flag extends to the right. |
+| `snare-spring` | (124, 180) | Same loop centre at rest, 96 px lower in the taller cell. The loop rises along x = 124. |
+| `spit-splash` | (128, 180) | Base of the splash before the droplets disperse. |
+| `arrow-strike` | (80, 307) | Point where the falling arrow sticks. |
+| `herb-heal` | (128, 242) | Feet of the fighter surrounded by rising leaves. |
+
+Use the centres of the axe and pouch cells as their spin pivots.
 
 | File | Cell in pixels | Frames |
 | --- | --- | ---: |
@@ -60,8 +70,8 @@ Make a new Gliese JRPG battle effects sprite sheet. Match the provided artwork i
 
 Use the original set ring from the projectile sheet below as a palette reference.
 The first pose supplies both `snare-set.png` and the first spring cell. Align their
-bottom edges and place the loop centre at (124, 84) in the set image or (124, 180)
-in the spring cells. The red pennant stays on the ground to the right.
+bottom edges. When packing the frames, centre the loop opening on x = 124,
+shortening the tether as needed to keep the red pennant planted.
 
 Create a fantasy video game ground effect, an animated goblin hunter's golden rope trap marker for a forest battlefield in an original JRPG. Four standalone sprites in a 2 by 2 grid on a wide 4:3 PNG. Match the painted pixel art style of the supplied reference, warm yellow highlights on golden braided cord, dark outlines, earthy browns, ivory, and a single accent of red. Top down 3/4 camera. Each game token lies flat in perspective, like a broad horizontal oval. Make this a distinct design from the reference: one simple slender rope oval, with the right end trailing to a little wooden stake with one red cloth pennant. Small ivory toggle and a couple tiny wooden guide pegs. Clean transparent background throughout, no text or borders, no shadow, no floor, no characters. Large transparent gutters around all frames, nothing cropped.
 Top left frame: an empty flat open ring on the grass (omit grass), three times wider than tall, one tail to the red-flag peg at right.
@@ -88,6 +98,11 @@ Square sheet of separate game item sprites, carefully spaced. Top third: ONE lar
 Use `hit-spark.png`.
 
 Landscape 4:3 sheet, exactly 4 columns by 3 rows of equal square cells. Each row is a smooth 4 frame effect expanding then disappearing. No soft glow or translucent shading. Top row SPIT SPLASH a ball of pale cyan mist bursting on ground: small icy-blue orb hits bottom of cell, bright splash erupts in a crown shape, spreads low into pale blue puffs of mist with droplets, scatter into few tiny bubbles. Middle row HERBAL HEAL: small green leaves sprout at bottom, fresh leaves spiral up in a wide ring around an empty space with bright gold motes, a luminous updraft swirl of more rising leaves with several warm golden star glints, a few drifting leaves and sparkles dissipating high in air. Bottom row STEEL BLOCK: a sharp tiny four-point silver spark in center, an angular starburst of white and bright ice-blue steel blades with electric blue outlines, scattering into a spray of cold metal shards, fading to a few small diamond glints. No actual shield.
+
+For the final splash, use the top row as a reference and regenerate the four poses
+with the following prompt. Pack them left to right in reading order.
+
+Edit the four video game pixel art effect sprites in the supplied reference. Keep the same sequence, pale cyan ball of magical mist, crown burst, expanding mist puffs, and a few dissipating droplets, in exactly four separate cells. Correct the bottoms: completely REMOVE the straight brown ground lines or floor below the first three effects. The art must be isolated with fully transparent background all around it. Give each blue form a softly rounded scalloped silhouette on the underside, irregular and organic, a few lobes like the billows of a cloud, outlined with a thin dark pixel contour closely following each curve. No straight horizontal baselines, no dark streaks, no cast shadow, no floor marks, no text. Thick pixel clusters; limited cream, ice blue, medium cyan and steel blue palette. Bright ivory highlights at upper left. Exactly four separate sprites on an invisible 2 by 2 grid in landscape 4:3 format with equal wide transparent gaps and lots of margin. Top left small round ball splatting, top right large tall spiky burst, bottom left wide low cloud of blue puffs and flying droplets, bottom right four scattered small fading droplets.
 
 #### Arrow strike
 
