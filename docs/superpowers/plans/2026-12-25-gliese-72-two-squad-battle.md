@@ -35,7 +35,9 @@ The old battle stays live until phase 6, so the game and its tests work after ev
       _Gate: component tests and screenshots against the mockup._
 - [ ] **6. Swap and delete.** In one step, the map's encounters take their foes from the pack table, the
       field and the dev link open the new battle, and the old rules, scene, simulator, dev fights, HUD
-      parts and strings go. The effect images stay in DVC; only their unused code entries go. Update
+      parts and strings go. Bring back the two-squad dream lines that 5389732 held back, and with them
+      `onComplete: [scene('prologue.why-alone')]` on `heed-mott`: Grik's line only fits a dream with his
+      family in it. The effect images stay in DVC; only their unused code entries go. Update
       `CLAUDE.md` and the Notion combat page.
       _Gate: nothing refers to the old battle; type check, lint, unit tests and the full E2E suite pass._
 

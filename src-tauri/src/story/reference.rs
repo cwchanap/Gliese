@@ -88,7 +88,6 @@ pub const SCENE_IDS: &[&str] = &[
     "prologue.sun-arrow",
     "prologue.the-vow",
     "prologue.tunnel-seals",
-    "prologue.why-alone",
 ];
 
 pub const NPC_PLACEMENTS: &[(&str, &str)] = &[
