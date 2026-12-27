@@ -126,8 +126,9 @@
 	let titleSaveUnreadable = $state(saveSlotsUnreadable());
 	let titleAutosaveOccupied = $state(saveSlotOccupied(0));
 	// Only the autosave slot is destroyed by starting a new run — the overwrite
-	// confirmation guards even raw data this build cannot parse (review finding 2).
-	let titleHasAutosave = $derived(titleAutosaveOccupied);
+	// confirmation guards even raw data this build cannot parse or hydrate
+	// (review finding 2).
+	let titleHasAutosave = $derived(titleAutosaveOccupied || titleSaveUnreadable);
 	let titleCanContinue = $derived(titleSlot !== null);
 	let titleContinueSubtitle = $derived(
 		titleSlot

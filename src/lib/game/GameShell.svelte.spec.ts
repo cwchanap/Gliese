@@ -20,6 +20,7 @@ import {
 	SAVE_SLOTS_BACKUP_STORAGE_KEY,
 	SAVE_SLOTS_STORAGE_KEY,
 	loadSaveSlots,
+	markSaveStorageUnreadable,
 	saveSlotsUnreadable,
 	writeSaveSlot,
 	type SaveSlotRecord
@@ -4755,6 +4756,25 @@ describe('GameShell title mode', () => {
 				]
 			})
 		);
+		render(GameShell);
+		await expect.element(page.getByRole('heading', { name: 'GLIESE' })).toBeVisible();
+
+		await page.getByRole('button', { name: /new run/i }).click();
+
+		await expect.element(page.getByRole('alertdialog')).toBeVisible();
+		expect(document.querySelector('canvas')).toBeNull();
+	});
+
+	it('asks before discarding save storage that could not hydrate', async () => {
+		// Desktop hydration marks the adapter unreadable without exposing a
+		// save payload through getItem, so raw slot occupancy alone is false.
+		const unreadableEmptyStorage = {
+			getItem: (_key: string) => null,
+			setItem: (_key: string, _value: string) => {},
+			removeItem: (_key: string) => {}
+		};
+		markSaveStorageUnreadable(unreadableEmptyStorage);
+		setSaveStorage(unreadableEmptyStorage);
 		render(GameShell);
 		await expect.element(page.getByRole('heading', { name: 'GLIESE' })).toBeVisible();
 
