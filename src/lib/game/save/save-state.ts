@@ -41,6 +41,7 @@ import {
 } from '$lib/game/core/shop';
 import type { Direction } from '$lib/game/core/types';
 import {
+	collectQuestSceneIds,
 	getQuest,
 	isQuestId,
 	type QuestDefinition,
@@ -305,11 +306,20 @@ function isQuestState(value: unknown): value is QuestState {
 	);
 }
 
+const RESOLVABLE_SCENE_IDS = new Set([
+	...collectQuestSceneIds(),
+	...Object.values(maps).flatMap((map) =>
+		(map.discoveries ?? []).flatMap((discovery) => (discovery.sceneId ? [discovery.sceneId] : []))
+	)
+]);
+
 function isQuestEffect(value: unknown): value is QuestEffect {
 	if (!isRecord(value)) return false;
 	if (value.type === 'show-prologue-end') return true;
 	if (value.type === 'show-chapter-title') return true;
-	if (value.type === 'play-scene') return typeof value.sceneId === 'string';
+	if (value.type === 'play-scene') {
+		return typeof value.sceneId === 'string' && RESOLVABLE_SCENE_IDS.has(value.sceneId);
+	}
 	return (
 		value.type === 'move-player' &&
 		typeof value.mapId === 'string' &&
