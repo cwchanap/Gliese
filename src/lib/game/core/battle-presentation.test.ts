@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	battleHudBands,
 	battleHudCompactBelow,
+	battleHudCompactWidth,
 	cancelFleeChannel,
 	fleeChannelDurationMs,
 	getFleeChannelProgress,
@@ -21,6 +22,10 @@ describe('battle HUD bands', () => {
 		expect(battleHudCompactBelow).toBe(560);
 		expect(battleHudBands(559)).toEqual({ top: 64, bottom: 72 });
 		expect(battleHudBands(360)).toEqual({ top: 64, bottom: 72 });
+	});
+
+	it('marks windows narrower than 900 px for the compact HUD', () => {
+		expect(battleHudCompactWidth).toBe(900);
 	});
 
 	it('leaves room between the bands at 1280x720', () => {

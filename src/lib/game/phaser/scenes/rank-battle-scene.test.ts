@@ -143,6 +143,7 @@ const untilStage = (fight: Fight, foe: number, stage: FoeStage) =>
 
 /** A key going down and straight back up, then one frame. */
 function tap(fight: Fight, key: Key) {
+	key.originalEvent = { repeat: false };
 	key.justDown = true;
 	play(fight, frameMs);
 }
@@ -762,6 +763,24 @@ describe('damage', () => {
 
 		play(fight, 150);
 		expect(foeSprite(0).tint).toBeNull();
+	});
+
+	it('pops no "-0" number on a floor hit, while a real hit still shows its damage', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		const wolf = state.foes[0]!;
+		wolf.hp = wolf.hpFloor;
+
+		landSpears(fight, 1, wolf.unitId);
+
+		expect(wolf.hp).toBe(wolf.hpFloor);
+		expect(numbers()).toHaveLength(0);
+		expect(phaserState.textMarkers.some((label) => label.text === '-0')).toBe(false);
+
+		wolf.hpFloor = 0;
+		landSpears(fight, 1, wolf.unitId);
+		expect(numbers()).toHaveLength(1);
+		expect(numbers()[0]!.text).toBe(`-${state.hero.attack}`);
 	});
 
 	it('names the flank on the first hit of each hold only, and keeps the rest gold', () => {
@@ -1413,6 +1432,34 @@ describe('the still opening', () => {
 		expect(state.snares).toBe(2);
 		tap(fight, actionKeys.callFirst);
 		expect(state.nerve).toBe(0);
+	});
+
+	it('ignores OS auto-repeat keydowns of a key held from the field', () => {
+		const fight = openFight('wildwood-wolves-climb', undefined, { start: false });
+		const state = fight.state();
+
+		cursorKeys.up.isDown = true;
+		cursorKeys.up.justDown = true;
+		cursorKeys.up.originalEvent = { repeat: true };
+		actionKeys.order.justDown = true;
+		actionKeys.order.originalEvent = { repeat: true };
+		actionKeys.flee.justDown = true;
+		actionKeys.flee.originalEvent = { repeat: true };
+		play(fight, 300);
+
+		expect(state.started).toBe(false);
+		expect(state.now).toBe(0);
+		expect(active().started).toBe(false);
+		expect(active().lesson).toBeNull();
+		expect(active().flee.status).toBe('idle');
+		expect(state.allies[0]!.order).toBe('held');
+
+		// Release and press again: only a fresh keydown starts the fight.
+		cursorKeys.up.isDown = false;
+		cursorKeys.up.originalEvent = undefined;
+		tap(fight, cursorKeys.up);
+		expect(state.started).toBe(true);
+		expect(state.now).toBeGreaterThan(0);
 	});
 
 	it('lets a flee start the still fight clock and return to the field', () => {

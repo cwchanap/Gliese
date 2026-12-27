@@ -11,6 +11,7 @@ import {
 import { HUD_COMMAND_EVENT, type HudBattleActive, type HudState } from '$lib/game/ui-bridge/events';
 import { updatePreferences } from '$lib/game/i18n/store';
 import { t } from '$lib/game/i18n/translate';
+import { battleHudCompactBelow, battleHudCompactWidth } from '$lib/game/core/battle-presentation';
 
 function hudStateFor(active: HudBattleActive, overrides: Partial<HudState> = {}): HudState {
 	return {
@@ -155,6 +156,56 @@ function expectHudFits(width: number, height: number, label: string) {
 				).toBeLessThanOrEqual(element.clientWidth + 1);
 			}
 		}
+	}
+
+	// The player must be able to read the order and move names, not just see
+	// their keycaps; keys stay visible and inside their controls at every size.
+	for (const selector of ['.order-name', '.move-name']) {
+		for (const element of hud.querySelectorAll<HTMLElement>(selector)) {
+			const style = getComputedStyle(element);
+			if (style.display === 'none' || style.visibility === 'hidden') continue;
+			if (element.getClientRects().length === 0) continue;
+			expect(
+				element.getBoundingClientRect().width,
+				`${label}: ${selector} "${textOf(element)}" usable width`
+			).toBeGreaterThanOrEqual(40);
+		}
+	}
+	for (const control of hud.querySelectorAll<HTMLElement>(
+		'[data-testid="battle-ally-order"], [data-testid="battle-ally-move"], [data-testid="battle-tile-heal"], [data-testid="battle-tile-flee"]'
+	)) {
+		if (control.getClientRects().length === 0) continue;
+		const glyph = control.querySelector<HTMLElement>('.heroic-prompt-glyph');
+		expect(glyph, `${label}: ${control.dataset.testid} keeps its key`).not.toBeNull();
+		const style = getComputedStyle(glyph!);
+		expect(style.display, `${label}: ${control.dataset.testid} key display`).not.toBe('none');
+		expect(style.visibility, `${label}: ${control.dataset.testid} key visibility`).not.toBe(
+			'hidden'
+		);
+		const glyphRect = glyph!.getBoundingClientRect();
+		const controlRect = control.getBoundingClientRect();
+		expect(glyphRect.width, `${label}: ${control.dataset.testid} key width`).toBeGreaterThan(0);
+		expect(glyphRect.height, `${label}: ${control.dataset.testid} key height`).toBeGreaterThan(0);
+		expect(glyphRect.left, `${label}: ${control.dataset.testid} key left`).toBeGreaterThanOrEqual(
+			controlRect.left - 0.5
+		);
+		expect(glyphRect.right, `${label}: ${control.dataset.testid} key right`).toBeLessThanOrEqual(
+			controlRect.right + 0.5
+		);
+		expect(glyphRect.top, `${label}: ${control.dataset.testid} key top`).toBeGreaterThanOrEqual(
+			controlRect.top - 0.5
+		);
+		expect(glyphRect.bottom, `${label}: ${control.dataset.testid} key bottom`).toBeLessThanOrEqual(
+			controlRect.bottom + 0.5
+		);
+	}
+	for (const menu of hud.querySelectorAll<HTMLElement>('[data-testid="battle-order-menu"]')) {
+		if (menu.getClientRects().length === 0 || getComputedStyle(menu).display === 'none') continue;
+		const rect = menu.getBoundingClientRect();
+		expect(rect.left, `${label}: order menu left`).toBeGreaterThanOrEqual(0);
+		expect(rect.right, `${label}: order menu right`).toBeLessThanOrEqual(width + 0.5);
+		expect(rect.top, `${label}: order menu top`).toBeGreaterThanOrEqual(0);
+		expect(rect.bottom, `${label}: order menu bottom`).toBeLessThanOrEqual(height + 0.5);
 	}
 
 	const bottom = [...hud.querySelectorAll<HTMLElement>('.bottom > *')].filter((element) => {
@@ -925,8 +976,15 @@ describe('BattleHud in the rank battle', () => {
 			expect(getComputedStyle(page.getByTestId('battle-hint').element()).display).toBe('none');
 			unmount();
 
-			await page.viewport(800, 720);
-			renderHud();
+			await page.viewport(900, 720);
+			renderHud({
+				allies: [
+					{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+					{ allyId: 'borak', name: 'Borak', order: 'held' }
+				],
+				ordersEnabled: false,
+				nerve: { current: 3, max: 5, cost: 3 }
+			});
 			await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
 			await expect.element(page.getByTestId('battle-hint')).not.toBeVisible();
 		});
@@ -1152,7 +1210,7 @@ describe('BattleHud in the rank battle', () => {
 					await vi.waitFor(() => {
 						expect(
 							document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
-						).toBe(height < 560);
+						).toBe(height < battleHudCompactBelow || width < battleHudCompactWidth);
 					});
 					expectHudFits(width, height, `${width}x${height} state ${states.indexOf(state) + 1}`);
 					unmount();
@@ -1160,15 +1218,131 @@ describe('BattleHud in the rank battle', () => {
 			}
 		});
 
+		it('fits the reported intermediate desktop windows with readable labels, keys and lesson strip', async () => {
+			for (const [width, height] of [
+				[640, 560],
+				[720, 600],
+				[740, 600],
+				[800, 600],
+				[640, 720],
+				[1024, 600]
+			] as const) {
+				await page.viewport(width, height);
+				const states: Array<{ label: string; active: HudBattleActive }> = [
+					{
+						label: 'dream',
+						active: createBattleActive({
+							started: true,
+							lesson: { index: 4, step: 'call-your-family', done: false },
+							snares: { carried: 2, slots: 3, refill: 0.5 },
+							allies: [
+								{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+								{ allyId: 'borak', name: 'Borak', order: 'held' }
+							],
+							ordersEnabled: false,
+							nerve: { current: 3, max: 5, cost: 3 },
+							enemies: [
+								createBattleEnemyPlate({
+									unitId: 'wolf',
+									enemyId: 'forest-wolf',
+									name: 'Forest Wolf',
+									hp: 62,
+									maxHp: 140,
+									status: { kind: 'snared', msLeft: 1400, ratioLeft: 0.68 }
+								})
+							],
+							targetUnitId: 'wolf'
+						})
+					},
+					{
+						label: 'order',
+						active: createBattleActive({
+							started: true,
+							lesson: { index: 2, step: 'step-aside', done: false },
+							snares: { carried: 2, slots: 3, refill: 0.5 },
+							allies: [{ allyId: 'lirra', name: 'Lirra', order: 'back' }],
+							ordersEnabled: true,
+							nerve: { current: 3, max: 5, cost: 3 },
+							heals: 2,
+							enemies: [
+								createBattleEnemyPlate({
+									unitId: 'soldier',
+									enemyId: 'human-soldier',
+									name: 'Human Soldier',
+									hp: 220,
+									maxHp: 220,
+									shieldUp: true
+								}),
+								createBattleEnemyPlate({
+									unitId: 'wolf',
+									enemyId: 'forest-wolf',
+									name: 'Forest Wolf',
+									hp: 104,
+									maxHp: 200,
+									status: { kind: 'snared', msLeft: 2600, ratioLeft: 0.4 }
+								}),
+								createBattleEnemyPlate({
+									unitId: 'toad',
+									enemyId: 'mist-toad',
+									name: 'Mist Toad',
+									hp: 42,
+									maxHp: 50,
+									snareProof: true
+								})
+							],
+							targetUnitId: 'wolf'
+						})
+					}
+				];
+				for (const { label, active } of states) {
+					const { unmount } = render(BattleHud, {
+						props: { hudState: hudStateFor(active, { hp: 20, maxHp: 20 }), active }
+					});
+					await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+					await document.fonts.ready;
+					if (label === 'order') {
+						await page.getByTestId('battle-ally-order').hover();
+						await expect.element(page.getByTestId('battle-order-menu')).toBeVisible();
+					}
+					await vi.waitFor(() => {
+						expect(
+							document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
+						).toBe(height < battleHudCompactBelow || width < battleHudCompactWidth);
+					});
+					expectHudFits(width, height, `${width}x${height} ${label}`);
+					const lesson = document.querySelector<HTMLElement>('[data-testid="battle-lesson"]')!;
+					const lessonRect = lesson.getBoundingClientRect();
+					expect(
+						lessonRect.left,
+						`${width}x${height} ${label}: lesson left`
+					).toBeGreaterThanOrEqual(0);
+					expect(lessonRect.right, `${width}x${height} ${label}: lesson right`).toBeLessThanOrEqual(
+						width + 0.5
+					);
+					expect(lessonRect.top, `${width}x${height} ${label}: lesson top`).toBeGreaterThanOrEqual(
+						0
+					);
+					expect(
+						lessonRect.bottom,
+						`${width}x${height} ${label}: lesson bottom`
+					).toBeLessThanOrEqual(height + 0.5);
+					unmount();
+				}
+			}
+		});
+
 		for (const locale of ['en', 'ja', 'zh-Hant'] as const) {
-			it(`fits its localized text at every size (${locale})`, async () => {
+			it(`fits its localized text at mockup and intermediate windows (${locale})`, async () => {
 				updatePreferences({ locale });
 				for (const [width, height] of [
 					[1280, 720],
-					[900, 720],
-					[720, 720],
+					[640, 360],
+					[640, 560],
+					[720, 600],
+					[740, 600],
+					[800, 600],
 					[640, 720],
-					[640, 360]
+					[1024, 600]
 				] as const) {
 					await page.viewport(width, height);
 					const active = createBattleActive({
@@ -1224,15 +1398,13 @@ describe('BattleHud in the rank battle', () => {
 					});
 					await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
 					await document.fonts.ready;
-					// Order menu open in the default desktop layout, closed in compact screenshots.
-					if (width >= 1280) {
-						await page.getByTestId('battle-ally-order').hover();
-						await expect.element(page.getByTestId('battle-order-menu')).toBeVisible();
-					}
+					// The order menu fits at every supported width and locale.
+					await page.getByTestId('battle-ally-order').hover();
+					await expect.element(page.getByTestId('battle-order-menu')).toBeVisible();
 					await vi.waitFor(() => {
 						expect(
 							document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
-						).toBe(height < 560);
+						).toBe(height < battleHudCompactBelow || width < battleHudCompactWidth);
 					});
 					expectHudFits(width, height, `${width}x${height} ${locale}`);
 					unmount();
