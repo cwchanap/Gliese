@@ -368,7 +368,7 @@ function allyRow(row: number) {
 export const battleAlliesAsset = {
 	key: 'battle-allies',
 	path: '/game/assets/battle-allies.png',
-	groundContactY: 187,
+	groundContactY: 188,
 	clips: {
 		borak: { idle: allyRow(0), attack: allyRow(1), bigMove: allyRow(2) },
 		drogg: { idle: allyRow(3), attack: allyRow(4), bigMove: allyRow(5) },

@@ -7,8 +7,9 @@ The original Snare effects and backgrounds stay in place until integration.
 ## Ally sheet
 
 `battle-allies.png` is 768 × 1728. Each row has four 192 × 192 cells, starting at
-x = 0, 192, 384 and 576. Each fighter faces right with the soles at y = 187 within
-the cell. Use `battleAlliesAsset.clips` in `src/lib/game/content/assets.ts` for the rectangles.
+x = 0, 192, 384 and 576. Each fighter faces right. The soles end on pixel row 187,
+so the Phaser origin is (0.5, 188/192). Use `battleAlliesAsset.clips` in
+`src/lib/game/content/assets.ts` for the rectangles.
 
 | Ally | Idle y | Attack y | Big move y | Big move |
 | --- | ---: | ---: | ---: | --- |
@@ -55,13 +56,28 @@ alpha to 0 or 255 for hard pixel edges.
 
 Make a new Gliese JRPG battle effects sprite sheet. Match the provided artwork in detailed chunky pixel art, crisp dark brown outline, warm directional light from upper left, limited palette, strong contrast and hard pixel edges. Fully transparent background, even between particles, no background, text, borders, floor, cast shadow, characters or UI. Each individual frame must fit in its own cell with wide clear transparent gutters separating all silhouettes and no clipping.
 
-#### Spring and snap
+#### Set snare and spring
+
+Use the original set ring from the projectile sheet below as a palette reference.
+The first pose supplies both `snare-set.png` and the first spring cell. Align their
+bottom edges and place the loop centre at (124, 84) in the set image or (124, 180)
+in the spring cells. The red pennant stays on the ground to the right.
+
+Create a fantasy video game ground effect, an animated goblin hunter's golden rope trap marker for a forest battlefield in an original JRPG. Four standalone sprites in a 2 by 2 grid on a wide 4:3 PNG. Match the painted pixel art style of the supplied reference, warm yellow highlights on golden braided cord, dark outlines, earthy browns, ivory, and a single accent of red. Top down 3/4 camera. Each game token lies flat in perspective, like a broad horizontal oval. Make this a distinct design from the reference: one simple slender rope oval, with the right end trailing to a little wooden stake with one red cloth pennant. Small ivory toggle and a couple tiny wooden guide pegs. Clean transparent background throughout, no text or borders, no shadow, no floor, no characters. Large transparent gutters around all frames, nothing cropped.
+Top left frame: an empty flat open ring on the grass (omit grass), three times wider than tall, one tail to the red-flag peg at right.
+Top right frame: the ring springs up a little with a burst of small clods of dirt, the right peg with red cloth stays planted.
+Bottom left frame: ring hovers, contracts to half as wide, still a horizontal ellipse connected by a length of golden cord to the right peg. A few earth crumbs fall.
+Bottom right frame: the ring is now a very small horizontal ellipse hovering above the center with a straight diagonal tether down to the stationary right peg. No extra decorations. Keep the red cloth on the peg and the peg on the ground in all four frames.
+
+#### Snap
 
 Use `rope-coil-boar.png`.
 
 Landscape 16:9 sheet, precisely 4 columns by 2 rows equal cells. Raised three-quarter view looking down. Same honey and tan two-ply twisted plant fibre rope as reference, ONE loop, no metal. Top row 4 frames of snare springing: (1) open flat horizontal elliptical noose 2.6x wider than tall with small wooden stakes and sliding knot, lying still; (2) noose pops up to knee height in a spray of dirt and loose end is taut; (3) tightens to a smaller loop in midair with dirt falling; (4) cinched narrow tight loop hovering above a couple falling earth crumbs. Bottom row 4 frames of rope snapping: (1) that single taut loop stretching nearly to breaking point (2) loop RIPS in middle, the two severed fraying ends burst apart, spraying straw fibres; (3) two separated curling rope pieces recoil away from each other with cut ends (4) a few small flying rope fragments far apart, most of the rope is gone. Keep each frame separate.
 
-#### Set snare and projectiles
+The snap uses only the lower row. The upper row was superseded by the spring above.
+
+#### Projectiles and initial ring reference
 
 Use `rope-coil-boar.png` and `spear.png`.
 

@@ -31,9 +31,20 @@ it('places all 36 ally frames on one foot line with transparent space between ce
 			.extractChannel('alpha')
 			.raw()
 			.toBuffer();
-		expect(Math.floor(alpha.lastIndexOf(255) / w)).toBe(battleAlliesAsset.groundContactY);
+		const contact = battleAlliesAsset.groundContactY * w;
+		expect(alpha.subarray(contact - w, contact).includes(255)).toBe(true);
+		expect(alpha.subarray(contact).every((a) => a === 0)).toBe(true);
 		expect(alpha.some((a, i) => a && (i < w || i % w === 0 || i % w === w - 1))).toBe(false);
 	}
+});
+
+it('starts the spring animation on the set snare when both are bottom-aligned', async () => {
+	const set = await sharp(`${root}/battle-effects/snare-set.png`).raw().toBuffer();
+	const first = await sharp(`${root}/battle-effects/snare-spring.png`)
+		.extract({ left: 0, top: 240 - 144, width: 320, height: 144 })
+		.raw()
+		.toBuffer();
+	expect(first.equals(set)).toBe(true);
 });
 
 it.each([
