@@ -1020,7 +1020,7 @@ describe('GameShell battle summary', () => {
 				const potion = page.getByTestId('battle-tile-heal');
 				const flee = page.getByTestId('battle-tile-flee');
 				await expect.element(potion).toBeVisible();
-				await expect.element(potion).toHaveAccessibleName('Potion');
+				await expect.element(potion).toHaveAccessibleName('Potion, 3 left');
 				await expect.element(flee).toHaveAccessibleName('Flee');
 				expect(textOf(potion.element())).toContain('3 left');
 				expect(textOf(flee.element())).toContain('Takes 2.4 s');

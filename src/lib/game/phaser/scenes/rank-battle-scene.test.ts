@@ -143,15 +143,15 @@ const untilStage = (fight: Fight, foe: number, stage: FoeStage) =>
 
 /** A key going down and straight back up, then one frame. */
 function tap(fight: Fight, key: Key) {
-	key.originalEvent = { repeat: false };
-	key.justDown = true;
+	key.keydown(false);
+	key.isDown = false;
 	play(fight, frameMs);
 }
 
 /** A key going down and staying down, then one frame. */
 function hold(fight: Fight, key: Key) {
-	key.isDown = true;
-	tap(fight, key);
+	key.keydown(false);
+	play(fight, frameMs);
 }
 
 /** Baits the first wolf: a snare on the lit tile, then a step off it. */
@@ -1438,13 +1438,9 @@ describe('the still opening', () => {
 		const fight = openFight('wildwood-wolves-climb', undefined, { start: false });
 		const state = fight.state();
 
-		cursorKeys.up.isDown = true;
-		cursorKeys.up.justDown = true;
-		cursorKeys.up.originalEvent = { repeat: true };
-		actionKeys.order.justDown = true;
-		actionKeys.order.originalEvent = { repeat: true };
-		actionKeys.flee.justDown = true;
-		actionKeys.flee.originalEvent = { repeat: true };
+		cursorKeys.up.keydown(true);
+		actionKeys.order.keydown(true);
+		actionKeys.flee.keydown(true);
 		play(fight, 300);
 
 		expect(state.started).toBe(false);
@@ -1456,7 +1452,6 @@ describe('the still opening', () => {
 
 		// Release and press again: only a fresh keydown starts the fight.
 		cursorKeys.up.isDown = false;
-		cursorKeys.up.originalEvent = undefined;
 		tap(fight, cursorKeys.up);
 		expect(state.started).toBe(true);
 		expect(state.now).toBeGreaterThan(0);

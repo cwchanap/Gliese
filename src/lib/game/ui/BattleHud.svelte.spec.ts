@@ -224,7 +224,8 @@ function expectHudFits(width: number, height: number, label: string) {
 		}
 	}
 
-	if (hud.classList.contains('compact')) {
+	// Phone-width windows drop the portrait so Grik's health still fits.
+	if (hud.classList.contains('compact') && width > 560) {
 		const hero = hud.querySelector<HTMLElement>('[data-testid="battle-hero-plate"]')!;
 		const portrait = hero.querySelector<HTMLElement>('img')!;
 		expect(getComputedStyle(portrait).display, `${label}: compact Grik portrait`).not.toBe('none');
@@ -243,6 +244,8 @@ function expectHudFits(width: number, height: number, label: string) {
 		expect(portraitRect.bottom, `${label}: compact Grik portrait bottom`).toBeLessThanOrEqual(
 			heroRect.bottom + 0.5
 		);
+	}
+	if (hud.classList.contains('compact')) {
 		for (const pin of hud.querySelectorAll<HTMLElement>('.target-pin')) {
 			expect(getComputedStyle(pin).display, `${label}: compact Target pin hidden`).toBe('none');
 		}
@@ -994,11 +997,28 @@ describe('BattleHud in the rank battle', () => {
 		it('shows the potion count, the flee time and the fleeing channel', async () => {
 			renderHud({ heals: 3 });
 			const potion = page.getByTestId('battle-tile-heal');
-			await expect.element(potion).toHaveAccessibleName('Potion');
+			await expect.element(potion).toHaveAccessibleName('Potion, 3 left');
 			expect(textOf(potion.element())).toContain('3 left');
 			const flee = page.getByTestId('battle-tile-flee');
 			await expect.element(flee).toHaveAccessibleName('Flee');
 			expect(textOf(flee.element())).toContain('Takes 2.4 s');
+		});
+
+		it.each([
+			['short', 640, 360],
+			['narrow', 420, 800]
+		])('keeps the potion count on the small button of a %s window', async (_, width, height) => {
+			await page.viewport(width, height);
+			renderHud({ heals: 3 });
+			const potion = page.getByTestId('battle-tile-heal');
+			await expect.element(potion).toHaveAccessibleName('Potion, 3 left');
+			const count = potion.element().querySelector<HTMLElement>('.act-count')!;
+			expect(count.textContent).toBe('×3');
+			expect(getComputedStyle(count).display).toBe('block');
+			const glyph = potion.element().querySelector<HTMLElement>('.heroic-prompt-glyph')!;
+			expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(
+				glyph.getBoundingClientRect().left
+			);
 		});
 
 		it('disables Potion at full HP or with none left and shows none left', async () => {
@@ -1342,7 +1362,9 @@ describe('BattleHud in the rank battle', () => {
 					[740, 600],
 					[800, 600],
 					[640, 720],
-					[1024, 600]
+					[1024, 600],
+					[900, 720],
+					[720, 720]
 				] as const) {
 					await page.viewport(width, height);
 					const active = createBattleActive({
