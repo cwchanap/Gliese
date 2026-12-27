@@ -1,0 +1,6 @@
+outs:
+- md5: 356ca93cd9767a8f715cbdc93d211a3e.dir
+  size: 563023
+  nfiles: 11
+  hash: md5
+  path: battle-effects
