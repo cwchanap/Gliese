@@ -5,6 +5,7 @@
 	import {
 		battleHudBands,
 		battleHudCompactBelow,
+		battleHudCompactWidth,
 		fleeChannelDurationMs
 	} from '$lib/game/core/battle-presentation';
 	import {
@@ -37,15 +38,12 @@
 
 	// The game canvas fills the window, so the window's height is the arena
 	// camera's: both read the same bands and the arena fits between them.
+	let innerWidth = $state(1280);
 	let innerHeight = $state(720);
 	const bands = $derived(battleHudBands(innerHeight));
-	const compact = $derived(innerHeight < battleHudCompactBelow);
-	// The lesson strip and the bottom row run out of width before the foes' plates do.
-	let innerWidth = $state(1280);
-	const compactRows = $derived(compact || innerWidth < 900);
-	// The dream bottom row leaves the hint under its 240px container cutoff below
-	// 1220px: gutters, cards, Nerve, actions and gaps take the first 980px.
-	const fullStripHidesHint = $derived(!compactRows && innerWidth < 1220);
+	const compact = $derived(
+		innerWidth < battleHudCompactWidth || innerHeight < battleHudCompactBelow
+	);
 
 	const hpRatio = $derived(hudState.hp / Math.max(hudState.maxHp, 1));
 	const lowHp = $derived(hpRatio <= 0.3);

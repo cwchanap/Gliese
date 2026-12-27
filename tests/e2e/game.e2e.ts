@@ -22,7 +22,10 @@ import {
 import { expectTimeout, testTimeout } from '../../tools/e2e-timeout-budget';
 import { blacksmithInteriorMap, maps, overworldMap } from '../../src/lib/game/content/maps';
 import { fieldCameraZoom } from '../../src/lib/game/core/field-camera';
-import { battleHudCompactBelow } from '../../src/lib/game/core/battle-presentation';
+import {
+	battleHudCompactBelow,
+	battleHudCompactWidth
+} from '../../src/lib/game/core/battle-presentation';
 import {
 	overworldDoorArrival,
 	type OverworldDoorMapId
@@ -331,7 +334,10 @@ async function waitForLessonStep(page: Page, step: RankLessonStep, timeoutMs = 2
 	const entry = journeyLessonSteps[index]!;
 	const label = t('en', entry.key);
 	const lesson = page.getByTestId('battle-lesson');
-	const compact = (page.viewportSize()?.height ?? 720) < battleHudCompactBelow;
+	const viewport = page.viewportSize();
+	const compact =
+		(viewport?.height ?? 720) < battleHudCompactBelow ||
+		(viewport?.width ?? 1280) < battleHudCompactWidth;
 	if (compact) {
 		// One assertion: the visible compact strip must show both the current
 		// number and label (the desktop data-step list is hidden at 640×360).
@@ -619,6 +625,13 @@ async function enterDreamWolfFight(page: Page) {
 	await page.keyboard.down('w');
 	await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: expectTimeout(15_000) });
 	await page.waitForTimeout(150);
+	// The field key is still held: its first OS auto-repeat must not start the
+	// still opening. Release it; a later fresh press starts the fight.
+	await page.keyboard.down('w');
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
+	await page.waitForTimeout(150);
+	expect((await activeBattle(page))?.started).toBe(false);
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
 	await page.keyboard.up('w');
 	return { at };
 }
@@ -5304,9 +5317,11 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	const battle = page.getByTestId('battle-hud');
 	await page.keyboard.down('w');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
-	// A second down without an up is what the OS key repeat sends.
+	// OS auto-repeat of the held field key must not start the still opening.
 	await page.keyboard.down('w');
-	await page.waitForTimeout(200);
+	await page.waitForTimeout(150);
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
+	expect((await activeBattle(page))?.started).toBe(false);
 	await page.keyboard.up('w');
 	const contact = (await readPlayerPosition(page))!;
 	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
@@ -6093,8 +6108,9 @@ test('the dream wolf opens still, teaches every lesson step and a win moves the 
 	expect((await activeBattle(page))?.started).toBe(false);
 	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();
 
-	// 1. A fresh step starts the clock and lights the first lesson step.
-	await stepToStartBattle(page);
+	// 1. A fresh press of the released key starts the clock and lights the first
+	// lesson step, which the opening wind-up may advance before a poll sees it.
+	await stepToStartBattle(page, 'w');
 	await expect(page.getByTestId('battle-step-to-begin')).toHaveCount(0);
 	await waitForPublishedLessonStep(page, 'see-where-it-lands');
 	// 2. The first wind-up lights the next step: leave a snare.

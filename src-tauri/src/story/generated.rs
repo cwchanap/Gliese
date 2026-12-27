@@ -7111,7 +7111,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "リラ".to_string(),
-                                    text: "好きに決めていいよ、大狩人さん。罠にかかった奴を叩くか、グリクと同じ標的に合わせるか、後列を狙うか――戦いながら指示して。".to_string(),
+                                    text: "好きに決めていいよ、大猟師さん。罠にかかった奴を叩くか、グリクと同じ標的に合わせるか、後列を狙うか――戦いながら指示して。".to_string(),
                                 },
                                 StoryLine {
                                     speaker: "リラ".to_string(),
@@ -8139,7 +8139,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "ボラク".to_string(),
-                            text: "もういい、ドロッグ。最初から上手くやれる狩人などいない。だからこそ、みんなで狩りに出るんだ。".to_string(),
+                            text: "もういい、ドロッグ。最初から上手くやれる猟師などいない。だからこそ、みんなで狩りに出るんだ。".to_string(),
                         },
                         StoryLine {
                             speaker: "ボラク".to_string(),
@@ -8147,7 +8147,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                         },
                         StoryLine {
                             speaker: "ドロッグ".to_string(),
-                            text: "さあ行くぞ、大狩人さんよ。すぐそこが丘だ。登る前に腰を抜かすなよ、おんぶはしてやらないからな。".to_string(),
+                            text: "さあ行くぞ、大猟師さんよ。すぐそこが丘だ。登る前に腰を抜かすなよ、おんぶはしてやらないからな。".to_string(),
                         },
                     ],
                 },

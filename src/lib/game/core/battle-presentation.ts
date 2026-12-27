@@ -9,6 +9,9 @@ export const fleeChannelDurationMs = 2_400;
 /** Viewports shorter than this (CSS px) get the compact bands. */
 export const battleHudCompactBelow = 560;
 
+/** Viewports narrower than this (CSS px) get the compact battle HUD. */
+export const battleHudCompactWidth = 900;
+
 /**
  * The strips the battle HUD keeps for itself above and below the arena, in CSS
  * px. The foes' plates fill the top one; Grik's plate, the control hint and the

@@ -1223,12 +1223,26 @@ describe('GameShell battle summary', () => {
 			});
 
 			it('hides the hint when it would crowd Grik and the actions', async () => {
-				await page.viewport(800, 720);
+				await page.viewport(900, 720);
 				render(GameShell);
-				emitHudState(fullFight());
+				emitHudState(
+					baseHudState(
+						activeBattle({
+							active: {
+								allies: [
+									{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+									{ allyId: 'borak', name: 'Borak', order: 'held' }
+								],
+								ordersEnabled: false,
+								nerve: { current: 3, max: 5, cost: 3 },
+								enemies: wolfPack(4)
+							}
+						})
+					)
+				);
 
 				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
-				expectHudInside(800, 720);
+				expectHudInside(900, 720);
 				await expect.element(page.getByTestId('battle-hint')).not.toBeVisible();
 			});
 		});
