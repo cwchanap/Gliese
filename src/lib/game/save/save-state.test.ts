@@ -755,6 +755,19 @@ describe('save state', () => {
 		expect(parseSaveState(serializeSaveState(save))).toEqual(save);
 	});
 
+	it('accepts a queued scene this build can resolve and rejects one it cannot', () => {
+		const save = overworldSaveState();
+		const withScene = (sceneId: string) => ({
+			...save,
+			quests: { ...save.quests, pendingEffects: [{ type: 'play-scene' as const, sceneId }] }
+		});
+
+		expect(parseSaveState(JSON.stringify(withScene('prologue.opening')))).toEqual(
+			withScene('prologue.opening')
+		);
+		expect(parseSaveState(JSON.stringify(withScene('prologue.not-in-this-build')))).toBeNull();
+	});
+
 	it('accepts only a white fade on a queued move', () => {
 		const save = overworldSaveState();
 		const withFade = (fade: string) => ({
