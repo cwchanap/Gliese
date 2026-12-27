@@ -27,14 +27,6 @@ Look for three signs: hoofprints in the mud, a sapling it smashed, and tusk scra
 
 I'll keep up. Try not to step on anything that bites.
 
-Since we "happened" to run into each other, I'll watch your back against the wolves. Don't expect me to just stand aside and watch.
-
-[Grik] You're fighting with me? Then which one are you going after?
-
-Your call, big hunter. Tell me during the fight whether to hit whoever's snared, focus your target, or pick off the back rank.
-
-And if you're about to drop, call out. I didn't pick these herbs for nothing.
-
 ::: dialogue
 npc: lirra-forest
 branch: objective:read-boar-signs
