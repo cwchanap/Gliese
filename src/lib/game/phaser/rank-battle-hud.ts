@@ -7,7 +7,7 @@ import {
 	pickRankTarget,
 	type RankBattleState
 } from '$lib/game/core/rank-battle/battle';
-import { rankTuning, type FoeProfile } from '$lib/game/core/rank-battle/tuning';
+import { rankTuning } from '$lib/game/core/rank-battle/tuning';
 import { getEnemyText } from '$lib/game/i18n/content';
 import { getActiveLocale } from '$lib/game/i18n/store';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
@@ -63,14 +63,8 @@ function buildPlates(
 	blockedUntil: ReadonlyMap<string, number>
 ): HudBattleEnemyPlate[] {
 	return state.foes.map((foe) => {
-		const profile = rankTuning.foes[foe.enemyId] as FoeProfile;
 		const msLeft = foe.stageEndsAt - state.now;
-		const heldMs =
-			profile.attack === 'spit'
-				? 0
-				: foe.phase === 2 && profile.phaseTwo
-					? profile.phaseTwo.heldMs
-					: profile.heldMs;
+		const holdMs = foe.stageEndsAt - foe.stageStartedAt;
 
 		return {
 			unitId: foe.unitId,
@@ -86,8 +80,8 @@ function buildPlates(
 			blocked: state.now < (blockedUntil.get(foe.unitId) ?? 0),
 			windup: foe.hp > 0 && foe.stage === 'windup',
 			status:
-				foe.hp > 0 && foe.stage === 'held' && heldMs > 0
-					? { kind: 'snared', msLeft, ratioLeft: Math.min(1, msLeft / heldMs) }
+				foe.hp > 0 && foe.stage === 'held' && holdMs > 0
+					? { kind: 'snared', msLeft, ratioLeft: Math.min(1, msLeft / holdMs) }
 					: null
 		};
 	});

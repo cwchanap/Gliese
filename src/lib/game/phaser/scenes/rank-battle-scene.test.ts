@@ -276,10 +276,23 @@ describe('opening a rank battle', () => {
 			[120, 120]
 		]);
 		expect(clock.text).toBe('0.0 s');
+		expect(clock.visible).toBe(true);
 
 		play(fight, 1_200);
 
 		expect(clock.text).toBe('1.2 s');
+	});
+
+	it('keeps the debug clock hidden and stopped in live fights', () => {
+		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
+		const clock = phaserState.textMarkers[0]!;
+
+		expect(clock.visible).toBe(false);
+		expect(clock.text).toBe('');
+
+		play(fight, 1_200);
+
+		expect(clock.text).toBe('');
 	});
 });
 

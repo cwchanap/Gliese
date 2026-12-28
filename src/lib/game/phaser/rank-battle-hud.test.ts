@@ -32,6 +32,7 @@ describe('buildRankHudActive', () => {
 		stepRankBattle(state, { press: null, held: null, snare: true }, 100);
 		state.foes[0]!.stage = 'held';
 		state.now += rankTuning.snare.refillMs / 2;
+		state.foes[0]!.stageStartedAt = state.now - 1_750;
 		state.foes[0]!.stageEndsAt = state.now + 1_750;
 
 		const active = buildRankHudActive(state, {
@@ -113,13 +114,30 @@ describe('buildRankHudActive', () => {
 		const boar = state.foes[0]!;
 		boar.phase = 2;
 		boar.stage = 'held';
-		boar.stageStartedAt = state.now;
+		boar.stageStartedAt = state.now - 1_000;
 		boar.stageEndsAt = state.now + 1_000;
 
 		const active = buildRankHudActive(state, { inventory, fleeChannel });
 		expect(active.enemies[0]).toMatchObject({
 			enraged: true,
 			status: { kind: 'snared', msLeft: 1_000, ratioLeft: 0.5 }
+		});
+	});
+
+	it('keeps the drain ratio on the active hold when the Boar King enrages mid-hold', () => {
+		const state = createRankBattle(createReferenceRankBattleSetup('boar-king'));
+		const boar = state.foes[0]!;
+		boar.phase = 1;
+		boar.stage = 'held';
+		boar.stageStartedAt = state.now;
+		boar.stageEndsAt = state.now + 3_000;
+		state.now += 600;
+		boar.phase = 2;
+
+		const active = buildRankHudActive(state, { inventory, fleeChannel });
+		expect(active.enemies[0]).toMatchObject({
+			enraged: true,
+			status: { kind: 'snared', msLeft: 2_400, ratioLeft: 0.8 }
 		});
 	});
 });

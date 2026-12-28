@@ -401,10 +401,13 @@ async function playRankBattleByKeyboard(
 async function dismissBattleSummary(page: Page) {
 	const summary = page.getByTestId('battle-summary');
 	await expect(summary).toBeVisible({ timeout: expectTimeout(10_000) });
-	// The summary ignores Continue for its short hold so Space cannot skip it.
-	await page.waitForTimeout(600);
-	await summary.getByTestId('battle-summary-continue').click();
-	await expect(summary).toHaveCount(0);
+	// The summary ignores Continue until the scene clock passes its hold, so retry the click.
+	await expect(async () => {
+		if ((await summary.count()) > 0) {
+			await summary.getByTestId('battle-summary-continue').click();
+		}
+		await expect(summary).toHaveCount(0, { timeout: 500 });
+	}).toPass({ timeout: expectTimeout(10_000), intervals: [100, 200, 300] });
 }
 
 function encounterPoint(encounterId: string) {

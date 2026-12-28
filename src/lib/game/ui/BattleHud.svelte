@@ -21,7 +21,12 @@
 		requestBattleSelectTarget,
 		requestHeal
 	} from '$lib/game/ui-bridge/store';
-	import type { HudBattleActive, HudBattleEnemyPlate, HudState } from '$lib/game/ui-bridge/events';
+	import type {
+		HudBattleActive,
+		HudBattleAlly,
+		HudBattleEnemyPlate,
+		HudState
+	} from '$lib/game/ui-bridge/events';
 
 	interface Props {
 		hudState: HudState;
@@ -44,6 +49,8 @@
 	const snares = $derived(active.snares);
 	const allies = $derived(active.allies);
 	const nerve = $derived(active.nerve);
+	const cost = $derived(nerve.cost);
+	const canPay = $derived(nerve.current >= cost);
 	const ordersEnabled = $derived(active.ordersEnabled);
 	const started = $derived(active.started);
 	const lesson = $derived(active.lesson);
@@ -137,6 +144,35 @@
 </script>
 
 <svelte:window bind:innerHeight bind:innerWidth />
+
+{#snippet moveButton(ally: HudBattleAlly, slot: 0 | 1)}
+	<button
+		type="button"
+		class="move"
+		class:move-disabled={!canPay}
+		disabled={!canPay}
+		data-testid="battle-ally-move"
+		data-ally-id={ally.allyId}
+		onclick={(event) => {
+			requestBattleCallAlly(slot);
+			releaseAfterClick(event);
+		}}
+	>
+		<PromptGlyph
+			mode={$preferences.promptMode}
+			keys={String(slot + 1)}
+			pad={String(slot + 1)}
+			tone="enter"
+		/>
+		<span class="move-name">{t($locale, allyMoveKeys[ally.allyId])}</span>
+		<span class="move-cost" aria-hidden="true">
+			{#each { length: cost }, pip (pip)}
+				<i class="diamond"></i>
+			{/each}
+		</span>
+		<span class="sr-only">{t($locale, 'ui.battleMoveCost', { count: cost })}</span>
+	</button>
+{/snippet}
 
 <section
 	class="battle-hud"
@@ -283,8 +319,6 @@
 
 		{#if allies.length > 0}
 			{@const twoAllies = allies.length > 1}
-			{@const cost = nerve.cost}
-			{@const canPay = nerve.current >= cost}
 			<div
 				class="ally panel"
 				class:ally-dream={twoAllies}
@@ -302,31 +336,7 @@
 									alt=""
 									aria-hidden="true"
 								/>
-								<button
-									type="button"
-									class="move"
-									class:move-disabled={!canPay}
-									disabled={!canPay}
-									data-testid="battle-ally-move"
-									data-ally-id={ally.allyId}
-									onclick={(event) => {
-										requestBattleCallAlly(index === 0 ? 0 : 1);
-										releaseAfterClick(event);
-									}}
-								>
-									<PromptGlyph
-										mode={$preferences.promptMode}
-										keys={String(index + 1)}
-										pad={String(index + 1)}
-										tone="enter"
-									/>
-									<span class="move-name">{t($locale, allyMoveKeys[ally.allyId])}</span>
-									<span class="move-cost" aria-hidden="true">
-										{#each { length: cost }, pip (pip)}
-											<i class="diamond"></i>
-										{/each}
-									</span>
-								</button>
+								{@render moveButton(ally, index === 0 ? 0 : 1)}
 							</div>
 						{/each}
 					</div>
@@ -372,26 +382,7 @@
 								</div>
 							</div>
 						{/if}
-						<button
-							type="button"
-							class="move"
-							class:move-disabled={!canPay}
-							disabled={!canPay}
-							data-testid="battle-ally-move"
-							data-ally-id={ally.allyId}
-							onclick={(event) => {
-								requestBattleCallAlly(0);
-								releaseAfterClick(event);
-							}}
-						>
-							<PromptGlyph mode={$preferences.promptMode} keys="1" pad="1" tone="enter" />
-							<span class="move-name">{t($locale, allyMoveKeys[ally.allyId])}</span>
-							<span class="move-cost" aria-hidden="true">
-								{#each { length: cost }, pip (pip)}
-									<i class="diamond"></i>
-								{/each}
-							</span>
-						</button>
+						{@render moveButton(ally, 0)}
 					</div>
 				{/if}
 			</div>

@@ -507,12 +507,34 @@ describe('BattleHud in the rank battle', () => {
 			expect(
 				page.getByTestId('battle-ally-move').element().querySelectorAll('.diamond')
 			).toHaveLength(3);
+			await expect
+				.element(page.getByTestId('battle-ally-move'))
+				.toHaveAccessibleName('1 Heal Costs 3 Nerve');
 			await expect.element(page.getByTestId('battle-ally-move')).toBeDisabled();
 
 			const nerve = page.getByTestId('battle-nerve');
 			await expect.element(nerve).toHaveAccessibleName('2 of 5 Nerve');
 			expect(nerve.element().querySelectorAll('.nerve-pip')).toHaveLength(5);
 			expect(nerve.element().querySelectorAll('.nerve-pip.on')).toHaveLength(2);
+		});
+
+		it('localizes the move cost in its accessible name', async () => {
+			for (const locale of ['ja', 'zh-Hant'] as const) {
+				updatePreferences({ locale });
+				const active = createBattleActive({
+					allies: [{ allyId: 'lirra', name: 'Lirra', order: 'held' }],
+					nerve: { current: 0, max: 5, cost: 3 }
+				});
+				const { unmount } = render(BattleHud, {
+					props: { hudState: hudStateFor(active), active }
+				});
+				await expect
+					.element(page.getByTestId('battle-ally-move'))
+					.toHaveAccessibleName(
+						`1 ${t(locale, 'ui.battleMoveHeal')} ${t(locale, 'ui.battleMoveCost', { count: 3 })}`
+					);
+				unmount();
+			}
 		});
 
 		it('hides the ally card and Nerve gauge when Grik fights alone', async () => {
@@ -571,7 +593,7 @@ describe('BattleHud in the rank battle', () => {
 				const options = [...menu.element().querySelectorAll<HTMLElement>('.order-option')];
 				expect(options.map((option) => option.dataset.order)).toEqual(['held', 'hero', 'back']);
 				expect(options.map((option) => textOf(option))).toEqual([
-					'Held first A held foe, then the nearest open one',
+					'Held first A held foe, then the back rank, then the nearest open one',
 					'With Grik Whatever Grik is aiming at',
 					'Back rank The back rank, even behind cover'
 				]);
@@ -611,6 +633,12 @@ describe('BattleHud in the rank battle', () => {
 				expect(textOf(moves[0]!)).toContain('Arrow rain');
 				expect(textOf(moves[1]!)).toContain('2');
 				expect(textOf(moves[1]!)).toContain('Ground slam');
+				await expect
+					.element(page.getByTestId('battle-ally-move').first())
+					.toHaveAccessibleName('1 Arrow rain Costs 3 Nerve');
+				await expect
+					.element(page.getByTestId('battle-ally-move').last())
+					.toHaveAccessibleName('2 Ground slam Costs 3 Nerve');
 				expect(document.querySelectorAll('.ally-bust-small')).toHaveLength(2);
 
 				await page.getByTestId('battle-ally-move').first().click();
@@ -661,7 +689,10 @@ describe('BattleHud in the rank battle', () => {
 			const moves = [
 				...card.querySelectorAll<HTMLButtonElement>('[data-testid="battle-ally-move"]')
 			];
-			expect(moves.map((move) => textOf(move))).toEqual(['1 Arrow rain', '2 Ground slam']);
+			expect(moves.map((move) => textOf(move))).toEqual([
+				'1 Arrow rain Costs 3 Nerve',
+				'2 Ground slam Costs 3 Nerve'
+			]);
 		});
 
 		it('hides the Snares label and action subtext in the compact window', async () => {

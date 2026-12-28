@@ -157,7 +157,12 @@ export const phaserState = (() => {
 			style,
 			scale: 1,
 			depth: 0,
+			visible: true,
 			active: true,
+			setVisible: vi.fn((visible: boolean) => {
+				marker.visible = visible;
+				return marker;
+			}),
 			setOrigin: vi.fn(() => marker),
 			setDepth: vi.fn((depth: number) => {
 				marker.depth = depth;
