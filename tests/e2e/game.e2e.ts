@@ -3387,8 +3387,10 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	await page.keyboard.press('ArrowUp', { delay: 70 });
 	await waitForLessonStep(page, 'leave-a-snare');
 	await page.keyboard.press(' ', { delay: 50 });
-	await page.keyboard.press('Escape', { delay: 70 });
+	// Step aside before fleeing: a bite that lands on a slow runner would stop the channel.
 	await page.keyboard.press('ArrowDown', { delay: 70 });
+	await page.keyboard.press('Escape', { delay: 70 });
+	await waitForHud(page, (hud) => hud.battle?.active?.flee?.status === 'channeling', 5_000);
 	await readOn(atObjective('rest-on-the-rise'));
 	const afterFlee = await readLog();
 	expect(afterFlee.lastFlee).toBe('channeling');
@@ -4098,9 +4100,10 @@ test('a scripted keyboard player clears every live encounter from the dream wolf
 		const save = createSaveFixture({
 			mapId: at.mapId,
 			player: {
-				level: 1,
+				// Level 7 health: a slow runner dodges late, and this checks the fights, not the balance.
+				level: 7,
 				xp: reference.xp,
-				hp: 22,
+				hp: 44,
 				attack: 60,
 				x: at.x,
 				y: at.y + 48,
