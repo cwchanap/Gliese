@@ -821,11 +821,7 @@ describe('BattleHud in the rank battle', () => {
 			await page.viewport(800, 720);
 			renderHud();
 			await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
-			expect(
-				getComputedStyle(
-					document.querySelector<HTMLElement>('[data-testid="battle-hint"] .hint-body')!
-				).display
-			).toBe('none');
+			await expect.element(page.getByTestId('battle-hint')).not.toBeVisible();
 		});
 	});
 
@@ -873,6 +869,9 @@ describe('BattleHud in the rank battle', () => {
 		it('fits the six mockup states without panels overlapping or leaving the band', async () => {
 			for (const [width, height] of [
 				[1280, 720],
+				[900, 720],
+				[720, 720],
+				[640, 720],
 				[640, 360]
 			] as const) {
 				await page.viewport(width, height);
@@ -1021,10 +1020,13 @@ describe('BattleHud in the rank battle', () => {
 		});
 
 		for (const locale of ['en', 'ja', 'zh-Hant'] as const) {
-			it(`fits its localized text at 1280×720 and 640×360 (${locale})`, async () => {
+			it(`fits its localized text at every size (${locale})`, async () => {
 				updatePreferences({ locale });
 				for (const [width, height] of [
 					[1280, 720],
+					[900, 720],
+					[720, 720],
+					[640, 720],
 					[640, 360]
 				] as const) {
 					await page.viewport(width, height);

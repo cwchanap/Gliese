@@ -765,8 +765,6 @@ describe('save state', () => {
 		expect(parseSaveState(JSON.stringify(withScene('prologue.opening')))).toEqual(
 			withScene('prologue.opening')
 		);
-		// The first GLIESE-72 PR head queued this scene before its wiring was held
-		// for the swap; both catalogs can still play it, so the checkpoint survives.
 		expect(parseSaveState(JSON.stringify(withScene('prologue.why-alone')))).toEqual(
 			withScene('prologue.why-alone')
 		);

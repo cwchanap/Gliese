@@ -13,7 +13,20 @@ export const phaserState = (() => {
 		type: 2,
 		gl
 	};
-	const key = () => ({ isDown: false, justDown: false });
+	const key = () => {
+		const listeners: ((key: object, event: { repeat: boolean }) => void)[] = [];
+		return {
+			isDown: false,
+			justDown: false,
+			on: (_event: string, listener: (typeof listeners)[number]) => void listeners.push(listener),
+			/** The browser's keydown as Phaser's Key takes it: only the first one while up counts. */
+			keydown(repeat: boolean) {
+				if (this.isDown) return;
+				this.isDown = this.justDown = true;
+				for (const listener of listeners) listener(this, { repeat });
+			}
+		};
+	};
 	const cursorKeys = { left: key(), right: key(), up: key(), down: key() };
 	const wasdKeys = { left: key(), right: key(), up: key(), down: key() };
 	const actionKeys = {

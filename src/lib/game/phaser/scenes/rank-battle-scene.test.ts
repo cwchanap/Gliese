@@ -1385,12 +1385,14 @@ describe('the still opening', () => {
 		expect(state.now).toBe(0);
 
 		// A direction held from the field is not a fresh press.
-		cursorKeys.up.isDown = true;
+		cursorKeys.up.keydown(true);
 		play(fight, 200);
 		expect(state.started).toBe(false);
 		cursorKeys.up.isDown = false;
 
-		tap(fight, cursorKeys.up);
+		cursorKeys.up.keydown(false);
+		play(fight, frameMs);
+		cursorKeys.up.isDown = false;
 		expect(state.started).toBe(true);
 		expect(state.now).toBeGreaterThan(0);
 

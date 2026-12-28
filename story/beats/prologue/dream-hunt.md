@@ -137,7 +137,7 @@ branch: always
 speaker: Borak
 :::
 
-Listen to your brother on the snare. The wolf, you do yourself.
+Listen to your brother on the snare. You draw it in; we'll be right behind you.
 
 ::: dialogue
 npc: dream-drogg-clearing
@@ -153,27 +153,27 @@ branch: objective:learn-the-snare
 speaker: Drogg
 :::
 
-All right, all right. Much more of Father and I'll grow roots. My turn. Something you can actually use.
+Enough already. Listening to Father is making my boots take root. My turn—let me teach you something useful.
 
 [Grik] You're going to teach me the snare?
 
-Don't flatter yourself. If something chews on you, I answer to Tikka. I'm not scared of wolves. I'm scared of Tikka.
+Don't flatter yourself. If you get chewed up, Tikka's going to come after me. I'm not scared of wolves—I'm scared of Tikka.
 
-Running circles round things is what you've always done best. The well, the goat, Grandfather. Is there one you've missed?
+Listen up, and don't blink. Before a beast lunges, see where it's going to land and leave a snare right there.
 
-Same with a beast. Trail your cord and run one full loop around it.
+Then step aside right away—don't just stand there like a free snack, little brother.
 
-Run back across your own line and the loop pulls tight by itself. Even you can't mess that up.
+Once it lands in the snare and can't move, throw your spear from another lane. A hit from the side hurts worst—even you might look dangerous.
 
-Once it's caught and can't move, plant your feet and throw your spear. You can stand still, can't you?
+[Grik] Easy for you to say. What if it misses the snare and lunges straight at me?
 
-[Grik] Easy for you to say. What if it jumps at me?
+Then you stepped too slow! Don't cry, though—we're right behind you today.
 
-Then you're running too slow. Dodge it yourself. Want me to hold your hand too?
+[Borak] Quiet. Ahead on the path—a lone forest wolf. Grik, you're the bait; set the snare. Your brother and I will hold behind you.
 
-[Grik] That's not teaching—!
+Catch it, and we'll both pile on! If your knees hold steady, give us a shout and I'll show you how it's done.
 
-[Borak] Quiet. Middle of the path ahead: one wolf, on its own. Go, Grik.
+[Grik] Got it—watch me lead it right into the snare!
 
 ::: dialogue
 npc: dream-drogg-clearing
@@ -181,43 +181,43 @@ branch: always
 speaker: Drogg
 :::
 
-Why are you looking at me? This one's yours. Circle, close, throw!
+Why are you looking at me? Go be the bait! See where it lands, leave a snare, step aside, strike from another lane!
 
 ::: scene
 id: prologue.dream-after-wolf
 :::
 
-[Borak] It's over. You're still here. That's enough.
+[Borak] It's over. You're still standing—that's enough.
 
-[Grik] Hah... hah... My palms were so sweaty I nearly dropped my spear.
+[Grik] Hah… hah… My palms were soaked. I nearly dropped my spear.
 
-[Drogg] Just your palms? Your whole face went from green to white. Even the wolf stopped to stare.
+[Drogg] Just your palms? Your whole face went from green to white—even the wolf stopped to stare.
 
-[Grik] Liar! It's the fog! You're seeing things!
+[Grik] Quit lying! The fog's just thick—you saw wrong!
 
-[Borak] Enough, Drogg. No hunter gets it the first time.
+[Borak] Enough, Drogg. No hunter gets it right the first time. That's why we hunt together.
 
-[Borak] Remember how that felt. Next time your breath will be steadier.
+[Borak] Remember how that felt. Your breath will be steadier next time.
 
-[Drogg] All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.
+[Drogg] Come on, big hunter, the rise is right ahead. Don't let your legs give out before we climb it—I'm not carrying you.
 
 ::: scene
 id: prologue.dream-after-wolf-won
 :::
 
-[Borak] One wolf, one spear, and you're still on your feet. Good.
+[Borak] Three of us, one wolf. Clean work.
 
-[Grik] Hah... hah... Did you see that? The loop pulled tight! It really pulled tight!
+[Grik] Hah… hah… Did you see that? It stepped right into my snare, and we brought it down together!
 
-[Drogg] I saw a wolf die of embarrassment. Beaten by someone whose knees were knocking.
+[Drogg] Don't pat yourself on the back too hard, little brother. You just yelled and drew it in—Father and I did the heavy lifting.
 
-[Grik] They were not! It's the fog! You're seeing things!
+[Grik] I did not yell! And my spear landed plenty of hits too!
 
-[Borak] Enough, Drogg. He circled, he closed, he threw. That's all there is to it.
+[Borak] Enough, Drogg. You set the snare, we followed through, nobody missed a beat. That's how a family hunts.
 
-[Borak] Remember how that felt. Next time your breath will be steadier.
+[Borak] Remember how that felt. Your breath will be steadier next time.
 
-[Drogg] All right, great hunter. The rise is just ahead. Don't go weak in the knees before you climb it. I'm not carrying you.
+[Drogg] Come on, big bait, the rise is right ahead. Don't let your legs give out before we climb it—I'm not carrying you.
 
 ::: dialogue
 npc: dream-borak-rise
