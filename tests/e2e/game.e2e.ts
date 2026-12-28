@@ -1034,7 +1034,8 @@ function journeyGoalCandidates(
 function findJourneyPath(
 	grid: JourneyWalkGrid,
 	from: JourneyPoint,
-	goalIndex: number
+	goalIndex: number,
+	allowDiagonal = true
 ): number[] | null {
 	const { cols, rows, blocked } = grid;
 	const startIndex = journeyCellIndex(grid, from);
@@ -1051,6 +1052,7 @@ function findJourneyPath(
 		const row = (index - col) / cols;
 		const dx = Math.abs(col - goalCol);
 		const dy = Math.abs(row - goalRow);
+		if (!allowDiagonal) return dx + dy;
 		return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
 	};
 	const heap: number[] = [];
@@ -1127,6 +1129,7 @@ function findJourneyPath(
 			[-1, 1],
 			[-1, -1]
 		] as const) {
+			if (!allowDiagonal && dc !== 0 && dr !== 0) continue;
 			const nextCol = col + dc;
 			const nextRow = row + dr;
 			if (nextCol < 0 || nextRow < 0 || nextCol >= cols || nextRow >= rows) continue;
@@ -1163,10 +1166,11 @@ function findJourneyPathToPoint(
 	grid: JourneyWalkGrid,
 	from: JourneyPoint,
 	target: JourneyPoint,
-	accept?: (point: JourneyPoint) => boolean
+	accept?: (point: JourneyPoint) => boolean,
+	allowDiagonal = true
 ): number[] | null {
 	for (const goal of journeyGoalCandidates(grid, target, accept)) {
-		const path = findJourneyPath(grid, from, goal);
+		const path = findJourneyPath(grid, from, goal, allowDiagonal);
 		if (path) return path;
 	}
 	return null;
@@ -1214,6 +1218,9 @@ async function moveJourneySteps(
 				}
 				window.dispatchEvent(event);
 			};
+			// The planned key says which way to pass the target. The live position may already be past
+			// it after a slow frame, and that ends the step rather than turning it round.
+			const directionOf = (key: string) => (key === 'd' || key === 's' ? 1 : -1);
 			const initial = interrupted();
 			if (initial) return initial;
 			const startedAt = performance.now();
@@ -1243,7 +1250,7 @@ async function moveJourneySteps(
 							axis,
 							key,
 							target,
-							sign: target >= current ? 1 : -1,
+							sign: directionOf(key),
 							done: Math.abs(target - current) <= 4,
 							keyDown: false,
 							last: current
@@ -1256,7 +1263,7 @@ async function moveJourneySteps(
 						axis: step.axis,
 						key: step.key,
 						target: step.value,
-						sign: step.value >= current ? 1 : -1,
+						sign: directionOf(step.key),
 						done: Math.abs(step.value - current) <= 4,
 						keyDown: false,
 						last: current
@@ -1465,7 +1472,9 @@ function journeyEscapeSteps(
 		.filter((encounter) => encounter.id !== fightEncounterId)
 		.map((encounter) => encounter.id);
 	const grid = buildJourneyWalkGrid(mapId, objective, { avoidEncounters });
-	const path = findJourneyPathToPoint(grid, from, target);
+	// The sprint holds one key at a time, so the route itself must have no diagonals: splitting one
+	// into two straight runs would cross cells the search never checked.
+	const path = findJourneyPathToPoint(grid, from, target, undefined, false);
 	if (!path) return [];
 	const points = journeyPathPoints(grid, path, from);
 	return journeyStepsFromPoints(points, from, 320, false).filter(
@@ -1719,8 +1728,11 @@ async function sprintAfterFlee(
 					const start = position();
 					if (!start) break;
 					const coordinate = step.axis === 'x' ? start.x : start.y;
-					const positive = step.value >= coordinate;
-					if (Math.abs(step.value - coordinate) <= 4) continue;
+					// As in moveJourneySteps, the planned key gives the direction.
+					const positive = step.key === 'd' || step.key === 's';
+					const passed = (value: number) =>
+						positive ? value >= step.value - 4 : value <= step.value + 4;
+					if (passed(coordinate)) continue;
 					dispatchKey('keydown', step.key);
 					try {
 						const startedAt = performance.now();
@@ -1732,9 +1744,7 @@ async function sprintAfterFlee(
 							const point = position();
 							if (!point) continue;
 							const value = step.axis === 'x' ? point.x : point.y;
-							if ((positive && value >= step.value - 4) || (!positive && value <= step.value + 4)) {
-								break;
-							}
+							if (passed(value)) break;
 							if (Math.abs(value - lastValue) > 0.25) {
 								lastValue = value;
 								lastProgressAt = performance.now();
