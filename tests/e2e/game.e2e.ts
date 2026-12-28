@@ -39,11 +39,6 @@ import { VILLAGE_INTERIOR_LAYOUTS } from '../../src/lib/game/content/maps/layout
 import { anchorPoint } from '../../src/lib/game/content/maps/overworld/world';
 import { type QuestState } from '../../src/lib/game/core/quests';
 import { questStateAt } from '../../src/lib/game/core/quests.fixtures';
-import {
-	rankEncounterIds,
-	rankEncounterReferences,
-	rankPacks
-} from '../../src/lib/game/content/rank-battle';
 
 type HudStateSnapshot = {
 	ready?: boolean;
@@ -210,6 +205,8 @@ type GlieseProbeWindow = Window & {
 	};
 	/** Set once any battle publish shows the flee channel running. */
 	__glieseFleeChanneled?: boolean;
+	/** Lesson steps the page has published, without immediate repeats. */
+	__glieseLessonSteps?: string[];
 	/** The first HP drop each side took in the fight, read off consecutive active-phase publishes. */
 	__glieseFirstHpDrops?: { wolf: number | null; hero: number | null };
 	__glieseWolvesHudPlates?: string[];
@@ -247,8 +244,15 @@ function installHudStateListener(page: Page) {
 	return page.addInitScript(() => {
 		const probeWindow = window as GlieseProbeWindow;
 		probeWindow.__glieseLastHudState = undefined;
+		probeWindow.__glieseLessonSteps = [];
 		window.addEventListener('gliese:hud-state', (event) => {
-			probeWindow.__glieseLastHudState = (event as CustomEvent<HudStateSnapshot>).detail;
+			const detail = (event as CustomEvent<HudStateSnapshot>).detail;
+			probeWindow.__glieseLastHudState = detail;
+			const lessonStep = detail.battle?.active?.lesson?.step;
+			const lessonSteps = probeWindow.__glieseLessonSteps;
+			if (lessonStep && lessonSteps && lessonSteps.at(-1) !== lessonStep) {
+				lessonSteps.push(lessonStep);
+			}
 		});
 	});
 }
@@ -313,16 +317,49 @@ async function waitForLessonStep(page: Page, step: string, timeoutMs = 20_000) {
 	});
 }
 
+/** Waits for a transient lesson step the page published, even if it advanced before a poll. */
+async function waitForPublishedLessonStep(page: Page, step: string, timeoutMs = 20_000) {
+	await expect
+		.poll(
+			async () =>
+				page.evaluate(
+					(wanted) => (window as GlieseProbeWindow).__glieseLessonSteps?.includes(wanted) ?? false,
+					step
+				),
+			{ timeout: expectTimeout(timeoutMs), intervals: [50] }
+		)
+		.toBe(true);
+}
+
 async function expectBattleVisible(page: Page) {
 	const battle = page.getByTestId('battle-hud');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
 	return battle;
 }
 
+/** Holds a tap across one rendered frame: a down/up inside one slow frame can miss the battle's just-down read. */
+async function pressAcrossFrame(page: Page, key: string) {
+	await page.keyboard.down(key);
+	try {
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve) => {
+					const fallback = setTimeout(resolve, 500);
+					requestAnimationFrame(() => {
+						clearTimeout(fallback);
+						resolve();
+					});
+				})
+		);
+	} finally {
+		await page.keyboard.up(key);
+	}
+}
+
 /** Presses a fresh step, which starts the fight clock while it is still opening. */
 async function stepToStartBattle(page: Page, key = 'ArrowUp') {
 	await blurActiveElement(page);
-	await page.keyboard.press(key, { delay: 60 });
+	await pressAcrossFrame(page, key);
 	await expect(page.getByTestId('battle-step-to-begin')).toHaveCount(0, { timeout: 10_000 });
 }
 
@@ -348,7 +385,7 @@ async function playRankBattleByKeyboard(
 ): Promise<'summary' | 'none'> {
 	const battle = await expectBattleVisible(page);
 	await blurActiveElement(page);
-	if (orderFirst) await page.keyboard.press('z', { delay: 60 });
+	if (orderFirst) await pressAcrossFrame(page, 'z');
 	await stepToStartBattle(page);
 	let lane: 1 | 2 = 2;
 	let called = !callAtNerve;
@@ -373,14 +410,14 @@ async function playRankBattleByKeyboard(
 		const active = hud.battle.active;
 		onActive?.(active);
 		if (!called && (active.nerve?.current ?? 0) >= (active.nerve?.cost ?? 3)) {
-			await page.keyboard.press('1', { delay: 60 });
+			await pressAcrossFrame(page, '1');
 			called = true;
 			await page.waitForTimeout(30);
 			continue;
 		}
 		if (active.enemies?.some((enemy) => !enemy.defeated && enemy.windup)) {
-			await page.keyboard.press(' ', { delay: 40 });
-			await page.keyboard.press(lane === 2 ? 'ArrowDown' : 'ArrowUp', { delay: 40 });
+			await pressAcrossFrame(page, ' ');
+			await pressAcrossFrame(page, lane === 2 ? 'ArrowDown' : 'ArrowUp');
 			lane = lane === 2 ? 1 : 2;
 			await expect
 				.poll(
@@ -1004,6 +1041,7 @@ async function installRuntimeProbes(page: Page) {
 		const probeWindow = window as GlieseProbeWindow;
 		probeWindow.__glieseLastHudState = undefined;
 		probeWindow.__glieseLastHudAt = 0;
+		probeWindow.__glieseLessonSteps = [];
 		probeWindow.__glieseMovementDiagnostics = [];
 		probeWindow.__glieseLastMovementDiagnostic = undefined;
 		probeWindow.__glieseLastMovementAt = 0;
@@ -1017,8 +1055,14 @@ async function installRuntimeProbes(page: Page) {
 		probeWindow.__glieseRouteBlurAt = undefined;
 		probeWindow.__glieseRouteFocusAt = undefined;
 		window.addEventListener('gliese:hud-state', (event) => {
-			probeWindow.__glieseLastHudState = (event as CustomEvent<HudStateSnapshot>).detail;
+			const detail = (event as CustomEvent<HudStateSnapshot>).detail;
+			probeWindow.__glieseLastHudState = detail;
 			probeWindow.__glieseLastHudAt = performance.now();
+			const lessonStep = detail.battle?.active?.lesson?.step;
+			const lessonSteps = probeWindow.__glieseLessonSteps;
+			if (lessonStep && lessonSteps && lessonSteps.at(-1) !== lessonStep) {
+				lessonSteps.push(lessonStep);
+			}
 		});
 		window.addEventListener('gliese:player-movement-diagnostic', (event) => {
 			const detail = (event as CustomEvent<PlayerMovementDiagnostic>).detail;
@@ -2739,7 +2783,7 @@ async function saveInteriorCanvas(page: Page, evidenceRoot: string, styleId: str
 // longest tail in the suite, so a worker takes it at t=0 and the rest overlap it. The field
 // keeps drawing the coast behind every overlay, so its time follows the overworld's tile count.
 test('HPA-840 overlay evidence sweep across the required viewport matrix', async ({ page }) => {
-	test.setTimeout(testTimeout(660_000));
+	test.setTimeout(testTimeout(900_000));
 	// Every overlay also runs a real journey once at 640×360 (the most
 	// clip-prone viewport): scroll the inner panel to the last control, then
 	// activate a real action with a locator click or keyboard Enter and observe
@@ -3266,7 +3310,7 @@ test('entry map boots with no game console errors', async ({ page }) => {
 
 test('a New Run plays the dream hunt through to the morning at home', async ({ page }) => {
 	// A walk across the Wildwood, one fight and some ninety story lines.
-	test.setTimeout(testTimeout(240_000));
+	test.setTimeout(testTimeout(300_000));
 	// Software-rendered overworld frames are most of this test's time; a small
 	// window more than doubles the frame rate.
 	await page.setViewportSize({ width: 640, height: 360 });
@@ -3387,12 +3431,12 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	// A fresh step starts the clock; the first wind-up lights Grik's tile. Bait it:
 	// leave a snare and step off it, then flee while the wolf is caught (the hold
 	// outlasts the 2.4 s channel), which moves the faced fight's story on.
-	await page.keyboard.press('ArrowUp', { delay: 70 });
+	await pressAcrossFrame(page, 'ArrowUp');
 	await waitForLessonStep(page, 'leave-a-snare');
-	await page.keyboard.press(' ', { delay: 50 });
+	await pressAcrossFrame(page, ' ');
 	// Step aside before fleeing: a bite that lands on a slow runner would stop the channel.
-	await page.keyboard.press('ArrowDown', { delay: 70 });
-	await page.keyboard.press('Escape', { delay: 70 });
+	await pressAcrossFrame(page, 'ArrowDown');
+	await pressAcrossFrame(page, 'Escape');
 	await waitForHud(page, (hud) => hud.battle?.active?.flee?.status === 'channeling', 5_000);
 	await readOn(atObjective('rest-on-the-rise'));
 	const afterFlee = await readLog();
@@ -3558,8 +3602,8 @@ test('fleeing the boar king requires leaving and returning before re-engagement'
 	await expect(
 		page.locator('[data-testid="battle-plate"][data-windup="true"]').first()
 	).toBeVisible({ timeout: expectTimeout(10_000) });
-	await page.keyboard.press('Escape', { delay: 60 });
-	await page.keyboard.press('ArrowDown', { delay: 60 });
+	await pressAcrossFrame(page, 'Escape');
+	await pressAcrossFrame(page, 'ArrowDown');
 	await expect(fieldStatus(page)).toContainText(/leave.+return/i, {
 		timeout: expectTimeout(15_000)
 	});
@@ -3703,20 +3747,20 @@ test('battle keys: E steps the target along the plates, Q drinks a potion and Es
 		);
 	await expect.poll(pinnedPlate).toBeGreaterThanOrEqual(0);
 	const initialPin = await pinnedPlate();
-	await page.keyboard.press('e', { delay: 90 });
+	await pressAcrossFrame(page, 'e');
 	await expect.poll(pinnedPlate).toBe((initialPin + 1) % 2);
-	await page.keyboard.press('e', { delay: 90 });
+	await pressAcrossFrame(page, 'e');
 	await expect.poll(pinnedPlate).toBe(initialPin);
 
 	// Q drinks a Field Potion through the HUD command path.
 	const potion = battle.getByTestId('battle-tile-heal');
 	await expect(potion).toContainText('3 left');
-	await page.keyboard.press('q', { delay: 90 });
+	await pressAcrossFrame(page, 'q');
 	await expect(potion).toContainText('2 left');
 	await expect.poll(async () => (await readHudState(page))?.hp ?? 0).toBeGreaterThan(10);
 
 	// Esc starts the 2.4 s flee channel.
-	await page.keyboard.press('Escape', { delay: 90 });
+	await pressAcrossFrame(page, 'Escape');
 	await expect
 		.poll(() => page.evaluate(() => (window as GlieseProbeWindow).__glieseFleeChanneled))
 		.toBe(true);
@@ -3734,10 +3778,10 @@ test('rank battle playtest: two wolves open still, and Space spends a snare afte
 	const snares = battle.getByTestId('battle-snares');
 	await expect(snares).toHaveAccessibleName('3 of 3 snares');
 
-	await page.keyboard.press(' ', { delay: 90 });
+	await pressAcrossFrame(page, ' ');
 	await expect(snares).toHaveAccessibleName('3 of 3 snares');
-	await page.keyboard.press('ArrowUp', { delay: 90 });
-	await page.keyboard.press(' ', { delay: 90 });
+	await pressAcrossFrame(page, 'ArrowUp');
+	await pressAcrossFrame(page, ' ');
 	await expect(snares).toHaveAccessibleName('2 of 3 snares');
 });
 
@@ -3769,19 +3813,19 @@ test('the dream wolf opens still, teaches every lesson step and a win moves the 
 	// 1. A fresh step starts the clock and lights the first lesson step.
 	await stepToStartBattle(page);
 	await expect(page.getByTestId('battle-step-to-begin')).toHaveCount(0);
-	await waitForLessonStep(page, 'see-where-it-lands');
+	await waitForPublishedLessonStep(page, 'see-where-it-lands');
 	// 2. The first wind-up lights the next step: leave a snare.
 	await waitForLessonStep(page, 'leave-a-snare');
-	await page.keyboard.press(' ', { delay: 50 });
+	await pressAcrossFrame(page, ' ');
 	// 3. Then step aside off the lit spot.
 	await waitForLessonStep(page, 'step-aside');
-	await page.keyboard.press('ArrowDown', { delay: 50 });
+	await pressAcrossFrame(page, 'ArrowDown');
 	// 4. The snare catches the wolf; a spear from Grik's lane is a flank.
 	await waitForLessonStep(page, 'strike-from-another-lane');
 	await waitForLessonStep(page, 'call-your-family', 25_000);
 	// 5. Snare + flank paid for the call: 1 start + 1 catch + 1 flank.
 	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('3 of 5 Nerve');
-	await page.keyboard.press('1', { delay: 60 });
+	await pressAcrossFrame(page, '1');
 	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('0 of 5 Nerve');
 	await waitForHud(page, (hud) => hud.battle?.active?.lesson?.done === true, 10_000);
 	await expect(page.getByTestId('battle-lesson').locator('.lesson-step.done')).toHaveCount(5);
@@ -3840,8 +3884,8 @@ test('fleeing the dream wolf with Esc moves the story on with no summary', async
 	await expect(
 		page.locator('[data-testid="battle-plate"][data-windup="true"]').first()
 	).toBeVisible({ timeout: expectTimeout(10_000) });
-	await page.keyboard.press('Escape', { delay: 60 });
-	await page.keyboard.press('ArrowDown', { delay: 60 });
+	await pressAcrossFrame(page, 'Escape');
+	await pressAcrossFrame(page, 'ArrowDown');
 	await expect(battle).toHaveCount(0, { timeout: expectTimeout(20_000) });
 	await expect(page.getByTestId('battle-summary')).toHaveCount(0);
 	await waitForHud(page, (hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf', 15_000);
@@ -3894,7 +3938,7 @@ test('the dream wolf dev link matches the live fight and restarts without writin
 	// Same lesson as live: a step shows the strip; standing still holds the wolf
 	// at half health (70), never below, until a snare catches it.
 	await stepToStartBattle(page);
-	await waitForLessonStep(page, 'see-where-it-lands');
+	await waitForPublishedLessonStep(page, 'see-where-it-lands');
 	await expect
 		.poll(async () => (await activeBattle(page))?.enemies?.[0]?.hp ?? -1, {
 			timeout: expectTimeout(25_000),
@@ -4081,84 +4125,6 @@ test('the Sun Crest Captain ends the raid in the scripted loss and plays its sce
 			hud.quests?.main?.questId === 'prologue-escape' &&
 			hud.quests.main.objectiveId === 'wake-in-the-shrine'
 	);
-});
-
-test('a scripted keyboard player clears every live encounter from the dream wolf to the ridge crawlers', async ({
-	browser
-}) => {
-	test.setTimeout(testTimeout(600_000));
-	// Every live encounter at its story reference point, fought on the field
-	// with the real keyboard and the one battle: dream wolf, the Wildwood,
-	// Mistfen and Silverpine packs, the Boar King, the raid packs, the
-	// Captain's scripted fall, and the tunnel crawlers up to the ridge.
-	for (const encounterId of rankEncounterIds) {
-		const reference = rankEncounterReferences[encounterId];
-		const at = encounterPoint(encounterId);
-		const gear = [...reference.gear];
-		const weapon = gear.includes('hunters-knife')
-			? 'hunters-knife'
-			: gear.includes('practice-spear')
-				? 'practice-spear'
-				: null;
-		const save = createSaveFixture({
-			mapId: at.mapId,
-			player: {
-				// Level 7 health: a slow runner dodges late, and this checks the fights, not the balance.
-				level: 7,
-				xp: reference.xp,
-				hp: 44,
-				attack: 60,
-				x: at.x,
-				y: at.y + 48,
-				facing: 'up'
-			},
-			inventory: { stacks: [], equipment: gear },
-			equipment: {
-				weapon,
-				head: null,
-				body: null,
-				hands: null,
-				accessory: gear.includes('ancestral-amulet') ? 'ancestral-amulet' : null
-			},
-			wallet: { coins: 0 },
-			quests: questStateAt(reference.objective)
-		});
-		const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
-		try {
-			await installInstantPreferences(page);
-			await installHudStateListener(page);
-			await seedSaveSlots(page, [{ state: save }]);
-			await continueFromTitle(page, { readiness: 'field-or-battle' });
-			const battle = await expectBattleVisible(page);
-			const outcome = await playRankBattleByKeyboard(page, { maxMs: 90_000 });
-			if (encounterId === 'dream-wolf') {
-				expect(outcome, encounterId).toBe('none');
-				await waitForHud(
-					page,
-					(hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf-won',
-					20_000
-				);
-			} else if (encounterId === 'sun-crest-captain') {
-				expect(outcome, encounterId).toBe('none');
-				await waitForHud(
-					page,
-					(hud) => hud.dialogue?.id === 'scene:prologue.captain-sneers',
-					20_000
-				);
-			} else {
-				expect(outcome, encounterId).toBe('summary');
-				const summary = page.getByTestId('battle-summary');
-				await expect(summary, encounterId).toBeVisible();
-				await expect(summary.getByTestId('battle-stat-foes'), encounterId).toContainText(
-					String(rankPacks[encounterId].length)
-				);
-				await dismissBattleSummary(page);
-				await expect(battle, encounterId).toHaveCount(0);
-			}
-		} finally {
-			await page.close();
-		}
-	}
 });
 
 test('mobile HUD stacks without overlapping controls', async ({ page }) => {

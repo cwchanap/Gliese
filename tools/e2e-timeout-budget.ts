@@ -1,5 +1,8 @@
 const MODULE_LOAD_MS = Date.now();
 
+/** CI fallback when the workflow cannot pass its remaining job budget. */
+export const DEFAULT_CI_GLOBAL_TIMEOUT_MS = 30 * 60_000;
+
 /**
  * Milliseconds since the Playwright run began. globalSetup stamps
  * PLAYWRIGHT_RUN_START_MS on the runner env, which worker processes inherit;
@@ -27,7 +30,7 @@ function runElapsedMs(): number {
  */
 export function testTimeout(ms: number): number {
 	if (!process.env.CI) return ms;
-	const budget = Number(process.env.PLAYWRIGHT_GLOBAL_TIMEOUT_MS || 12 * 60_000);
+	const budget = Number(process.env.PLAYWRIGHT_GLOBAL_TIMEOUT_MS || DEFAULT_CI_GLOBAL_TIMEOUT_MS);
 	const hogCap = budget - 180_000;
 	const deadlineCap = budget - runElapsedMs() - 10_000;
 	return Math.min(Math.max(ms, 120_000), Math.max(1_000, Math.min(hogCap, deadlineCap)));
