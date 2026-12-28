@@ -530,6 +530,36 @@ describe('BattleHud in the rank battle', () => {
 			expect(keycap!.checkVisibility()).toBe(true);
 			expect(textOf(strip.querySelector('.lesson-current')!)).toBe('Space Leave a snare');
 		});
+
+		it('shows Space on the full strip when the dream allies leave the hint no room', async () => {
+			await page.viewport(1024, 768);
+			renderHud({
+				lesson: { index: 1, step: 'leave-a-snare', done: false },
+				allies: [
+					{ allyId: 'drogg', name: 'Drogg', order: 'held' },
+					{ allyId: 'borak', name: 'Borak', order: 'held' }
+				],
+				ordersEnabled: false,
+				nerve: { current: 3, max: 5, cost: 3 }
+			});
+
+			await expect.element(page.getByTestId('battle-lesson')).toBeVisible();
+			const hintBody = page.getByTestId('battle-hint').element().querySelector('.hint-body')!;
+			expect(getComputedStyle(hintBody).display).toBe('none');
+			const currentStep = document.querySelector<HTMLElement>('.lesson-step.current')!;
+			const keycap = currentStep.querySelector<HTMLElement>('.heroic-prompt-glyph');
+			expect(keycap).not.toBeNull();
+			expect(textOf(keycap!)).toBe('Space');
+			expect(keycap!.checkVisibility()).toBe(true);
+			expect(textOf(currentStep)).toBe('Space Leave a snare');
+			expectHudFits(1024, 768, '1024x768 dream lesson');
+
+			await page.viewport(1220, 768);
+			await vi.waitFor(() => {
+				expect(getComputedStyle(hintBody).display).not.toBe('none');
+				expect(currentStep.querySelector('.heroic-prompt-glyph')).toBeNull();
+			});
+		});
 	});
 
 	describe('ally card, orders, calls and Nerve', () => {

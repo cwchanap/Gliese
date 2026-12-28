@@ -43,6 +43,9 @@
 	// The lesson strip and the bottom row run out of width before the foes' plates do.
 	let innerWidth = $state(1280);
 	const compactRows = $derived(compact || innerWidth < 900);
+	// The dream bottom row leaves the hint under its 240px container cutoff below
+	// 1220px: gutters, cards, Nerve, actions and gaps take the first 980px.
+	const fullStripHidesHint = $derived(!compactRows && innerWidth < 1220);
 
 	const hpRatio = $derived(hudState.hp / Math.max(hudState.maxHp, 1));
 	const lowHp = $derived(hpRatio <= 0.3);
@@ -269,6 +272,9 @@
 						aria-current={item.current ? 'step' : undefined}
 					>
 						{#if item.done}<span class="check" aria-hidden="true">✓</span>{/if}
+						{#if item.current && item.step === 'leave-a-snare' && fullStripHidesHint}
+							<kbd class="heroic-prompt-glyph lesson-snare-key" data-tone="enter">Space</kbd>
+						{/if}
 						<span class="lesson-label">{t($locale, item.label)}</span>
 					</span>
 				{/each}
@@ -863,6 +869,15 @@
 
 	.lesson-compact {
 		display: none;
+	}
+
+	.lesson-snare-key {
+		min-width: 22px;
+		height: 18px;
+		padding: 0 4px;
+		border-radius: 4px;
+		font-size: 8.5px;
+		line-height: 1;
 	}
 
 	/* ---- Bottom band: Grik, the ally card, Nerve, hint, actions ------------ */
@@ -1522,15 +1537,6 @@
 
 	.compact .lesson-current .check {
 		color: #1f5b33;
-	}
-
-	.compact .lesson-current .lesson-snare-key {
-		min-width: 22px;
-		height: 18px;
-		padding: 0 4px;
-		border-radius: 4px;
-		font-size: 8.5px;
-		line-height: 1;
 	}
 
 	.compact .bottom {
