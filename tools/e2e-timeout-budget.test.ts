@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { expectTimeout, testTimeout } from './e2e-timeout-budget';
+import { DEFAULT_CI_GLOBAL_TIMEOUT_MS, expectTimeout, testTimeout } from './e2e-timeout-budget';
 
 const RUN_BUDGET_MS = 720_000;
 const NOW = new Date('2026-11-24T12:00:00.000Z');
@@ -34,6 +34,17 @@ describe('testTimeout', () => {
 	it('holds an early runaway three minutes under the global budget', () => {
 		atElapsed(60_000);
 		expect(testTimeout(600_000)).toBe(RUN_BUDGET_MS - 180_000);
+	});
+
+	it('uses the 30-minute fallback budget when the CI env variable is unset', () => {
+		expect(DEFAULT_CI_GLOBAL_TIMEOUT_MS).toBe(30 * 60_000);
+		vi.useFakeTimers();
+		vi.setSystemTime(NOW);
+		vi.stubEnv('CI', '1');
+		vi.stubEnv('PLAYWRIGHT_GLOBAL_TIMEOUT_MS', '');
+		vi.stubEnv('PLAYWRIGHT_RUN_START_MS', `${NOW.getTime()}`);
+		expect(testTimeout(1_200_000)).toBe(1_200_000);
+		expect(DEFAULT_CI_GLOBAL_TIMEOUT_MS - 180_000).toBeGreaterThanOrEqual(12 * 60_000);
 	});
 
 	it('clamps a late-starting test to the remaining deadline', () => {
