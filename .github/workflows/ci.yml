@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -192,6 +193,8 @@ jobs:
   # journey) blew the 980 s suite budget with two tests still queued.
   # Keep E2E_JOB_CAP_MINUTES in sync with timeout-minutes.
   e2e:
+    # Heavy: runs on every push to main and on manual runs, not on pull requests.
+    if: ${{ github.event_name != 'pull_request' }}
     name: Playwright E2E
     runs-on: ubuntu-24.04
     timeout-minutes: 25
