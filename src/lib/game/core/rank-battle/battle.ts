@@ -896,6 +896,8 @@ function arrive(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 		enter(foe, 'recovery', state.now, profile.recoveryMs);
 	}
 
+	// Frames can overshoot stage deadlines, so a snare that looked live at wind-up may be gone here.
+	if (foe.stage !== 'held') rewindLessonForSnare(state, foe.lit, state.now);
 	foe.lit = [];
 }
 
@@ -952,13 +954,13 @@ function startWindup(state: RankBattleState, events: RankEvent[]) {
 					{ ...hero.spot, rank: 'back' }
 				]
 			: [hero.spot];
-	const catchAt = now + windupMs + (attack === 'spit' ? 0 : tuning.runMs);
-	rewindLessonForSnare(state, next.lit, catchAt);
+	const earliestCatchAt = now + windupMs + (attack === 'spit' ? 0 : tuning.runMs);
+	rewindLessonForSnare(state, next.lit, earliestCatchAt);
 	enter(next, 'windup', now, windupMs);
 	state.lastWindupAt = now;
 	events.push({ type: 'windup', unitId: next.unitId });
 	advanceLesson(state, 'see-where-it-lands');
-	if (!isSnareProof(next) && hasLastingSnare(state, next.lit, catchAt)) {
+	if (!isSnareProof(next) && hasLastingSnare(state, next.lit, earliestCatchAt)) {
 		advanceLesson(state, 'leave-a-snare');
 	}
 }
