@@ -3365,6 +3365,9 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	const battle = page.getByTestId('battle-hud');
 	await page.keyboard.down('w');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
+	// A second down without an up is what the OS key repeat sends.
+	await page.keyboard.down('w');
+	await page.waitForTimeout(200);
 	await page.keyboard.up('w');
 	const contact = (await readPlayerPosition(page))!;
 	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible();

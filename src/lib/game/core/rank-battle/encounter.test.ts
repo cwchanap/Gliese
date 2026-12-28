@@ -56,6 +56,13 @@ describe('stepRankFrame', () => {
 		expect(stepRankFrame(state, flee, idle, 10).fled).toBe(true);
 		expect(state.now).toBe(10);
 	});
+
+	it('keeps a win already decided when the channel completes', () => {
+		const state = createRankBattle(createReferenceRankBattleSetup('wildwood-wolves-mouth'));
+		state.outcome = 'victory';
+
+		expect(stepRankFrame(state, startFleeChannel(0, 5), idle, 10).fled).toBe(false);
+	});
 });
 
 describe('buildRankBattleResult', () => {

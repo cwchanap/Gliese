@@ -20,7 +20,10 @@ import {
 } from '$lib/game/core/rank-battle/battle';
 import type { SaveState } from '$lib/game/save/save-state';
 
-/** One frame. A flee channel that completes during it wins before the frame's damage lands. */
+/**
+ * One frame. A flee channel that completes during it wins before the frame's damage lands, but not
+ * over a fight already decided: a big move between frames can fell the last foe.
+ */
 export function stepRankFrame(
 	state: RankBattleState,
 	flee: FleeChannelState,
@@ -29,7 +32,7 @@ export function stepRankFrame(
 ): { fled: boolean; events: RankEvent[] } {
 	// Fleeing starts a fight that still stands in its opening.
 	if (!state.started && flee.status === 'channeling') startRankBattle(state);
-	if (isFleeChannelComplete(flee, state.now + rankStepMs(deltaMs))) {
+	if (!state.outcome && isFleeChannelComplete(flee, state.now + rankStepMs(deltaMs))) {
 		return { fled: true, events: [] };
 	}
 

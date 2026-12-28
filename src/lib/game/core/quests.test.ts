@@ -156,6 +156,16 @@ describe('the dream hunt', () => {
 		expect(faced.state.pendingEffects).toEqual([{ type: 'play-scene', sceneId }]);
 	});
 
+	it('plays the why-alone scene once Mott has sent Grik out', () => {
+		const heeded = completeCurrentObjective(questStateAt('heed-mott')).at(-1)!.state;
+
+		expect(getStoryProgress(heeded).objectiveId).toBe('repel-the-soldiers');
+		expect(heeded.pendingEffects).toContainEqual({
+			type: 'play-scene',
+			sceneId: 'prologue.why-alone'
+		});
+	});
+
 	it('records the dream as done for a run that starts at the morning', () => {
 		const state = createMorningQuestState();
 

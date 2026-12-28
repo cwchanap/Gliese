@@ -1229,11 +1229,7 @@ describe('GameShell battle summary', () => {
 
 				await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
 				expectHudInside(800, 720);
-				expect(
-					getComputedStyle(
-						document.querySelector<HTMLElement>('[data-testid="battle-hint"] .hint-body')!
-					).display
-				).toBe('none');
+				await expect.element(page.getByTestId('battle-hint')).not.toBeVisible();
 			});
 		});
 	});

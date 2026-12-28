@@ -35,6 +35,9 @@
 	let innerHeight = $state(720);
 	const bands = $derived(battleHudBands(innerHeight));
 	const compact = $derived(innerHeight < battleHudCompactBelow);
+	// The lesson strip and the bottom row run out of width before the foes' plates do.
+	let innerWidth = $state(1280);
+	const compactRows = $derived(compact || innerWidth < 900);
 
 	const hpRatio = $derived(hudState.hp / Math.max(hudState.maxHp, 1));
 	const lowHp = $derived(hpRatio <= 0.3);
@@ -133,7 +136,7 @@
 	};
 </script>
 
-<svelte:window bind:innerHeight />
+<svelte:window bind:innerHeight bind:innerWidth />
 
 <section
 	class="battle-hud"
@@ -210,6 +213,7 @@
 	{:else if showLesson && lesson}
 		<div
 			class="strip lesson-strip panel"
+			class:compact={compactRows}
 			data-testid="battle-lesson"
 			role="group"
 			aria-label={t($locale, 'ui.battleLesson')}
@@ -240,7 +244,7 @@
 	{/if}
 
 	<!-- Grik, the ally card, Nerve, the controls hint and the two actions: the bottom band -->
-	<div class="bottom">
+	<div class="bottom" class:compact={compactRows}>
 		<div
 			class="hero panel"
 			role="group"
@@ -712,6 +716,14 @@
 		font-weight: 900;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
+	}
+
+	/* Three plates in a 640px window: a smaller portrait leaves the name whole. */
+	@container (max-width: 180px) {
+		.foe-art {
+			width: 34px;
+			height: 34px;
+		}
 	}
 
 	/*

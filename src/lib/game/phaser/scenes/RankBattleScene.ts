@@ -398,6 +398,16 @@ export class RankBattleScene extends Phaser.Scene {
 		// HUD button. The fight reads Space from its Key object without capture; WorldScene
 		// re-adds its own captures when it restarts after the battle.
 		keyboard.removeCapture(KeyCodes.SPACE);
+
+		// These Key objects are new, so a key still held from the field arrives as an OS repeat and
+		// Phaser counts it as just pressed. Only a fresh press may count.
+		for (const keys of [this.cursorKeys, this.wasdKeys, this.actionKeys]) {
+			for (const key of Object.values(keys)) {
+				key.on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
+					if (event.repeat) Phaser.Input.Keyboard.JustDown(key);
+				});
+			}
+		}
 	}
 
 	private readInput(): RankInput {
