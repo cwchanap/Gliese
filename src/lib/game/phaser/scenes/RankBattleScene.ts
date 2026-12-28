@@ -249,6 +249,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private finished = false;
 	private finishedAt = 0;
 	private pendingLeave: { at: number; fled: boolean } | null = null;
+	private leaving = false;
 	private pendingResult: BattleResult | null = null;
 	private appliedSaveState: SaveState | null = null;
 	private removeListeners = () => {};
@@ -283,6 +284,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.lean = 1;
 		this.finished = false;
 		this.pendingLeave = null;
+		this.leaving = false;
 		this.pendingResult = null;
 		this.appliedSaveState = null;
 
@@ -1218,18 +1220,25 @@ export class RankBattleScene extends Phaser.Scene {
 
 	/** Back to the field with the result; a `?battleTest=` fight starts over instead. */
 	private leave(fled = false) {
-		if (this.startData.throwaway || !this.pendingResult) {
-			this.scene.restart(this.startData);
-			return;
-		}
+		if (this.leaving) return;
+		this.leaving = true;
+		try {
+			if (this.startData.throwaway || !this.pendingResult) {
+				this.scene.restart(this.startData);
+				return;
+			}
 
-		const { payload } = this.startData;
-		this.scene.start(WorldScene.key, {
-			saveState: payload.saveState,
-			reason: 'battle-result',
-			battleResult: this.pendingResult,
-			...(fled ? { recentlyFled: { encounterId: payload.sourceEncounterId } } : {})
-		});
+			const { payload } = this.startData;
+			this.scene.start(WorldScene.key, {
+				saveState: payload.saveState,
+				reason: 'battle-result',
+				battleResult: this.pendingResult,
+				...(fled ? { recentlyFled: { encounterId: payload.sourceEncounterId } } : {})
+			});
+		} catch (error) {
+			this.leaving = false;
+			throw error;
+		}
 	}
 
 	private publishHud(statusKey: MessageKey, summary: BattleSummary | null = null) {

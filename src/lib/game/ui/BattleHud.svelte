@@ -1673,7 +1673,7 @@
 	@media (max-width: 560px) {
 		.bottom {
 			inset-inline: 8px;
-			gap: 6px;
+			gap: 4px;
 		}
 
 		.hint {
@@ -1713,14 +1713,37 @@
 			display: none;
 		}
 
-		.actions {
-			gap: 6px;
+		.bottom.compact .hero {
+			flex-basis: 0;
 		}
 
-		.act {
+		.bottom.compact .ally {
+			flex-basis: 96px;
+		}
+
+		.bottom.compact .nerve {
+			width: 52px;
+			gap: 2px;
+		}
+
+		.bottom.compact .nerve-pips {
+			gap: 1px;
+			padding: 0;
+		}
+
+		.bottom.compact .nerve-pip {
+			width: 7px;
+			height: 7px;
+		}
+
+		.actions {
+			gap: 4px;
+		}
+
+		.bottom.compact .act {
 			align-items: center;
 			justify-content: flex-end;
-			width: 56px;
+			width: 48px;
 			height: 56px;
 			padding: 6px 2px;
 		}
