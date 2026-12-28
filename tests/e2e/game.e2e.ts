@@ -1443,7 +1443,6 @@ function journeyStepsFromPoints(
 				value: previous.x + Math.sign(dx) * magnitude
 			});
 			remaining -= magnitude;
-			previous = { x: previous.x + Math.sign(dx) * magnitude, y: previous.y };
 		}
 		if (Math.abs(dy) > 4 && remaining > 0) {
 			const magnitude = Math.min(Math.abs(dy), remaining);
@@ -1453,9 +1452,11 @@ function journeyStepsFromPoints(
 				value: previous.y + Math.sign(dy) * magnitude
 			});
 			remaining -= magnitude;
-			previous = { x: previous.x, y: previous.y + Math.sign(dy) * magnitude };
 		}
 		if (remaining <= 0) break;
+		// An offset too small to walk off still counts as aligned. Carried on, it would make the next
+		// diagonal look uneven and split it into straight runs over unchecked cells.
+		previous = { ...waypoint };
 	}
 	return steps;
 }
