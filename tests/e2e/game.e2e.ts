@@ -337,9 +337,9 @@ async function expectBattleVisible(page: Page) {
 	return battle;
 }
 
-/** Holds a tap across one rendered frame: a down/up inside one slow frame can miss the battle's just-down read. */
-async function pressAcrossFrame(page: Page, key: string) {
-	await page.keyboard.down(key);
+/** Holds one or more keys across one rendered frame: a down/up inside one slow frame can miss the battle's just-down read. */
+async function pressAcrossFrame(page: Page, ...keys: string[]) {
+	for (const key of keys) await page.keyboard.down(key);
 	try {
 		await page.evaluate(
 			() =>
@@ -352,7 +352,7 @@ async function pressAcrossFrame(page: Page, key: string) {
 				})
 		);
 	} finally {
-		await page.keyboard.up(key);
+		for (const key of keys) await page.keyboard.up(key);
 	}
 }
 
@@ -416,8 +416,7 @@ async function playRankBattleByKeyboard(
 			continue;
 		}
 		if (active.enemies?.some((enemy) => !enemy.defeated && enemy.windup)) {
-			await pressAcrossFrame(page, ' ');
-			await pressAcrossFrame(page, lane === 2 ? 'ArrowDown' : 'ArrowUp');
+			await pressAcrossFrame(page, ' ', lane === 2 ? 'ArrowDown' : 'ArrowUp');
 			lane = lane === 2 ? 1 : 2;
 			await expect
 				.poll(
@@ -3433,9 +3432,8 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	// outlasts the 2.4 s channel), which moves the faced fight's story on.
 	await pressAcrossFrame(page, 'ArrowUp');
 	await waitForLessonStep(page, 'leave-a-snare');
-	await pressAcrossFrame(page, ' ');
 	// Step aside before fleeing: a bite that lands on a slow runner would stop the channel.
-	await pressAcrossFrame(page, 'ArrowDown');
+	await pressAcrossFrame(page, ' ', 'ArrowDown');
 	await pressAcrossFrame(page, 'Escape');
 	await waitForHud(page, (hud) => hud.battle?.active?.flee?.status === 'channeling', 5_000);
 	await readOn(atObjective('rest-on-the-rise'));
@@ -3816,12 +3814,10 @@ test('the dream wolf opens still, teaches every lesson step and a win moves the 
 	await waitForPublishedLessonStep(page, 'see-where-it-lands');
 	// 2. The first wind-up lights the next step: leave a snare.
 	await waitForLessonStep(page, 'leave-a-snare');
-	await pressAcrossFrame(page, ' ');
-	// 3. Then step aside off the lit spot.
-	await waitForLessonStep(page, 'step-aside');
-	await pressAcrossFrame(page, 'ArrowDown');
+	// 3. Step aside in the same input read; waiting for that prompt can spend the wind-up.
+	await pressAcrossFrame(page, ' ', 'ArrowDown');
 	// 4. The snare catches the wolf; a spear from Grik's lane is a flank.
-	await waitForLessonStep(page, 'strike-from-another-lane');
+	await waitForPublishedLessonStep(page, 'strike-from-another-lane');
 	await waitForLessonStep(page, 'call-your-family', 25_000);
 	// 5. Snare + flank paid for the call: 1 start + 1 catch + 1 flank.
 	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('3 of 5 Nerve');
