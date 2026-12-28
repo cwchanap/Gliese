@@ -769,11 +769,17 @@ function advanceLesson(state: RankBattleState, step: RankLessonStep) {
 	state.lesson = { index, step: next, done: next === null };
 }
 
-function rewindLessonForSnare(state: RankBattleState, lit: Spot[]) {
+function hasLastingSnare(state: RankBattleState, lit: Spot[], until: number): boolean {
+	return lit.some((spot) =>
+		state.traps.some((trap) => sameSpot(trap.spot, spot) && trap.expiresAt > until)
+	);
+}
+
+function rewindLessonForSnare(state: RankBattleState, lit: Spot[], until: number) {
 	const lesson = state.lesson;
 	if (!lesson || lesson.done) return;
 	if (lesson.step !== 'step-aside' && lesson.step !== 'strike-from-another-lane') return;
-	if (lit.some((spot) => state.traps.some((trap) => sameSpot(trap.spot, spot)))) return;
+	if (hasLastingSnare(state, lit, until)) return;
 
 	state.lesson = { index: 1, step: 'leave-a-snare', done: false };
 }
@@ -946,11 +952,15 @@ function startWindup(state: RankBattleState, events: RankEvent[]) {
 					{ ...hero.spot, rank: 'back' }
 				]
 			: [hero.spot];
-	rewindLessonForSnare(state, next.lit);
+	const catchAt = now + windupMs + (attack === 'spit' ? 0 : tuning.runMs);
+	rewindLessonForSnare(state, next.lit, catchAt);
 	enter(next, 'windup', now, windupMs);
 	state.lastWindupAt = now;
 	events.push({ type: 'windup', unitId: next.unitId });
 	advanceLesson(state, 'see-where-it-lands');
+	if (!isSnareProof(next) && hasLastingSnare(state, next.lit, catchAt)) {
+		advanceLesson(state, 'leave-a-snare');
+	}
 }
 
 function hurtHero(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {

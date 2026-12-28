@@ -1084,6 +1084,43 @@ describe('the dream fight', () => {
 		expect(state.lesson).toEqual({ index: rankLessonSteps.length, step: null, done: true });
 	});
 
+	it('does not count a snare that expires before the catch', () => {
+		const state = createRankBattle(dreamSetup());
+		const wolf = state.foes[0]!;
+
+		step(state, press('up'));
+		step(state, snare);
+
+		untilState(state, () => wolf.stage === 'windup');
+		expect(state.lesson).toEqual({ index: 1, step: 'leave-a-snare', done: false });
+	});
+
+	it('accepts a snare already covering the first lit spot', () => {
+		const state = createRankBattle(dreamSetup());
+		const wolf = state.foes[0]!;
+
+		step(state, press('up'));
+		run(state, 590);
+		step(state, snare);
+		expect(state.traps).toHaveLength(1);
+
+		untilState(state, () => wolf.stage === 'windup');
+		expect(state.lesson).toEqual({ index: 2, step: 'step-aside', done: false });
+
+		step(state, press('down'));
+		expect(state.lesson).toEqual({ index: 3, step: 'strike-from-another-lane', done: false });
+		untilState(state, () => wolf.stage === 'held');
+		expect(wolf.hpFloor).toBe(0);
+
+		untilState(state, () => state.lesson?.index === 4);
+		expect(state.lesson).toEqual({ index: 4, step: 'call-your-family', done: false });
+		expect(state.nerve).toBe(3);
+
+		const events = callRankAlly(state, 0);
+		expect(events).toContainEqual({ type: 'big-move', allyId: 'drogg', healed: 0 });
+		expect(state.lesson).toEqual({ index: rankLessonSteps.length, step: null, done: true });
+	});
+
 	it('asks for another snare when the first bait ends in a hit', () => {
 		const state = createRankBattle(dreamSetup());
 		const wolf = state.foes[0]!;
