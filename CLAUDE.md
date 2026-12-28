@@ -107,9 +107,9 @@ validates each file's SHA-256 and decoded dimensions against
 (bases fully opaque, foregrounds containing both transparent and visible pixels),
 so a pointer or altered PNG fails the unit job.
 
-In CI, `bun run test:e2e` is the single blocking Playwright job in
-`.github/workflows/ci.yml`. It runs on pull requests targeting `main` — including
-drafts — and on pushes to `main`, with a 25-minute job cap. `playwright.config.ts` sets
+In CI, `bun run test:e2e` is the single Playwright job in
+`.github/workflows/ci.yml`. It runs on pushes to `main` and on manual runs, not on
+pull requests, with a 25-minute job cap. `playwright.config.ts` sets
 `fullyParallel`, `workers: 2` on CI (1 locally) and `retries: 0`; the workflow
 uploads `playwright-report/` and `test-results/` as artifacts unless the job is
 cancelled. The Unit Tests and Playwright E2E jobs first hydrate DVC-managed
