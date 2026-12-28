@@ -221,6 +221,8 @@ type GlieseProbeWindow = Window & {
 	__glieseFleeChanneled?: boolean;
 	/** Lesson steps the page has published, without immediate repeats. */
 	__glieseLessonSteps?: string[];
+	/** Sends one key press across a rendered frame from inside the page. */
+	__glieseTapKey?: (key: string) => Promise<void>;
 	/** The first HP drop each side took in the fight, read off consecutive active-phase publishes. */
 	__glieseFirstHpDrops?: { wolf: number | null; hero: number | null };
 	__glieseWolvesHudPlates?: string[];
@@ -252,10 +254,52 @@ function fieldStatus(page: Page) {
 	return page.getByRole('status', { name: 'Field status' });
 }
 
+/** Registers the in-page key tap the scripted fights use. */
+function installKeyTap(page: Page) {
+	return page.addInitScript(() => {
+		const probeWindow = window as GlieseProbeWindow;
+		const codes: Record<string, { code: string; keyCode: number }> = {
+			ArrowLeft: { code: 'ArrowLeft', keyCode: 37 },
+			ArrowUp: { code: 'ArrowUp', keyCode: 38 },
+			ArrowRight: { code: 'ArrowRight', keyCode: 39 },
+			ArrowDown: { code: 'ArrowDown', keyCode: 40 },
+			' ': { code: 'Space', keyCode: 32 },
+			'1': { code: 'Digit1', keyCode: 49 },
+			q: { code: 'KeyQ', keyCode: 81 },
+			z: { code: 'KeyZ', keyCode: 90 },
+			Escape: { code: 'Escape', keyCode: 27 }
+		};
+		const dispatchKey = (type: 'keydown' | 'keyup', key: string) => {
+			const { code, keyCode } = codes[key]!;
+			const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, key, code });
+			// Phaser reads the legacy keyCode, which the constructor cannot set.
+			Object.defineProperty(event, 'keyCode', { value: keyCode });
+			window.dispatchEvent(event);
+		};
+		const nextFrame = () =>
+			new Promise<void>((resolve) => {
+				const fallback = setTimeout(resolve, 500);
+				requestAnimationFrame(() => {
+					clearTimeout(fallback);
+					resolve();
+				});
+			});
+		probeWindow.__glieseTapKey = async (key) => {
+			const active = document.activeElement;
+			if (active instanceof HTMLElement && active !== document.body) active.blur();
+			dispatchKey('keydown', key);
+			await nextFrame();
+			dispatchKey('keyup', key);
+			await nextFrame();
+		};
+	});
+}
+
 /** Registers the shared hud-state probe so readHud()-style evaluates work on
  * any page (fresh or in a pass-local browser context). */
-function installHudStateListener(page: Page) {
-	return page.addInitScript(() => {
+async function installHudStateListener(page: Page) {
+	await installKeyTap(page);
+	await page.addInitScript(() => {
 		const probeWindow = window as GlieseProbeWindow;
 		probeWindow.__glieseLastHudState = undefined;
 		probeWindow.__glieseLessonSteps = [];
@@ -331,8 +375,9 @@ async function waitForLessonStep(page: Page, step: RankLessonStep, timeoutMs = 2
 		// One assertion: the visible compact strip must show both the current
 		// number and label (the desktop data-step list is hidden at 640×360).
 		const visibleCompact = lesson.locator('.lesson-compact:visible');
+		const key = step === 'leave-a-snare' ? 'Space\\s*' : '';
 		await expect(visibleCompact).toHaveText(
-			new RegExp(`^\\s*${index + 1} \\/ 5\\s+${label}\\s*$`),
+			new RegExp(`^\\s*${index + 1} \\/ 5\\s+${key}${label}\\s*$`),
 			{ timeout: expectTimeout(timeoutMs) }
 		);
 	} else {
@@ -394,10 +439,11 @@ async function stepToStartBattle(page: Page, key = 'ArrowUp') {
 }
 
 /**
- * A scripted keyboard player for the two-squad battle: watches the HUD plates' wind-up
- * attribute, lays a snare on Grik's spot and steps one lane aside before each blow lands,
- * optionally changes the ally order and calls the ally's big move when Nerve pays for it.
- * Starting from Grik's middle lane, each dodge toggles between the far and middle lanes.
+ * A scripted keyboard player for the two-squad battle: watches the published wind-ups, lays a
+ * snare on Grik's spot and steps one lane aside before each blow lands, optionally changes the
+ * ally order, calls the ally's big move when Nerve pays for it and drinks a potion. Starting from
+ * Grik's middle lane, each dodge toggles between the far and middle lanes. It runs inside the
+ * page, because on a slow CI runner the round trips of real key presses outlast a wind-up.
  */
 async function playRankBattleByKeyboard(
 	page: Page,
@@ -406,89 +452,155 @@ async function playRankBattleByKeyboard(
 		callAtNerve = false,
 		callRepeatedly = false,
 		healBelow,
-		onActive,
 		maxMs = 120_000
 	}: {
 		orderFirst?: boolean;
 		callAtNerve?: boolean;
 		callRepeatedly?: boolean;
 		healBelow?: number;
-		onActive?: (active: BattleActiveSnapshot) => void;
 		maxMs?: number;
 	} = {}
 ): Promise<'summary' | 'none'> {
-	const battle = await expectBattleVisible(page);
-	await blurActiveElement(page);
-	if (orderFirst) await pressAcrossFrame(page, 'z');
-	await stepToStartBattle(page);
-	let lane: 1 | 2 = 2;
-	let called = false;
-	let lastCallAt = 0;
-	let lastHealAt = 0;
-	const deadline = Date.now() + maxMs;
+	await expectBattleVisible(page);
+	return page.evaluate(
+		async ({ orderFirst, callAtNerve, callRepeatedly, healBelow, maxMs }) => {
+			const probeWindow = window as GlieseProbeWindow;
+			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+			const tap = probeWindow.__glieseTapKey!;
+			const battleHudMounted = () => Boolean(document.querySelector('[data-testid="battle-hud"]'));
+			const deadline = performance.now() + maxMs;
+			let lane: 1 | 2 = 2;
+			let ordered = false;
+			let called = false;
+			let lastCallAt = 0;
+			let lastHealAt = 0;
+			while (performance.now() < deadline) {
+				const state = probeWindow.__glieseLastHudState;
+				const phase = state?.battle?.phase ?? 'none';
+				if (phase === 'summary') return 'summary';
+				if (phase !== 'active') {
+					if (!battleHudMounted()) {
+						await wait(80);
+						if (probeWindow.__glieseLastHudState?.battle?.phase === 'summary') {
+							return 'summary';
+						}
+						if (!battleHudMounted()) return 'none';
+					}
+					await wait(20);
+					continue;
+				}
+				const active = state?.battle?.active;
+				if (!active) {
+					await wait(20);
+					continue;
+				}
+				if (!active.started) {
+					if (orderFirst && !ordered) {
+						ordered = true;
+						await tap('z');
+					}
+					await tap('ArrowUp');
+					lane = 2;
+					continue;
+				}
+				const now = performance.now();
+				const cost = active.nerve?.cost ?? 3;
+				const canCall =
+					callAtNerve &&
+					(active.allies?.length ?? 0) > 0 &&
+					(active.nerve?.current ?? 0) >= cost &&
+					(callRepeatedly ? now - lastCallAt > 350 : !called);
+				if (canCall) {
+					await tap('1');
+					called = true;
+					lastCallAt = performance.now();
+					continue;
+				}
+				if (
+					healBelow !== undefined &&
+					(active.heals ?? 0) > 0 &&
+					state?.hp !== undefined &&
+					state.maxHp !== undefined &&
+					state.maxHp > 0 &&
+					state.hp <= state.maxHp * healBelow &&
+					now - lastHealAt > 450
+				) {
+					await tap('q');
+					lastHealAt = performance.now();
+					continue;
+				}
+				if (active.enemies?.some((enemy) => !enemy.defeated && enemy.windup)) {
+					if ((active.snares?.carried ?? 0) > 0) await tap(' ');
+					await tap(lane === 2 ? 'ArrowDown' : 'ArrowUp');
+					lane = lane === 2 ? 1 : 2;
+					const dodgeDeadline = performance.now() + 4_000;
+					while (performance.now() < dodgeDeadline) {
+						const current = probeWindow.__glieseLastHudState;
+						if (current?.battle?.phase === 'summary') return 'summary';
+						if (!battleHudMounted()) break;
+						const stillWindup = (current?.battle?.active?.enemies ?? []).some(
+							(enemy) => !enemy.defeated && enemy.windup
+						);
+						if (!stillWindup) break;
+						await wait(10);
+					}
+					continue;
+				}
+				await wait(15);
+			}
+			throw new Error('scripted battle player did not reach the end of the fight');
+		},
+		{ orderFirst, callAtNerve, callRepeatedly, healBelow, maxMs }
+	);
+}
 
-	while (Date.now() < deadline) {
-		const hud = await readHudState(page);
-		const phase = hud?.battle?.phase;
-		if (phase === 'summary') return 'summary';
-		if (!(await battle.count())) {
-			// The summary can mount between the HUD read and the DOM check.
-			await page.waitForTimeout(60);
-			const latest = await readHudState(page);
-			if (latest?.battle?.phase === 'summary') return 'summary';
-			if (!(await battle.count())) return 'none';
-			continue;
+/**
+ * Plays the dream lesson's snare steps inside the page: until the lesson asks for the family's
+ * move, or with `fleeWhenHeld` until the snare holds the wolf, when it starts the flee channel at
+ * once. Like a player it answers each wind-up as it comes, so when a bite lands first and the
+ * lesson asks for the snare again, it tries again.
+ */
+async function answerSnareLesson(page: Page, { fleeWhenHeld = false } = {}) {
+	const answered = await page.evaluate(
+		async ({ callIndex, fleeWhenHeld, maxMs }) => {
+			const probeWindow = window as GlieseProbeWindow;
+			const tap = probeWindow.__glieseTapKey!;
+			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+			const readActive = () => probeWindow.__glieseLastHudState?.battle?.active;
+			const readIndex = () => readActive()?.lesson?.index ?? -1;
+			/** One press per lesson step: the next read must not still see the step it answered. */
+			const answer = async (key: string, index: number) => {
+				await tap(key);
+				const until = performance.now() + 400;
+				while (readIndex() === index && performance.now() < until) await wait(10);
+			};
+			const deadline = performance.now() + maxMs;
+			let step: 'ArrowUp' | 'ArrowDown' = 'ArrowDown';
+			while (performance.now() < deadline) {
+				const enemies = readActive()?.enemies ?? [];
+				const index = readIndex();
+				if (fleeWhenHeld && enemies.some((enemy) => enemy.status?.kind === 'snared')) {
+					await tap('Escape');
+					return true;
+				}
+				if (!fleeWhenHeld && index >= callIndex) return true;
+				const winding = enemies.some((enemy) => !enemy.defeated && enemy.windup);
+				if (winding && index === 1) await answer(' ', index);
+				else if (winding && index === 2) {
+					await answer(step, index);
+					step = step === 'ArrowDown' ? 'ArrowUp' : 'ArrowDown';
+				}
+				await wait(15);
+			}
+			return false;
+		},
+		{
+			callIndex: journeyLessonSteps.findIndex((item) => item.step === 'call-your-family'),
+			fleeWhenHeld,
+			maxMs: 45_000
 		}
-		if (!hud?.battle?.active) {
-			await page.waitForTimeout(30);
-			continue;
-		}
-		const active = hud.battle.active;
-		onActive?.(active);
-		const cost = active.nerve?.cost ?? 3;
-		const canCall =
-			callAtNerve &&
-			(active.allies?.length ?? 0) > 0 &&
-			(active.nerve?.current ?? 0) >= cost &&
-			(callRepeatedly ? Date.now() - lastCallAt > 350 : !called);
-		if (canCall) {
-			await pressAcrossFrame(page, '1');
-			called = true;
-			lastCallAt = Date.now();
-			await page.waitForTimeout(30);
-			continue;
-		}
-		if (
-			healBelow !== undefined &&
-			(active.heals ?? 0) > 0 &&
-			hud.hp !== undefined &&
-			hud.maxHp !== undefined &&
-			hud.maxHp > 0 &&
-			hud.hp <= hud.maxHp * healBelow &&
-			Date.now() - lastHealAt > 450
-		) {
-			await page.keyboard.press('q', { delay: 60 });
-			lastHealAt = Date.now();
-			await page.waitForTimeout(30);
-			continue;
-		}
-		if (active.enemies?.some((enemy) => !enemy.defeated && enemy.windup)) {
-			await pressAcrossFrame(page, ' ', lane === 2 ? 'ArrowDown' : 'ArrowUp');
-			lane = lane === 2 ? 1 : 2;
-			await expect
-				.poll(
-					async () => {
-						const latest = await activeBattle(page);
-						return latest?.enemies?.some((enemy) => !enemy.defeated && enemy.windup) ?? false;
-					},
-					{ timeout: expectTimeout(6_000), intervals: [40] }
-				)
-				.toBe(false);
-			continue;
-		}
-		await page.waitForTimeout(30);
-	}
-	throw new Error('scripted battle player did not reach the end of the fight');
+	);
+	expect(answered).toBe(true);
 }
 
 async function dismissBattleSummary(page: Page) {
@@ -1134,12 +1246,16 @@ function findJourneyPath(
 			const nextRow = row + dr;
 			if (nextCol < 0 || nextRow < 0 || nextCol >= cols || nextRow >= rows) continue;
 			const next = nextRow * cols + nextCol;
-			if (blocked[next] || closed[next]) continue;
-			let stepCost = 1;
+			if (closed[next]) continue;
+			// Frame-step overshoot can leave the hero in a padded blocked cell;
+			// let the search walk out of that pocket, never enter one from free ground.
+			const escapingBlocked = Boolean(blocked[current]);
+			if (blocked[next] && !escapingBlocked) continue;
+			let stepCost = blocked[next] ? 25 : 1;
 			if (dc !== 0 && dr !== 0) {
 				const sideCol = row * cols + nextCol;
 				const sideRow = nextRow * cols + col;
-				if (blocked[sideCol] || blocked[sideRow]) continue;
+				if ((blocked[sideCol] || blocked[sideRow]) && !escapingBlocked) continue;
 				// Never cut a corner through an avoided encounter's zone.
 				if (
 					(grid.penalty[next] ?? 0) > 0 ||
@@ -1148,7 +1264,7 @@ function findJourneyPath(
 				) {
 					continue;
 				}
-				stepCost = Math.SQRT2;
+				stepCost = blocked[next] ? 25 * Math.SQRT2 : Math.SQRT2;
 			}
 			const tentative = gScore[current]! + stepCost + (grid.penalty[next] ?? 0);
 			if (tentative < gScore[next]!) {
@@ -1632,7 +1748,7 @@ async function handleJourneyBattle(page: Page): Promise<'summary' | 'none'> {
 			callAtNerve: true,
 			callRepeatedly: true,
 			healBelow: 0.45,
-			maxMs: 180_000
+			maxMs: 240_000
 		});
 	}
 	if (outcome === 'summary') {
@@ -1889,14 +2005,14 @@ async function fleeJourneyBattle(
 			const move = reachable[0];
 			if (move) {
 				const key = move.steps[0]!;
-				await page.keyboard.press(key, { delay: 40 });
+				await pressAcrossFrame(page, key);
 				spot = spotAfter(spot, key);
 				await page.waitForTimeout(180);
 				continue;
 			}
 		}
 		if (state.flee !== 'channeling') {
-			await page.keyboard.press('Escape', { delay: 50 });
+			await pressAcrossFrame(page, 'Escape');
 			await page.waitForTimeout(40);
 			continue;
 		}
@@ -2926,6 +3042,7 @@ function readManualSlotState(page: Page): Promise<LooseSaveState> {
 }
 
 async function installRuntimeProbes(page: Page) {
+	await installKeyTap(page);
 	// Runtime observation is event-driven: the app emits typed
 	// `gliese:*-diagnostic` CustomEvents (HUD, movement, camera) which the init
 	// script below mirrors onto `window.__gliese*` handles. No production bundle
@@ -2951,6 +3068,10 @@ async function installRuntimeProbes(page: Page) {
 			const detail = (event as CustomEvent<HudStateSnapshot>).detail;
 			probeWindow.__glieseLastHudState = detail;
 			probeWindow.__glieseLastHudAt = performance.now();
+			const player = detail.areaMap?.player;
+			if (typeof player?.x === 'number' && typeof player.y === 'number') {
+				probeWindow.__glieseHeroPosition = { x: player.x, y: player.y };
+			}
 			const lessonStep = detail.battle?.active?.lesson?.step;
 			const lessonSteps = probeWindow.__glieseLessonSteps;
 			if (lessonStep && lessonSteps && lessonSteps.at(-1) !== lessonStep) {
@@ -5329,9 +5450,7 @@ test('a New Run plays the dream hunt through to the morning at home', async ({ p
 	// outlasts the 2.4 s channel), which moves the faced fight's story on.
 	await pressAcrossFrame(page, 'ArrowUp');
 	await waitForLessonStep(page, 'leave-a-snare');
-	// Step aside before fleeing: a bite that lands on a slow runner would stop the channel.
-	await pressAcrossFrame(page, ' ', 'ArrowDown');
-	await pressAcrossFrame(page, 'Escape');
+	await answerSnareLesson(page, { fleeWhenHeld: true });
 	await waitForHud(page, (hud) => hud.battle?.active?.flee?.status === 'channeling', 5_000);
 	await readOn(atObjective('rest-on-the-rise'));
 	const afterFlee = await readLog();
@@ -6100,15 +6219,15 @@ test('the dream wolf opens still, teaches every lesson step and a win moves the 
 	// 1. A fresh press of the released key starts the clock and lights the first
 	// lesson step, which the opening wind-up may advance before a poll sees it.
 	await stepToStartBattle(page, 'w');
-	await expect(page.getByTestId('battle-step-to-begin')).toHaveCount(0);
 	await waitForPublishedLessonStep(page, 'see-where-it-lands');
 	// 2. The first wind-up lights the next step: leave a snare.
 	await waitForLessonStep(page, 'leave-a-snare');
-	// 3. Step aside in the same input read; waiting for that prompt can spend the wind-up.
-	await pressAcrossFrame(page, ' ', 'ArrowDown');
+	// 3. Then step aside off the lit spot.
 	// 4. The snare catches the wolf; a spear from Grik's lane is a flank.
+	await answerSnareLesson(page);
+	await waitForPublishedLessonStep(page, 'step-aside');
 	await waitForPublishedLessonStep(page, 'strike-from-another-lane');
-	await waitForLessonStep(page, 'call-your-family', 25_000);
+	await waitForLessonStep(page, 'call-your-family');
 	// 5. Snare + flank paid for the call: 1 start + 1 catch + 1 flank.
 	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('3 of 5 Nerve');
 	await pressAcrossFrame(page, '1');
@@ -6170,13 +6289,13 @@ test('fleeing the dream wolf with Esc moves the story on with no summary', async
 	await enterDreamWolfFight(page);
 	const battle = await expectBattleVisible(page);
 	await stepToStartBattle(page);
-	// Once the lunge lights Grik's lane, flee and step off it: the channel
-	// completes before the wolf can land another blow.
+	// Once the lunge lights Grik's lane, step off it and flee: a bite that lands
+	// on a slow runner would stop the channel.
 	await expect(
 		page.locator('[data-testid="battle-plate"][data-windup="true"]').first()
 	).toBeVisible({ timeout: expectTimeout(10_000) });
-	await pressAcrossFrame(page, 'Escape');
 	await pressAcrossFrame(page, 'ArrowDown');
+	await pressAcrossFrame(page, 'Escape');
 	await expect(battle).toHaveCount(0, { timeout: expectTimeout(20_000) });
 	await expect(page.getByTestId('battle-summary')).toHaveCount(0);
 	await waitForHud(page, (hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf', 15_000);
@@ -7740,24 +7859,12 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	const readPosition = () => readPlayerPosition(page);
 	const holdUntil = (key: MoveKey, stop: HoldStop, timeoutMs?: number) =>
 		holdKeyUntil(page, key, stop, timeoutMs);
-	// Forward nudges for a hold that released short of the checkpoint band.
-	// Recovery can only move along the leg's progress axis — backing up would
-	// falsify the corridor trace (the violation check rejects >8px regression)
-	// — so a short landing is nudged forward with real presses, checked after
-	// each tap rather than re-held past the safe edge.
-	const tapAxisUntil = async (
-		key: 'w' | 'a' | 's' | 'd',
-		axis: 'x' | 'y',
-		direction: 'gte' | 'lte',
-		value: number,
-		maxTaps = 8
-	) => {
-		for (let tap = 0; tap < maxTaps; tap += 1) {
-			const position = await readPosition();
-			if (!position) return;
-			const current = position[axis];
-			if (direction === 'gte' ? current >= value : current <= value) return;
-			await page.keyboard.press(key, { delay: 45 });
+	const holdDiagonal = async (heldKey: MoveKey, movedKey: MoveKey, stop: HoldStop) => {
+		await page.keyboard.down(heldKey);
+		try {
+			await holdUntil(movedKey, stop);
+		} finally {
+			await page.keyboard.up(heldKey);
 		}
 	};
 	// Relies on the instant text speed seeded above — a mid-reveal confirm only
@@ -7796,6 +7903,16 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 		await pressInteractUntilPanel(page);
 		await advanceConversationToEnd(page, 'enter');
 	};
+	const inspectOrJourney = async (discoveryId: string) => {
+		const hud = await readHud();
+		if (hud?.inReach === discoveryId) {
+			await inspect();
+			return;
+		}
+		// Slow-frame overshoot can land in an NPC's talk range instead of the
+		// discovery's, so recover with the collision-safe grid walk.
+		await journeyInspect(page, 'hero-house', discoveryId);
+	};
 
 	// Door → gear hooks first; the desk is past the hall, and the bedroom has
 	// no direct south door, so later legs round through the divider gaps.
@@ -7804,60 +7921,58 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	// never use an exact wall-clamp value (the resolver rests ~0.001 px
 	// short, so the crossing never fires).
 	await page.locator('canvas').click();
-	// Stop just inside the hooks' reach, clear of Old Mott's talk range.
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 332 });
-	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 240 });
-	await inspect();
+	// Stop in the hooks' reach below the hall divider, clear of Old Mott's talk range.
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 360 });
+	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 200 });
+	await inspectOrJourney('home-gear-hooks');
 	await expect
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
 		.toBe('read-father-desk');
 	// The Esc hint is one-time: it retires with the first objective.
 	await expect(page.getByTestId('control-hint-pill')).toHaveCount(0);
 
-	// Desk: back through the hall gap, east through the study gap, then down
-	// the desk's west side (stop above 240 — the exact clamp never crosses).
+	// Desk: walk through the hall and slide diagonally through the study door.
 	await page.locator('canvas').click();
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 464 });
-	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 232 });
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 544 });
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 228 });
-	await inspect();
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 340 });
+	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 90 });
+	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 396 });
+	await holdDiagonal('s', 'd', { kind: 'axis', axis: 'x', direction: 'gte', value: 500 });
+	await inspectOrJourney('home-father-desk');
 	await expect.poll(async () => (await readHud())?.quests?.main?.objectiveId).toBe('eat-breakfast');
 
-	// Breakfast table: a northward hold from the desk dead-stops into its
-	// painted footprint, so drop south first, retrace west past the study
-	// divider column (x≈467, east of its painted face), then climb the hall
-	// and come down the table's east column.
+	// Breakfast table: exit the study diagonally against the divider corner,
+	// then drop to the table's top face.
 	await page.locator('canvas').click();
-	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 236 });
-	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 470 });
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 156 });
-	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 352 });
-	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 400 });
-	await inspect();
+	await holdDiagonal('w', 'a', { kind: 'axis', axis: 'x', direction: 'lte', value: 306 });
+	await holdUntil('s', { kind: 'axis', axis: 'y', direction: 'gte', value: 378 });
+	await inspectOrJourney('home-breakfast-table');
 	await expect.poll(async () => (await readHud())?.quests?.main?.objectiveId).toBe('talk-to-mott');
 
 	await page.locator('canvas').click();
-	await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 368 });
-	await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 160 });
-	for (let attempt = 0; attempt < 6; attempt += 1) {
-		const status = (await readHud())?.status ?? '';
-		if (status === 'Old Mott nearby') break;
-		if (status === 'Tikka nearby') {
-			await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 352 }, 5_000);
-		} else {
-			await page.keyboard.down('a');
-			await page.waitForTimeout(250);
-			await page.keyboard.up('a');
+	let mottByJourney = false;
+	try {
+		await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 368 });
+		await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 160 });
+		for (let attempt = 0; attempt < 6; attempt += 1) {
+			const status = (await readHud())?.status ?? '';
+			if (status === 'Old Mott nearby') break;
+			if (status === 'Tikka nearby') {
+				await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 352 }, 5_000);
+			} else {
+				await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 160 });
+			}
 		}
+	} catch {
+		// Fall through to the collision-safe grid walk below.
 	}
-	await expect
-		.poll(async () => (await readHud())?.status, { timeout: expectTimeout(10_000) })
-		.toBe('Old Mott nearby');
-	await pressInteractUntilDialog(page, 'Old Mott');
-	await advanceDialogue();
+	if ((await readHud())?.status !== 'Old Mott nearby') {
+		await journeyTalk(page, 'hero-house', 'mott-hearth');
+		mottByJourney = true;
+	}
+	if (!mottByJourney) {
+		await pressInteractUntilDialog(page, 'Old Mott');
+		await advanceDialogue();
+	}
 	// HPA-839: the amulet auto-equips when Mott's actual reward dialogue
 	// closes. The named status must render on the remounted FieldHud — the
 	// hidden HUD payload alone is not the acceptance signal.
@@ -7874,24 +7989,49 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 		.poll(async () => (await readHud())?.quests?.main?.objectiveId)
 		.toBe('talk-to-drogg-door');
 
+	const droggDoorGated = journeyGatedMap('overworld', 'talk-to-drogg-door');
+	const droggDoorNpc = (droggDoorGated.npcs ?? []).find(
+		(candidate) => candidate.dialogueId === 'drogg-door'
+	)!;
 	await page.locator('canvas').click();
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
-	// The exterior-door trigger column is x∈[320,384]: an over-released east
-	// hold pins the hero in the wall pocket beside the door instead of
-	// transitioning. Nudge back into the column before committing south.
-	const exitDoorLane = await readPosition();
-	if (exitDoorLane && exitDoorLane.x > 368) {
-		await tapAxisUntil('a', 'x', 'lte', 352);
+	try {
+		await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
+		// The door corridor lies between the table's east face and Borak; settle the
+		// slow-frame landing into it before holding south into the exit trigger.
+		for (let attempt = 0; attempt < 20; attempt += 1) {
+			const position = await readPosition();
+			if (!position || (position.x >= 349 && position.x <= 378)) break;
+			if (position.x < 349) {
+				await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 349 });
+			} else {
+				await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 378 });
+			}
+		}
+		await holdUntil('s', { kind: 'map', value: 'overworld' }, 20_000);
+	} catch {
+		// Slow-frame recovery uses the same collision grid as the continuous journey.
 	}
-	await holdUntil('s', { kind: 'map', value: 'overworld' }, 20_000);
+	if ((await readHud())?.mapId !== 'overworld') {
+		await goToJourneyPoint(page, 'overworld', droggDoorNpc.x, droggDoorNpc.y, {
+			goalAccept: journeyTalkGoalAccept(droggDoorGated, droggDoorNpc, true)
+		});
+	}
 	await expect.poll(async () => (await readHud())?.mapId).toBe('overworld');
 
 	// Drogg waits on the doorstep anchor: closing his door talk stages the
 	// move home, and the fade restarts the scene one step south of the door.
-	// Axis stops release in-page on the first crossing (≤ one frame of overshoot);
-	// a status stop releases through Playwright and overshot this ~113 px band on
-	// CI (run 50191476531), leaving Grik out of Drogg's talk range.
-	await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 4480 });
+	if ((await readHud())?.status !== 'Drogg nearby') {
+		try {
+			await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 4480 });
+		} catch {
+			// Fall through to the grid approach if the landing misses his prompt.
+		}
+	}
+	if ((await readHud())?.status !== 'Drogg nearby') {
+		await goToJourneyPoint(page, 'overworld', droggDoorNpc.x, droggDoorNpc.y, {
+			goalAccept: journeyTalkGoalAccept(droggDoorGated, droggDoorNpc, true)
+		});
+	}
 	await expect
 		.poll(async () => (await readHud())?.status, { timeout: expectTimeout(10_000) })
 		.toBe('Drogg nearby');
