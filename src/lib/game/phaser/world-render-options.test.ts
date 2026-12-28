@@ -23,6 +23,12 @@ describe('hasRenderOptionOverrides', () => {
 		expect(hasRenderOptionOverrides('')).toBe(false);
 		expect(hasRenderOptionOverrides('?utm_source=newsletter')).toBe(false);
 	});
+
+	it('does not direct-boot a link carrying an unknown or retired battleTest id', () => {
+		expect(hasRenderOptionOverrides('?battleTest=wolves-2&movementDiagnostics=on')).toBe(false);
+		expect(hasRenderOptionOverrides('?mapDebug=collision&battleTest=boar-king-snare')).toBe(false);
+		expect(hasRenderOptionOverrides('?battleTest=unknown&startMap=overworld')).toBe(false);
+	});
 });
 
 describe('world render URL options', () => {

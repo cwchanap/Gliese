@@ -320,7 +320,8 @@ export class RankBattleScene extends Phaser.Scene {
 				strokeThickness: 3
 			})
 			.setOrigin(0.5, 0)
-			.setDepth(depths.text);
+			.setDepth(depths.text)
+			.setVisible(Boolean(this.startData.throwaway));
 
 		this.createKeys();
 		const removeCommands = onHudCommand((command) => this.handleHudCommand(command));
@@ -679,7 +680,9 @@ export class RankBattleScene extends Phaser.Scene {
 		}
 
 		this.drawCamera(delta);
-		this.timerText.setText(`${(state.now / 1000).toFixed(1)} s`);
+		if (this.startData.throwaway) {
+			this.timerText.setText(`${(state.now / 1000).toFixed(1)} s`);
+		}
 	}
 
 	private drawCamera(delta: number) {
