@@ -769,6 +769,15 @@ function advanceLesson(state: RankBattleState, step: RankLessonStep) {
 	state.lesson = { index, step: next, done: next === null };
 }
 
+function rewindLessonForSnare(state: RankBattleState, lit: Spot[]) {
+	const lesson = state.lesson;
+	if (!lesson || lesson.done) return;
+	if (lesson.step !== 'step-aside' && lesson.step !== 'strike-from-another-lane') return;
+	if (lit.some((spot) => state.traps.some((trap) => sameSpot(trap.spot, spot)))) return;
+
+	state.lesson = { index: 1, step: 'leave-a-snare', done: false };
+}
+
 function enter(foe: RankFoe, stage: FoeStage, now: number, ms: number) {
 	foe.stage = stage;
 	foe.stageStartedAt = now;
@@ -937,6 +946,7 @@ function startWindup(state: RankBattleState, events: RankEvent[]) {
 					{ ...hero.spot, rank: 'back' }
 				]
 			: [hero.spot];
+	rewindLessonForSnare(state, next.lit);
 	enter(next, 'windup', now, windupMs);
 	state.lastWindupAt = now;
 	events.push({ type: 'windup', unitId: next.unitId });
