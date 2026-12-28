@@ -26,7 +26,7 @@ import { fitStage, standingPoint, visitorPoint } from '$lib/game/phaser/battle-s
 import { createRankTestPayload } from '$lib/game/phaser/rank-test-payload';
 import { RankBattleScene, type RankBattleStartData } from '$lib/game/phaser/scenes/RankBattleScene';
 import { WorldScene } from '$lib/game/phaser/scenes/WorldScene';
-import { HUD_STATE_EVENT, type HudState } from '$lib/game/ui-bridge/events';
+import { HUD_STATE_EVENT, type HudCommand, type HudState } from '$lib/game/ui-bridge/events';
 import { floorColors, floorSpots, tileColors } from './test-harness/floor-paint';
 import { localeState } from './test-harness/module-mocks';
 import { phaserState } from './test-harness/phaser-mock';
@@ -1644,9 +1644,11 @@ describe('returning to the field', () => {
 			throw new Error('field busy');
 		});
 
-		const leave = (fight.scene as unknown as { leave: () => void }).leave.bind(fight.scene);
-		expect(leave).toThrow('field busy');
-		leave();
+		const continueCommand = (
+			fight.scene as unknown as { handleHudCommand: (command: HudCommand) => void }
+		).handleHudCommand.bind(fight.scene);
+		expect(() => continueCommand({ type: 'dismiss-battle-summary' })).toThrow('field busy');
+		continueCommand({ type: 'dismiss-battle-summary' });
 
 		expect(fight.mock.scene.start).toHaveBeenCalledTimes(2);
 	});
