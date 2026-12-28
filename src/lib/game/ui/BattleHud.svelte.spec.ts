@@ -897,6 +897,40 @@ describe('BattleHud in the rank battle', () => {
 	});
 
 	describe('layout, localization and fit', () => {
+		it('fits an allied fight in a narrow portrait browser window', async () => {
+			await page.viewport(375, 812);
+			const active = createBattleActive({
+				started: true,
+				lesson: null,
+				snares: { carried: 2, slots: 3, refill: 0.5 },
+				allies: [{ allyId: 'lirra', name: 'Lirra', order: 'back' }],
+				ordersEnabled: true,
+				nerve: { current: 3, max: 5, cost: 3 },
+				heals: 1,
+				enemies: [
+					createBattleEnemyPlate({
+						unitId: 'wolf',
+						enemyId: 'forest-wolf',
+						name: 'Forest Wolf',
+						hp: 104,
+						maxHp: 200
+					})
+				],
+				targetUnitId: 'wolf'
+			});
+			const { unmount } = render(BattleHud, {
+				props: {
+					hudState: hudStateFor(active, { hp: 20, maxHp: 20 }),
+					active
+				}
+			});
+
+			await expect.element(page.getByTestId('battle-hero-plate')).toBeVisible();
+			await document.fonts.ready;
+			expectHudFits(375, 812, '375x812 allied');
+			unmount();
+		});
+
 		it('fits the six mockup states without panels overlapping or leaving the band', async () => {
 			for (const [width, height] of [
 				[1280, 720],

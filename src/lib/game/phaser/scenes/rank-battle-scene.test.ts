@@ -1623,6 +1623,34 @@ describe('returning to the field', () => {
 		expect(data).not.toHaveProperty('recentlyFled');
 	});
 
+	it('queues only one field transition when Continue arrives twice', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
+		win(fight);
+		fight.mock.time.now += summaryHoldMs;
+
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+		hud.dispatch({ type: 'dismiss-battle-summary' });
+
+		expect(fight.mock.scene.start).toHaveBeenCalledOnce();
+	});
+
+	it('lets Continue retry when starting the field throws', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('wildwood-wolves-mouth', undefined, { live: true });
+		win(fight);
+		fight.mock.time.now += summaryHoldMs;
+		fight.mock.scene.start.mockImplementationOnce(() => {
+			throw new Error('field busy');
+		});
+
+		const leave = (fight.scene as unknown as { leave: () => void }).leave.bind(fight.scene);
+		expect(leave).toThrow('field busy');
+		leave();
+
+		expect(fight.mock.scene.start).toHaveBeenCalledTimes(2);
+	});
+
 	it('keeps a drunk potion spent in the returned result', () => {
 		vi.spyOn(console, 'info').mockImplementation(() => {});
 		const fight = openFight('wildwood-wolves-mouth', withPotions, { live: true });
