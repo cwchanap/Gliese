@@ -101,6 +101,7 @@ export const zhHant = {
 		battleEnraged: '狂暴',
 		battleBlocked: '擋下',
 		battleCantSnare: '無法套住',
+		battleCovered: '在掩護後',
 		battleShieldUp: '舉盾',
 		battleHintThrow: '站定不動就投擲',
 		battleHintNextTarget: '下一個目標',

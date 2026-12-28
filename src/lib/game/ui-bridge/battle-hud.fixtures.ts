@@ -19,6 +19,7 @@ export function createBattleEnemyPlate(
 		shieldUp: false,
 		blocked: false,
 		windup: false,
+		open: true,
 		status: null,
 		...overrides
 	};

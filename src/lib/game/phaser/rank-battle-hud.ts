@@ -2,6 +2,7 @@
 import { getEnemyPlateArtPath } from '$lib/game/content/assets';
 import { getFleeChannelProgress, type FleeChannelState } from '$lib/game/core/battle-presentation';
 import {
+	isOpen,
 	isShieldUp,
 	isSnareProof,
 	pickRankTarget,
@@ -79,6 +80,7 @@ function buildPlates(
 			shieldUp: isShieldUp(foe),
 			blocked: state.now < (blockedUntil.get(foe.unitId) ?? 0),
 			windup: foe.hp > 0 && foe.stage === 'windup',
+			open: isOpen(state, foe),
 			status:
 				foe.hp > 0 && foe.stage === 'held' && holdMs > 0
 					? { kind: 'snared', msLeft, ratioLeft: Math.min(1, msLeft / holdMs) }

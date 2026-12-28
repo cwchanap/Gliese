@@ -101,6 +101,7 @@ export const ja = {
 		battleEnraged: '激昂',
 		battleBlocked: 'ブロック',
 		battleCantSnare: '捕縛できない',
+		battleCovered: '遮蔽中',
 		battleShieldUp: '盾構え',
 		battleHintThrow: '止まって投げる',
 		battleHintNextTarget: '次のターゲット',

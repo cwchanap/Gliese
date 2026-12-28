@@ -125,6 +125,8 @@ export type HudBattleEnemyPlate = {
 	blocked?: boolean;
 	/** Its next attack is winding up (`!` and lit spots on the stage). */
 	windup: boolean;
+	/** Open to Grik's throws and target pin; false while a living front-rank foe covers it. */
+	open: boolean;
 	status: HudBattleEnemyStatus | null;
 };
 
