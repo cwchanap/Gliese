@@ -413,6 +413,38 @@ describe('BattleHud in the rank battle', () => {
 				expect(document.activeElement).toBe(document.body);
 			});
 		});
+
+		it('marks a covered plate unavailable and keeps clicks from emitting target commands', async () => {
+			await withCommands(async (commands) => {
+				renderHud({
+					targetUnitId: 'wolf',
+					enemies: [
+						createBattleEnemyPlate({
+							unitId: 'toad',
+							enemyId: 'mist-toad',
+							name: 'Mist Toad',
+							snareProof: true,
+							open: false
+						}),
+						createBattleEnemyPlate({ unitId: 'wolf', enemyId: 'forest-wolf', name: 'Forest Wolf' })
+					]
+				});
+
+				await expect.element(page.getByTestId('battle-plates')).toBeVisible();
+				const toad = document.querySelector<HTMLButtonElement>(
+					'[data-testid="battle-plate"][data-unit-id="toad"]'
+				)!;
+				expect(toad.disabled).toBe(true);
+				expect(toad.classList.contains('foe-covered')).toBe(true);
+				expect(textOf(toad)).toContain('Behind cover');
+				expect(toad.getAttribute('aria-label')).toBe(
+					"Mist Toad 5/8, Behind cover, Can't be snared"
+				);
+
+				toad.click();
+				expect(commands).toEqual([]);
+			});
+		});
 	});
 
 	describe('Step to begin and the dream lesson strip', () => {
@@ -483,6 +515,20 @@ describe('BattleHud in the rank battle', () => {
 			).not.toBe('none');
 			expect(textOf(strip.querySelector('.lesson-compact')!)).toBe('5 / 5 Call your family');
 			expect(strip.querySelector('.lesson-current')!.classList.contains('done')).toBe(false);
+		});
+
+		it('shows the Space keycap with Leave a snare in the compact strip', async () => {
+			await page.viewport(640, 360);
+			renderHud({ lesson: { index: 1, step: 'leave-a-snare', done: false } });
+
+			await expect.element(page.getByTestId('battle-lesson')).toBeVisible();
+			const strip = page.getByTestId('battle-lesson').element();
+			const keycap = strip.querySelector<HTMLElement>('.lesson-current .heroic-prompt-glyph');
+			expect(getComputedStyle(page.getByTestId('battle-hint').element()).display).toBe('none');
+			expect(keycap).not.toBeNull();
+			expect(textOf(keycap!)).toBe('Space');
+			expect(keycap!.checkVisibility()).toBe(true);
+			expect(textOf(strip.querySelector('.lesson-current')!)).toBe('Space Leave a snare');
 		});
 	});
 

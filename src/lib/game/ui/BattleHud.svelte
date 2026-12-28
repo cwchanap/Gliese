@@ -115,6 +115,7 @@
 	function plateStatusLabels(enemy: HudBattleEnemyPlate): string[] {
 		if (enemy.defeated) return [];
 		const labels: string[] = [];
+		if (!enemy.open) labels.push(t($locale, 'ui.battleCovered'));
 		if (enemy.shieldUp) labels.push(t($locale, 'ui.battleShieldUp'));
 		if (enemy.blocked) labels.push(t($locale, 'ui.battleBlocked'));
 		if (enemy.enraged) labels.push(t($locale, 'ui.battleEnraged'));
@@ -192,7 +193,8 @@
 				class:foe-target={target}
 				class:foe-down={enemy.defeated}
 				class:foe-blocked={!enemy.defeated && enemy.blocked}
-				disabled={enemy.defeated}
+				class:foe-covered={!enemy.defeated && !enemy.open}
+				disabled={enemy.defeated || !enemy.open}
 				data-testid="battle-plate"
 				data-unit-id={enemy.unitId}
 				data-windup={!enemy.defeated && enemy.windup ? 'true' : undefined}
@@ -214,7 +216,9 @@
 					>
 					<span class="foe-meta">
 						{#if !enemy.defeated}
-							{#if enemy.status}
+							{#if !enemy.open}
+								<span class="tag tag-covered"><span>{t($locale, 'ui.battleCovered')}</span></span>
+							{:else if enemy.status}
 								<span class="tag tag-snared" data-testid="battle-plate-status">
 									<i class="drain" style:width="{enemy.status.ratioLeft * 100}%"></i>
 									<span class="tag-full">
@@ -273,7 +277,12 @@
 				<span class="lesson-count">{lessonPosition} / {rankLessonSteps.length}</span>
 				<span class="lesson-current" class:done={lesson.done}>
 					{#if lesson.done}<span class="check" aria-hidden="true">✓</span>{/if}
-					{currentLessonLabel ? t($locale, currentLessonLabel) : ''}
+					{#if !lesson.done && lesson.step === 'leave-a-snare'}
+						<kbd class="heroic-prompt-glyph lesson-snare-key" data-tone="enter">Space</kbd>
+					{/if}
+					<span class="lesson-current-label"
+						>{currentLessonLabel ? t($locale, currentLessonLabel) : ''}</span
+					>
 				</span>
 			</span>
 		</div>
@@ -583,6 +592,11 @@
 			0 0 22px rgba(154, 210, 255, 0.55);
 	}
 
+	.foe-covered {
+		cursor: not-allowed;
+		opacity: 0.68;
+	}
+
 	.foe-art {
 		flex: none;
 		width: 52px;
@@ -692,6 +706,11 @@
 
 	.tag-proof {
 		color: var(--color-muted);
+	}
+
+	.tag-covered {
+		color: var(--color-parchment);
+		background: color-mix(in srgb, var(--color-ink) 45%, transparent);
 	}
 
 	.target-pin {
@@ -1503,6 +1522,15 @@
 
 	.compact .lesson-current .check {
 		color: #1f5b33;
+	}
+
+	.compact .lesson-current .lesson-snare-key {
+		min-width: 22px;
+		height: 18px;
+		padding: 0 4px;
+		border-radius: 4px;
+		font-size: 8.5px;
+		line-height: 1;
 	}
 
 	.compact .bottom {

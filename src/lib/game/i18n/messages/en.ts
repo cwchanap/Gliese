@@ -98,6 +98,7 @@ export const en = {
 		battleEnraged: 'Enraged',
 		battleBlocked: 'Blocked',
 		battleCantSnare: "Can't be snared",
+		battleCovered: 'Behind cover',
 		battleShieldUp: 'Shield up',
 		battleHintThrow: 'Stand still to throw',
 		battleHintNextTarget: 'Next target',

@@ -26,6 +26,23 @@ describe('buildRankHudActive', () => {
 		expect(active.heals).toBe(2);
 	});
 
+	it('marks a covered plate closed until the front foe lunges', () => {
+		const state = createRankBattle(createReferenceRankBattleSetup('mistfen-toads-entry'));
+		const input = { press: null, held: null, snare: false } as const;
+
+		let active = buildRankHudActive(state, { inventory, fleeChannel });
+		expect(active.enemies[0]).toMatchObject({ enemyId: 'mist-toad', open: false });
+		expect(active.enemies[1]).toMatchObject({ enemyId: 'forest-wolf', open: true });
+
+		startRankBattle(state);
+		for (let elapsed = 0; elapsed < 5_000 && state.foes[1]!.stage !== 'run'; elapsed += 10) {
+			stepRankBattle(state, input, 10);
+		}
+		expect(state.foes[1]!.stage).toBe('run');
+		active = buildRankHudActive(state, { inventory, fleeChannel });
+		expect(active.enemies[0]).toMatchObject({ enemyId: 'mist-toad', open: true });
+	});
+
 	it('counts the refill of a spent snare and the hold on a caught beast', () => {
 		const state = createRankBattle(createReferenceRankBattleSetup('wildwood-wolves-mouth'));
 		startRankBattle(state);
