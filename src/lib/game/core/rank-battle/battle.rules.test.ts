@@ -54,9 +54,16 @@ function step(state: RankBattleState, input: RankInput = idle, deltaMs = 10): Ra
 	return stepRankBattle(state, input, deltaMs);
 }
 
-function run(state: RankBattleState, ms: number, input: RankInput = idle): RankEvent[] {
+function run(
+	state: RankBattleState,
+	ms: number,
+	input: RankInput = idle,
+	stepMs = 10
+): RankEvent[] {
 	const events: RankEvent[] = [];
-	for (let elapsed = 0; elapsed < ms; elapsed += 10) events.push(...step(state, input, 10));
+	for (let elapsed = 0; elapsed < ms; elapsed += stepMs) {
+		events.push(...step(state, input, stepMs));
+	}
 	return events;
 }
 
@@ -64,11 +71,12 @@ function untilState(
 	state: RankBattleState,
 	done: () => boolean,
 	input: RankInput = idle,
-	limit = 15_000
+	limit = 15_000,
+	stepMs = 10
 ): RankEvent[] {
 	const events: RankEvent[] = [];
-	for (let elapsed = 0; elapsed < limit; elapsed += 10) {
-		events.push(...step(state, input, 10));
+	for (let elapsed = 0; elapsed < limit; elapsed += stepMs) {
+		events.push(...step(state, input, stepMs));
 		if (done()) return events;
 	}
 	throw new Error('the fight never got there');
@@ -1092,6 +1100,26 @@ describe('the dream fight', () => {
 		step(state, snare);
 
 		untilState(state, () => wolf.stage === 'windup');
+		expect(state.lesson).toEqual({ index: 1, step: 'leave-a-snare', done: false });
+	});
+
+	it('reteaches the snare when frame delays outlast an early trap', () => {
+		const state = createRankBattle(dreamSetup());
+		const wolf = state.foes[0]!;
+
+		step(state, press('up'), 16);
+		run(state, 144, idle, 16);
+		step(state, snare, 16);
+		expect(state.now).toBe(176);
+
+		untilState(state, () => wolf.stage === 'windup', idle, 15_000, 16);
+		expect(state.lesson).toEqual({ index: 2, step: 'step-aside', done: false });
+
+		step(state, press('down'), 16);
+		expect(state.lesson).toEqual({ index: 3, step: 'strike-from-another-lane', done: false });
+
+		untilState(state, () => wolf.stage === 'recovery', idle, 15_000, 16);
+		expect(wolf.hpFloor).toBe(70);
 		expect(state.lesson).toEqual({ index: 1, step: 'leave-a-snare', done: false });
 	});
 
