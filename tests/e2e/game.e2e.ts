@@ -217,6 +217,8 @@ type GlieseProbeWindow = Window & {
 		/** The flee channel in the last publish of a live fight. */
 		lastFlee: string | null;
 	};
+	/** The flee channel in the last publish of a live fight. */
+	__glieseLastFlee?: string | null;
 	/** Set once any battle publish shows the flee channel running. */
 	__glieseFleeChanneled?: boolean;
 	/** Lesson steps the page has published, without immediate repeats. */
@@ -6335,15 +6337,23 @@ test('fleeing the dream wolf with Esc moves the story on with no summary', async
 	test.setTimeout(testTimeout(90_000));
 	await enterDreamWolfFight(page);
 	const battle = await expectBattleVisible(page);
+	await page.evaluate(() => {
+		const probeWindow = window as GlieseProbeWindow;
+		window.addEventListener('gliese:hud-state', (event) => {
+			const { battle } = (event as CustomEvent<HudStateSnapshot>).detail;
+			if (battle?.phase === 'active') {
+				probeWindow.__glieseLastFlee = battle.active?.flee?.status ?? null;
+			}
+		});
+	});
 	await stepToStartBattle(page);
-	// Once the lunge lights Grik's lane, step off it and flee: a bite that lands
-	// on a slow runner would stop the channel.
-	await expect(
-		page.locator('[data-testid="battle-plate"][data-windup="true"]').first()
-	).toBeVisible({ timeout: expectTimeout(10_000) });
-	await pressAcrossFrame(page, 'ArrowDown');
-	await pressAcrossFrame(page, 'Escape');
+	// Flee while the snare holds the wolf: the hold outlasts the channel, so no bite can stop it.
+	await answerSnareLesson(page, { fleeWhenHeld: true });
 	await expect(battle).toHaveCount(0, { timeout: expectTimeout(20_000) });
+	// A defeat moves the story on the same way, so check that the channel ended the fight.
+	expect(await page.evaluate(() => (window as GlieseProbeWindow).__glieseLastFlee)).toBe(
+		'channeling'
+	);
 	await expect(page.getByTestId('battle-summary')).toHaveCount(0);
 	await waitForHud(page, (hud) => hud.dialogue?.id === 'scene:prologue.dream-after-wolf', 15_000);
 	await advanceStoryTo(
