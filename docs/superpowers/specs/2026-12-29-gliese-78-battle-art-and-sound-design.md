@@ -3,7 +3,7 @@
 **Ticket:** [GLIESE-78](https://app.plane.so/cwchanap/browse/GLIESE-78/), "Put the new stages, ally animations, effects and sounds into the two-squad battle"
 **Builds on:** GLIESE-72 (the live battle), GLIESE-73, 74 and 77 (art, PR #109), GLIESE-75 (sound, PR #108). All are merged.
 **Plan:** [2026-12-29-gliese-78-battle-art-and-sound.md](../plans/2026-12-29-gliese-78-battle-art-and-sound.md)
-**Mockup:** `battle-art-mockup.html` and seven screenshots, attached to the ticket
+**Mockup:** seven screenshots, attached to the ticket
 
 ## Goal
 
