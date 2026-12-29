@@ -1238,6 +1238,43 @@ describe('BattleHud in the rank battle', () => {
 			}
 		});
 
+		it('keeps the long name and HP of a lone foe inside its compact plate', async () => {
+			for (const [width, height] of [
+				[800, 600],
+				[640, 600],
+				[640, 360]
+			] as const) {
+				await page.viewport(width, height);
+				const active = createBattleActive({
+					started: true,
+					allies: [],
+					enemies: [
+						createBattleEnemyPlate({
+							unitId: 'captain',
+							enemyId: 'sun-crest-captain',
+							name: 'Sun-Crest Captain',
+							hp: 999,
+							maxHp: 999,
+							snareProof: true
+						})
+					],
+					targetUnitId: 'captain'
+				});
+				const { unmount } = render(BattleHud, {
+					props: { hudState: hudStateFor(active, { hp: 20, maxHp: 20 }), active }
+				});
+				await expect.element(page.getByTestId('battle-plate')).toBeVisible();
+				await document.fonts.ready;
+				await vi.waitFor(() => {
+					expect(
+						document.querySelector('[data-testid="battle-hud"]')!.classList.contains('compact')
+					).toBe(true);
+				});
+				expectHudFits(width, height, `${width}x${height} captain`);
+				unmount();
+			}
+		});
+
 		it('fits the reported intermediate desktop windows with readable labels, keys and lesson strip', async () => {
 			for (const [width, height] of [
 				[640, 560],

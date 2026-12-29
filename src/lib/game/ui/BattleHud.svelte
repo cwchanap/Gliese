@@ -1465,6 +1465,11 @@
 		border-radius: 11px;
 	}
 
+	/* A lone foe has the band to itself: room for a long name and its HP. */
+	.compact .foe:only-child {
+		flex-basis: 252px;
+	}
+
 	.compact .foe-art {
 		width: 32px;
 		height: 32px;
