@@ -297,6 +297,43 @@ function installKeyTap(page: Page) {
 
 /** Registers the shared hud-state probe so readHud()-style evaluates work on
  * any page (fresh or in a pass-local browser context). */
+/**
+ * Calls the family's move and reads the finished lesson strip in the same page call: the wolf falls
+ * a few seconds later and takes the strip with it, sooner than a slow runner can poll each part.
+ */
+function callFamilyAndReadLesson(page: Page) {
+	return page.evaluate(async () => {
+		const probeWindow = window as GlieseProbeWindow;
+		const find = (selector: string) => document.querySelector(selector);
+		const nerve = () => find('[data-testid="battle-nerve"]')?.getAttribute('aria-label') ?? null;
+		const waitUntil = async (ready: () => boolean) => {
+			const until = performance.now() + 5_000;
+			while (!ready() && performance.now() < until) {
+				await new Promise<void>((resolve) => setTimeout(resolve, 15));
+			}
+		};
+		await waitUntil(() => nerve() === '3 of 5 Nerve');
+		const nerveBefore = nerve();
+		await probeWindow.__glieseTapKey!('1');
+		const doneSteps = '[data-testid="battle-lesson"] .lesson-step.done';
+		await waitUntil(() => document.querySelectorAll(doneSteps).length === 5);
+		const compact = '[data-testid="battle-lesson"] .lesson-compact';
+		const current = find(`${compact} .lesson-current`);
+		return {
+			nerveBefore,
+			nerveAfter: nerve(),
+			stepsDone: document.querySelectorAll(doneSteps).length,
+			compactVisible: find(compact)?.checkVisibility() ?? false,
+			count: find(`${compact} .lesson-count`)?.textContent?.trim() ?? null,
+			current: current?.querySelector('.lesson-current-label')?.textContent?.trim() ?? null,
+			currentDone: current?.classList.contains('done') ?? false,
+			moveDisabled:
+				document.querySelector<HTMLButtonElement>('[data-testid="battle-ally-move"]')?.disabled ??
+				false
+		};
+	});
+}
+
 async function installHudStateListener(page: Page) {
 	await installKeyTap(page);
 	await page.addInitScript(() => {
@@ -6232,21 +6269,20 @@ test('the dream wolf opens still, teaches every lesson step and a win moves the 
 	// 3. Then step aside off the lit spot.
 	// 4. The snare catches the wolf; a spear from Grik's lane is a flank.
 	await answerSnareLesson(page);
+	// 5. Snare + flank paid for the call: 1 start + 1 catch + 1 flank.
+	expect(await callFamilyAndReadLesson(page)).toEqual({
+		nerveBefore: '3 of 5 Nerve',
+		nerveAfter: '0 of 5 Nerve',
+		stepsDone: 5,
+		compactVisible: true,
+		count: '5 / 5',
+		current: 'Call your family',
+		currentDone: true,
+		moveDisabled: true
+	});
 	await waitForPublishedLessonStep(page, 'step-aside');
 	await waitForPublishedLessonStep(page, 'strike-from-another-lane');
-	await waitForLessonStep(page, 'call-your-family');
-	// 5. Snare + flank paid for the call: 1 start + 1 catch + 1 flank.
-	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('3 of 5 Nerve');
-	await pressAcrossFrame(page, '1');
-	await expect(page.getByTestId('battle-nerve')).toHaveAccessibleName('0 of 5 Nerve');
-	await waitForHud(page, (hud) => hud.battle?.active?.lesson?.done === true, 10_000);
-	await expect(page.getByTestId('battle-lesson').locator('.lesson-step.done')).toHaveCount(5);
-	const compactLessonDone = page.getByTestId('battle-lesson').locator('.lesson-compact');
-	await expect(compactLessonDone).toBeVisible();
-	await expect(compactLessonDone.locator('.lesson-count')).toHaveText('5 / 5');
-	await expect(compactLessonDone.locator('.lesson-current')).toContainText('Call your family');
-	await expect(compactLessonDone.locator('.lesson-current')).toHaveClass(/done/);
-	await expect(page.getByTestId('battle-ally-move').first()).toBeDisabled();
+	await waitForPublishedLessonStep(page, 'call-your-family');
 
 	// Grik stands his ground; the pack falls and the faced fight returns to the
 	// field with its won scene, no summary, and the next objective.
