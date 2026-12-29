@@ -4739,7 +4739,7 @@ pub fn story_catalogs() -> Vec<StoryCatalog> {
                                 },
                                 StoryLine {
                                     speaker: "老莫特".to_string(),
-                                    text: "它從山底下穿過去，出口在野林，就在那座老洞穴的另一頭。那是我們的祖先在大狩獵第一次降臨時挖的。".to_string(),
+                                    text: "它從山底下穿過去，出口在野林，就在那座老洞穴的另一頭。那是和平還在的年代，我們的祖先和另外三族一起挖的，比大狩獵早了不知多少年。".to_string(),
                                 },
                             ],
                             actions: vec![
