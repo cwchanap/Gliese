@@ -1776,7 +1776,6 @@ async function settleJourney(
 
 async function handleJourneyBattle(page: Page): Promise<'summary' | 'none'> {
 	const snapshot = await readJourneySnapshot(page);
-	const objective = snapshot.objective ?? '';
 	const summary = page.getByTestId('battle-summary');
 	let outcome: 'summary' | 'none';
 	if (snapshot.battle === 'summary' || (await summary.isVisible().catch(() => false))) {
@@ -1789,20 +1788,24 @@ async function handleJourneyBattle(page: Page): Promise<'summary' | 'none'> {
 			maxMs: 240_000
 		});
 	}
-	if (outcome === 'summary') {
-		const hud = await readHudState(page);
-		if (hud?.battle?.summary?.outcome !== 'victory') {
-			throw new Error(
-				`journey battle was not a victory (${hud?.battle?.summary?.outcome ?? 'missing'}) at ${objective}`
-			);
-		}
-		await dismissBattleSummary(page);
-		await expect(page.getByTestId('battle-hud')).toHaveCount(0, {
-			timeout: expectTimeout(10_000)
-		});
-	}
+	if (outcome === 'summary') await closeJourneyVictory(page);
 	await settleJourney(page);
 	return outcome;
+}
+
+/** Closes the summary of a won journey fight; any other outcome fails the journey. */
+async function closeJourneyVictory(page: Page): Promise<void> {
+	const hud = await readHudState(page);
+	const outcome = hud?.battle?.summary?.outcome ?? 'missing';
+	if (outcome !== 'victory') {
+		throw new Error(
+			`journey battle was not a victory (${outcome}) at ${hud?.quests?.main?.objectiveId ?? ''}`
+		);
+	}
+	await dismissBattleSummary(page);
+	await expect(page.getByTestId('battle-hud')).toHaveCount(0, {
+		timeout: expectTimeout(10_000)
+	});
 }
 
 async function battleMatchesTargetEncounter(
@@ -1938,15 +1941,16 @@ async function sprintAfterFlee(
 /**
  * Flees a journey battle, stepping off any lit spot so no bite cancels the channel. Like
  * playRankBattleByKeyboard it runs inside the page, so its dodges beat the wind-ups on slow CI.
+ * The fight may already be won, or the allies may win it first: then its summary is closed instead.
  */
 async function fleeJourneyBattle(
 	page: Page,
 	escapeSteps?: readonly JourneyCardinalMove[],
 	escapeToward?: JourneyPoint
 ): Promise<void> {
-	const battle = page.getByTestId('battle-hud');
-	await expect(battle).toBeVisible({ timeout: expectTimeout(10_000) });
-	await page.evaluate(async () => {
+	const battle = page.getByTestId('battle-hud').or(page.getByTestId('battle-summary'));
+	await expect(battle.first()).toBeVisible({ timeout: expectTimeout(10_000) });
+	const ending = await page.evaluate(async (): Promise<'fled' | 'summary'> => {
 		const probeWindow = window as GlieseProbeWindow;
 		const tap = probeWindow.__glieseTapKey!;
 		const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -1981,12 +1985,8 @@ async function fleeJourneyBattle(
 					.map((enemy) => enemy.unitId),
 				allies: (active?.allies ?? []).map((ally) => ally.allyId ?? '')
 			};
-			if (state.phase === 'summary') {
-				throw new Error('journey flee ended in defeat');
-			}
-			if (!state.battleDom && state.phase === 'none' && state.menuReady) {
-				return;
-			}
+			if (state.phase === 'summary') return 'summary';
+			if (!state.battleDom && state.phase === 'none' && state.menuReady) return 'fled';
 			if (!state.battleDom && state.phase !== 'active') {
 				await wait(40);
 				continue;
@@ -2062,6 +2062,10 @@ async function fleeJourneyBattle(
 		}
 		throw new Error('journey flee channel did not end');
 	});
+	if (ending === 'summary') {
+		await closeJourneyVictory(page);
+		return;
+	}
 	await sprintAfterFlee(page, escapeSteps ?? [], escapeToward);
 }
 
@@ -7996,14 +8000,8 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	try {
 		await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 368 });
 		await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 160 });
-		for (let attempt = 0; attempt < 6; attempt += 1) {
-			const status = (await readHud())?.status ?? '';
-			if (status === 'Old Mott nearby') break;
-			if (status === 'Tikka nearby') {
-				await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 352 }, 5_000);
-			} else {
-				await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 160 });
-			}
+		if ((await readHud())?.status === 'Tikka nearby') {
+			await holdUntil('w', { kind: 'axis', axis: 'y', direction: 'lte', value: 352 }, 5_000);
 		}
 	} catch {
 		// Fall through to the collision-safe grid walk below.
@@ -8040,17 +8038,21 @@ test('proving morning keyboard journey reaches Oren through the painted forge la
 	try {
 		await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 352 });
 		// The door corridor lies between the table's east face and Borak; settle the
-		// slow-frame landing into it before holding south into the exit trigger.
-		for (let attempt = 0; attempt < 20; attempt += 1) {
-			const position = await readPosition();
-			if (!position || (position.x >= 349 && position.x <= 378)) break;
-			if (position.x < 349) {
+		// slow-frame landing into it before holding south into the exit trigger. A frame
+		// step wider than the corridor keeps overshooting it, so leave that to the grid walk.
+		for (let attempt = 0; attempt < 4; attempt += 1) {
+			const x = (await readPosition())?.x;
+			if (x === undefined) break;
+			if (x >= 349 && x <= 378) {
+				await holdUntil('s', { kind: 'map', value: 'overworld' }, 20_000);
+				break;
+			}
+			if (x < 349) {
 				await holdUntil('d', { kind: 'axis', axis: 'x', direction: 'gte', value: 349 });
 			} else {
 				await holdUntil('a', { kind: 'axis', axis: 'x', direction: 'lte', value: 378 });
 			}
 		}
-		await holdUntil('s', { kind: 'map', value: 'overworld' }, 20_000);
 	} catch {
 		// Slow-frame recovery uses the same collision grid as the continuous journey.
 	}
