@@ -606,10 +606,11 @@ async function answerSnareLesson(page: Page, { fleeWhenHeld = false } = {}) {
 async function dismissBattleSummary(page: Page) {
 	const summary = page.getByTestId('battle-summary');
 	await expect(summary).toBeVisible({ timeout: expectTimeout(10_000) });
-	// The summary ignores Continue until the scene clock passes its hold, so retry the click.
+	// The summary ignores Continue until the scene clock passes its hold, so retry the click. The
+	// click needs its own limit: a summary that closes under a retry would hold it to the end.
 	await expect(async () => {
 		if ((await summary.count()) > 0) {
-			await summary.getByTestId('battle-summary-continue').click();
+			await summary.getByTestId('battle-summary-continue').click({ timeout: 1_000 });
 		}
 		await expect(summary).toHaveCount(0, { timeout: 500 });
 	}).toPass({ timeout: expectTimeout(10_000), intervals: [100, 200, 300] });
@@ -1897,6 +1898,10 @@ async function sprintAfterFlee(
 	);
 }
 
+/**
+ * Flees a journey battle, stepping off any lit spot so no bite cancels the channel. Like
+ * playRankBattleByKeyboard it runs inside the page, so its dodges beat the wind-ups on slow CI.
+ */
 async function fleeJourneyBattle(
 	page: Page,
 	escapeSteps?: readonly JourneyCardinalMove[],
@@ -1904,30 +1909,32 @@ async function fleeJourneyBattle(
 ): Promise<void> {
 	const battle = page.getByTestId('battle-hud');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(10_000) });
-	await blurActiveElement(page);
-	let spot: JourneyRankSpot = { lane: 1, rank: 'front' };
-	const windupTargets = new Map<string, JourneyRankSpot>();
-	const deadline = Date.now() + 25_000;
-	const sameSpot = (a: JourneyRankSpot, b: JourneyRankSpot) =>
-		a.lane === b.lane && a.rank === b.rank;
-	const neighborStep = (from: JourneyRankSpot, to: JourneyRankSpot): string | null => {
-		if (to.lane === from.lane + 1) return 'ArrowUp';
-		if (to.lane === from.lane - 1) return 'ArrowDown';
-		if (from.rank === 'front' && to.rank === 'back') return 'ArrowLeft';
-		if (from.rank === 'back' && to.rank === 'front') return 'ArrowRight';
-		return null;
-	};
-	const spotAfter = (from: JourneyRankSpot, key: string): JourneyRankSpot => {
-		if (key === 'ArrowUp') return { ...from, lane: (from.lane + 1) as JourneyRankLane };
-		if (key === 'ArrowDown') return { ...from, lane: (from.lane - 1) as JourneyRankLane };
-		if (key === 'ArrowLeft') return { ...from, rank: 'back' };
-		return { ...from, rank: 'front' };
-	};
-	while (Date.now() < deadline) {
-		const state = await page.evaluate(() => {
-			const hud = (window as GlieseProbeWindow).__glieseLastHudState;
+	await page.evaluate(async () => {
+		const probeWindow = window as GlieseProbeWindow;
+		const tap = probeWindow.__glieseTapKey!;
+		const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+		let spot: JourneyRankSpot = { lane: 1, rank: 'front' };
+		const windupTargets = new Map<string, JourneyRankSpot>();
+		const deadline = performance.now() + 25_000;
+		const sameSpot = (a: JourneyRankSpot, b: JourneyRankSpot) =>
+			a.lane === b.lane && a.rank === b.rank;
+		const neighborStep = (from: JourneyRankSpot, to: JourneyRankSpot): string | null => {
+			if (to.lane === from.lane + 1) return 'ArrowUp';
+			if (to.lane === from.lane - 1) return 'ArrowDown';
+			if (from.rank === 'front' && to.rank === 'back') return 'ArrowLeft';
+			if (from.rank === 'back' && to.rank === 'front') return 'ArrowRight';
+			return null;
+		};
+		const spotAfter = (from: JourneyRankSpot, key: string): JourneyRankSpot => {
+			if (key === 'ArrowUp') return { ...from, lane: (from.lane + 1) as JourneyRankLane };
+			if (key === 'ArrowDown') return { ...from, lane: (from.lane - 1) as JourneyRankLane };
+			if (key === 'ArrowLeft') return { ...from, rank: 'back' };
+			return { ...from, rank: 'front' };
+		};
+		while (performance.now() < deadline) {
+			const hud = probeWindow.__glieseLastHudState;
 			const active = hud?.battle?.active ?? null;
-			return {
+			const state = {
 				battleDom: Boolean(document.querySelector('[data-testid="battle-hud"]')),
 				menuReady: document.querySelector('button.jrpg-command-toggle') !== null,
 				phase: hud?.battle?.phase ?? 'none',
@@ -1937,88 +1944,88 @@ async function fleeJourneyBattle(
 					.map((enemy) => enemy.unitId),
 				allies: (active?.allies ?? []).map((ally) => ally.allyId ?? '')
 			};
-		});
-		if (state.phase === 'summary') {
-			throw new Error('journey flee ended in defeat');
-		}
-		if (!state.battleDom && state.phase === 'none' && state.menuReady) {
-			await sprintAfterFlee(page, escapeSteps ?? [], escapeToward);
-			return;
-		}
-		if (!state.battleDom && state.phase !== 'active') {
-			await page.waitForTimeout(40);
-			continue;
-		}
-		for (const unitId of [...windupTargets.keys()]) {
-			if (!state.winding.includes(unitId)) windupTargets.delete(unitId);
-		}
-		for (const unitId of state.winding) {
-			if (!windupTargets.has(unitId)) windupTargets.set(unitId, { ...spot });
-		}
-		const occupied = new Set<string>();
-		for (const allyId of state.allies) {
-			if (allyId === 'borak') occupied.add('0:back');
-			if (allyId === 'drogg' || allyId === 'lirra') occupied.add('2:back');
-		}
-		const forbidden = new Set(
-			[...windupTargets.values()].map((target) => `${target.lane}:${target.rank}`)
-		);
-		const isFree = (candidate: JourneyRankSpot) =>
-			!occupied.has(`${candidate.lane}:${candidate.rank}`);
-		const isForbidden = (candidate: JourneyRankSpot) =>
-			forbidden.has(`${candidate.lane}:${candidate.rank}`);
-		if (isForbidden(spot)) {
-			const candidates: JourneyRankSpot[] = [];
-			for (let lane = 0; lane <= 2; lane += 1) {
-				for (const rank of ['front', 'back'] as const) {
-					if (lane === spot.lane && rank === spot.rank) continue;
-					const candidate = { lane: lane as JourneyRankLane, rank };
-					if (!isFree(candidate) || isForbidden(candidate)) continue;
-					candidates.push(candidate);
-				}
+			if (state.phase === 'summary') {
+				throw new Error('journey flee ended in defeat');
 			}
-			const reachable = candidates
-				.map((candidate) => {
-					const steps: string[] = [];
-					let current = { ...spot };
-					while (!sameSpot(current, candidate) && steps.length < 3) {
-						const nextLane: JourneyRankLane =
-							candidate.lane > current.lane
-								? ((current.lane + 1) as JourneyRankLane)
-								: candidate.lane < current.lane
-									? ((current.lane - 1) as JourneyRankLane)
-									: current.lane;
-						const next: JourneyRankSpot =
-							nextLane !== current.lane
-								? { lane: nextLane, rank: current.rank }
-								: { lane: current.lane, rank: candidate.rank };
-						if (isForbidden(next) || !isFree(next)) break;
-						const key = neighborStep(current, next);
-						if (!key) break;
-						steps.push(key);
-						current = next;
-					}
-					return { end: current, candidate, steps };
-				})
-				.filter(({ candidate, steps, end }) => steps.length > 0 && sameSpot(end, candidate))
-				.sort((left, right) => left.steps.length - right.steps.length);
-			const move = reachable[0];
-			if (move) {
-				const key = move.steps[0]!;
-				await pressAcrossFrame(page, key);
-				spot = spotAfter(spot, key);
-				await page.waitForTimeout(180);
+			if (!state.battleDom && state.phase === 'none' && state.menuReady) {
+				return;
+			}
+			if (!state.battleDom && state.phase !== 'active') {
+				await wait(40);
 				continue;
 			}
+			for (const unitId of [...windupTargets.keys()]) {
+				if (!state.winding.includes(unitId)) windupTargets.delete(unitId);
+			}
+			for (const unitId of state.winding) {
+				if (!windupTargets.has(unitId)) windupTargets.set(unitId, { ...spot });
+			}
+			const occupied = new Set<string>();
+			for (const allyId of state.allies) {
+				if (allyId === 'borak') occupied.add('0:back');
+				if (allyId === 'drogg' || allyId === 'lirra') occupied.add('2:back');
+			}
+			const forbidden = new Set(
+				[...windupTargets.values()].map((target) => `${target.lane}:${target.rank}`)
+			);
+			const isFree = (candidate: JourneyRankSpot) =>
+				!occupied.has(`${candidate.lane}:${candidate.rank}`);
+			const isForbidden = (candidate: JourneyRankSpot) =>
+				forbidden.has(`${candidate.lane}:${candidate.rank}`);
+			if (isForbidden(spot)) {
+				const candidates: JourneyRankSpot[] = [];
+				for (let lane = 0; lane <= 2; lane += 1) {
+					for (const rank of ['front', 'back'] as const) {
+						if (lane === spot.lane && rank === spot.rank) continue;
+						const candidate = { lane: lane as JourneyRankLane, rank };
+						if (!isFree(candidate) || isForbidden(candidate)) continue;
+						candidates.push(candidate);
+					}
+				}
+				const reachable = candidates
+					.map((candidate) => {
+						const steps: string[] = [];
+						let current = { ...spot };
+						while (!sameSpot(current, candidate) && steps.length < 3) {
+							const nextLane: JourneyRankLane =
+								candidate.lane > current.lane
+									? ((current.lane + 1) as JourneyRankLane)
+									: candidate.lane < current.lane
+										? ((current.lane - 1) as JourneyRankLane)
+										: current.lane;
+							const next: JourneyRankSpot =
+								nextLane !== current.lane
+									? { lane: nextLane, rank: current.rank }
+									: { lane: current.lane, rank: candidate.rank };
+							if (isForbidden(next) || !isFree(next)) break;
+							const key = neighborStep(current, next);
+							if (!key) break;
+							steps.push(key);
+							current = next;
+						}
+						return { end: current, candidate, steps };
+					})
+					.filter(({ candidate, steps, end }) => steps.length > 0 && sameSpot(end, candidate))
+					.sort((left, right) => left.steps.length - right.steps.length);
+				const move = reachable[0];
+				if (move) {
+					const key = move.steps[0]!;
+					await tap(key);
+					spot = spotAfter(spot, key);
+					await wait(180);
+					continue;
+				}
+			}
+			if (state.flee !== 'channeling') {
+				await tap('Escape');
+				await wait(40);
+				continue;
+			}
+			await wait(30);
 		}
-		if (state.flee !== 'channeling') {
-			await pressAcrossFrame(page, 'Escape');
-			await page.waitForTimeout(40);
-			continue;
-		}
-		await page.waitForTimeout(30);
-	}
-	throw new Error('journey flee channel did not end');
+		throw new Error('journey flee channel did not end');
+	});
+	await sprintAfterFlee(page, escapeSteps ?? [], escapeToward);
 }
 
 async function resolveInterruptedJourneyBattle(
