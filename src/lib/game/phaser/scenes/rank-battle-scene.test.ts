@@ -398,7 +398,7 @@ describe('the keys', () => {
 		expect(set!.scale).toBeCloseTo(0.75 * standingPoint(start).scale, 2);
 		expect(set!.alpha).toBe(1);
 		expect(tileColors(floor(), start)).toContain(floorColors.snare);
-		expect(sounds()).toContain('ui-select');
+		expect(sounds()).toContain('snare-set');
 		expect(active().snares).toMatchObject({ carried: 2 });
 
 		play(fight, 1_800);
@@ -1287,6 +1287,8 @@ describe('the allies on stage', () => {
 
 		expect(releasePoses('drogg')).toContain(poseOf(drogg()));
 		expect(releasePoses('borak')).toContain(poseOf(borak()));
+		// Two allies firing asks for one bow sound; Borak's own throw stays silent.
+		expect(sounds().filter((key) => key === 'drogg-bow')).toHaveLength(1);
 		expectAt(drogg()!, droggSpot);
 		expectAt(borak()!, borakSpot);
 		play(fight, 200);
@@ -1301,17 +1303,20 @@ describe('the allies on stage', () => {
 
 		tap(fight, actionKeys.callFirst);
 
-		// The rules apply at the press, but the blow waits for the clip to land.
+		// The rules apply at the press, but the blow waits for the clip to land. The
+		// call's own sound plays at the press; the rain's hits are silent.
 		expect(state.nerve).toBe(0);
 		expect(state.foes[0]!.hp).toBe(100);
 		expect(numbers()).toEqual([]);
 		expect(sounds()).not.toContain('hero-swing');
+		expect(sounds().filter((key) => key === 'drogg-arrow-rain')).toHaveLength(1);
 		expect(active().nerve!.current).toBe(0);
 
 		play(fight, 200);
 
 		expect(phaserState.textMarkers.some((label) => label.text === '-40')).toBe(true);
-		expect(sounds()).toContain('hero-swing');
+		// The rain sounded once, at the press: its landing plays no hit for its own damage.
+		expect(sounds().filter((key) => key === 'drogg-arrow-rain')).toHaveLength(1);
 		// The rain's first strike falls with the blow; the rest a moment apart.
 		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(1);
 		play(fight, 200);
@@ -1328,10 +1333,13 @@ describe('the allies on stage', () => {
 		expect(state.nerve).toBe(0);
 		expect(state.foes[0]!.hp).toBe(100);
 		expect(mainCamera.shake).not.toHaveBeenCalled();
+		// Borak's axe waits for the blow.
+		expect(sounds()).not.toContain('borak-axe');
 
 		play(fight, 200);
 
 		expect(phaserState.textMarkers.some((label) => label.text === '-40')).toBe(true);
+		expect(sounds()).toContain('borak-axe');
 		expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
 			true
 		);
@@ -1395,12 +1403,14 @@ describe('the allies on stage', () => {
 		expect(state.nerve).toBe(0);
 		expect(state.hero.hp).toBe(state.hero.maxHp);
 		expect(phaserState.textMarkers.some((label) => label.text === '+0')).toBe(false);
+		// Lirra's heal sounds at the press — not the potion's heal, which is not a fight event.
+		expect(sounds()).toContain('lirra-heal');
 		expect(sounds()).not.toContain('heal');
 
 		play(fight, 200);
 
 		expect(phaserState.textMarkers.some((label) => label.text === '+0')).toBe(true);
-		expect(sounds()).toContain('heal');
+		expect(sounds()).not.toContain('heal');
 		// The leaves and light rise at Grik's feet.
 		const [heal] = shown(battleEffectAssets.herbHeal.key);
 		expectAt(heal!, standingPoint(start));
@@ -1480,6 +1490,46 @@ describe('the big move lands late', () => {
 	/** The blow lands under 200 ms after the press, on the scene's own frame clock. */
 	const blowAt = 200;
 
+	it('sounds the call at the press, and the axe and the fall at the blow, with no hit sound', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+		// One slam fells the wolf, so nothing can step, throw or shoot while the blow waits.
+		state.foes[0]!.hp = 40;
+		state.foes[0]!.hpFloor = 0;
+
+		tap(fight, actionKeys.callSecond);
+		const atPress = sounds();
+		expect(atPress).not.toContain('borak-axe');
+		expect(atPress).not.toContain('hit');
+		expect(atPress).not.toContain('enemy-defeat');
+
+		play(fight, blowAt);
+
+		// The landing: the axe and the fall, and the slam's own damage is silent —
+		// the big move's sound stood in for the hit.
+		expect(sounds().slice(atPress.length)).toEqual(['borak-axe', 'enemy-defeat']);
+	});
+
+	it('sounds the rain at the press and only the fall at the blow when it wins', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+		state.foes[0]!.hp = 40;
+		state.foes[0]!.hpFloor = 0;
+
+		tap(fight, actionKeys.callFirst);
+		const atPress = sounds();
+		expect(atPress.filter((key) => key === 'drogg-arrow-rain')).toHaveLength(1);
+		expect(atPress).not.toContain('enemy-defeat');
+
+		play(fight, blowAt);
+
+		// The rain's own hits are silent at the landing; its fall keeps its sound.
+		expect(sounds().slice(atPress.length)).toEqual(['enemy-defeat']);
+		expect(sounds().filter((key) => key === 'drogg-arrow-rain')).toHaveLength(1);
+	});
+
 	it('a shot appears on the release frame', () => {
 		const fight = openFight('wildwood-wolves-climb');
 		let windUpSeen = false;
@@ -1558,6 +1608,9 @@ describe('the big move lands late', () => {
 		});
 
 		tap(fight, actionKeys.callFirst);
+		// The call's sound plays at the press.
+		const atPress = sounds();
+		expect(atPress.filter((key) => key === 'drogg-arrow-rain')).toHaveLength(1);
 		play(fight, frameMs);
 
 		// The arrow landed, but nothing of the rain shows yet, and the wolf still stands.
@@ -1573,6 +1626,11 @@ describe('the big move lands late', () => {
 		expect(foeSprite(0).play).toHaveBeenLastCalledWith(clip('forestWolf', 'dead'));
 		expect(foeSprite(1).play).not.toHaveBeenCalledWith(clip('forestWolf', 'dead'));
 		expect(foeSprite(2).play).not.toHaveBeenCalledWith(clip('forestWolf', 'dead'));
+		// The blow sounds what waited behind it: the arrow's hit and the fall, not the rain.
+		const atBlow = sounds().slice(atPress.length);
+		expect(atBlow).toContain('hit');
+		expect(atBlow).toContain('enemy-defeat');
+		expect(atBlow).not.toContain('drogg-arrow-rain');
 
 		play(fight, 200);
 		// The second wolf's spear number showed when it landed, not held behind the blow.
@@ -1631,6 +1689,9 @@ describe('the big move lands late', () => {
 		play(fight, blowAt - frameMs);
 		expect(numbers().some((label) => label.text === '-40')).toBe(true);
 
+		// The shot asked for its own sound, once, when it left the bow.
+		expect(sounds().filter((key) => key === 'drogg-bow')).toHaveLength(1);
+
 		// Past the clip's end the attack release must not resurface: the shot's pose was
 		// for the launching frame only, and the big move holds its last frame to the end.
 		for (let elapsed = 0; elapsed < 200; elapsed += frameMs) {
@@ -1638,6 +1699,7 @@ describe('the big move lands late', () => {
 			expect(releasePoses('drogg')).not.toContain(poseOf(drogg()));
 		}
 		expect(poseOf(drogg())).toBe('droggIdle0');
+		expect(sounds().filter((key) => key === 'drogg-bow')).toHaveLength(1);
 	});
 
 	it('a shot due inside the tail of the clip shows the release pose once, and the clip carries on', () => {
@@ -2124,6 +2186,41 @@ describe('the still opening', () => {
 	});
 });
 
+describe('the fight sounds', () => {
+	it('announces nerve-ready when a hold raises Nerve to 3 with an ally in the fight, and not alone', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		fight.state().nerve = 2;
+
+		catchWolf(fight);
+
+		expect(fight.state().nerve).toBe(3);
+		expect(sounds()).toContain('snare-spring');
+		expect(sounds()).toContain('nerve-ready');
+
+		const withAlly = sounds().length;
+		const alone = openFight('wildwood-wolves-mouth');
+		alone.state().nerve = 2;
+
+		catchWolf(alone);
+
+		expect(alone.state().nerve).toBe(3);
+		expect(sounds().slice(withAlly)).toContain('snare-spring');
+		expect(sounds().slice(withAlly)).not.toContain('nerve-ready');
+	});
+
+	it('keeps the sounds that are not fight events where they are', () => {
+		const fight = openFight('wildwood-wolves-climb', withPotions);
+		const state = fight.state();
+		state.hero.hp = 10;
+
+		tap(fight, actionKeys.heal);
+
+		// The potion's heal is not a fight event; it still plays where it always did.
+		expect(sounds()).toContain('heal');
+		expect(sounds()).toContain('battle-start');
+	});
+});
+
 describe('the shield, the enraged king and the captain', () => {
 	it('stops hero spears on a raised shield with a Blocked popup, and hides it while down', () => {
 		const fight = openFight('raid-soldiers-lane');
@@ -2140,7 +2237,7 @@ describe('the shield, the enraged king and the captain', () => {
 			true
 		);
 		expect(active().enemies[0]!.blocked).toBe(true);
-		expect(sounds()).toContain('ui-select');
+		expect(sounds()).toContain('shield-glance');
 		// The cold steel spark sits on the soldier it stopped.
 		const soldier = standingPoint(state.foes[0]!.home);
 		const [spark] = shown(battleEffectAssets.shieldBlock.key);
@@ -2210,6 +2307,8 @@ describe('the shield, the enraged king and the captain', () => {
 
 		expect(state.outcome).toBe('defeat');
 		expect(isFinished(fight)).toBe(true);
+		// His last blow roars.
+		expect(sounds()).toContain('boss-roar');
 		// The final active HUD state is published before the hold, with Grik down at 0 HP.
 		expect(latest().hp).toBe(0);
 		expect(latest().battle.phase).toBe('active');

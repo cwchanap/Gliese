@@ -27,6 +27,8 @@ const actorDepth = 10;
 /** The blow a waiting landing shows when it lands: the press's batch plus what waited. */
 export type LandedBlow = {
 	events: RankEvent[];
+	/** The press's own batch, whose landing keeps the big move's own hit silent. */
+	press: RankEvent[];
 	bigMove: { living: string[]; targetId: string | null };
 };
 
@@ -37,6 +39,8 @@ type Landing = {
 	foes: Set<string>;
 	/** The press's whole batch, then every event that waited, in the rules' order. */
 	events: RankEvent[];
+	/** How many of `events` are the press's own batch. */
+	pressCount: number;
 	/** Where the blow falls, from the call's snapshot taken before the rules applied it. */
 	bigMove: { living: string[]; targetId: string | null };
 };
@@ -120,7 +124,13 @@ export class BattleAllies {
 				return unitId === null ? [] : [unitId];
 			})
 		);
-		this.landing = { landsAt: this.clock + bigMoveLandMs, foes, events, bigMove };
+		this.landing = {
+			landsAt: this.clock + bigMoveLandMs,
+			foes,
+			events,
+			pressCount: events.length,
+			bigMove
+		};
 		this.before = before;
 	}
 
@@ -145,23 +155,33 @@ export class BattleAllies {
 		const landing = this.landing;
 		if (landing !== null && this.clock >= landing.landsAt) {
 			this.landing = null;
-			return { events: landing.events, bigMove: landing.bigMove };
+			return {
+				events: landing.events,
+				press: landing.events.slice(0, landing.pressCount),
+				bigMove: landing.bigMove
+			};
 		}
 		return null;
 	}
 
-	/** Events on a landing's foes wait behind the blow; the rest go on as usual. */
-	splitEvents(events: RankEvent[]): RankEvent[] {
+	/** Events on a landing's foes wait behind the blow; the rest go on as usual. The
+	 *  waiting ones come back too, so their own sounds can wait with them. */
+	splitEvents(events: RankEvent[]): { free: RankEvent[]; queued: RankEvent[] } {
 		const landing = this.landing;
-		if (!landing) return events;
+		if (!landing) return { free: events, queued: [] };
 
 		const free: RankEvent[] = [];
+		const queued: RankEvent[] = [];
 		for (const event of events) {
 			const unitId = landingUnitId(event);
-			if (unitId !== null && landing.foes.has(unitId)) landing.events.push(event);
-			else free.push(event);
+			if (unitId !== null && landing.foes.has(unitId)) {
+				landing.events.push(event);
+				queued.push(event);
+			} else {
+				free.push(event);
+			}
 		}
-		return free;
+		return { free, queued };
 	}
 
 	/** True while a pending landing keeps this foe looking as it did before the press. */

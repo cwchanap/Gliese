@@ -2,7 +2,10 @@
 
 GLIESE-73, GLIESE-74 and GLIESE-77 supply the art for GLIESE-78.
 Restore the three DVC targets under `public/game/assets/` before inspecting the images.
-The original Snare effects and backgrounds stay in place until integration.
+The art is integrated: the ally sheet, the five stage paintings and the eleven
+`battle-effects/` strips are wired into the battle. The original `snare-battle/`
+pictures remain for their remaining moments (Grik's spear, the rope coils, the hit
+sparks and the stun dust), and the three old battle backdrops are removed.
 
 ## Ally sheet
 

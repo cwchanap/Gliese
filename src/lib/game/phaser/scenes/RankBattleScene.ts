@@ -62,6 +62,8 @@ import {
 	type RankAllyId,
 	type RankEnemyId
 } from '$lib/game/core/rank-battle/tuning';
+import { battleSounds } from '$lib/game/core/rank-battle/battle-sounds';
+import type { SfxKey } from '$lib/game/content/audio';
 import { getActiveLocale, motionReduced } from '$lib/game/i18n/store';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
@@ -247,6 +249,8 @@ export class RankBattleScene extends Phaser.Scene {
 	private heroFell = false;
 	/** A flee that completed while a blow was on its way: it lands first, then the end. */
 	private fledWhileWaiting = false;
+	/** Sounds of batches that wait behind a landing, played when its blow lands. */
+	private waitingSounds: SfxKey[] = [];
 	private removeListeners = () => {};
 
 	constructor() {
@@ -288,6 +292,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.appliedSaveState = null;
 		this.heroFell = false;
 		this.fledWhileWaiting = false;
+		this.waitingSounds = [];
 
 		this.cameras.main.setBackgroundColor('#0b0d22');
 		this.backdrop = paintBattleStage(this, data.fightId);
@@ -354,7 +359,7 @@ export class RankBattleScene extends Phaser.Scene {
 			// wins mid-blow): its numbers and falls must still land.
 			const landed = this.allies.update(delta, this.state.now);
 			if (landed) {
-				this.handleEvents(landed.events, landed.bigMove);
+				this.handleLanding(landed);
 				this.draw(delta);
 			} else if (this.allies.landingPending()) {
 				this.draw(delta);
@@ -366,7 +371,7 @@ export class RankBattleScene extends Phaser.Scene {
 		// clock has stopped.
 		const landed = this.allies.update(delta, this.state.now);
 		if (landed) {
-			this.handleEvents(landed.events, landed.bigMove);
+			this.handleLanding(landed);
 			this.publishHud('status.battleActive');
 			if (fightOver) {
 				// The blow and the end of the fight are two moments: hold the last picture,
@@ -396,6 +401,7 @@ export class RankBattleScene extends Phaser.Scene {
 		}
 
 		this.readActionKeys();
+		const nerveBefore = this.state.nerve;
 		const { fled, events } = stepRankFrame(this.state, this.fleeChannel, this.readInput(), delta);
 		if (fled) {
 			if (this.allies.landingPending() || landed) {
@@ -410,7 +416,20 @@ export class RankBattleScene extends Phaser.Scene {
 			this.finishBattle('fled');
 			return;
 		}
-		this.handleEvents(this.allies.splitEvents(events));
+		// Events on the landing's foes wait behind the blow; their own sounds wait with
+		// them, so a held snare's chime or a queued arrow's hit is not lost.
+		const { free, queued } = this.allies.splitEvents(events);
+		if (queued.length > 0) {
+			this.waitingSounds.push(
+				...battleSounds(queued, {
+					nerveBefore,
+					nerveAfter: this.state.nerve,
+					hasAlly: this.state.allies.length > 0,
+					bigMoveLanding: false
+				})
+			);
+		}
+		this.handleEvents(free, undefined, { nerveBefore, bigMoveLanding: false });
 		// A defeat decided while a landing waits is shown at once, not after wait and hold.
 		if (this.state.outcome === 'defeat') this.showHeroFall();
 		this.draw(delta);
@@ -424,6 +443,17 @@ export class RankBattleScene extends Phaser.Scene {
 		if (events.length > 0 || this.state.now - this.lastHudPublishAt >= hudPublishIntervalMs) {
 			this.publishHud('status.battleActive');
 		}
+	}
+
+	/** The blow a landing shows: the press's batch again, without its big move's own hit
+	 *  sounds (the press already played the call's sound), plus what waited behind it. */
+	private handleLanding(landed: NonNullable<ReturnType<BattleAllies['update']>>) {
+		this.handleEvents(landed.events, landed.bigMove, {
+			nerveBefore: this.state.nerve,
+			bigMoveLanding: true,
+			waiting: this.waitingSounds
+		});
+		this.waitingSounds = [];
 	}
 
 	// ---- Keys -------------------------------------------------------------
@@ -510,15 +540,35 @@ export class RankBattleScene extends Phaser.Scene {
 
 	// ---- Events -----------------------------------------------------------
 
+	/** The sounds a handled batch asks for, each once in event order, then the sounds of
+	 *  batches that waited behind a landing with it. */
+	private playFightSounds(
+		events: RankEvent[],
+		nerveBefore: number,
+		bigMoveLanding: boolean,
+		waiting: SfxKey[] = []
+	) {
+		const keys = battleSounds(events, {
+			nerveBefore,
+			nerveAfter: this.state.nerve,
+			hasAlly: this.state.allies.length > 0,
+			bigMoveLanding
+		});
+		for (const key of new Set([...keys, ...waiting])) playSfx(this, key);
+	}
+
+	/** Plays a batch's sounds, then draws everything it shows. `sound` is left out only
+	 *  by the test that drops straight into this method for one event's picture. */
 	private handleEvents(
 		events: RankEvent[],
-		bigMove?: { living: string[]; targetId: string | null }
+		bigMove?: { living: string[]; targetId: string | null },
+		sound?: { nerveBefore: number; bigMoveLanding: boolean; waiting?: SfxKey[] }
 	) {
+		if (sound) {
+			this.playFightSounds(events, sound.nerveBefore, sound.bigMoveLanding, sound.waiting);
+		}
 		for (const event of events) {
 			switch (event.type) {
-				case 'snare-set':
-					playSfx(this, 'ui-select');
-					break;
 				case 'held': {
 					this.flankNamed.delete(event.unitId);
 					// The spring jumps up on the snare's own spot; the coil comes with the hold.
@@ -534,7 +584,6 @@ export class RankBattleScene extends Phaser.Scene {
 				case 'throw':
 					if (event.by === 'hero') {
 						this.playClip(this.hero, 'attack', 300);
-						playSfx(this, 'hero-swing');
 					} else {
 						// The release pose shows on the frame that launches the shot.
 						this.allies.release(event.allyId);
@@ -561,7 +610,6 @@ export class RankBattleScene extends Phaser.Scene {
 					const drawn = fighter.size * fighter.at.scale;
 					fighter.sprite.clearTint().setDisplaySize(drawn, drawn);
 					this.playClip(fighter, 'dead', Number.POSITIVE_INFINITY);
-					playSfx(this, 'enemy-defeat');
 					this.tweens.add({ targets: fighter.sprite, alpha: 0, delay: 500, duration: 500 });
 					break;
 				}
@@ -665,7 +713,6 @@ export class RankBattleScene extends Phaser.Scene {
 					return fighter ? [{ x: fighter.at.x, y: fighter.at.y, scale: fighter.at.scale }] : [];
 				})
 			);
-			playSfx(this, 'hero-swing');
 			return;
 		}
 
@@ -677,7 +724,6 @@ export class RankBattleScene extends Phaser.Scene {
 				this.playOnce(battleEffectAssets.stunDust.key, x, y, scale, 1).setTint(colors.gold);
 			}
 			if (!get(motionReduced)) this.cameras.main.shake(160, 0.008);
-			playSfx(this, 'hero-swing');
 			return;
 		}
 
@@ -685,13 +731,11 @@ export class RankBattleScene extends Phaser.Scene {
 		const { x, y, scale } = this.hero.at;
 		this.popFloatingText(x, y - 140 * scale, `+${healed}`, '#7ef0a2', true);
 		this.effects.playPlaced(battleEffectAssets.herbHeal, this.hero.at);
-		playSfx(this, 'heal');
 	}
 
 	private showFoeHit(unitId: string, damage: number, flank: boolean) {
 		const fighter = this.foes.get(unitId)!;
 		fighter.flashUntil = this.state.now + 120;
-		playSfx(this, 'hit');
 
 		const { x, y, scale } = fighter.at;
 		this.playOnce(
@@ -719,7 +763,6 @@ export class RankBattleScene extends Phaser.Scene {
 		this.popNumber(this.hero, 140, `-${damage}`, '#ff8a8a', true);
 		this.playOnce(battleEffectAssets.hitSpark.key, x, y - 60 * scale, scale);
 		if (!get(motionReduced)) this.cameras.main.shake(90, 0.004);
-		playSfx(this, 'hero-hurt');
 		this.fleeChannel = cancelFleeChannel();
 	}
 
@@ -1128,12 +1171,16 @@ export class RankBattleScene extends Phaser.Scene {
 				.filter((foe) => foe.hp > 0)
 				.map((foe) => [foe.unitId, { ...foe, lit: [...foe.lit] }])
 		);
+		const nerveBefore = this.state.nerve;
 		const events = callRankAlly(this.state, slot);
 		const pressed = events.find((event) => event.type === 'big-move');
 		if (!pressed || pressed.type !== 'big-move') return;
 
 		// The clip starts at the press; the rest of the batch waits as one landing.
 		this.allies.beginBigMove(pressed.allyId, events, bigMove, before);
+		// The call's sound plays at the press (Drogg's rain, Lirra's heal); Borak's axe
+		// and every number and fall wait for the blow.
+		this.playFightSounds([pressed], nerveBefore, false);
 		// The HUD's plates and health bars change at the press.
 		this.publishHud('status.battleActive');
 	}
