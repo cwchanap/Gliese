@@ -27,8 +27,6 @@ const actorDepth = 10;
 /** The blow a waiting landing shows when it lands: the press's batch plus what waited. */
 export type LandedBlow = {
 	events: RankEvent[];
-	/** The press's own batch, whose landing keeps the big move's own hit silent. */
-	press: RankEvent[];
 	bigMove: { living: string[]; targetId: string | null };
 };
 
@@ -39,8 +37,6 @@ type Landing = {
 	foes: Set<string>;
 	/** The press's whole batch, then every event that waited, in the rules' order. */
 	events: RankEvent[];
-	/** How many of `events` are the press's own batch. */
-	pressCount: number;
 	/** Where the blow falls, from the call's snapshot taken before the rules applied it. */
 	bigMove: { living: string[]; targetId: string | null };
 };
@@ -128,7 +124,6 @@ export class BattleAllies {
 			landsAt: this.clock + bigMoveLandMs,
 			foes,
 			events,
-			pressCount: events.length,
 			bigMove
 		};
 		this.before = before;
@@ -157,7 +152,6 @@ export class BattleAllies {
 			this.landing = null;
 			return {
 				events: landing.events,
-				press: landing.events.slice(0, landing.pressCount),
 				bigMove: landing.bigMove
 			};
 		}

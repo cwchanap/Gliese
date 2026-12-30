@@ -445,8 +445,9 @@ export class RankBattleScene extends Phaser.Scene {
 		}
 	}
 
-	/** The blow a landing shows: the press's batch again, without its big move's own hit
-	 *  sounds (the press already played the call's sound), plus what waited behind it. */
+	/** The blow a landing shows: the whole landed batch plays with `bigMoveLanding` true
+	 *  (the big move's own hit stays silent; the call's sound played at the press), and
+	 *  the sounds that waited behind the blow play with it. */
 	private handleLanding(landed: NonNullable<ReturnType<BattleAllies['update']>>) {
 		this.handleEvents(landed.events, landed.bigMove, {
 			nerveBefore: this.state.nerve,
@@ -640,7 +641,6 @@ export class RankBattleScene extends Phaser.Scene {
 				const at = standingPoint(litSpot);
 				this.playOnce(battleEffectAssets.stunDust.key, at.x, at.y, at.scale, 1).setTint(color);
 			}
-			playSfx(this, 'boss-roar');
 			if (!get(motionReduced)) this.cameras.main.shake(220, 0.012);
 		}
 	}
@@ -653,7 +653,6 @@ export class RankBattleScene extends Phaser.Scene {
 		const { x, y, scale } = fighter.at;
 		this.effects.playPlaced(battleEffectAssets.shieldBlock, { x, y: y - 60 * scale, scale });
 		this.popNumber(fighter, 110, t(getActiveLocale(), 'ui.battleBlocked'), '#a9c7ff', false);
-		playSfx(this, 'ui-select');
 	}
 
 	/** A snare gave way: round a broken-free beast as wide as its coil, or on the
@@ -685,7 +684,6 @@ export class RankBattleScene extends Phaser.Scene {
 	private showEnrage(unitId: string) {
 		const foe = this.state.foes.find((each) => each.unitId === unitId);
 		const fighter = this.foes.get(unitId);
-		playSfx(this, 'boss-roar');
 		this.publishHud('status.bossEnraged');
 		if (!foe || !fighter) return;
 

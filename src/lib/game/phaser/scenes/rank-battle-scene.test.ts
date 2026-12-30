@@ -1659,7 +1659,8 @@ describe('the big move lands late', () => {
 
 		play(fight, blowAt - 60);
 
-		expect(sounds()).toContain('boss-roar');
+		// The blow sounds the rage once — not doubled by the drawing of it.
+		expect(sounds().filter((key) => key === 'boss-roar')).toHaveLength(1);
 		expect(published.some((entry) => entry.status === text('status.bossEnraged'))).toBe(true);
 		expect(mainCamera.shake).toHaveBeenCalled();
 		expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === rage)).toBe(
@@ -2237,7 +2238,9 @@ describe('the shield, the enraged king and the captain', () => {
 			true
 		);
 		expect(active().enemies[0]!.blocked).toBe(true);
+		// The shield's glance sounds; no UI sound doubles it.
 		expect(sounds()).toContain('shield-glance');
+		expect(sounds()).not.toContain('ui-select');
 		// The cold steel spark sits on the soldier it stopped.
 		const soldier = standingPoint(state.foes[0]!.home);
 		const [spark] = shown(battleEffectAssets.shieldBlock.key);
@@ -2273,7 +2276,8 @@ describe('the shield, the enraged king and the captain', () => {
 		landSpears(fight, 1, boar.unitId);
 
 		expect(boar.phase).toBe(2);
-		expect(sounds()).toContain('boss-roar');
+		// The rage sounds once — the drawing of it must not replay the roar.
+		expect(sounds().filter((key) => key === 'boss-roar')).toHaveLength(1);
 		expect(published.some((state) => state.status === text('status.bossEnraged'))).toBe(true);
 		expect(
 			imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === enrageTint)
@@ -2307,8 +2311,8 @@ describe('the shield, the enraged king and the captain', () => {
 
 		expect(state.outcome).toBe('defeat');
 		expect(isFinished(fight)).toBe(true);
-		// His last blow roars.
-		expect(sounds()).toContain('boss-roar');
+		// His last blow roars, once.
+		expect(sounds().filter((key) => key === 'boss-roar')).toHaveLength(1);
 		// The final active HUD state is published before the hold, with Grik down at 0 HP.
 		expect(latest().hp).toBe(0);
 		expect(latest().battle.phase).toBe('active');
@@ -2368,6 +2372,8 @@ describe('the effects of the design table', () => {
 
 		untilStage(fight, 0, 'return');
 
+		// The break-free asks for its own sound.
+		expect(sounds()).toContain('snare-break');
 		const [snap] = shown(battleEffectAssets.snareSnap.key);
 		// A held beast stands toward the front of its spot, where its coil hung.
 		const hung = visitorPoint(start);
