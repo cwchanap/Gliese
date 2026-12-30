@@ -1,0 +1,223 @@
+import type * as Phaser from 'phaser';
+
+import {
+	battleAlliesAsset,
+	battleAllyFrameName,
+	type BattleAllyFrameName
+} from '$lib/game/content/assets';
+import type { RankAlly, RankEvent } from '$lib/game/core/rank-battle/battle';
+import type { Spot } from '$lib/game/core/rank-battle/board';
+import type { RankAllyId } from '$lib/game/core/rank-battle/tuning';
+import { standingPoint, type StagePoint } from './battle-stage';
+
+/** An ally is drawn 200 px tall, the same cell as Grik. */
+const allyCellPx = 200;
+/** The ally crouches into its wind-up this long before its shot is due. */
+export const allyWindupMs = 200;
+const windupFrameMs = 100;
+/** A release pose holds this long after the shot, two frames of it. */
+const releaseFrameMs = 100;
+const releaseMs = 200;
+/** A called big move's clip reaches its release half in 100 ms. */
+export const bigMoveWindupMs = 100;
+/** And its blow lands under 200 ms after the press, on the scene's own frame clock. */
+export const bigMoveLandMs = 180;
+const actorDepth = 10;
+
+/** The blow a waiting landing shows when it lands: the press's batch plus what waited. */
+export type LandedBlow = {
+	events: RankEvent[];
+	bigMove: { living: string[]; targetId: string | null };
+};
+
+type Landing = {
+	/** On the module's own frame clock, when the blow shows. */
+	landsAt: number;
+	/** The foes the blow hits; their later hits, rage and falls wait behind it. */
+	foes: Set<string>;
+	/** The press's whole batch, then every event that waited, in the rules' order. */
+	events: RankEvent[];
+	/** Where the blow falls, from the call's snapshot taken before the rules applied it. */
+	bigMove: { living: string[]; targetId: string | null };
+};
+
+type AllySprite = {
+	sprite: Phaser.GameObjects.Sprite;
+	/** Until when the release pose holds, on the module's own frame clock. */
+	releaseUntil: number;
+	/** A called big move's clip, from its press until after its landing. */
+	bigMoveFrom: number | null;
+	bigMoveUntil: number;
+	/** A shot launched during a big move shows the attack's release pose for one frame. */
+	overrideFrame: BattleAllyFrameName | null;
+};
+
+/** Events a waiting landing keeps off the screen until its blow has shown. */
+function landingUnitId(event: RankEvent): string | null {
+	switch (event.type) {
+		case 'foe-hit':
+		case 'foe-defeated':
+		case 'phase-two':
+			return event.unitId;
+		default:
+			return null;
+	}
+}
+
+/**
+ * The three allies on the battle stage: their pictures, idle/wind-up/release poses, hand
+ * points, and the late landing of a called big move. The scene owns the fight itself.
+ */
+export class BattleAllies {
+	/** The module's own frame clock; landings run on it, not on the fight clock. */
+	clock = 0;
+	private sprites = new Map<RankAllyId, AllySprite>();
+	private landing: Landing | null = null;
+	private fightNow = 0;
+
+	create(scene: Phaser.Scene, allyId: RankAllyId): void {
+		const sprite = scene.add.sprite(
+			0,
+			0,
+			battleAlliesAsset.key,
+			battleAllyFrameName(allyId, 'idle', 0)
+		);
+		this.sprites.set(allyId, {
+			sprite,
+			releaseUntil: 0,
+			bigMoveFrom: null,
+			bigMoveUntil: 0,
+			overrideFrame: null
+		});
+	}
+
+	/**
+	 * A called big move: the clip starts at the press, and the rest of the batch waits as
+	 * one landing that lands under 200 ms after the press.
+	 */
+	beginBigMove(
+		allyId: RankAllyId,
+		events: RankEvent[],
+		bigMove: { living: string[]; targetId: string | null }
+	): void {
+		const ally = this.sprites.get(allyId);
+		if (ally) {
+			ally.bigMoveFrom = this.clock;
+			ally.bigMoveUntil = this.clock + bigMoveLandMs + releaseMs;
+		}
+		const foes = new Set(
+			events.flatMap((event) => {
+				const unitId = landingUnitId(event);
+				return unitId === null ? [] : [unitId];
+			})
+		);
+		this.landing = { landsAt: this.clock + bigMoveLandMs, foes, events, bigMove };
+	}
+
+	/** The shot went out: the release pose shows, and the shot leaves the hand. */
+	release(allyId: RankAllyId): void {
+		const ally = this.sprites.get(allyId);
+		if (!ally) return;
+		ally.releaseUntil = this.clock + releaseMs;
+		if (ally.bigMoveFrom !== null && this.clock < ally.bigMoveUntil) {
+			// The release pose replaces the big move's picture for this frame; the clip's
+			// timing is elapsed-based, so it goes on from where it would have been.
+			ally.overrideFrame = battleAllyFrameName(allyId, 'attack', 2);
+		}
+	}
+
+	/** One frame. Advances the module's own clock; lands a due landing once. */
+	update(delta: number, fightNow: number): LandedBlow | null {
+		this.clock += Math.max(0, delta);
+		this.fightNow = fightNow;
+		const landing = this.landing;
+		if (landing !== null && this.clock >= landing.landsAt) {
+			this.landing = null;
+			return { events: landing.events, bigMove: landing.bigMove };
+		}
+		return null;
+	}
+
+	/** Events on a landing's foes wait behind the blow; the rest go on as usual. */
+	splitEvents(events: RankEvent[]): RankEvent[] {
+		const landing = this.landing;
+		if (!landing) return events;
+
+		const free: RankEvent[] = [];
+		for (const event of events) {
+			const unitId = landingUnitId(event);
+			if (unitId !== null && landing.foes.has(unitId)) landing.events.push(event);
+			else free.push(event);
+		}
+		return free;
+	}
+
+	/** True while a pending landing keeps this foe looking as it did before the press. */
+	isUnlanded(unitId: string): boolean {
+		return this.landing?.foes.has(unitId) ?? false;
+	}
+
+	landingPending(): boolean {
+		return this.landing !== null;
+	}
+
+	/** Where a shot leaves this ally: the hand point on the release frame, in stage pixels. */
+	handPoint(allyId: RankAllyId, spot: Spot): StagePoint {
+		const at = standingPoint(spot);
+		const hand = battleAlliesAsset.handPoints[allyId];
+		const cellPx = (allyCellPx * at.scale) / battleAlliesAsset.cellWidth;
+		return {
+			x: at.x + (hand.x - battleAlliesAsset.cellWidth / 2) * cellPx,
+			y: at.y + (hand.y - battleAlliesAsset.groundContactY) * cellPx,
+			scale: at.scale
+		};
+	}
+
+	/** One drawn frame: every ally stands on its spot in its current pose. */
+	draw(allies: readonly RankAlly[]): void {
+		for (const ally of allies) {
+			const entry = this.sprites.get(ally.allyId);
+			if (!entry) continue;
+			const point = standingPoint(ally.spot);
+			const drawn = allyCellPx * point.scale;
+			entry.sprite
+				.setPosition(point.x, point.y)
+				.setDisplaySize(drawn, drawn)
+				.setOrigin(0.5, battleAlliesAsset.groundContactY / battleAlliesAsset.cellHeight)
+				.setDepth(actorDepth + point.y);
+			entry.sprite.setFrame(this.poseFrame(ally, entry));
+		}
+	}
+
+	private poseFrame(ally: RankAlly, entry: AllySprite): BattleAllyFrameName {
+		const { allyId } = ally;
+		if (entry.overrideFrame !== null) {
+			const frame = entry.overrideFrame;
+			entry.overrideFrame = null;
+			return frame;
+		}
+		const { clock } = this;
+		if (entry.bigMoveFrom !== null && clock < entry.bigMoveUntil) {
+			const elapsed = clock - entry.bigMoveFrom;
+			const index =
+				elapsed < bigMoveWindupMs
+					? Math.min(1, Math.floor(elapsed / (bigMoveWindupMs / 2)))
+					: Math.min(3, 2 + Math.floor((elapsed - bigMoveWindupMs) / releaseFrameMs));
+			return battleAllyFrameName(allyId, 'bigMove', index);
+		}
+		if (clock < entry.releaseUntil) {
+			const elapsed = releaseMs - (entry.releaseUntil - clock);
+			const index = Math.min(3, 2 + Math.floor(elapsed / releaseFrameMs));
+			return battleAllyFrameName(allyId, 'attack', index);
+		}
+		// The wind-up follows the rules' own schedule: it starts 200 ms before the shot is
+		// due, and a shot with no target never comes, so the ally returns to idle at due.
+		const dueAt = ally.nextShotAt;
+		if (this.fightNow >= dueAt - allyWindupMs && this.fightNow < dueAt) {
+			const elapsed = this.fightNow - (dueAt - allyWindupMs);
+			const index = Math.min(1, Math.floor(elapsed / windupFrameMs));
+			return battleAllyFrameName(allyId, 'attack', index);
+		}
+		return battleAllyFrameName(allyId, 'idle', 0);
+	}
+}

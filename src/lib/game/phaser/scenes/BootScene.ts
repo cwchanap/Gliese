@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import type { GameStartRequest } from '$lib/game/phaser/createGame';
 import {
 	animationPackAsset,
+	battleAlliesAsset,
 	battleStageAssets,
 	environmentDressingAsset,
 	heroFacingsAsset,
@@ -156,6 +157,7 @@ export class BootScene extends Phaser.Scene {
 		this.load.image(animationPackAsset.key, animationPackAsset.path);
 		this.load.image(heroFacingsAsset.key, heroFacingsAsset.path);
 		this.load.image(npcPackAsset.key, npcPackAsset.path);
+		this.load.image(battleAlliesAsset.key, battleAlliesAsset.path);
 		this.load.image(interiorPropAsset.key, interiorPropAsset.path);
 		this.load.image(environmentDressingAsset.key, environmentDressingAsset.path);
 		// Pickups that are not caches draw their item's icon in the field.

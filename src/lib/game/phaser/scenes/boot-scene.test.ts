@@ -251,6 +251,7 @@ describe('BootScene', () => {
 			heroFacingsAsset,
 			interiorPropAsset,
 			npcPackAsset,
+			battleAlliesAsset,
 			starterPackAsset,
 			terrainTilesAsset
 		} = await import('$lib/game/content/assets');
@@ -264,6 +265,7 @@ describe('BootScene', () => {
 		expect(scene.load.image).toHaveBeenCalledWith(animationPackAsset.key, animationPackAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(heroFacingsAsset.key, heroFacingsAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(npcPackAsset.key, npcPackAsset.path);
+		expect(scene.load.image).toHaveBeenCalledWith(battleAlliesAsset.key, battleAlliesAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(interiorPropAsset.key, interiorPropAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(
 			environmentDressingAsset.key,

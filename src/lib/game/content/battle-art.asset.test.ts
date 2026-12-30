@@ -38,6 +38,22 @@ it('places all 36 ally frames on one foot line with transparent space between ce
 	}
 });
 
+it('registers a named frame for every ally clip rectangle, at the hand-point cell size', () => {
+	expect(battleAlliesAsset.cellWidth).toBe(192);
+	expect(battleAlliesAsset.cellHeight).toBe(192);
+	expect(Object.keys(battleAlliesAsset.frames)).toHaveLength(36);
+	for (const [allyId, clips] of Object.entries(battleAlliesAsset.clips)) {
+		for (const [pose, rects] of Object.entries(clips)) {
+			rects.forEach((rect, index) => {
+				const name = `${allyId}${pose[0]!.toUpperCase()}${pose.slice(1)}${index}`;
+				expect(battleAlliesAsset.frames[name as keyof typeof battleAlliesAsset.frames]).toEqual(
+					rect
+				);
+			});
+		}
+	}
+});
+
 it('starts the spring animation on the set snare when both are bottom-aligned', async () => {
 	const set = await sharp(`${root}/battle-effects/snare-set.png`).raw().toBuffer();
 	const first = await sharp(`${root}/battle-effects/snare-spring.png`)

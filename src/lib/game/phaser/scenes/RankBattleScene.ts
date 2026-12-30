@@ -4,6 +4,7 @@ import { get } from 'svelte/store';
 import { battleMusicFor } from '$lib/game/content/audio';
 import {
 	animationPackAsset,
+	battleAlliesAsset,
 	getActorAnimationAsset,
 	getEnemyActorId,
 	heroFacingsAsset,
@@ -11,8 +12,7 @@ import {
 	npcPackAsset,
 	battleEffectAssets,
 	type ActorAnimationId,
-	type ActorAnimationKey,
-	type NpcPackFrameName
+	type ActorAnimationKey
 } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
 import { isRankEncounterId } from '$lib/game/content/rank-battle';
@@ -51,7 +51,6 @@ import {
 } from '$lib/game/core/rank-battle/battle';
 import {
 	directions,
-	sameSpot,
 	spotColumn,
 	type Direction,
 	type Spot
@@ -66,6 +65,7 @@ import {
 import { getActiveLocale, motionReduced } from '$lib/game/i18n/store';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
+import { BattleAllies } from '$lib/game/phaser/battle-allies';
 import { paintBattleStage, type PaintedStage } from '$lib/game/phaser/battle-backdrop';
 import { buildBattleHudState } from '$lib/game/phaser/battle-hud';
 import {
@@ -114,12 +114,6 @@ type ActionKeys = Record<
 >;
 
 const heroSize = 200;
-const allySize = 190;
-const allyFrames: Record<RankAllyId, NpcPackFrameName> = {
-	drogg: 'droggNpc',
-	borak: 'borakNpc',
-	lirra: 'lirraNpc'
-};
 const foeSizes: Record<RankEnemyId, number> = {
 	'forest-wolf': 200,
 	'thornback-boar': 232,
@@ -170,9 +164,6 @@ const glideMs = 45;
 const summaryHoldMs = 500;
 /** A live fight with no summary lingers this long so its final impact can be seen. */
 const finalImpactHoldMs = 500;
-/** How far an ally kicks back when shooting, and how long the kick takes to settle. */
-const allyKickDistance = 7;
-const allyKickMs = 140;
 /** The camera leans in this much while a beast is held. */
 const lean = 0.06;
 const leanMs = 160;
@@ -223,9 +214,12 @@ export class RankBattleScene extends Phaser.Scene {
 	private inventory: SaveState['inventory'] = { stacks: [], equipment: [] };
 	private hero!: Fighter;
 	private foes = new Map<string, Fighter>();
-	private allies = new Map<RankAllyId, Phaser.GameObjects.Image>();
-	private allyKicks = new Map<RankAllyId, number>();
+	private allies!: BattleAllies;
 	private blockedUntil = new Map<string, number>();
+	/** On the allies' frame clock: when a won fight's held last picture gives way to the end. */
+	private endHoldAt: number | null = null;
+	/** A fight whose blow already had its hold goes straight out when it finishes. */
+	private skipLeaveHold = false;
 	private backdrop!: PaintedStage;
 	private floor!: Phaser.GameObjects.Graphics;
 	private shadows!: Phaser.GameObjects.Graphics;
@@ -274,8 +268,9 @@ export class RankBattleScene extends Phaser.Scene {
 			equipment: [...inventory.equipment]
 		};
 		this.foes = new Map();
-		this.allies = new Map();
-		this.allyKicks.clear();
+		this.allies = new BattleAllies();
+		this.endHoldAt = null;
+		this.skipLeaveHold = false;
 		this.blockedUntil.clear();
 		this.pool = [];
 		this.used = 0;
@@ -292,7 +287,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 		this.cameras.main.setBackgroundColor('#0b0d22');
 		this.backdrop = paintBattleStage(this, data.fightId);
-		for (const asset of [animationPackAsset, heroFacingsAsset, npcPackAsset]) {
+		for (const asset of [animationPackAsset, heroFacingsAsset, npcPackAsset, battleAlliesAsset]) {
 			registerAssetFrames(this, asset);
 		}
 		ensureActorAnimations(this);
@@ -313,7 +308,7 @@ export class RankBattleScene extends Phaser.Scene {
 			);
 		}
 		for (const ally of this.state.allies) {
-			this.allies.set(ally.allyId, this.createAlly(ally.allyId, ally.spot));
+			this.allies.create(this, ally.allyId);
 		}
 		this.timerText = this.add
 			.text(stageSize.width / 2, 0, '', {
@@ -350,6 +345,40 @@ export class RankBattleScene extends Phaser.Scene {
 		}
 		if (this.finished) {
 			this.updatePendingLeave();
+			// A landing still waiting keeps drawing even after the fight ended (a flee that
+			// wins mid-blow): its numbers and falls must still land.
+			const landed = this.allies.update(delta, this.state.now);
+			if (landed) {
+				this.handleEvents(landed.events, landed.bigMove);
+				this.draw(delta);
+			} else if (this.allies.landingPending()) {
+				this.draw(delta);
+			}
+			return;
+		}
+
+		// The allies' own frame clock; a due landing shows its blow even though the fight
+		// clock has stopped.
+		const landed = this.allies.update(delta, this.state.now);
+		if (landed) {
+			this.handleEvents(landed.events, landed.bigMove);
+			this.publishHud('status.battleActive');
+			if (this.state.outcome) {
+				// The blow and the end of the fight are two moments: hold the last picture,
+				// then the summary, the return or the restart comes once.
+				this.endHoldAt = this.allies.clock + finalImpactHoldMs;
+			}
+		}
+
+		if (this.endHoldAt !== null) {
+			// The fight is over and its blow has landed: keep drawing, take no more input.
+			this.draw(delta);
+			if (this.allies.clock >= this.endHoldAt) {
+				this.endHoldAt = null;
+				// The blow already had its hold: end the fight without a second one.
+				this.skipLeaveHold = true;
+				this.finish(this.state.outcome!);
+			}
 			return;
 		}
 
@@ -359,10 +388,11 @@ export class RankBattleScene extends Phaser.Scene {
 			this.finishBattle('fled');
 			return;
 		}
-		this.handleEvents(events);
+		this.handleEvents(this.allies.splitEvents(events));
 		this.draw(delta);
 
-		if (this.state.outcome) {
+		// A landing still waiting for its blow keeps an ended fight on the stage.
+		if (this.state.outcome && !this.allies.landingPending()) {
 			this.finish(this.state.outcome);
 			return;
 		}
@@ -460,10 +490,6 @@ export class RankBattleScene extends Phaser.Scene {
 		events: RankEvent[],
 		bigMove?: { living: string[]; targetId: string | null }
 	) {
-		const allyShots = this.state.shots.filter(
-			(shot) => shot.by === 'ally' && shot.firedAt === this.state.now
-		);
-
 		for (const event of events) {
 			switch (event.type) {
 				case 'snare-set':
@@ -480,10 +506,8 @@ export class RankBattleScene extends Phaser.Scene {
 						this.playClip(this.hero, 'attack', 300);
 						playSfx(this, 'hero-swing');
 					} else {
-						const shot = allyShots.shift();
-						const ally = shot && this.state.allies.find((each) => sameSpot(each.spot, shot.from));
-						// The ally's picture is kicked back as they loose; draw() applies the offset.
-						if (ally) this.allyKicks.set(ally.allyId, this.state.now);
+						// The release pose shows on the frame that launches the shot.
+						this.allies.release(event.allyId);
 					}
 					break;
 				case 'blocked':
@@ -566,14 +590,13 @@ export class RankBattleScene extends Phaser.Scene {
 		if (!get(motionReduced)) this.cameras.main.shake(160, 0.006);
 	}
 
-	/** Each ally's big move: Drogg's arrow rain, Borak's ground slam or Lirra's heal. */
+	/** Each ally's big move: Drogg's arrow rain, Borak's ground slam or Lirra's heal. The
+	 *  pictures and numbers land with the blow; the clip itself started at the press. */
 	private showBigMove(
 		allyId: RankAllyId,
 		healed: number,
 		bigMove?: { living: string[]; targetId: string | null }
 	) {
-		this.allyKicks.set(allyId, this.state.now);
-
 		if (allyId === 'drogg') {
 			const spearWidth = this.textures.getFrame(battleEffectAssets.spear.key).width;
 			// The rules have applied the damage already, so the call's snapshot names the targets.
@@ -673,13 +696,8 @@ export class RankBattleScene extends Phaser.Scene {
 
 		this.drawHero(glide);
 		for (const foe of state.foes) this.drawFoe(foe, this.foeGlide(foe, delta, glide));
-		for (const ally of state.allies) {
-			const point = standingPoint(ally.spot);
-			this.drawShadow(point);
-			const image = this.allies.get(ally.allyId);
-			const kick = this.allyKickOffset(ally.allyId);
-			if (image) image.setPosition(point.x + kick, point.y).setDepth(depths.actor + point.y);
-		}
+		for (const ally of state.allies) this.drawShadow(standingPoint(ally.spot));
+		this.allies.draw(state.allies);
 		for (const trap of state.traps) this.drawTrap(trap);
 		for (const shot of state.shots) this.drawShot(shot);
 		for (let index = this.used; index < this.pool.length; index += 1) {
@@ -702,18 +720,6 @@ export class RankBattleScene extends Phaser.Scene {
 	private drawShadow({ x, y, scale }: StagePoint) {
 		this.shadows.fillStyle(0x05070f, 0.4);
 		this.shadows.fillEllipse(x, y, 116 * scale, 28 * scale);
-	}
-
-	/** How far an ally's picture is kicked back from its standing point right now. */
-	private allyKickOffset(allyId: RankAllyId): number {
-		const kickedAt = this.allyKicks.get(allyId);
-		if (kickedAt === undefined) return 0;
-		const elapsed = this.state.now - kickedAt;
-		if (elapsed < 0 || elapsed >= allyKickMs) {
-			this.allyKicks.delete(allyId);
-			return 0;
-		}
-		return -allyKickDistance * Math.sin((elapsed / allyKickMs) * Math.PI);
 	}
 
 	/** Moves a fighter's picture toward where it belongs; returns how far it still has to go. */
@@ -758,7 +764,9 @@ export class RankBattleScene extends Phaser.Scene {
 
 	private drawFoe(foe: RankFoe, glide: number) {
 		const fighter = this.foes.get(foe.unitId)!;
-		if (foe.hp === 0) return;
+		// A foe a waiting landing will fell still stands as it did before the press.
+		const unlanded = this.allies.isUnlanded(foe.unitId);
+		if (foe.hp === 0 && !unlanded) return;
 
 		// Foes face the hunters, and turn their backs only to run home.
 		const gap = this.place(fighter, foePoint(foe, this.state.now), glide, foe.stage !== 'return');
@@ -770,7 +778,9 @@ export class RankBattleScene extends Phaser.Scene {
 
 		const blocked = this.state.now < (this.blockedUntil.get(foe.unitId) ?? 0);
 		const enragedTint =
-			foe.phase === 2 ? getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor : null;
+			foe.phase === 2 && !unlanded
+				? getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor
+				: null;
 		const tint =
 			this.state.now < fighter.flashUntil ? colors.hit : blocked ? colors.shield : enragedTint;
 		if (tint === null) fighter.sprite.clearTint();
@@ -883,8 +893,12 @@ export class RankBattleScene extends Phaser.Scene {
 	private drawShot(shot: RankShot) {
 		const target = this.foes.get(shot.targetId)!;
 
-		const from = standingPoint(shot.from);
-		const start = { x: from.x, y: from.y - 70 * from.scale };
+		// An ally's arrow leaves its hand on the release frame; Grik's spear flies from over
+		// his head.
+		const from = shot.allyId
+			? this.allies.handPoint(shot.allyId, shot.from)
+			: standingPoint(shot.from);
+		const start = shot.allyId ? from : { x: from.x, y: from.y - 70 * from.scale };
 		const end = { x: target.at.x, y: target.at.y - 55 * target.at.scale };
 		const flown = Math.min(1, (this.state.now - shot.firedAt) / (shot.landsAt - shot.firedAt));
 		const key = battleEffectAssets.spear.key;
@@ -1004,16 +1018,6 @@ export class RankBattleScene extends Phaser.Scene {
 		return { sprite, actorId, size, at, clip: 'idle', clipUntil: 0, flashUntil: 0, number: null };
 	}
 
-	private createAlly(allyId: RankAllyId, spot: Spot): Phaser.GameObjects.Image {
-		const { x, y, scale } = standingPoint(spot);
-
-		return this.add
-			.image(x, y, npcPackAsset.key, allyFrames[allyId])
-			.setOrigin(0.5, 92 / npcPackAsset.cellHeight)
-			.setDisplaySize(allySize * scale, allySize * scale)
-			.setDepth(depths.actor + y);
-	}
-
 	private playClip(fighter: Fighter, clip: ActorAnimationKey, lockMs: number) {
 		fighter.clip = clip;
 		fighter.clipUntil = this.state.now + lockMs;
@@ -1058,6 +1062,9 @@ export class RankBattleScene extends Phaser.Scene {
 			}
 			return;
 		}
+		// The fight ended at a big-move press: its blow is still on its way, or the held last
+		// picture is waiting out its impact: no more steps, orders, potions or flee.
+		if (this.state.outcome && (this.allies.landingPending() || this.endHoldAt !== null)) return;
 
 		switch (command.type) {
 			case 'heal':
@@ -1104,7 +1111,13 @@ export class RankBattleScene extends Phaser.Scene {
 			targetId: pickRankTarget(this.state)?.unitId ?? null
 		};
 		const events = callRankAlly(this.state, slot);
-		if (events.length > 0) this.handleEvents(events, bigMove);
+		const pressed = events.find((event) => event.type === 'big-move');
+		if (!pressed || pressed.type !== 'big-move') return;
+
+		// The clip starts at the press; the rest of the batch waits as one landing.
+		this.allies.beginBigMove(pressed.allyId, events, bigMove);
+		// The HUD's plates and health bars change at the press.
+		this.publishHud('status.battleActive');
 	}
 
 	private useFirstHealingItem() {
@@ -1178,7 +1191,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 	/** A live return waits for the final impact to settle; a throwaway fight restarts at once. */
 	private queueLeave(fled = false) {
-		if (this.startData.throwaway || !this.pendingResult) {
+		if (this.startData.throwaway || !this.pendingResult || this.skipLeaveHold) {
 			this.leave(fled);
 			return;
 		}

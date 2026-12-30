@@ -335,17 +335,55 @@ function allyRow(row: number) {
 	}));
 }
 
+const battleAllyClips = {
+	borak: { idle: allyRow(0), attack: allyRow(1), bigMove: allyRow(2) },
+	drogg: { idle: allyRow(3), attack: allyRow(4), bigMove: allyRow(5) },
+	lirra: { idle: allyRow(6), attack: allyRow(7), bigMove: allyRow(8) }
+};
+
+type BattleAllyClipPose = keyof typeof battleAllyClips.borak;
+export type BattleAllyFrameName =
+	`${keyof typeof battleAllyClips}${Capitalize<BattleAllyClipPose>}${number}`;
+
+type BattleAllyFrameRect = { x: number; y: number; w: number; h: number };
+
+function buildAllyFrames(): Record<BattleAllyFrameName, BattleAllyFrameRect> {
+	return Object.fromEntries(
+		Object.entries(battleAllyClips).flatMap(([allyId, poses]) =>
+			Object.entries(poses).flatMap(([pose, rects]) =>
+				rects.map((rect, index) => [
+					`${allyId}${pose[0]!.toUpperCase()}${pose.slice(1)}${index}`,
+					rect
+				])
+			)
+		)
+	) as Record<BattleAllyFrameName, BattleAllyFrameRect>;
+}
+
 /** All three attacks release on the third frame (index 2). */
 export const battleAlliesAsset = {
 	key: 'battle-allies',
 	path: '/game/assets/battle-allies.png',
+	cellWidth: 192,
+	cellHeight: 192,
 	groundContactY: 188,
-	clips: {
-		borak: { idle: allyRow(0), attack: allyRow(1), bigMove: allyRow(2) },
-		drogg: { idle: allyRow(3), attack: allyRow(4), bigMove: allyRow(5) },
-		lirra: { idle: allyRow(6), attack: allyRow(7), bigMove: allyRow(8) }
-	}
+	/** Where each ally's shot leaves from, in its 192 px cell, on the release frame. */
+	handPoints: {
+		borak: { x: 176, y: 105 },
+		drogg: { x: 150, y: 100 },
+		lirra: { x: 161, y: 106 }
+	},
+	clips: battleAllyClips,
+	frames: buildAllyFrames()
 } as const;
+
+export function battleAllyFrameName(
+	allyId: keyof typeof battleAlliesAsset.clips,
+	pose: BattleAllyClipPose,
+	index: number
+): BattleAllyFrameName {
+	return `${allyId as string}${pose[0]!.toUpperCase()}${pose.slice(1)}${index}` as BattleAllyFrameName;
+}
 
 export const actorAnimationAssets: Record<ActorAnimationId, ActorAnimationAsset> = {
 	hero: buildActorAnimationAsset(
