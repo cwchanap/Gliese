@@ -244,6 +244,10 @@ export class RankBattleScene extends Phaser.Scene {
 	private leaving = false;
 	private pendingResult: BattleResult | null = null;
 	private appliedSaveState: SaveState | null = null;
+	/** True once Grik's defeat is decided and he is drawn fallen. */
+	private heroFell = false;
+	/** A flee that completed while a blow was on its way: it lands first, then the end. */
+	private fledWhileWaiting = false;
 	private removeListeners = () => {};
 
 	constructor() {
@@ -284,6 +288,8 @@ export class RankBattleScene extends Phaser.Scene {
 		this.leaving = false;
 		this.pendingResult = null;
 		this.appliedSaveState = null;
+		this.heroFell = false;
+		this.fledWhileWaiting = false;
 
 		this.cameras.main.setBackgroundColor('#0b0d22');
 		this.backdrop = paintBattleStage(this, data.fightId);
@@ -343,6 +349,7 @@ export class RankBattleScene extends Phaser.Scene {
 		if (!this.state) {
 			return;
 		}
+		const fightOver = this.state.outcome !== null || this.fledWhileWaiting;
 		if (this.finished) {
 			this.updatePendingLeave();
 			// A landing still waiting keeps drawing even after the fight ended (a flee that
@@ -363,7 +370,7 @@ export class RankBattleScene extends Phaser.Scene {
 		if (landed) {
 			this.handleEvents(landed.events, landed.bigMove);
 			this.publishHud('status.battleActive');
-			if (this.state.outcome) {
+			if (fightOver) {
 				// The blow and the end of the fight are two moments: hold the last picture,
 				// then the summary, the return or the restart comes once.
 				this.endHoldAt = this.allies.clock + finalImpactHoldMs;
@@ -377,18 +384,37 @@ export class RankBattleScene extends Phaser.Scene {
 				this.endHoldAt = null;
 				// The blow already had its hold: end the fight without a second one.
 				this.skipLeaveHold = true;
-				this.finish(this.state.outcome!);
+				if (this.fledWhileWaiting) this.finishBattle('fled');
+				else this.finish(this.state.outcome!);
 			}
+			return;
+		}
+
+		// A flee that completed while a blow was on its way: keep drawing, take no input,
+		// and hold after the blow instead of finishing now.
+		if (this.fledWhileWaiting) {
+			this.draw(delta);
 			return;
 		}
 
 		this.readActionKeys();
 		const { fled, events } = stepRankFrame(this.state, this.fleeChannel, this.readInput(), delta);
 		if (fled) {
+			if (this.allies.landingPending() || landed) {
+				// The blow must land first: record the flee and hold after it, then end once.
+				this.fledWhileWaiting = true;
+				if (!this.allies.landingPending() && this.endHoldAt === null) {
+					this.endHoldAt = this.allies.clock + finalImpactHoldMs;
+				}
+				this.draw(delta);
+				return;
+			}
 			this.finishBattle('fled');
 			return;
 		}
 		this.handleEvents(this.allies.splitEvents(events));
+		// A defeat decided while a landing waits is shown at once, not after wait and hold.
+		if (this.state.outcome === 'defeat') this.showHeroFall();
 		this.draw(delta);
 
 		// A landing still waiting for its blow keeps an ended fight on the stage.
@@ -689,15 +715,17 @@ export class RankBattleScene extends Phaser.Scene {
 		const { state } = this;
 		const glide = delta > 0 ? 1 - Math.exp(-delta / glideMs) : 1;
 
-		drawFloor(this.floor, state);
+		// A foe a waiting landing will fell shows as it did before the press — the floor too.
+		const foes = state.foes.map((foe) => this.allies.unlandedFoe(foe.unitId) ?? foe);
+		drawFloor(this.floor, { ...state, foes });
 		this.shadows.clear();
 		this.marks.clear();
 		this.used = 0;
 
 		this.drawHero(glide);
-		for (const foe of state.foes) this.drawFoe(foe, this.foeGlide(foe, delta, glide));
+		for (const foe of foes) this.drawFoe(foe, this.foeGlide(foe, delta, glide));
 		for (const ally of state.allies) this.drawShadow(standingPoint(ally.spot));
-		this.allies.draw(state.allies);
+		this.allies.draw(state.allies, this.state.outcome !== null || this.fledWhileWaiting);
 		for (const trap of state.traps) this.drawTrap(trap);
 		for (const shot of state.shots) this.drawShot(shot);
 		for (let index = this.used; index < this.pool.length; index += 1) {
@@ -749,6 +777,8 @@ export class RankBattleScene extends Phaser.Scene {
 		this.drawShadow(hero.at);
 		this.setClip(hero, gap > 4 ? 'walk' : 'idle');
 
+		// He lies fallen once his defeat is decided: no flash, stagger or walk comes back.
+		if (this.heroFell) return;
 		const staggered = state.now < state.hero.staggeredUntil;
 		if (state.now < hero.flashUntil) hero.sprite.setTint(colors.hit);
 		else if (staggered) hero.sprite.setTint(colors.staggered);
@@ -758,43 +788,46 @@ export class RankBattleScene extends Phaser.Scene {
 	/** A run covers the ground evenly and is over exactly when its hit, or the snare, lands. */
 	private foeGlide(foe: RankFoe, delta: number, glide: number): number {
 		const { now } = this.state;
-		if (foe.stage === 'run') return delta / (foe.stageEndsAt - now + delta);
+		if (foe.stage === 'run') {
+			// A stale deadline (the rules stopped stepping a slain foe) must not fling it.
+			return Math.min(1, Math.max(0, delta / (foe.stageEndsAt - now + delta)));
+		}
 		return foe.stage !== 'home' && foe.stageStartedAt === now ? 1 : glide;
 	}
 
 	private drawFoe(foe: RankFoe, glide: number) {
 		const fighter = this.foes.get(foe.unitId)!;
-		// A foe a waiting landing will fell still stands as it did before the press.
-		const unlanded = this.allies.isUnlanded(foe.unitId);
-		if (foe.hp === 0 && !unlanded) return;
-
-		// Foes face the hunters, and turn their backs only to run home.
-		const gap = this.place(fighter, foePoint(foe, this.state.now), glide, foe.stage !== 'return');
-		this.drawShadow(fighter.at);
-		this.setClip(
-			fighter,
-			foe.stage === 'run' || foe.stage === 'return' || gap > 4 ? 'walk' : 'idle'
-		);
-
-		const blocked = this.state.now < (this.blockedUntil.get(foe.unitId) ?? 0);
-		const enragedTint =
-			foe.phase === 2 && !unlanded
-				? getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor
-				: null;
-		const tint =
-			this.state.now < fighter.flashUntil ? colors.hit : blocked ? colors.shield : enragedTint;
-		if (tint === null) fighter.sprite.clearTint();
-		else fighter.sprite.setTint(tint);
-
+		if (foe.hp === 0) return;
+		// A foe a waiting landing will fell keeps everything it had before the press: its
+		// picture holds still, and only the marks are drawn afresh.
+		const still = this.allies.isUnlanded(foe.unitId);
 		const standing = foe.stage === 'recovery' || foe.stage === 'held';
 		const inTheWay = standing && standsBefore(foe.spot, this.state.hero.spot);
-		fighter.sprite.setAlpha(inTheWay ? inTheWayAlpha : 1);
-
-		const targeted = pickRankTarget(this.state) === foe;
+		const targeted = pickRankTarget(this.state)?.unitId === foe.unitId;
 		// Over a beast that stands before Grik the marks would sit on his face: put them beside it.
 		const markX = fighter.at.x + (inTheWay ? fighter.size * fighter.at.scale * 0.45 : 0);
+
+		if (!still) {
+			// Foes face the hunters, and turn their backs only to run home.
+			const gap = this.place(fighter, foePoint(foe, this.state.now), glide, foe.stage !== 'return');
+			this.setClip(
+				fighter,
+				foe.stage === 'run' || foe.stage === 'return' || gap > 4 ? 'walk' : 'idle'
+			);
+
+			const blocked = this.state.now < (this.blockedUntil.get(foe.unitId) ?? 0);
+			const enragedTint =
+				foe.phase === 2 ? getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor : null;
+			const tint =
+				this.state.now < fighter.flashUntil ? colors.hit : blocked ? colors.shield : enragedTint;
+			if (tint === null) fighter.sprite.clearTint();
+			else fighter.sprite.setTint(tint);
+			fighter.sprite.setAlpha(inTheWay ? inTheWayAlpha : 1);
+		}
+		this.drawShadow(fighter.at);
+
 		if (isShieldUp(foe)) this.drawShield(fighter);
-		if (foe.stage === 'windup') this.drawWindup(foe, fighter, targeted);
+		if (foe.stage === 'windup') this.drawWindup(foe, fighter, targeted, still);
 		if (foe.stage === 'held') this.drawHold(foe, fighter, markX);
 		if (targeted) this.drawTargetMark(fighter, markX);
 	}
@@ -813,12 +846,15 @@ export class RankBattleScene extends Phaser.Scene {
 		this.marks.strokePath();
 	}
 
-	/** The foe about to go crouches and shivers under an amber "!". */
-	private drawWindup(foe: RankFoe, fighter: Fighter, targeted: boolean) {
+	/** The foe about to go crouches and shivers under an amber "!"; a frozen one keeps its
+	 *  crouch from before the press and only the mark is redrawn. */
+	private drawWindup(foe: RankFoe, fighter: Fighter, targeted: boolean, still: boolean) {
 		const { sprite, size, at } = fighter;
 		const drawn = size * at.scale;
-		sprite.setDisplaySize(drawn * 1.08, drawn * 0.88);
-		if (!get(motionReduced)) sprite.x += Math.sin(this.state.now / 22) * 3 * at.scale;
+		if (!still) {
+			sprite.setDisplaySize(drawn * 1.08, drawn * 0.88);
+			if (!get(motionReduced)) sprite.x += Math.sin(this.state.now / 22) * 3 * at.scale;
+		}
 
 		// Just over the head, or over the target mark when it wears one. In the back rank it
 		// leans outward, clear of the foe one lane further back.
@@ -1062,9 +1098,14 @@ export class RankBattleScene extends Phaser.Scene {
 			}
 			return;
 		}
-		// The fight ended at a big-move press: its blow is still on its way, or the held last
-		// picture is waiting out its impact: no more steps, orders, potions or flee.
-		if (this.state.outcome && (this.allies.landingPending() || this.endHoldAt !== null)) return;
+		// The fight ended at a big-move press, or a flee is waiting out a landing: its blow
+		// is still on its way, or the held last picture is waiting out its impact: no more
+		// steps, orders, potions or flee.
+		if (
+			(this.state.outcome || this.fledWhileWaiting) &&
+			(this.allies.landingPending() || this.endHoldAt !== null)
+		)
+			return;
 
 		switch (command.type) {
 			case 'heal':
@@ -1106,16 +1147,26 @@ export class RankBattleScene extends Phaser.Scene {
 
 	/** Key 1 or 2 calls that ally card's big move when Nerve can pay for it. */
 	private callAlly(slot: 0 | 1) {
+		// One landing at a time: a call during a waiting landing is ignored, so the first
+		// blow keeps its batch and the Nerve is not spent.
+		if (this.allies.landingPending()) return;
 		const bigMove = {
 			living: this.state.foes.filter((foe) => foe.hp > 0).map((foe) => foe.unitId),
 			targetId: pickRankTarget(this.state)?.unitId ?? null
 		};
+		// How the foes the blow will fell looked before the rules applied it: the landing
+		// draws them so until the blow lands.
+		const before = new Map(
+			this.state.foes
+				.filter((foe) => foe.hp > 0)
+				.map((foe) => [foe.unitId, { ...foe, lit: [...foe.lit] }])
+		);
 		const events = callRankAlly(this.state, slot);
 		const pressed = events.find((event) => event.type === 'big-move');
 		if (!pressed || pressed.type !== 'big-move') return;
 
 		// The clip starts at the press; the rest of the batch waits as one landing.
-		this.allies.beginBigMove(pressed.allyId, events, bigMove);
+		this.allies.beginBigMove(pressed.allyId, events, bigMove, before);
 		// The HUD's plates and health bars change at the press.
 		this.publishHud('status.battleActive');
 	}
@@ -1147,12 +1198,17 @@ export class RankBattleScene extends Phaser.Scene {
 			const seconds = (this.state.now / 1000).toFixed(1);
 			console.info(`[battleTest] ${this.startData.fightId}: ${outcome} in ${seconds} s`);
 		}
-		if (outcome === 'defeat') {
-			// The field freezes here: the last blow's flash must not stay on him.
-			this.hero.sprite.clearTint();
-			this.playClip(this.hero, 'dead', Number.POSITIVE_INFINITY);
-		}
+		if (outcome === 'defeat') this.showHeroFall();
 		this.finishBattle(outcome);
+	}
+
+	/** Defeat is decided: lay Grik down now and keep him drawn that way. Idempotent. */
+	private showHeroFall() {
+		if (this.heroFell) return;
+		this.heroFell = true;
+		// The field freezes here: the last blow's flash must not stay on him.
+		this.hero.sprite.clearTint();
+		this.playClip(this.hero, 'dead', Number.POSITIVE_INFINITY);
 	}
 
 	/**

@@ -5,7 +5,7 @@ import {
 	battleAllyFrameName,
 	type BattleAllyFrameName
 } from '$lib/game/content/assets';
-import type { RankAlly, RankEvent } from '$lib/game/core/rank-battle/battle';
+import type { RankAlly, RankEvent, RankFoe } from '$lib/game/core/rank-battle/battle';
 import type { Spot } from '$lib/game/core/rank-battle/board';
 import type { RankAllyId } from '$lib/game/core/rank-battle/tuning';
 import { standingPoint, type StagePoint } from './battle-stage';
@@ -74,6 +74,10 @@ export class BattleAllies {
 	private sprites = new Map<RankAllyId, AllySprite>();
 	private landing: Landing | null = null;
 	private fightNow = 0;
+	/** True once the fight is decided: a wind-up no longer re-enters, the ally idles. */
+	private fightOver = false;
+	/** How each living foe looked before the press that started the waiting landing. */
+	private before: ReadonlyMap<string, RankFoe> = new Map();
 
 	create(scene: Phaser.Scene, allyId: RankAllyId): void {
 		const sprite = scene.add.sprite(
@@ -98,7 +102,8 @@ export class BattleAllies {
 	beginBigMove(
 		allyId: RankAllyId,
 		events: RankEvent[],
-		bigMove: { living: string[]; targetId: string | null }
+		bigMove: { living: string[]; targetId: string | null },
+		before: ReadonlyMap<string, RankFoe>
 	): void {
 		const ally = this.sprites.get(allyId);
 		if (ally) {
@@ -112,18 +117,21 @@ export class BattleAllies {
 			})
 		);
 		this.landing = { landsAt: this.clock + bigMoveLandMs, foes, events, bigMove };
+		this.before = before;
 	}
 
 	/** The shot went out: the release pose shows, and the shot leaves the hand. */
 	release(allyId: RankAllyId): void {
 		const ally = this.sprites.get(allyId);
 		if (!ally) return;
-		ally.releaseUntil = this.clock + releaseMs;
 		if (ally.bigMoveFrom !== null && this.clock < ally.bigMoveUntil) {
-			// The release pose replaces the big move's picture for this frame; the clip's
-			// timing is elapsed-based, so it goes on from where it would have been.
+			// A shot inside a big move shows the release pose for the launching frame only;
+			// the clip goes on from where it would have been, so no timed attack release
+			// may surface after it ends.
 			ally.overrideFrame = battleAllyFrameName(allyId, 'attack', 2);
+			return;
 		}
+		ally.releaseUntil = this.clock + releaseMs;
 	}
 
 	/** One frame. Advances the module's own clock; lands a due landing once. */
@@ -157,6 +165,12 @@ export class BattleAllies {
 		return this.landing?.foes.has(unitId) ?? false;
 	}
 
+	/** How a foe a waiting landing will fell looked before the press; null once it landed. */
+	unlandedFoe(unitId: string): RankFoe | null {
+		if (!this.landing?.foes.has(unitId)) return null;
+		return this.before.get(unitId) ?? null;
+	}
+
 	landingPending(): boolean {
 		return this.landing !== null;
 	}
@@ -173,8 +187,10 @@ export class BattleAllies {
 		};
 	}
 
-	/** One drawn frame: every ally stands on its spot in its current pose. */
-	draw(allies: readonly RankAlly[]): void {
+	/** One drawn frame: every ally stands on its spot in its current pose. Once the fight
+	 *  is decided a wind-up no longer re-enters: the ally idles instead. */
+	draw(allies: readonly RankAlly[], fightOver = false): void {
+		this.fightOver = fightOver;
 		for (const ally of allies) {
 			const entry = this.sprites.get(ally.allyId);
 			if (!entry) continue;
@@ -212,8 +228,10 @@ export class BattleAllies {
 		}
 		// The wind-up follows the rules' own schedule: it starts 200 ms before the shot is
 		// due, and a shot with no target never comes, so the ally returns to idle at due.
+		// Once the fight is decided the clock freezes, so a due wind-up would hang there:
+		// the ally idles instead.
 		const dueAt = ally.nextShotAt;
-		if (this.fightNow >= dueAt - allyWindupMs && this.fightNow < dueAt) {
+		if (!this.fightOver && this.fightNow >= dueAt - allyWindupMs && this.fightNow < dueAt) {
 			const elapsed = this.fightNow - (dueAt - allyWindupMs);
 			const index = Math.min(1, Math.floor(elapsed / windupFrameMs));
 			return battleAllyFrameName(allyId, 'attack', index);

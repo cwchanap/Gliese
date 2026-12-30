@@ -14,7 +14,11 @@ import {
 import { dreamLight } from '$lib/game/content/lighting';
 import { rankEncounterIds, rankPacks, type RankEncounterId } from '$lib/game/content/rank-battle';
 import { getBattleEnemyDefinition, type BattleStartPayload } from '$lib/game/core/battle';
-import { battleHudBands } from '$lib/game/core/battle-presentation';
+import {
+	battleHudBands,
+	startFleeChannel,
+	type FleeChannelState
+} from '$lib/game/core/battle-presentation';
 import {
 	startRankBattle,
 	type FoeStage,
@@ -1237,6 +1241,15 @@ describe('the allies on stage', () => {
 		expect(shadows()).toHaveLength(3);
 	});
 
+	it('shoots from the hand points the spec pins, in the 192 px cell', () => {
+		expect(battleAlliesAsset.cellWidth).toBe(192);
+		expect(battleAlliesAsset.handPoints).toEqual({
+			borak: { x: 176, y: 105 },
+			drogg: { x: 150, y: 100 },
+			lirra: { x: 161, y: 106 }
+		});
+	});
+
 	it('shows the release pose on each of two allies when both loose arrows, and settles both back', () => {
 		const fight = openFight('dream-wolf');
 		until(fight, () => fight.state().shots.filter((shot) => shot.by === 'ally').length >= 2);
@@ -1442,17 +1455,15 @@ describe('the big move lands late', () => {
 	/** The blow lands under 200 ms after the press, on the scene's own frame clock. */
 	const blowAt = 200;
 
-	it('a shot appears on the release frame, and nothing of a big move shows before the blow', () => {
+	it('a shot appears on the release frame', () => {
 		const fight = openFight('wildwood-wolves-climb');
 		let windUpSeen = false;
 		let shotSeen = false;
-		const bigMoveFrames: string[] = [];
 
 		for (let elapsed = 0; elapsed < 2_000 && !shotSeen; elapsed += frameMs) {
 			play(fight, frameMs);
 			const pose = poseOf(lirra());
 			if (pose.startsWith('lirraAttack')) windUpSeen = true;
-			if (pose.includes('BigMove')) bigMoveFrames.push(pose);
 			if (fight.state().shots.some((shot) => shot.by === 'ally')) {
 				shotSeen = true;
 				// The wind-up led up to it, and the shot is in the air on the release frame.
@@ -1463,7 +1474,34 @@ describe('the big move lands late', () => {
 		}
 
 		expect(shotSeen).toBe(true);
-		expect(bigMoveFrames).toEqual([]);
+	});
+
+	it('nothing of a called big move shows before its blow', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callSecond);
+
+		// Frame by frame up to the blow: no slam number, no gold dust, no shake, no flash.
+		for (let elapsed = frameMs; elapsed < blowAt - 2 * frameMs; elapsed += frameMs) {
+			play(fight, frameMs);
+			expect(numbers().some((label) => label.text === '-40')).toBe(false);
+			expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+				false
+			);
+			expect(mainCamera.shake).not.toHaveBeenCalled();
+			expect(foeSprite(0).tint).toBeNull();
+		}
+
+		play(fight, 2 * frameMs);
+
+		// Then the blow lands all of it at once.
+		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+		expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+			true
+		);
+		expect(mainCamera.shake).toHaveBeenCalled();
 	});
 
 	it('waits with a wolf at 2 HP: the rain lands first, then the arrow that killed it and one fall; other foes are not delayed', () => {
@@ -1564,6 +1602,43 @@ describe('the big move lands late', () => {
 
 		play(fight, blowAt - frameMs);
 		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+
+		// Past the clip's end the attack release must not resurface: the shot's pose was
+		// for the launching frame only, and the big move holds its last frame to the end.
+		for (let elapsed = 0; elapsed < 200; elapsed += frameMs) {
+			play(fight, frameMs);
+			expect(releasePoses('drogg')).not.toContain(poseOf(drogg()));
+		}
+		expect(poseOf(drogg())).toBe('droggIdle0');
+	});
+
+	it('a shot due inside the tail of the clip shows the release pose once, and the clip carries on', () => {
+		const fight = openFight('boar-king');
+		const state = fight.state();
+		state.nerve = 3;
+		state.allies[0]!.nextShotAt = state.now + 300;
+
+		tap(fight, actionKeys.callFirst);
+		expect(poseOf(drogg())).toMatch(/^droggBigMove/);
+
+		until(fight, () => fight.state().shots.some((shot) => shot.by === 'ally'));
+
+		// The shot launches inside the clip: the release pose shows for that frame only,
+		// and the arrow leaves the hand (drawn after Grik's own spear, if he threw too).
+		expect(releasePoses('drogg')).toContain(poseOf(drogg()));
+		expectAt(
+			shown(battleEffectAssets.spear.key).at(-1)!,
+			handPointOf('drogg', state.allies[0]!.spot)
+		);
+
+		// The big move's clip carries on and holds its last frame; the timed attack
+		// release never resurfaces after the clip ends.
+		play(fight, frameMs);
+		expect(poseOf(drogg())).toMatch(/^droggBigMove/);
+		for (let elapsed = 2 * frameMs; elapsed < 260; elapsed += frameMs) {
+			play(fight, frameMs);
+			expect(releasePoses('drogg')).not.toContain(poseOf(drogg()));
+		}
 	});
 
 	it('a Silverpine win shows its number and fall with the battle HUD up, then one exit, and input in between does nothing', () => {
@@ -1585,7 +1660,32 @@ describe('the big move lands late', () => {
 		expect(active().enemies.every((plate) => plate.hp === 0)).toBe(true);
 		expect(fight.mock.scene.start).not.toHaveBeenCalled();
 
-		play(fight, blowAt);
+		// Input in the landing's wait does nothing either: no orders, snares, pins, calls,
+		// flees or steps.
+		const waiting = {
+			orders: state.allies.map((ally) => ally.order),
+			snares: state.snares,
+			traps: state.traps.length,
+			pinned: state.pinnedId,
+			spot: { ...state.hero.spot }
+		};
+		hud.dispatch({ type: 'battle-cycle-order' });
+		hud.dispatch({ type: 'battle-cycle-target', direction: 1 });
+		hud.dispatch({ type: 'battle-flee' });
+		cursorKeys.up.justDown = true;
+		tap(fight, actionKeys.order);
+		tap(fight, actionKeys.snare);
+		tap(fight, actionKeys.nextTarget);
+		tap(fight, actionKeys.callSecond);
+		tap(fight, actionKeys.flee);
+		play(fight, blowAt - 6 * frameMs);
+		expect(state.allies.map((ally) => ally.order)).toEqual(waiting.orders);
+		expect(state.snares).toBe(waiting.snares);
+		expect(state.traps).toHaveLength(waiting.traps);
+		expect(state.pinnedId).toBe(waiting.pinned);
+		expect(state.hero.spot).toEqual(waiting.spot);
+
+		play(fight, frameMs);
 
 		// The blow: numbers and falls, with the battle HUD still up.
 		expect(numbers().filter((label) => label.text === '-40')).toHaveLength(3);
@@ -1637,7 +1737,20 @@ describe('the big move lands late', () => {
 		expect(isFinished(fight)).toBe(false);
 		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
 
-		play(fight, blowAt);
+		// Input in the landing's wait does nothing: no orders, snares, calls or flees.
+		hud.dispatch({ type: 'battle-cycle-order' });
+		hud.dispatch({ type: 'battle-flee' });
+		tap(fight, actionKeys.order);
+		tap(fight, actionKeys.snare);
+		tap(fight, actionKeys.callSecond);
+		tap(fight, actionKeys.flee);
+		play(fight, blowAt - 5 * frameMs);
+		expect(state.snares).toBe(3);
+		expect(state.traps).toHaveLength(0);
+		expect(state.nerve).toBe(0);
+		expect(state.allies.map((ally) => ally.order)).toEqual(['held', 'held']);
+
+		play(fight, frameMs);
 
 		expect(numbers().some((label) => label.text === '-40')).toBe(true);
 		expect(foeSprite(0).play).toHaveBeenLastCalledWith(clip('forestWolf', 'dead'));
@@ -1652,6 +1765,223 @@ describe('the big move lands late', () => {
 
 		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
 		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+	});
+
+	it('a charging wolf the rain will fell holds its pre-press spot, lit tile and all, until the blow', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		const wolf = state.foes[0]!;
+		wolf.hp = 30;
+		// Mid-charge, its deadline inside the landing's wait, with Grik's tile lit.
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 150;
+		wolf.spot = state.hero.spot;
+		wolf.lit = [state.hero.spot];
+		play(fight, frameMs);
+		const x = foeSprite(0).x;
+		const y = foeSprite(0).y;
+		expect(Number.isFinite(x)).toBe(true);
+
+		tap(fight, actionKeys.callFirst);
+		expect(wolf.hp).toBe(0);
+
+		// Frame by frame through the landing: it stands at its pre-press spot, finite and
+		// unmoved, its lit tile still burning, with no fall before the blow.
+		for (let elapsed = frameMs; elapsed < blowAt - 2 * frameMs; elapsed += frameMs) {
+			play(fight, frameMs);
+			expect(Number.isFinite(foeSprite(0).x)).toBe(true);
+			expect(Number.isFinite(foeSprite(0).y)).toBe(true);
+			expect(foeSprite(0).x).toBe(x);
+			expect(foeSprite(0).y).toBe(y);
+			expect(tileColors(floor(), state.hero.spot)).toContain(floorColors.lit);
+			expect(foeSprite(0).play).not.toHaveBeenCalledWith(clip('forestWolf', 'dead'));
+		}
+
+		play(fight, 2 * frameMs);
+
+		// The blow: the rain's numbers and the fall, and the lit tile goes out.
+		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+		expect(foeSprite(0).play).toHaveBeenLastCalledWith(clip('forestWolf', 'dead'));
+		expect(tileColors(floor(), state.hero.spot)).not.toContain(floorColors.lit);
+	});
+
+	it('shows the fall of Grik as soon as a defeat is decided during a landing wait, and holds it to the one exit', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('dream-wolf', undefined, { live: true });
+		const state = fight.state();
+		state.nerve = 3;
+		state.hero.hp = 1;
+		const wolf = state.foes[0]!;
+		// Mid-charge onto Grik's tile, landing its hit inside the landing's wait.
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 40;
+		wolf.spot = state.hero.spot;
+		wolf.lit = [state.hero.spot];
+
+		tap(fight, actionKeys.callFirst);
+		play(fight, 50);
+
+		// The defeat is decided in the wait: he lies fallen at once, with no flash on him.
+		expect(state.outcome).toBe('defeat');
+		expect(grik.play).toHaveBeenLastCalledWith(clip('hero', 'dead'));
+		expect(grik.tint).toBeNull();
+		expect(isFinished(fight)).toBe(false);
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+
+		play(fight, 130);
+
+		// The blow lands (the rain), and the fall is still held.
+		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+		expect(grik.play).toHaveBeenLastCalledWith(clip('hero', 'dead'));
+		expect(grik.tint).toBeNull();
+
+		play(fight, finalImpactHoldMs - frameMs);
+
+		// Held through the end hold: fallen, untinted, and not yet gone.
+		expect(grik.play).toHaveBeenLastCalledWith(clip('hero', 'dead'));
+		expect(grik.tint).toBeNull();
+		expect(fight.mock.scene.start).not.toHaveBeenCalled();
+
+		play(fight, 2 * frameMs);
+
+		expect(fight.mock.scene.start).toHaveBeenCalledTimes(1);
+		expect(fight.mock.scene.start).toHaveBeenCalledWith(
+			WorldScene.key,
+			expect.objectContaining({
+				reason: 'battle-result',
+				battleResult: expect.objectContaining({ outcome: 'defeat' })
+			})
+		);
+	});
+
+	it('a flee that completes during a landing wait lands the blow first, holds, then restarts once', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('silverpine-wolves-bridge');
+		const scene = fight.scene as unknown as { fleeChannel: FleeChannelState };
+		const state = fight.state();
+		state.nerve = 3;
+		// A spear already in the air fells the second wolf a frame after the press; its
+		// fall waits behind the landing too.
+		state.foes[1]!.hp = state.hero.attack;
+		state.shots.push({
+			by: 'hero',
+			from: state.hero.spot,
+			targetId: state.foes[1]!.unitId,
+			firedAt: state.now,
+			landsAt: state.now + frameMs
+		});
+
+		tap(fight, actionKeys.callFirst);
+		// A channel short enough to finish inside the landing's wait.
+		scene.fleeChannel = startFleeChannel(state.now, 60);
+
+		play(fight, 60);
+
+		// The flee is up, but nothing ends: the fight keeps drawing, the blow on its way.
+		expect(isFinished(fight)).toBe(false);
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+		expect(numbers()).toEqual([]);
+
+		play(fight, 120);
+
+		// The blow first: the rain's numbers and the spear's fall, with the HUD still up.
+		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+		expect(foeSprite(1).play).toHaveBeenLastCalledWith(clip('forestWolf', 'dead'));
+		expect(latest().battle.phase).toBe('active');
+		expect(isFinished(fight)).toBe(false);
+
+		play(fight, finalImpactHoldMs - frameMs);
+		expect(fight.mock.scene.restart).not.toHaveBeenCalled();
+
+		play(fight, frameMs);
+
+		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
+		expect(sounds()).toContain('flee');
+	});
+
+	it('a live fled fight holds after the blow and returns once, with no second hold', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('silverpine-wolves-bridge', undefined, { live: true });
+		const scene = fight.scene as unknown as { fleeChannel: FleeChannelState };
+		const state = fight.state();
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callFirst);
+		scene.fleeChannel = startFleeChannel(state.now, 60);
+		play(fight, blowAt);
+
+		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+		expect(isFinished(fight)).toBe(false);
+
+		play(fight, finalImpactHoldMs);
+
+		expect(fight.mock.scene.start).toHaveBeenCalledTimes(1);
+		expect(fight.mock.scene.start).toHaveBeenCalledWith(
+			WorldScene.key,
+			expect.objectContaining({
+				reason: 'battle-result',
+				battleResult: expect.objectContaining({ outcome: 'fled' }),
+				recentlyFled: { encounterId: 'silverpine-wolves-bridge' }
+			})
+		);
+
+		// No second hold: it is already gone.
+		play(fight, 1_000);
+		expect(fight.mock.scene.start).toHaveBeenCalledTimes(1);
+	});
+
+	it('ignores a second big-move call while a landing waits: no Nerve spent, first blow intact', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callFirst);
+		// Nerve comes back inside the wait, and the other ally's key is pressed.
+		state.nerve = 3;
+		tap(fight, actionKeys.callSecond);
+
+		expect(state.nerve).toBe(3);
+
+		play(fight, blowAt);
+
+		// The first landing still shows: the rain's arrows, not Borak's slam.
+		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+		const arrowFalls = vi
+			.mocked(fight.mock.tweens.add)
+			.mock.calls.filter(
+				([config]) =>
+					(config as { targets?: { texture?: string } }).targets?.texture ===
+					battleEffectAssets.spear.key
+			);
+		expect(arrowFalls.length).toBeGreaterThanOrEqual(3);
+		expect(mainCamera.shake).not.toHaveBeenCalled();
+	});
+
+	it('an ally the big move was not called for idles once the fight is decided', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+		state.foes[0]!.hp = 20;
+		state.foes[0]!.hpFloor = 0;
+		// Borak's next shot falls due inside the wind-up window while the press freezes
+		// the clock: without the gate he would hang in an attack wind-up for ever.
+		state.allies[1]!.nextShotAt = state.now + 100;
+
+		tap(fight, actionKeys.callFirst);
+
+		expect(state.outcome).toBe('victory');
+		expect(poseOf(borak())).toBe('borakIdle0');
+
+		play(fight, blowAt);
+		expect(poseOf(borak())).toBe('borakIdle0');
+
+		play(fight, finalImpactHoldMs);
+		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
+		expect(poseOf(borak())).toBe('borakIdle0');
 	});
 });
 
