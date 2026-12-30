@@ -73,14 +73,36 @@ describe('starter pack asset frames', () => {
 describe('battle stage painting metadata', () => {
 	it('defines the five stage paintings', () => {
 		expect(battleStageAssets).toEqual({
-			wildwood: { key: 'battle-stage-wildwood', path: '/game/assets/battle-stages/wildwood.jpg' },
-			mistfen: { key: 'battle-stage-mistfen', path: '/game/assets/battle-stages/mistfen.jpg' },
+			wildwood: {
+				key: 'battle-stage-wildwood',
+				path: '/game/assets/battle-stages/wildwood.jpg',
+				width: 2560,
+				height: 1440
+			},
+			mistfen: {
+				key: 'battle-stage-mistfen',
+				path: '/game/assets/battle-stages/mistfen.jpg',
+				width: 2560,
+				height: 1440
+			},
 			silverpine: {
 				key: 'battle-stage-silverpine',
-				path: '/game/assets/battle-stages/silverpine.jpg'
+				path: '/game/assets/battle-stages/silverpine.jpg',
+				width: 2560,
+				height: 1440
 			},
-			sundrop: { key: 'battle-stage-sundrop', path: '/game/assets/battle-stages/sundrop.jpg' },
-			tunnel: { key: 'battle-stage-tunnel', path: '/game/assets/battle-stages/tunnel.jpg' }
+			sundrop: {
+				key: 'battle-stage-sundrop',
+				path: '/game/assets/battle-stages/sundrop.jpg',
+				width: 2560,
+				height: 1440
+			},
+			tunnel: {
+				key: 'battle-stage-tunnel',
+				path: '/game/assets/battle-stages/tunnel.jpg',
+				width: 2560,
+				height: 1440
+			}
 		});
 	});
 });

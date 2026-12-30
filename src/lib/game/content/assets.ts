@@ -67,14 +67,36 @@ export const terrainFrameOrder: TerrainTileFrameName[] = [
 
 /** The five stage paintings behind the two-squad battle; keys mirror `rankStages`. */
 export const battleStageAssets = {
-	wildwood: { key: 'battle-stage-wildwood', path: '/game/assets/battle-stages/wildwood.jpg' },
-	mistfen: { key: 'battle-stage-mistfen', path: '/game/assets/battle-stages/mistfen.jpg' },
+	wildwood: {
+		key: 'battle-stage-wildwood',
+		path: '/game/assets/battle-stages/wildwood.jpg',
+		width: 2560,
+		height: 1440
+	},
+	mistfen: {
+		key: 'battle-stage-mistfen',
+		path: '/game/assets/battle-stages/mistfen.jpg',
+		width: 2560,
+		height: 1440
+	},
 	silverpine: {
 		key: 'battle-stage-silverpine',
-		path: '/game/assets/battle-stages/silverpine.jpg'
+		path: '/game/assets/battle-stages/silverpine.jpg',
+		width: 2560,
+		height: 1440
 	},
-	sundrop: { key: 'battle-stage-sundrop', path: '/game/assets/battle-stages/sundrop.jpg' },
-	tunnel: { key: 'battle-stage-tunnel', path: '/game/assets/battle-stages/tunnel.jpg' }
+	sundrop: {
+		key: 'battle-stage-sundrop',
+		path: '/game/assets/battle-stages/sundrop.jpg',
+		width: 2560,
+		height: 1440
+	},
+	tunnel: {
+		key: 'battle-stage-tunnel',
+		path: '/game/assets/battle-stages/tunnel.jpg',
+		width: 2560,
+		height: 1440
+	}
 } as const;
 
 export type BattleStageId = keyof typeof battleStageAssets;
@@ -283,9 +305,33 @@ function buildActorAnimationAsset(
 }
 
 /**
- * Effect art shared by the two-squad battle (kept in the DVC-managed
- * `snare-battle` asset directory). Each image is stored at twice the size it is
- * drawn; `frameWidth`/`frameHeight` mark a one-row strip of animation frames.
+ * One battle-effect strip: everything the loader, the animations and the drawing
+ * read — the cell size, the frame count, the strip's animation speed, where the
+ * picture sits on the battle spot (cell pixels, from the art brief), and the
+ * drawn size as a fraction of the file.
+ */
+export interface BattleEffectStrip {
+	readonly key: string;
+	readonly path: string;
+	readonly frameWidth: number;
+	readonly frameHeight: number;
+	/** Frames in the one-row strip. */
+	readonly frames: number;
+	/** Animation speed in frames per second; single frames never animate. */
+	readonly frameRate: number;
+	/** The placement point on the battle spot, in cell pixels. */
+	readonly placement: { x: number; y: number };
+	/** Drawn width as a fraction of the file; null when drawn to a target width. */
+	readonly drawnScale: number | null;
+}
+
+/**
+ * Effect art shared by the two-squad battle: the original pictures in the
+ * DVC-managed `snare-battle` directory, and the placed effects of the design's
+ * table in `battle-effects`. Every strip carries its cell size, frame count,
+ * speed, placement point (from the art brief; the cell centre where it gives
+ * none) and drawn scale (from the plan's starting sizes; snap is drawn to the
+ * target width instead, so it carries null).
  */
 export const battleEffectAssets = {
 	ropeCoilWolf: {
@@ -301,19 +347,135 @@ export const battleEffectAssets = {
 		key: 'snare-hit-spark',
 		path: '/game/assets/snare-battle/hit-spark.png',
 		frameWidth: 96,
-		frameHeight: 96
+		frameHeight: 96,
+		frames: 4,
+		frameRate: 24
 	},
 	backHitSpark: {
 		key: 'snare-back-hit-spark',
 		path: '/game/assets/snare-battle/back-hit-spark.png',
 		frameWidth: 160,
-		frameHeight: 160
+		frameHeight: 160,
+		frames: 4,
+		frameRate: 24
 	},
 	stunDust: {
 		key: 'snare-stun-dust',
 		path: '/game/assets/snare-battle/stun-dust.png',
 		frameWidth: 192,
-		frameHeight: 128
+		frameHeight: 128,
+		frames: 4,
+		frameRate: 12
+	},
+	snareSet: {
+		key: 'battle-effect-snare-set',
+		path: '/game/assets/battle-effects/snare-set.png',
+		frameWidth: 320,
+		frameHeight: 144,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 124, y: 84 },
+		drawnScale: 0.75
+	},
+	snareSpring: {
+		key: 'battle-effect-snare-spring',
+		path: '/game/assets/battle-effects/snare-spring.png',
+		frameWidth: 320,
+		frameHeight: 240,
+		frames: 4,
+		frameRate: 24,
+		placement: { x: 124, y: 180 },
+		drawnScale: 0.75
+	},
+	snareSnap: {
+		key: 'battle-effect-snare-snap',
+		path: '/game/assets/battle-effects/snare-snap.png',
+		frameWidth: 320,
+		frameHeight: 240,
+		frames: 4,
+		frameRate: 24,
+		placement: { x: 160, y: 120 },
+		drawnScale: null
+	},
+	toadSpit: {
+		key: 'battle-effect-toad-spit',
+		path: '/game/assets/battle-effects/toad-spit.png',
+		frameWidth: 96,
+		frameHeight: 96,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 48, y: 48 },
+		drawnScale: 0.75
+	},
+	spitSplash: {
+		key: 'battle-effect-spit-splash',
+		path: '/game/assets/battle-effects/spit-splash.png',
+		frameWidth: 256,
+		frameHeight: 192,
+		frames: 4,
+		frameRate: 12,
+		placement: { x: 128, y: 180 },
+		drawnScale: 0.75
+	},
+	arrow: {
+		key: 'battle-effect-arrow',
+		path: '/game/assets/battle-effects/arrow.png',
+		frameWidth: 96,
+		frameHeight: 24,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 48, y: 12 },
+		drawnScale: 0.75
+	},
+	throwingAxe: {
+		key: 'battle-effect-throwing-axe',
+		path: '/game/assets/battle-effects/throwing-axe.png',
+		frameWidth: 96,
+		frameHeight: 96,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 48, y: 48 },
+		drawnScale: 0.5
+	},
+	herbPouch: {
+		key: 'battle-effect-herb-pouch',
+		path: '/game/assets/battle-effects/herb-pouch.png',
+		frameWidth: 64,
+		frameHeight: 64,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 32, y: 32 },
+		drawnScale: 0.6
+	},
+	arrowStrike: {
+		key: 'battle-effect-arrow-strike',
+		path: '/game/assets/battle-effects/arrow-strike.png',
+		frameWidth: 160,
+		frameHeight: 320,
+		frames: 4,
+		frameRate: 24,
+		placement: { x: 80, y: 307 },
+		drawnScale: 0.75
+	},
+	herbHeal: {
+		key: 'battle-effect-herb-heal',
+		path: '/game/assets/battle-effects/herb-heal.png',
+		frameWidth: 256,
+		frameHeight: 256,
+		frames: 4,
+		frameRate: 12,
+		placement: { x: 128, y: 242 },
+		drawnScale: 0.75
+	},
+	shieldBlock: {
+		key: 'battle-effect-shield-block',
+		path: '/game/assets/battle-effects/shield-block.png',
+		frameWidth: 160,
+		frameHeight: 160,
+		frames: 4,
+		frameRate: 24,
+		placement: { x: 80, y: 80 },
+		drawnScale: 0.6
 	}
 } as const;
 

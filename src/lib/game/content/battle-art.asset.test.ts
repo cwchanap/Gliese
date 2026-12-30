@@ -1,18 +1,28 @@
 import { statSync } from 'node:fs';
 import sharp from 'sharp';
 import { expect, it } from 'vitest';
-import { battleAlliesAsset } from './assets';
+import { battleAlliesAsset, battleEffectAssets, battleStageAssets } from './assets';
 
 const root = 'public/game/assets';
 
-it('keeps the five stage paintings at battle resolution and under 2 MB each', async () => {
-	for (const stage of ['wildwood', 'mistfen', 'silverpine', 'sundrop', 'tunnel']) {
-		const path = `${root}/battle-stages/${stage}.jpg`;
-		expect(statSync(path).size).toBeLessThan(2_000_000);
-		expect(await sharp(path).metadata()).toMatchObject({
+type EffectAsset = (typeof battleEffectAssets)[keyof typeof battleEffectAssets];
+/** Every table entry with a cell size is a strip; the placed ones add a placement point. */
+type StripAsset = Extract<EffectAsset, { frameWidth: number }>;
+type PlacedStripAsset = Extract<EffectAsset, { placement: unknown }>;
+
+const strips = Object.values(battleEffectAssets).filter(
+	(asset): asset is StripAsset => 'frameWidth' in asset
+);
+/** The design table's placed effects: the strips whose alpha must be hard-edged. */
+const placedStrips = strips.filter((asset): asset is PlacedStripAsset => 'placement' in asset);
+
+it('keeps every stage painting at battle resolution and under 2 MB each', async () => {
+	for (const stage of Object.values(battleStageAssets)) {
+		expect(statSync(`public${stage.path}`).size).toBeLessThan(2_000_000);
+		expect(await sharp(`public${stage.path}`).metadata()).toMatchObject({
 			format: 'jpeg',
-			width: 2560,
-			height: 1440
+			width: stage.width,
+			height: stage.height
 		});
 	}
 });
@@ -63,27 +73,37 @@ it('starts the spring animation on the set snare when both are bottom-aligned', 
 	expect(first.equals(set)).toBe(true);
 });
 
-it.each([
-	['snare-set', 320, 144, 1],
-	['snare-spring', 320, 240, 4],
-	['snare-snap', 320, 240, 4],
-	['toad-spit', 96, 96, 1],
-	['spit-splash', 256, 192, 4],
-	['arrow', 96, 24, 1],
-	['throwing-axe', 96, 96, 1],
-	['herb-pouch', 64, 64, 1],
-	['arrow-strike', 160, 320, 4],
-	['herb-heal', 256, 256, 4],
-	['shield-block', 160, 160, 4]
-] as const)(
-	'%s has the expected strip size and hard-edged transparency',
-	async (name, w, h, count) => {
-		const sheet = sharp(`${root}/battle-effects/${name}.png`);
-		expect(await sheet.metadata()).toMatchObject({ width: w * count, height: h, hasAlpha: true });
-		for (let i = 0; i < count; i++) {
+it('gives every placed effect a placement point and a drawn scale', () => {
+	expect(placedStrips).toHaveLength(11);
+	for (const asset of placedStrips) {
+		expect(asset.placement.x).toBeGreaterThan(0);
+		expect(asset.placement.x).toBeLessThan(asset.frameWidth);
+		expect(asset.placement.y).toBeGreaterThan(0);
+		expect(asset.placement.y).toBeLessThan(asset.frameHeight);
+		expect(asset.drawnScale === null || asset.drawnScale > 0).toBe(true);
+	}
+	// The snap is drawn to the width of the picture it replaces, not a fixed scale.
+	expect(battleEffectAssets.snareSnap.drawnScale).toBeNull();
+});
+
+it.each(placedStrips.map((asset) => [asset.key, asset] as const))(
+	"%s has the effects table's strip size and hard-edged transparency",
+	async (_key, asset) => {
+		const sheet = sharp(`public${asset.path}`);
+		expect(await sheet.metadata()).toMatchObject({
+			width: asset.frameWidth * asset.frames,
+			height: asset.frameHeight,
+			hasAlpha: true
+		});
+		for (let i = 0; i < asset.frames; i++) {
 			const alpha = await sheet
 				.clone()
-				.extract({ left: i * w, top: 0, width: w, height: h })
+				.extract({
+					left: i * asset.frameWidth,
+					top: 0,
+					width: asset.frameWidth,
+					height: asset.frameHeight
+				})
 				.extractChannel('alpha')
 				.raw()
 				.toBuffer();
@@ -91,3 +111,12 @@ it.each([
 		}
 	}
 );
+
+it.each(
+	strips.filter((asset) => !('placement' in asset)).map((asset) => [asset.key, asset] as const)
+)("%s has the effects table's strip size", async (_key, asset) => {
+	expect(await sharp(`public${asset.path}`).metadata()).toMatchObject({
+		width: asset.frameWidth * asset.frames,
+		height: asset.frameHeight
+	});
+});
