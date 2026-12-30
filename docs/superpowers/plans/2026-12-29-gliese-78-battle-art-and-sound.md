@@ -19,16 +19,24 @@
       edge and the Nerve label its shadow. Remove the three old backdrops: their code, DVC pointers, ignore
       entries, their sizes in the Phaser test double, the check in `tools/validate-heroic-ui-art.ts`, and
       their names in the DVC list in `CLAUDE.md`.
-      _Gate: tests of the whole stage table, the cut on a 2560×1440 painting, and an unknown id; nothing
-      refers to the old backdrops._
+      _Gate: a scene test opens all 22 encounters and checks both halves of the painting and the dream-only
+      light against the ticket's groups, written out in the test. It replaces today's test by map. Also tests
+      of the cut on a 2560×1440 painting and of an unknown id. Nothing refers to the old backdrops._
 - [ ] **2. Fight events.** Add the broken-snare event, the ally's name on shots and their event, and the mark
       on the captain's last blow.
       _Gate: rule tests, with the broken snare in both cases; the simulator's output is unchanged._
 - [ ] **3. Allies.** Load the ally sheet. Add the ally module with idle, wind-up and release, the hand points,
       and the late landing of a big move.
-      _Gate: scene tests, frame by frame, that a shot appears on the release frame, and that nothing of a big
-      move shows before the blow. A big move that wins plays out before the summary, and before the restart
-      of a `?battleTest=` fight. Input in between does nothing._
+      _Gate: scene tests, frame by frame:_
+      - _A shot appears on the release frame, and nothing of a big move shows before the blow._
+      - _Arrow rain leaves a wolf at 2 HP and an arrow in the air kills it one frame later: the rain's number
+        comes first, then the arrow's number and one fall. Other foes are not delayed._
+      - _Arrow rain takes the Boar King past half health: his colour, roar and shake wait for the blow._
+      - _Drogg's shot falls due one frame after his big move is called: one arrow from the hand on the release
+        pose, one bow sound, and the rain still lands on time._
+      - _A big move that wins has a frame with the number and the fall while the battle HUD is still up, and
+        then exactly one exit. Input in between does nothing. This runs on a Silverpine win and on
+        `dream-wolf` as a test fight._
 - [ ] **4. Effects.** Add the eleven images to the effects table with their placement points and speeds, and
       the effects module that draws them.
       _Gate: scene tests that each moment in the design's table shows its own image at its own placement
@@ -59,8 +67,8 @@ of its spot.
 The browser checks use the browser MCP or a Playwright script on the `?battleTest=<encounter id>` link.
 One browser platform is enough, because nothing here is specific to macOS or Windows.
 
-- [ ] **Stages:** a unit test checks all 22 encounters against the ticket's table. In the browser, one fight
-      per stage shows that stage's painting. Only the dream wolf has a colour grade.
+- [ ] **Stages:** the scene test of all 22 encounters passes. In the browser, one fight per stage shows that
+      stage's painting. Only the dream wolf has a colour grade.
 - [ ] **Visual parity:** screenshots of one fight on each stage at 1280×720 match the mockup in stage,
       horizon, ally size and effect placement. Foes, lanes and HUD sit where they sit on `main`.
 - [ ] **Small window:** the same five fights at 640×360 show every lane, fighter and lit spot, with nothing
@@ -88,7 +96,9 @@ on the branch. In CI it last took up to 26 of its 30 minutes, so this PR adds no
 ## Risks
 
 - **A winning big move can be cut short.** The rules end the fight at the press, and today the scene stops
-  drawing in the same frame. Step 3 holds the end until the blow lands, and its gate tests that.
+  drawing in the same frame. Step 3 holds the end until the blow has landed and been seen.
+- **Other hits overlap a big move.** Shots in the air and shots that fall due keep coming while a blow is on
+  its way. Step 3's gate tests both cases.
 - **The Phaser test double runs delayed calls at once.** A timing test built on them passes without proving
   anything, so the landing runs on the scene's frame clock and the tests step it.
 - **Effects can crowd the far lane.** An arrow rain on three foes plus numbers is the busiest moment. If it

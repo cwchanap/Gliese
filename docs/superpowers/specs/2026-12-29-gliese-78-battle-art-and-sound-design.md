@@ -55,7 +55,9 @@ An ally's clip has two halves: a wind-up (frames 1 and 2) and a release (frames 
 - **Big move.** The rules apply it at the key press, as today. The ally winds up in 100 ms, and the blow
   lands under 200 ms after the press. Everything the press caused lands with the blow: numbers, hit flashes,
   falls, the Boar King's rage and their sounds. The section "A big move that lands late" says how.
-- A big move replaces an attack clip that is playing. A shot due in that moment still flies.
+- A big move replaces an attack clip that is playing. A shot can still fall due during it. Then the ally
+  shows the attack's release pose on the frame that launches the shot, and the big move's clip goes on from
+  where it would have been. The shot leaves from the hand with its own sound, and the blow lands on time.
 - The old kick-back of the still picture goes.
 
 ## Effects
@@ -107,9 +109,17 @@ scene needs these rules of its own:
   as one landing.
 - Landings run on the scene's own frame clock, not the fight clock, which stops when the fight is won. They
   do not use Phaser's delayed calls, because the test double runs those at once and would hide a timing bug.
+- A landing knows which foes it hits. Until it lands, any later hit, rage or fall on those foes waits behind
+  it and then shows in the rules' order, with its own usual sound. An arrow already in the air can kill a foe
+  one frame after the press, and its fall must not come before the blow. Everything else goes on as usual.
+- Those foes look as they did before the press until the blow. One that is dead still stands, and the Boar
+  King does not take his rage colour early.
 - If the fight is over while a landing waits, the scene keeps drawing but takes no more steps, orders,
-  potions or flee. The end of the fight, with its summary or its restart, comes after the landing.
-- A foe that the blow kills stays standing until the landing.
+  potions or flee.
+- The blow and the end of the fight are two moments. After the landing, the number and the fall stay on
+  screen for the existing 500 ms impact hold, with the battle HUD still up. Then comes the summary, the
+  return to the field, or the restart of a test fight, once. A fight that already has this hold on its way
+  back to the field does not get a second one.
 - The HUD's plates and health bars change at the press. The bars already take 220 ms to slide, so they arrive
   with the blow.
 
