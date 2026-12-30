@@ -541,6 +541,12 @@ describe('the Sun Crest captain', () => {
 		});
 		expect(events).toContainEqual({ type: 'defeat' });
 		expect(events.some((event) => event.type === 'windup')).toBe(true);
+		expect(events).toContainEqual({
+			type: 'strike',
+			unitId: 'sun-crest-captain:0',
+			spot: ours(1, 'front'),
+			finisher: true
+		});
 
 		const lit = state.foes[0]!.lit;
 		expect(lit).toHaveLength(6);
@@ -608,10 +614,27 @@ describe('the Sun Crest captain', () => {
 
 		events.push(...untilState(state, () => captain.stage === 'recovery'));
 
+		expect(events).toContainEqual({
+			type: 'snare-broken',
+			unitId: captain.unitId,
+			spot: ours(1, 'front'),
+			heldBeast: false
+		});
 		expect(events.some((event) => event.type === 'held')).toBe(false);
 		expect(captain.stage).not.toBe('held');
 		expect(state.traps).toEqual([]);
 		expect(state.nerve).toBe(0);
+	});
+
+	it('marks only the finisher strike, not ordinary strikes', () => {
+		const state = make({ foes: [foe('forest-wolf', 1)] });
+		disarm(state);
+
+		const events = untilState(state, () => state.foes[0]!.stage === 'run');
+
+		expect(events.filter((event) => event.type === 'strike')).toEqual([
+			{ type: 'strike', unitId: state.foes[0]!.unitId, spot: ours(1, 'front') }
+		]);
 	});
 });
 
@@ -693,6 +716,36 @@ describe('allies', () => {
 		expect(events.filter((event) => event.type === 'foe-hit').map((event) => event.damage)).toEqual(
 			[1, 1]
 		);
+	});
+
+	it('names the ally on its throws and shots; the hero’s stay unnamed', () => {
+		const state = make({ foes: [foe('forest-wolf', 1)], allies: ['drogg', 'borak'] });
+		disarmHero(state);
+		freezeFoes(state);
+
+		const events = run(state, rankTuning.ally.intervalMs + 10);
+
+		// Both allies shoot in the same frame, each named on the event and the shot.
+		expect(events.filter((event) => event.type === 'throw')).toEqual([
+			{ type: 'throw', by: 'ally', allyId: 'drogg', unitId: 'forest-wolf:0' },
+			{ type: 'throw', by: 'ally', allyId: 'borak', unitId: 'forest-wolf:0' }
+		]);
+		expect(state.shots.map(({ by, allyId, targetId }) => [by, allyId, targetId])).toEqual([
+			['ally', 'drogg', 'forest-wolf:0'],
+			['ally', 'borak', 'forest-wolf:0']
+		]);
+
+		const hero = make({ foes: [foe('forest-wolf', 1)] });
+		freezeFoes(hero);
+
+		const heroEvents = run(hero, rankTuning.hero.throwDelayMs + 10);
+
+		expect(heroEvents.filter((event) => event.type === 'throw')).toEqual([
+			{ type: 'throw', by: 'hero', unitId: 'forest-wolf:0' }
+		]);
+		expect(hero.shots.map(({ by, allyId, targetId }) => [by, allyId, targetId])).toEqual([
+			['hero', undefined, 'forest-wolf:0']
+		]);
 	});
 
 	it('follows each order: held first, with Grik, or the back rank behind cover', () => {

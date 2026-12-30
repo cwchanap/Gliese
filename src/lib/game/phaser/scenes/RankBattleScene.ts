@@ -473,7 +473,7 @@ export class RankBattleScene extends Phaser.Scene {
 					this.flankNamed.delete(event.unitId);
 					break;
 				case 'strike':
-					this.showStrike(event.unitId, event.spot);
+					this.showStrike(event.unitId, event.spot, event.finisher === true);
 					break;
 				case 'throw':
 					if (event.by === 'hero') {
@@ -518,7 +518,7 @@ export class RankBattleScene extends Phaser.Scene {
 	}
 
 	/** A beast leaps as it sets off; a toad's spit bursts on the spot it lit. */
-	private showStrike(unitId: string, spot: Spot) {
+	private showStrike(unitId: string, spot: Spot, finisher: boolean) {
 		const foe = this.state.foes.find((each) => each.unitId === unitId)!;
 		const profile = rankTuning.foes[foe.enemyId] as FoeProfile;
 		this.playClip(this.foes.get(unitId)!, 'attack', rankTuning.runMs + 150);
@@ -530,7 +530,7 @@ export class RankBattleScene extends Phaser.Scene {
 		}
 
 		// The captain's finisher lights all six spots at once and lands on every one.
-		if (profile.finisher && foe.lit.length === 6) {
+		if (finisher) {
 			const color = getBattleEnemyDefinition(foe.enemyId).boss?.phaseTwoColor ?? colors.gold;
 			for (const litSpot of foe.lit) {
 				const at = standingPoint(litSpot);
