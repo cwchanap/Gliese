@@ -305,27 +305,6 @@ function buildActorAnimationAsset(
 }
 
 /**
- * One battle-effect strip: everything the loader, the animations and the drawing
- * read — the cell size, the frame count, the strip's animation speed, where the
- * picture sits on the battle spot (cell pixels, from the art brief), and the
- * drawn size as a fraction of the file.
- */
-export interface BattleEffectStrip {
-	readonly key: string;
-	readonly path: string;
-	readonly frameWidth: number;
-	readonly frameHeight: number;
-	/** Frames in the one-row strip. */
-	readonly frames: number;
-	/** Animation speed in frames per second; single frames never animate. */
-	readonly frameRate: number;
-	/** The placement point on the battle spot, in cell pixels. */
-	readonly placement: { x: number; y: number };
-	/** Drawn width as a fraction of the file; null when drawn to a target width. */
-	readonly drawnScale: number | null;
-}
-
-/**
  * Effect art shared by the two-squad battle: the original pictures in the
  * DVC-managed `snare-battle` directory, and the placed effects of the design's
  * table in `battle-effects`. Every strip carries its cell size, frame count,
@@ -394,7 +373,9 @@ export const battleEffectAssets = {
 		frameHeight: 240,
 		frames: 4,
 		frameRate: 24,
-		placement: { x: 160, y: 120 },
+		// The snap's open loop at rest, measured from the art's alpha ink
+		// (frame 0 bounding box centre); the brief gives no placement point.
+		placement: { x: 160, y: 150 },
 		drawnScale: null
 	},
 	toadSpit: {

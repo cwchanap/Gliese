@@ -281,6 +281,8 @@ export const phaserState = (() => {
 		tint: number | null;
 		width: number;
 		height: number;
+		originX: number;
+		originY: number;
 		crop: number[];
 		played: string | null;
 		filters: unknown;
@@ -591,6 +593,8 @@ export const phaserState = (() => {
 			tint: null as number | null,
 			width: 0,
 			height: 0,
+			originX: 0.5,
+			originY: 0.5,
 			crop: [] as number[],
 			played: null as string | null,
 			filters: null as {
@@ -625,7 +629,11 @@ export const phaserState = (() => {
 				marker.height = height;
 				return marker;
 			}),
-			setOrigin: vi.fn(() => marker),
+			setOrigin: vi.fn((x: number, y?: number) => {
+				marker.originX = x;
+				marker.originY = y ?? x;
+				return marker;
+			}),
 			setAngle: vi.fn(() => marker),
 			setCrop: vi.fn((...crop: number[]) => {
 				marker.crop = crop;

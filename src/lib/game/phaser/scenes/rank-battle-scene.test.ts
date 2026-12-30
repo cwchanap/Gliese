@@ -146,6 +146,17 @@ function until(fight: Fight, done: () => boolean, limit = 15_000) {
 const untilStage = (fight: Fight, foe: number, stage: FoeStage) =>
 	until(fight, () => fight.state().foes[foe]!.stage === stage);
 
+/** The first frame a texture shows, read before any further play — a flight's first frame. */
+function firstShown(fight: Fight, texture: string) {
+	let image = shown(texture)[0];
+	for (let elapsed = 0; image === undefined && elapsed < 15_000; elapsed += frameMs) {
+		play(fight, frameMs);
+		image = shown(texture)[0];
+	}
+	if (!image) throw new Error('it never showed');
+	return image;
+}
+
 /** A key going down and straight back up, then one frame. */
 function tap(fight: Fight, key: Key) {
 	key.keydown(false);
@@ -244,6 +255,15 @@ const handPointOf = (id: 'drogg' | 'borak' | 'lirra', spot: Spot) => {
 function expectAt(sprite: { x: number; y: number }, point: { x: number; y: number }) {
 	expect(Math.abs(sprite.x - point.x)).toBeLessThan(3);
 	expect(Math.abs(sprite.y - point.y)).toBeLessThan(3);
+}
+
+/** The sprite's origin equals the table's placement point, in fractions of its cell. */
+function expectPlacementOrigin(
+	sprite: { originX: number; originY: number },
+	asset: { placement: { x: number; y: number }; frameWidth: number; frameHeight: number }
+) {
+	expect(sprite.originX).toBeCloseTo(asset.placement.x / asset.frameWidth, 5);
+	expect(sprite.originY).toBeCloseTo(asset.placement.y / asset.frameHeight, 5);
 }
 
 // -------------------------------------------------------------------------
@@ -374,6 +394,7 @@ describe('the keys', () => {
 
 		const [set] = shown(battleEffectAssets.snareSet.key);
 		expectAt(set!, standingPoint(start));
+		expectPlacementOrigin(set!, battleEffectAssets.snareSet);
 		expect(set!.scale).toBeCloseTo(0.75 * standingPoint(start).scale, 2);
 		expect(set!.alpha).toBe(1);
 		expect(tileColors(floor(), start)).toContain(floorColors.snare);
@@ -1383,6 +1404,7 @@ describe('the allies on stage', () => {
 		// The leaves and light rise at Grik's feet.
 		const [heal] = shown(battleEffectAssets.herbHeal.key);
 		expectAt(heal!, standingPoint(start));
+		expectPlacementOrigin(heal!, battleEffectAssets.herbHeal);
 		expect(heal!.scale).toBeCloseTo(0.75 * standingPoint(start).scale, 2);
 		expect(heal!.played).toBe(battleEffectAssets.herbHeal.key);
 
@@ -1813,6 +1835,33 @@ describe('the big move lands late', () => {
 		expect(tileColors(floor(), state.hero.spot)).not.toContain(floorColors.lit);
 	});
 
+	it('a held wolf whose snare lapses inside the landing wait snaps only when the blow lands', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		catchWolf(fight);
+		const state = fight.state();
+		state.nerve = 3;
+		const wolf = state.foes[0]!;
+
+		tap(fight, actionKeys.callFirst);
+		// The hold runs out 120 ms after the press, while the landing still waits.
+		wolf.stageEndsAt = state.now + 120;
+		play(fight, 130);
+
+		// The hold broke behind the landing: the beast keeps its rope, and no snap plays.
+		expect(wolf.stage).toBe('return');
+		expect(shown(battleEffectAssets.snareSnap.key)).toHaveLength(0);
+		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(2);
+
+		play(fight, blowAt);
+
+		// Then the blow lands, and the queued break free snaps where the coil hung.
+		expect(shown(battleEffectAssets.snareSnap.key)).toHaveLength(1);
+		// The beast was caught on the tile it lit — where Grik stood — where its coil hung.
+		const hung = visitorPoint(start);
+		const [snap] = shown(battleEffectAssets.snareSnap.key);
+		expectAt(snap!, { x: hung.x, y: hung.y - 18 * hung.scale });
+	});
+
 	it('shows the fall of Grik as soon as a defeat is decided during a landing wait, and holds it to the one exit', () => {
 		vi.spyOn(console, 'info').mockImplementation(() => {});
 		const fight = openFight('dream-wolf', undefined, { live: true });
@@ -2096,6 +2145,7 @@ describe('the shield, the enraged king and the captain', () => {
 		const soldier = standingPoint(state.foes[0]!.home);
 		const [spark] = shown(battleEffectAssets.shieldBlock.key);
 		expectAt(spark!, { x: soldier.x, y: soldier.y - 60 * soldier.scale });
+		expectPlacementOrigin(spark!, battleEffectAssets.shieldBlock);
 		expect(spark!.scale).toBeCloseTo(0.6 * soldier.scale, 2);
 		expect(spark!.played).toBe(battleEffectAssets.shieldBlock.key);
 
@@ -2203,6 +2253,7 @@ describe('the effects of the design table', () => {
 		const [spring] = shown(battleEffectAssets.snareSpring.key);
 		const at = standingPoint(start);
 		expectAt(spring!, at);
+		expectPlacementOrigin(spring!, battleEffectAssets.snareSpring);
 		expect(spring!.scale).toBeCloseTo(0.75 * at.scale, 2);
 		expect(spring!.played).toBe(battleEffectAssets.snareSpring.key);
 		// And today's rope coil still rounds the beast, half behind and half in front.
@@ -2222,6 +2273,7 @@ describe('the effects of the design table', () => {
 		// A held beast stands toward the front of its spot, where its coil hung.
 		const hung = visitorPoint(start);
 		expectAt(snap!, { x: hung.x, y: hung.y - 18 * hung.scale });
+		expectPlacementOrigin(snap!, battleEffectAssets.snareSnap);
 		expect(snap!.scale * battleEffectAssets.snareSnap.frameWidth).toBeCloseTo(coilWidth, 0);
 		expect(snap!.played).toBe(battleEffectAssets.snareSnap.key);
 	});
@@ -2239,6 +2291,7 @@ describe('the effects of the design table', () => {
 
 		const [snap] = shown(battleEffectAssets.snareSnap.key);
 		expectAt(snap!, at);
+		expectPlacementOrigin(snap!, battleEffectAssets.snareSnap);
 		expect(snap!.scale * battleEffectAssets.snareSnap.frameWidth).toBeCloseTo(
 			battleEffectAssets.snareSet.frameWidth * 0.75 * at.scale,
 			0
@@ -2248,6 +2301,8 @@ describe('the effects of the design table', () => {
 
 	it('sends the spit only over the last 200 ms of the wind-up, flying to the lit tile', () => {
 		const fight = openFight('mistfen-toads-curve');
+		// The design's 200 ms, pinned so the constant cannot drift with the test passing.
+		expect(spitFlightMs).toBe(200);
 		untilStage(fight, 0, 'windup');
 		const [lit] = fight.state().foes[0]!.lit;
 		const target = standingPoint(lit!);
@@ -2270,7 +2325,10 @@ describe('the effects of the design table', () => {
 
 		// At the strike it splashes on the lit tile, and the spit goes.
 		untilStage(fight, 0, 'home');
-		expect(shown(battleEffectAssets.spitSplash.key)).toHaveLength(1);
+		const [splash] = shown(battleEffectAssets.spitSplash.key);
+		expect(splash).toBeDefined();
+		expectAt(splash!, target);
+		expectPlacementOrigin(splash!, battleEffectAssets.spitSplash);
 		expect(shown(battleEffectAssets.toadSpit.key)).toHaveLength(0);
 	});
 
@@ -2300,13 +2358,23 @@ describe('the effects of the design table', () => {
 		expectAt(arrow!, hand);
 		expect(arrow!.rotation).toBeCloseTo(Math.atan2(end.y - hand.y, end.x - hand.x), 1);
 
-		until(fight, () => state.shots.some((shot) => shot.allyId === 'borak'));
-		const [axe] = shown(battleEffectAssets.throwingAxe.key);
-		const firstTurn = axe!.rotation;
+		// The axe may already be on the wing with the arrow: firstShown catches its
+		// first drawn frame either way, before another play moves it.
+		const axe = firstShown(fight, battleEffectAssets.throwingAxe.key);
+		expectAt(axe, handPointOf('borak', state.allies[1]!.spot));
+		const firstTurn = axe.rotation;
 		play(fight, frameMs);
-		expect(axe!.rotation).not.toBe(firstTurn);
+		expect(axe.rotation).not.toBe(firstTurn);
 		play(fight, frameMs);
-		expect(axe!.rotation).not.toBe(firstTurn);
+		expect(axe.rotation).not.toBe(firstTurn);
+
+		// The third ally's pouch leaves her own hand and spins over too.
+		const climb = openFight('wildwood-wolves-climb');
+		const pouch = firstShown(climb, battleEffectAssets.herbPouch.key);
+		expectAt(pouch, handPointOf('lirra', climb.state().allies[0]!.spot));
+		const pouchTurn = pouch.rotation;
+		play(climb, frameMs);
+		expect(pouch.rotation).not.toBe(pouchTurn);
 	});
 
 	it('rains three arrow-strikes on every living foe, a moment apart', () => {
@@ -2334,6 +2402,7 @@ describe('the effects of the design table', () => {
 			).toBeGreaterThanOrEqual(1);
 		}
 		expect(strikes()[0]!.played).toBe(battleEffectAssets.arrowStrike.key);
+		expectPlacementOrigin(strikes()[0]!, battleEffectAssets.arrowStrike);
 
 		play(fight, 80);
 		expect(strikes()).toHaveLength(6);

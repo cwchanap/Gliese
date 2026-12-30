@@ -8,6 +8,10 @@ import { standingPoint, type StagePoint } from './battle-stage';
 type EffectAsset = (typeof battleEffectAssets)[keyof typeof battleEffectAssets];
 /** A table entry that carries a placement point, so it can be drawn on a spot. */
 type PlacedAsset = Extract<EffectAsset, { placement: unknown }>;
+/** The placed strips that animate; a single frame never completes, so it cannot play placed. */
+type AnimatedPlacedAsset = Exclude<PlacedAsset, { frames: 1 }>;
+/** The placed strips drawn at their own table scale; the snap is drawn to a width instead. */
+type ScaledPlacedAsset = Extract<AnimatedPlacedAsset, { drawnScale: number }>;
 
 /** How long the toad's spit is in the air: the last stretch of its wind-up. */
 export const spitFlightMs = 200;
@@ -78,13 +82,21 @@ export class BattleEffects {
 	/**
 	 * Plays a strip so its placement point sits on `at`, drawn for that spot's
 	 * scale — or, with `width`, drawn as wide as the picture it replaces (the
-	 * snap). The sprite goes away when its animation ends.
+	 * snap, whose entry carries `drawnScale: null` and needs that width). The
+	 * sprite goes away when its animation ends; single-frame strips cannot play
+	 * placed, because an animation that never completes would never destroy it.
 	 */
-	playPlaced(asset: PlacedAsset, at: StagePoint, width?: number): void {
+	playPlaced(asset: AnimatedPlacedAsset, at: StagePoint, width: number): void;
+	playPlaced(asset: ScaledPlacedAsset, at: StagePoint, width?: number): void;
+	playPlaced(asset: AnimatedPlacedAsset, at: StagePoint, width?: number): void {
+		const { drawnScale } = asset;
+		if (drawnScale === null && width === undefined) {
+			throw new Error(`battle effect ${asset.key} is drawn to a target width; give one`);
+		}
 		const sprite = this.scene.add
 			.sprite(at.x, at.y, asset.key, 0)
 			.setOrigin(asset.placement.x / asset.frameWidth, asset.placement.y / asset.frameHeight)
-			.setScale(width === undefined ? (asset.drawnScale ?? 1) * at.scale : width / asset.frameWidth)
+			.setScale(width === undefined ? drawnScale! * at.scale : width / asset.frameWidth)
 			.setDepth(depths.fx);
 		sprite.play(asset.key);
 		sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());

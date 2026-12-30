@@ -550,7 +550,9 @@ describe('WorldScene', () => {
 				observedDimensions: { width: 704, height: 576 },
 				renderTransform: {
 					x: 352,
-					y: 288
+					y: 288,
+					originX: 0.5,
+					originY: 0.5
 				}
 			});
 		} finally {
@@ -816,7 +818,9 @@ describe('WorldScene', () => {
 					observedDimensions: { width: 832, height: 640 },
 					renderTransform: {
 						x: 416,
-						y: 320
+						y: 320,
+						originX: 0.5,
+						originY: 0.5
 					}
 				})
 			]);
@@ -965,7 +969,7 @@ describe('WorldScene', () => {
 					status: 'rendered',
 					expectedDimensions: { width: 896, height: 704 },
 					observedDimensions: { width: 896, height: 704 },
-					renderTransform: { x: 448, y: 352 }
+					renderTransform: { x: 448, y: 352, originX: 0.5, originY: 0.5 }
 				})
 			]);
 		} finally {
@@ -1147,7 +1151,9 @@ describe('WorldScene', () => {
 					observedDimensions: { width: 1280, height: 832 },
 					renderTransform: {
 						x: 640,
-						y: 416
+						y: 416,
+						originX: 0.5,
+						originY: 0.5
 					}
 				})
 			]);
@@ -1321,7 +1327,9 @@ describe('WorldScene', () => {
 					observedDimensions: { width: 1280, height: 768 },
 					renderTransform: {
 						x: 640,
-						y: 384
+						y: 384,
+						originX: 0.5,
+						originY: 0.5
 					}
 				})
 			]);
@@ -1522,7 +1530,7 @@ describe('WorldScene', () => {
 					status: 'rendered',
 					expectedDimensions: { width: 1024, height: 704 },
 					observedDimensions: { width: 1024, height: 704 },
-					renderTransform: { x: 512, y: 352 }
+					renderTransform: { x: 512, y: 352, originX: 0.5, originY: 0.5 }
 				})
 			]);
 		} finally {
@@ -1693,7 +1701,7 @@ describe('WorldScene', () => {
 					status: 'rendered',
 					expectedDimensions: { width: 1024, height: 896 },
 					observedDimensions: { width: 1024, height: 896 },
-					renderTransform: { x: 512, y: 448 }
+					renderTransform: { x: 512, y: 448, originX: 0.5, originY: 0.5 }
 				})
 			]);
 		} finally {

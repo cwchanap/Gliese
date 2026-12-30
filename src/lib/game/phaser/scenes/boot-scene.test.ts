@@ -247,6 +247,7 @@ describe('BootScene', () => {
 		const {
 			animationPackAsset,
 			battleStageAssets,
+			battleEffectAssets,
 			environmentDressingAsset,
 			heroFacingsAsset,
 			interiorPropAsset,
@@ -276,6 +277,15 @@ describe('BootScene', () => {
 		expect(scene.load.image).toHaveBeenCalledWith(GRID_SEA_TILESET.key, GRID_SEA_TILESET.path);
 		for (const asset of Object.values(battleStageAssets)) {
 			expect(scene.load.image).toHaveBeenCalledWith(asset.key, asset.path);
+		}
+		// Every strip with a cell size loads as a spritesheet cut at that cell.
+		expect(Object.values(battleEffectAssets).filter((a) => 'frameWidth' in a)).toHaveLength(14);
+		for (const asset of Object.values(battleEffectAssets)) {
+			if (!('frameWidth' in asset)) continue;
+			expect(scene.load.spritesheet).toHaveBeenCalledWith(asset.key, asset.path, {
+				frameWidth: asset.frameWidth,
+				frameHeight: asset.frameHeight
+			});
 		}
 	});
 

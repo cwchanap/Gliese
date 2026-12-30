@@ -52,12 +52,16 @@ type AllySprite = {
 	overrideFrame: BattleAllyFrameName | null;
 };
 
-/** Events a waiting landing keeps off the screen until its blow has shown. */
+/** Events a waiting landing keeps off the screen until its blow has shown: everything
+ *  that would change one of its foes' picture — hits, rage, falls, a hold, a hold
+ *  breaking (the landing's events replay in the rules' order after the blow). */
 function landingUnitId(event: RankEvent): string | null {
 	switch (event.type) {
 		case 'foe-hit':
 		case 'foe-defeated':
 		case 'phase-two':
+		case 'held':
+		case 'snare-broken':
 			return event.unitId;
 		default:
 			return null;

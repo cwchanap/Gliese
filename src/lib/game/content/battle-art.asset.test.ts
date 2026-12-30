@@ -3,8 +3,6 @@ import sharp from 'sharp';
 import { expect, it } from 'vitest';
 import { battleAlliesAsset, battleEffectAssets, battleStageAssets } from './assets';
 
-const root = 'public/game/assets';
-
 type EffectAsset = (typeof battleEffectAssets)[keyof typeof battleEffectAssets];
 /** Every table entry with a cell size is a strip; the placed ones add a placement point. */
 type StripAsset = Extract<EffectAsset, { frameWidth: number }>;
@@ -65,12 +63,24 @@ it('registers a named frame for every ally clip rectangle, at the hand-point cel
 });
 
 it('starts the spring animation on the set snare when both are bottom-aligned', async () => {
-	const set = await sharp(`${root}/battle-effects/snare-set.png`).raw().toBuffer();
-	const first = await sharp(`${root}/battle-effects/snare-spring.png`)
-		.extract({ left: 0, top: 240 - 144, width: 320, height: 144 })
+	const { snareSet, snareSpring } = battleEffectAssets;
+	const set = await sharp(`public${snareSet.path}`).raw().toBuffer();
+	const first = await sharp(`public${snareSpring.path}`)
+		.extract({
+			left: 0,
+			top: snareSpring.frameHeight - snareSet.frameHeight,
+			width: snareSet.frameWidth,
+			height: snareSet.frameHeight
+		})
 		.raw()
 		.toBuffer();
 	expect(first.equals(set)).toBe(true);
+});
+
+it('anchors the snap on its drawn loop, measured from the art', () => {
+	// Frame 0's visible-ink bounding box centres on (160, 150); the origin maths
+	// puts that loop where the coil hung instead of the cell centre.
+	expect(battleEffectAssets.snareSnap.placement).toEqual({ x: 160, y: 150 });
 });
 
 it('gives every placed effect a placement point and a drawn scale', () => {
