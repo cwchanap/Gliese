@@ -48,15 +48,29 @@ beforeEach(() => {
 });
 
 describe('the rank battle floor', () => {
-	it('paints and outlines all twelve tiles in their side colour when nothing is happening', () => {
+	it('paints and outlines all twelve tiles in their side colour over a thin dark edge', () => {
 		draw();
 
 		expect(floorSpots).toHaveLength(12);
 		expectPlain();
 		for (const spot of floorSpots) {
 			expect(tilePaint(floor, spot).outlines).toEqual([
+				{ color: floorColors.edge, alpha: 0.85, lineWidth: 4 },
 				{ color: floorColors[spot.side], alpha: 0.75, lineWidth: 2 }
 			]);
+		}
+	});
+
+	it('underlines every snare and lit outline with the dark edge too', () => {
+		state.traps = [{ spot: back, expiresAt: 2_000 }];
+		windUp([front], 0.5);
+		draw();
+
+		for (const spot of [front, back]) {
+			const outlines = tilePaint(floor, spot).outlines;
+			expect(outlines[0]).toEqual({ color: floorColors.edge, alpha: 0.85, lineWidth: 4 });
+			expect(outlines.at(-2)).toEqual({ color: floorColors.edge, alpha: 0.85, lineWidth: 6 });
+			expect(outlines.at(-1)!.color).not.toBe(floorColors.edge);
 		}
 	});
 

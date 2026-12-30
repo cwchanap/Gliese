@@ -65,20 +65,19 @@ export const terrainFrameOrder: TerrainTileFrameName[] = [
 	'plazaStoneTile'
 ];
 
-export const battleBackgroundAssets = {
-	meadow: {
-		key: 'battle-background-meadow',
-		path: '/game/assets/heroic-ui/battle-backdrop.png'
+/** The five stage paintings behind the two-squad battle; keys mirror `rankStages`. */
+export const battleStageAssets = {
+	wildwood: { key: 'battle-stage-wildwood', path: '/game/assets/battle-stages/wildwood.jpg' },
+	mistfen: { key: 'battle-stage-mistfen', path: '/game/assets/battle-stages/mistfen.jpg' },
+	silverpine: {
+		key: 'battle-stage-silverpine',
+		path: '/game/assets/battle-stages/silverpine.jpg'
 	},
-	ruins: {
-		key: 'battle-background-ruins',
-		path: '/game/assets/battle-ruins.png'
-	},
-	neutral: {
-		key: 'battle-background-neutral',
-		path: '/game/assets/battle-neutral.png'
-	}
+	sundrop: { key: 'battle-stage-sundrop', path: '/game/assets/battle-stages/sundrop.jpg' },
+	tunnel: { key: 'battle-stage-tunnel', path: '/game/assets/battle-stages/tunnel.jpg' }
 } as const;
+
+export type BattleStageId = keyof typeof battleStageAssets;
 
 export interface RegionalBackgroundPreloadAsset {
 	readonly key: string;
@@ -86,22 +85,6 @@ export interface RegionalBackgroundPreloadAsset {
 }
 
 export const regionalBackgroundAssets: readonly RegionalBackgroundPreloadAsset[] = [];
-
-export type BattleEnvironmentId = keyof typeof battleBackgroundAssets;
-
-const battleEnvironmentByMapId: Partial<Record<string, BattleEnvironmentId>> = {
-	overworld: 'meadow',
-	'ruins-threshold': 'ruins',
-	'ruins-core': 'ruins'
-};
-
-export function getBattleEnvironmentId(mapId: string): BattleEnvironmentId {
-	return battleEnvironmentByMapId[mapId] ?? 'neutral';
-}
-
-export function getBattleBackgroundAsset(mapId: string) {
-	return battleBackgroundAssets[getBattleEnvironmentId(mapId)];
-}
 
 /** Circular plate art for the Heroic battle HUD enemy plates, one per enemy id. */
 export function getEnemyPlateArtPath(enemyId: string): string {

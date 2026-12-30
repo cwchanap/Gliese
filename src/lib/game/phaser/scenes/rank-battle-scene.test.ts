@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { battleMusicFor } from '$lib/game/content/audio';
 import {
-	battleBackgroundAssets,
+	battleStageAssets,
 	getActorAnimationAsset,
 	getEnemyActorId,
 	heroOriginX,
@@ -10,7 +10,7 @@ import {
 	type ActorAnimationId,
 	type ActorAnimationKey
 } from '$lib/game/content/assets';
-import { dreamLight, raidLight } from '$lib/game/content/lighting';
+import { dreamLight } from '$lib/game/content/lighting';
 import { rankEncounterIds, rankPacks, type RankEncounterId } from '$lib/game/content/rank-battle';
 import { getBattleEnemyDefinition, type BattleStartPayload } from '$lib/game/core/battle';
 import { battleHudBands } from '$lib/game/core/battle-presentation';
@@ -1595,43 +1595,93 @@ describe('the shield, the enraged king and the captain', () => {
 	});
 });
 
-describe('the backdrop and the map light', () => {
-	it('uses the meadow painting for the overworld, slices its 1440x900 strips and grades it for the dream', () => {
-		openFight('dream-wolf');
-		const sky = framed('rank-sky')[0]!;
-		const ground = framed('rank-ground')[0]!;
+describe('the stage painting', () => {
+	// The ticket's stage groups: which fights play on which painting.
+	const stages = {
+		wildwood: [
+			'dream-wolf',
+			'wildwood-wolves-mouth',
+			'wildwood-wolves-climb',
+			'wildwood-wolves-crossing',
+			'wildwood-wolves-cave',
+			'thornback-boar'
+		],
+		mistfen: [
+			'mistfen-toads-entry',
+			'mistfen-toads-curve',
+			'mistfen-toads-reeds',
+			'mistfen-toads-pool',
+			'mistfen-toads-gate'
+		],
+		silverpine: [
+			'silverpine-wolves-corridor',
+			'silverpine-wolves-bridge',
+			'silverpine-wolves-falls',
+			'silverpine-wolves-terrace',
+			'boar-king'
+		],
+		sundrop: [
+			'raid-soldiers-lane',
+			'raid-soldiers-street',
+			'raid-soldiers-forge',
+			'sun-crest-captain'
+		],
+		tunnel: ['threshold-crawlers', 'core-crawlers']
+	} as const satisfies Record<string, readonly RankEncounterId[]>;
 
-		expect(sky.texture).toBe(battleBackgroundAssets.meadow.key);
-		expect(ground.texture).toBe(battleBackgroundAssets.meadow.key);
-		expect(sky.colorMatrix).toEqual([...dreamLight]);
-		expect(ground.colorMatrix).toEqual([...dreamLight]);
-		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-sky', 0, 0, 0, 1440, 290);
-		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-ground', 0, 0, 578, 1440, 322);
+	it('assigns every one of the 22 encounters a stage', () => {
+		expect(Object.values(stages).flat()).toEqual([...rankEncounterIds]);
 	});
 
-	it('slices the 1280x720 ruins painting by ratio and leaves its light as painted', () => {
-		openFight('threshold-crawlers');
-		const sky = framed('rank-sky')[0]!;
+	it.each(Object.keys(stages) as (keyof typeof stages)[])(
+		'paints the %s fights with the one cut and only the dream graded',
+		(stage) => {
+			for (const fightId of stages[stage]) {
+				phaserState.reset();
+				openFight(fightId);
+				const { key } = battleStageAssets[stage];
+				const sky = framed('rank-sky')[0]!;
+				const ground = framed('rank-ground')[0]!;
 
-		expect(sky.texture).toBe(battleBackgroundAssets.ruins.key);
-		expect(sky.colorMatrix).toBeNull();
-		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-sky', 0, 0, 0, 1280, 232);
-		expect(phaserState.textureMock.add).toHaveBeenCalledWith('rank-ground', 0, 0, 462, 1280, 258);
-	});
+				expect(sky.texture, fightId).toBe(key);
+				expect(ground.texture, fightId).toBe(key);
+				// The single cut of the 2560x1440 painting: scenery above row 590, ground below.
+				expect(phaserState.textureMock.add, fightId).toHaveBeenCalledWith(
+					'rank-sky',
+					0,
+					0,
+					0,
+					2560,
+					590
+				);
+				expect(phaserState.textureMock.add, fightId).toHaveBeenCalledWith(
+					'rank-ground',
+					0,
+					0,
+					590,
+					2560,
+					850
+				);
+				if (fightId === 'dream-wolf') {
+					expect(sky.colorMatrix, fightId).toEqual([...dreamLight]);
+					expect(ground.colorMatrix, fightId).toEqual([...dreamLight]);
+				} else {
+					expect(sky.colorMatrix, fightId).toBeNull();
+					expect(ground.colorMatrix, fightId).toBeNull();
+				}
+			}
+		}
+	);
 
-	it('uses the neutral painting for a map without its own backdrop', () => {
-		openFight('wildwood-wolves-mouth', (_scene, payload) => {
-			payload.sourceMapId = 'hero-house';
-		});
+	it('refuses an unknown encounter when the fight starts', () => {
+		const scene = new RankBattleScene();
+		const data: RankBattleStartData = {
+			fightId: 'not-a-pack',
+			payload: createRankTestPayload('wildwood-wolves-mouth'),
+			throwaway: true
+		};
 
-		expect(framed('rank-sky')[0]!.texture).toBe(battleBackgroundAssets.neutral.key);
-	});
-
-	it('grades a raid fight with the smoke light', () => {
-		openFight('raid-soldiers-lane');
-
-		expect(framed('rank-sky')[0]!.colorMatrix).toEqual([...raidLight]);
-		expect(framed('rank-ground')[0]!.colorMatrix).toEqual([...raidLight]);
+		expect(() => scene.create(data)).toThrow('not-a-pack');
 	});
 });
 

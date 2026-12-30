@@ -104,17 +104,17 @@ describe('the stage', () => {
 });
 
 describe('backdropSlices', () => {
-	it('keeps the same sky and ground strips on the 1440x900 painting', () => {
-		expect(backdropSlices(1440, 900)).toEqual({
-			sky: { x: 0, y: 0, width: 1440, height: 290 },
-			ground: { x: 0, y: 578, width: 1440, height: 322 }
+	it('cuts the 2560x1440 painting once, at row 590', () => {
+		expect(backdropSlices(2560, 1440)).toEqual({
+			sky: { x: 0, y: 0, width: 2560, height: 590 },
+			ground: { x: 0, y: 590, width: 2560, height: 850 }
 		});
 	});
 
-	it('scales the strips by ratio on the 1280x720 painting', () => {
+	it('cuts a smaller painting by the same ratio, at the stage frame horizon', () => {
 		expect(backdropSlices(1280, 720)).toEqual({
-			sky: { x: 0, y: 0, width: 1280, height: 232 },
-			ground: { x: 0, y: 462, width: 1280, height: 258 }
+			sky: { x: 0, y: 0, width: 1280, height: 295 },
+			ground: { x: 0, y: 295, width: 1280, height: 425 }
 		});
 	});
 });

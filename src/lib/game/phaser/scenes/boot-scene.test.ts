@@ -246,7 +246,7 @@ describe('BootScene', () => {
 	it('preloads the static and animation sheets', async () => {
 		const {
 			animationPackAsset,
-			battleBackgroundAssets,
+			battleStageAssets,
 			environmentDressingAsset,
 			heroFacingsAsset,
 			interiorPropAsset,
@@ -272,7 +272,7 @@ describe('BootScene', () => {
 		expect(scene.load.image).toHaveBeenCalledWith(terrainTilesAsset.key, terrainTilesAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(GRID_TILESET.key, GRID_TILESET.path);
 		expect(scene.load.image).toHaveBeenCalledWith(GRID_SEA_TILESET.key, GRID_SEA_TILESET.path);
-		for (const asset of Object.values(battleBackgroundAssets)) {
+		for (const asset of Object.values(battleStageAssets)) {
 			expect(scene.load.image).toHaveBeenCalledWith(asset.key, asset.path);
 		}
 	});

@@ -1,9 +1,7 @@
 import type * as Phaser from 'phaser';
 import { describe, expect, it, vi } from 'vitest';
 
-import { dreamLight, raidLight } from '$lib/game/content/lighting';
-import { createMorningQuestState, createInitialQuestState } from '$lib/game/core/quests';
-import { createMorningSaveState } from '$lib/game/save/save-state';
+import { dreamLight } from '$lib/game/content/lighting';
 import { gradeBattleBackdrop } from './battle-backdrop';
 
 function fakeBackdrop({ webgl = true } = {}) {
@@ -19,55 +17,46 @@ function fakeBackdrop({ webgl = true } = {}) {
 }
 
 describe('gradeBattleBackdrop', () => {
-	it('grades the dream fight with the dream light', () => {
+	it('grades the dream wolf fight with the dream light', () => {
 		const { image, set } = fakeBackdrop();
 
-		gradeBattleBackdrop(image, 'overworld', createInitialQuestState());
+		gradeBattleBackdrop(image, 'dream-wolf');
 
 		expect(set).toHaveBeenCalledWith([...dreamLight]);
 	});
 
-	it('grades a raid fight with the smoke light', () => {
-		const { image, set } = fakeBackdrop();
-		const quests = createMorningSaveState().quests;
-		const raid = {
-			...quests,
-			entries: {
-				...quests.entries,
-				'prologue-proving-morning': {
-					...quests.entries['prologue-proving-morning']!,
-					status: 'completed' as const
-				},
-				'prologue-raid': {
-					questId: 'prologue-raid' as const,
-					status: 'active' as const,
-					currentObjectiveId: 'repel-the-soldiers',
-					progress: 0,
-					countedSourceIds: []
-				}
-			}
-		};
+	it('grades both halves the same, so the painting keeps one light', () => {
+		const sky = fakeBackdrop();
+		const ground = fakeBackdrop();
 
-		gradeBattleBackdrop(image, 'overworld', raid);
+		gradeBattleBackdrop(sky.image, 'dream-wolf');
+		gradeBattleBackdrop(ground.image, 'dream-wolf');
 
-		expect(set).toHaveBeenCalledWith([...raidLight]);
+		expect(sky.set).toHaveBeenCalledWith([...dreamLight]);
+		expect(ground.set).toHaveBeenCalledWith([...dreamLight]);
 	});
 
-	it('leaves a daylight backdrop and an unlit map as painted', () => {
-		const morning = fakeBackdrop();
-		const tunnel = fakeBackdrop();
+	it('leaves every other fight as painted', () => {
+		for (const encounterId of [
+			'wildwood-wolves-mouth',
+			'mistfen-toads-gate',
+			'boar-king',
+			'sun-crest-captain',
+			'core-crawlers'
+		] as const) {
+			const { backdrop, set } = fakeBackdrop();
 
-		gradeBattleBackdrop(morning.image, 'overworld', createMorningQuestState());
-		gradeBattleBackdrop(tunnel.image, 'ruins-core', createInitialQuestState());
+			gradeBattleBackdrop(backdrop as unknown as Phaser.GameObjects.Image, encounterId);
 
-		expect(morning.backdrop.enableFilters).not.toHaveBeenCalled();
-		expect(tunnel.backdrop.enableFilters).not.toHaveBeenCalled();
+			expect(backdrop.enableFilters).not.toHaveBeenCalled();
+			expect(set).not.toHaveBeenCalled();
+		}
 	});
 
 	it('does nothing where the renderer has no filters', () => {
 		const { image, addColorMatrix } = fakeBackdrop({ webgl: false });
 
-		gradeBattleBackdrop(image, 'overworld', createInitialQuestState());
+		gradeBattleBackdrop(image, 'dream-wolf');
 
 		expect(addColorMatrix).not.toHaveBeenCalled();
 	});

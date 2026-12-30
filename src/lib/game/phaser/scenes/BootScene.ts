@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import type { GameStartRequest } from '$lib/game/phaser/createGame';
 import {
 	animationPackAsset,
-	battleBackgroundAssets,
+	battleStageAssets,
 	environmentDressingAsset,
 	heroFacingsAsset,
 	interiorPropAsset,
@@ -171,7 +171,7 @@ export class BootScene extends Phaser.Scene {
 				this.load.image(asset.key, asset.path);
 			}
 		}
-		for (const asset of Object.values(battleBackgroundAssets)) {
+		for (const asset of Object.values(battleStageAssets)) {
 			this.load.image(asset.key, asset.path);
 		}
 		if (regionalBackgroundAssets.length > 0) {

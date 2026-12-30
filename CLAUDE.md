@@ -133,10 +133,10 @@ directories, or `dvc add` would track them as assets): `public/game/audio/`,
 `public/game/assets/battle-effects/`, `public/game/assets/battle-stages/`,
 `public/game/assets/heroic-ui/busts/`, `public/game/assets/heroic-ui/enemies/`,
 `art/overworld/`, the ten top-level PNGs in `public/game/assets/`
-(`animation-pack`, `battle-allies`, `battle-neutral`, `battle-ruins`, `environment-dressing`,
+(`animation-pack`, `battle-allies`, `environment-dressing`,
 `hero-facings`, `interior-props`, `npc-pack`, `starter-pack`, `terrain-tiles`),
-and the five top-level PNGs in `public/game/assets/heroic-ui/` (`battle-backdrop`,
-`grik-paper-doll`, `grik-portrait`, `title-key-art`, `victory-flourish`).
+and the four top-level PNGs in `public/game/assets/heroic-ui/` (`grik-paper-doll`, `grik-portrait`,
+`title-key-art`, `victory-flourish`).
 Everything else — code, story Markdown, JSON manifests, Tauri icons, the
 heroic-ui SVGs — stays in Git. Rationale and the full inventory:
 `docs/superpowers/plans/2026-12-09-dvc-asset-migration.md`.

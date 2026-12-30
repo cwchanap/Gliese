@@ -5,7 +5,6 @@ import { battleMusicFor } from '$lib/game/content/audio';
 import {
 	animationPackAsset,
 	getActorAnimationAsset,
-	getBattleBackgroundAsset,
 	getEnemyActorId,
 	heroFacingsAsset,
 	heroOriginX,
@@ -16,6 +15,7 @@ import {
 	type NpcPackFrameName
 } from '$lib/game/content/assets';
 import { getItem } from '$lib/game/content/items';
+import { isRankEncounterId } from '$lib/game/content/rank-battle';
 import {
 	applyBattleResultToSaveState,
 	getBattleEnemyDefinition,
@@ -66,10 +66,9 @@ import {
 import { getActiveLocale, motionReduced } from '$lib/game/i18n/store';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import { playSfx, setAmbience, setMusic } from '$lib/game/phaser/audio';
-import { gradeBattleBackdrop } from '$lib/game/phaser/battle-backdrop';
+import { paintBattleStage, type PaintedStage } from '$lib/game/phaser/battle-backdrop';
 import { buildBattleHudState } from '$lib/game/phaser/battle-hud';
 import {
-	backdropSlices,
 	fitStage,
 	stageSize,
 	standingPoint,
@@ -177,7 +176,7 @@ const allyKickMs = 140;
 /** The camera leans in this much while a beast is held. */
 const lean = 0.06;
 const leanMs = 160;
-const depths = { sky: -12, ground: -11, floor: 1, shadow: 2, actor: 10, fx: 2_000, text: 2_002 };
+const depths = { floor: 1, shadow: 2, actor: 10, fx: 2_000, text: 2_002 };
 
 const lerp = (from: StagePoint, to: StagePoint, amount: number): StagePoint => ({
 	x: from.x + (to.x - from.x) * amount,
@@ -227,8 +226,7 @@ export class RankBattleScene extends Phaser.Scene {
 	private allies = new Map<RankAllyId, Phaser.GameObjects.Image>();
 	private allyKicks = new Map<RankAllyId, number>();
 	private blockedUntil = new Map<string, number>();
-	private sky!: Phaser.GameObjects.Image;
-	private ground!: Phaser.GameObjects.Image;
+	private backdrop!: PaintedStage;
 	private floor!: Phaser.GameObjects.Graphics;
 	private shadows!: Phaser.GameObjects.Graphics;
 	private marks!: Phaser.GameObjects.Graphics;
@@ -259,6 +257,10 @@ export class RankBattleScene extends Phaser.Scene {
 	}
 
 	create(data: RankBattleStartData) {
+		// Only the 22 known encounters may open a fight; the stage table has no default.
+		if (!isRankEncounterId(data.fightId)) {
+			throw new Error(`RankBattleScene: unknown encounter "${data.fightId}"`);
+		}
 		this.startData = data;
 		this.state = createRankBattle({
 			foes: data.payload.foes,
@@ -289,7 +291,7 @@ export class RankBattleScene extends Phaser.Scene {
 		this.appliedSaveState = null;
 
 		this.cameras.main.setBackgroundColor('#0b0d22');
-		this.createBackdrop();
+		this.backdrop = paintBattleStage(this, data.fightId);
 		for (const asset of [animationPackAsset, heroFacingsAsset, npcPackAsset]) {
 			registerAssetFrames(this, asset);
 		}
@@ -1026,33 +1028,6 @@ export class RankBattleScene extends Phaser.Scene {
 
 	// ---- Stage ------------------------------------------------------------
 
-	/** The battle painting's sky and ground, set so the horizon sits where the floor needs it. */
-	private createBackdrop() {
-		const { payload } = this.startData;
-		const { key } = getBattleBackgroundAsset(payload.sourceMapId);
-		const texture = this.textures.get(key);
-		if (!texture.has('rank-sky')) {
-			const { width, height } = textureSourceSize(texture);
-			const slices = backdropSlices(width, height);
-			texture.add('rank-sky', 0, slices.sky.x, slices.sky.y, slices.sky.width, slices.sky.height);
-			texture.add(
-				'rank-ground',
-				0,
-				slices.ground.x,
-				slices.ground.y,
-				slices.ground.width,
-				slices.ground.height
-			);
-		}
-		this.sky = this.add.image(0, 0, key, 'rank-sky').setOrigin(0.5, 0).setDepth(depths.sky);
-		this.ground = this.add
-			.image(0, 0, key, 'rank-ground')
-			.setOrigin(0.5, 0)
-			.setDepth(depths.ground);
-		gradeBattleBackdrop(this.sky, payload.sourceMapId, payload.saveState.quests);
-		gradeBattleBackdrop(this.ground, payload.sourceMapId, payload.saveState.quests);
-	}
-
 	/** Fits the floor between the HUD's bands and stretches the painting to the window's edges. */
 	private fit = () => {
 		const { width, height } = this.scale;
@@ -1063,8 +1038,7 @@ export class RankBattleScene extends Phaser.Scene {
 		const wide = Math.max(stageSize.width, width / zoom);
 		const top = Math.min(0, centerY - height / zoom / 2);
 		const bottom = Math.max(stageSize.height, centerY + height / zoom / 2);
-		this.sky.setPosition(stageSize.width / 2, top).setDisplaySize(wide, 295 - top);
-		this.ground.setPosition(stageSize.width / 2, 292).setDisplaySize(wide, bottom - 292);
+		this.backdrop.stretch(top, bottom, wide);
 		// The clock keeps its screen size and sits just under the enemy plates.
 		const belowPlates = centerY + (battleHudBands(height).top + 12 - height / 2) / zoom;
 		this.timerText.setY(belowPlates).setScale(1 / zoom);
@@ -1264,15 +1238,4 @@ export class RankBattleScene extends Phaser.Scene {
 			})
 		);
 	}
-}
-
-function textureSourceSize(texture: Phaser.Textures.Texture): { width: number; height: number } {
-	const source = (texture as unknown as { source?: Array<{ width?: number; height?: number }> })
-		.source?.[0];
-	if (typeof source?.width === 'number' && typeof source.height === 'number') {
-		return { width: source.width, height: source.height };
-	}
-
-	const frame = texture.get();
-	return { width: frame.cutWidth, height: frame.cutHeight };
 }

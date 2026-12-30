@@ -5,7 +5,7 @@ import { stageProgress, type RankBattleState } from '$lib/game/core/rank-battle/
 import { sameSpot, type Lane, type Spot } from '$lib/game/core/rank-battle/board';
 import { tileCorners } from '$lib/game/phaser/battle-stage';
 
-const colors = { ours: 0x6ee7a0, theirs: 0xff7b7b, lit: 0xffb020, snare: 0xffe08a };
+const colors = { ours: 0x6ee7a0, theirs: 0xff7b7b, lit: 0xffb020, snare: 0xffe08a, edge: 0x0b0d22 };
 
 const spots: Spot[] = (['ours', 'theirs'] as const).flatMap((side) =>
 	([0, 1, 2] as Lane[]).flatMap((lane) =>
@@ -40,6 +40,11 @@ function outlineTile(
 	alpha: number,
 	width: number
 ) {
+	// A thin dark edge under the colour, like the shield and wind-up marks, so the line reads on
+	// the bright stage paintings. The colour itself keeps its meaning.
+	graphics.lineStyle(width + 2, colors.edge, 0.85);
+	traceTile(graphics, spot);
+	graphics.strokePath();
 	graphics.lineStyle(width, color, alpha);
 	traceTile(graphics, spot);
 	graphics.strokePath();
