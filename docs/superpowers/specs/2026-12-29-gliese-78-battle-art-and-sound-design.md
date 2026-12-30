@@ -39,8 +39,11 @@ the ridge.
 
 - The painting is cut once, at row 590 of 1440, into scenery and ground. That line sits where today's
   horizon sits, so the lanes do not move.
-- Only the dream wolf gets a colour grade, the existing dream light. The raid's red grade comes off the
-  battle because the fire is already in the painting. The field keeps its lighting.
+- Only the encounter `dream-wolf` gets a colour grade, the existing dream light. The battle no longer asks
+  the field's lighting, so the raid's red grade comes off: the fire is already in the painting. The field
+  keeps its lighting.
+- The battle accepts only the 22 known encounter ids. An unknown id is an error when the fight starts, never
+  a default stage.
 
 ## Allies
 
@@ -49,8 +52,9 @@ An ally's clip has two halves: a wind-up (frames 1 and 2) and a release (frames 
 - **Attack.** The rules already know when an ally shoots next, so the scene starts the wind-up 200 ms
   before that moment. The shot itself starts the release half and leaves from the hand. The picture
   follows the rules, so no timing changes.
-- **Big move.** The rules apply it at the key press, as today. The ally winds up in 100 ms. The damage
-  numbers, hit flashes and falls wait for the blow to land, under 200 ms after the press.
+- **Big move.** The rules apply it at the key press, as today. The ally winds up in 100 ms, and the blow
+  lands under 200 ms after the press. Everything the press caused lands with the blow: numbers, hit flashes,
+  falls, the Boar King's rage and their sounds. The section "A big move that lands late" says how.
 - A big move replaces an attack clip that is playing. A shot due in that moment still flies.
 - The old kick-back of the still picture goes.
 
@@ -63,8 +67,9 @@ The placement points come from the art brief.
 | -------------------------------------- | -------------------------------------------------------------------- |
 | Snare set                              | Set snare, flat on its tile until it springs or fades                |
 | Snare catches a beast                  | Spring on the snare's spot, then today's rope coil round the beast   |
-| Beast breaks free, or captain tears it | Snap, as wide as the coil it replaces                                |
-| Toad attacks                           | The spit flies during the last 200 ms of the wind-up, then splashes  |
+| Beast breaks free                      | Snap round the beast, as wide as the coil it replaces                |
+| Captain tears a set snare              | Snap on the snare's own spot, at the snare's size                    |
+| Toad attacks                           | The spit flies during the last 200 ms of the wind-up, then splashes. If the toad dies first, the spit goes too |
 | Ally attacks                           | Drogg's arrow points along its flight; Borak's axe and Lirra's pouch spin |
 | Arrow rain                             | Three arrows on every living foe, a moment apart                     |
 | Lirra's big move                       | Leaves and light round Grik                                          |
@@ -83,26 +88,50 @@ Boar King's rage and the captain's last blow.
 | `shield-glance`    | A shield stops a throw                                             |
 | `drogg-bow`        | Drogg's normal shot leaves the bow                                 |
 | `drogg-arrow-rain` | Drogg's big move is called; its thuds land with the arrows         |
-| `borak-axe`        | Borak's axe hits the ground                                        |
+| `borak-axe`        | Borak's axe hits the ground, when the blow lands                   |
 | `lirra-heal`       | Lirra's big move is called                                         |
 | `nerve-ready`      | Nerve rises to 3, the price of a big move, with an ally in the fight |
 
 - One batch of events plays each sound once, so an arrow rain on four foes is one sound. A big move's own
-  sound stands in for the normal hit sound.
+  sound stands in for the normal hit sound. A foe that falls to it still plays the fall sound, on the blow.
 - Borak's and Lirra's normal throws stay silent, as today. GLIESE-75 made no sound for them.
-- The other battle sounds stay.
+- The other battle sounds stay, including the roar on the captain's last blow. The start, victory, defeat,
+  flee and potion sounds do not come from fight events, so they stay where they are.
+
+## A big move that lands late
+
+The rules can end the fight at the key press, and today the scene stops drawing in that same frame. So the
+scene needs these rules of its own:
+
+- The press starts the clip, and `drogg-arrow-rain` or `lirra-heal`. The rest of that batch of events waits
+  as one landing.
+- Landings run on the scene's own frame clock, not the fight clock, which stops when the fight is won. They
+  do not use Phaser's delayed calls, because the test double runs those at once and would hide a timing bug.
+- If the fight is over while a landing waits, the scene keeps drawing but takes no more steps, orders,
+  potions or flee. The end of the fight, with its summary or its restart, comes after the landing.
+- A foe that the blow kills stays standing until the landing.
+- The HUD's plates and health bars change at the press. The bars already take 220 ms to slide, so they arrive
+  with the blow.
 
 ## Architecture
 
-- **The rules report more, and decide nothing new.** The fight adds one event for a broken snare, and its
-  shots name the ally who fired. No number or decision reads them, so the simulator's results stay the same.
+- **The rules report more, and decide nothing new.** No number or decision reads these additions, so the
+  simulator's results stay the same:
+  - a broken-snare event with the foe, the snare's spot, and whether it held a beast or was only set;
+  - the ally's name on each shot and on the event that announces it;
+  - a mark on the strike that is the captain's last blow, which the scene guesses today from six lit spots.
 - **`RankBattleScene` hands its drawing out.** It is almost 1,300 lines and would keep growing. Three
   small modules in `phaser/` take a concern each: the stage painting (the existing `battle-backdrop.ts`),
   the allies, and the effects. The scene keeps the input, the fight loop, foes, Grik and the HUD.
-- **Sounds are a plain function** from a batch of fight events to the sounds to play. It has no Phaser in
-  it, so a unit test can check every action.
-- **Data stays with data.** The stage table sits with the encounters. The clips, hand points and effect
-  placements sit with the other assets.
+- **Sounds are a plain function.** It takes a batch of fight events and a little context: Nerve before and
+  after, whether an ally is in the fight, and whether the batch is a big move's landing. It returns the sounds
+  to play. It has no Phaser in it, so a unit test can check every action.
+- **Data stays with data, in one place.** The stage table sits with the encounters. Hand points join the
+  allies' existing sheet entry. Effects join the existing battle effects table with their placement point and
+  speed, and the loader and the animations both read that table. The nine sounds are already registered and
+  loaded.
+- **The cut stays plain math.** The existing slicing helper in `battle-stage.ts` changes to the single cut,
+  and the painting module uses it.
 
 ## Two small changes the bright stage needs
 
