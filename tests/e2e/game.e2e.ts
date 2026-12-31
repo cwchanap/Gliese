@@ -6928,7 +6928,7 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 	// the 180 s cap keeps the deadline under the test's own 240 s CI timeout —
 	// a dead grind must fail at its deadline, not eat the whole test timeout.
 	return page.evaluate(
-		async ({ maxGrindMs, landMs }) => {
+		async ({ maxGrindMs }) => {
 			const probeWindow = window as GlieseProbeWindow;
 			const tap = probeWindow.__glieseTapKey!;
 			const fire = (key: string) => probeWindow.__glieseFireKey!(key);
@@ -7193,20 +7193,33 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 				fire('1');
 			};
 			pressIgnoredKeys();
-			// The landing publish rides the fight's frame clock, so it can beat
-			// the 180 ms mark by a frame; three quarters of it stays above the
-			// press publish (the next periodic publish is a full interval later).
-			const landingAt = () =>
-				(probeWindow.__glieseRainTrace ?? []).some(
-					(entry) => entry.t > pressAt && entry.t - pressAt >= landMs * 0.75
+			// The press's own publish reads every plate at 0 (the rules apply at the
+			// key), and the next active publish after it is the landing's: the whole
+			// pack fell at the press, so nothing else can publish in between, and a
+			// delayed press frame cannot be mistaken for the landing.
+			const pressPublishAt = () =>
+				(probeWindow.__glieseRainTrace ?? []).find(
+					(entry) =>
+						entry.t > pressAt &&
+						entry.phase === 'active' &&
+						(entry.hp?.length ?? 0) > 0 &&
+						(entry.hp ?? []).every((hp) => hp === 0)
+				)?.t;
+			const landingAt = () => {
+				const atPress = pressPublishAt();
+				if (atPress === undefined) return false;
+				return (probeWindow.__glieseRainTrace ?? []).some(
+					(entry) => entry.t > atPress && entry.phase === 'active'
 				);
+			};
 			const summaryAt = () =>
 				(probeWindow.__glieseRainTrace ?? []).some(
 					(entry) => entry.t > pressAt && entry.phase === 'summary'
 				);
 			await waitFor(landingAt);
+			const pressPublishT = pressPublishAt()!;
 			const landedAt = (probeWindow.__glieseRainTrace ?? []).find(
-				(entry) => entry.t > pressAt && entry.t - pressAt >= landMs * 0.75
+				(entry) => entry.t > pressPublishT && entry.phase === 'active'
 			)!.t;
 			// The hold-moment DOM state, read within one 15 ms poll of the landing
 			// publish: the battle HUD is up and the summary has not published.
@@ -7235,7 +7248,7 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 			const late = await snap();
 			return { pressAt, landedAt, holdDom, baseline, blow, still, late };
 		},
-		{ maxGrindMs, landMs: bigMoveLandMs }
+		{ maxGrindMs }
 	);
 }
 

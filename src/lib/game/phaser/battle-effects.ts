@@ -198,9 +198,16 @@ export class BattleEffects {
 		this.rain = targets.length > 0 ? { from: this.clock, targets, next: 0 } : null;
 	}
 
-	/** Steps the module's frame clock and lays down the rain's due arrows. */
-	update(delta: number): void {
-		this.clock += delta;
+	/** Steps the module's frame clock. The scene calls this once per scene frame,
+	 *  before its landing and rules work, so a rain started this frame keeps the
+	 *  whole frame's elapsed time out of its own first stagger. */
+	advance(delta: number): void {
+		this.clock += Math.max(0, delta);
+	}
+
+	/** Lays down the rain's due arrows; the scene calls this from its draw, after
+	 *  this frame's advance. */
+	update(): void {
 		const rain = this.rain;
 		if (!rain) return;
 		while (rain.next < rainArrows && this.clock >= rain.from + rain.next * rainStaggerMs) {
@@ -210,6 +217,12 @@ export class BattleEffects {
 			rain.next += 1;
 		}
 		if (rain.next >= rainArrows) this.rain = null;
+	}
+
+	/** True while a rain still has arrows due, so the scene keeps drawing them even
+	 *  after the fight has finished. */
+	rainPending(): boolean {
+		return this.rain !== null;
 	}
 
 	// ---- Pool -------------------------------------------------------------

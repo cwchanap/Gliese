@@ -15,6 +15,8 @@ const allyCellPx = 200;
 /** The ally crouches into its wind-up this long before its shot is due. */
 export const allyWindupMs = 200;
 const windupFrameMs = 100;
+/** An idle pose holds this long before the sheet's next idle frame. */
+const idleFrameMs = 200;
 /** A release pose holds this long after the shot, two frames of it. */
 const releaseFrameMs = 100;
 const releaseMs = 200;
@@ -27,6 +29,8 @@ const actorDepth = 10;
 /** The blow a waiting landing shows when it lands: the press's batch plus what waited. */
 export type LandedBlow = {
 	events: RankEvent[];
+	/** The press's own events, for its sounds at the blow. */
+	pressEvents: RankEvent[];
 	bigMove: { living: string[]; targetId: string | null };
 };
 
@@ -35,10 +39,15 @@ type Landing = {
 	landsAt: number;
 	/** The foes the blow hits; their later hits, rage and falls wait behind it. */
 	foes: Set<string>;
+	/** The press's own batch: its sounds play at the blow, before the queued batches'. */
+	pressEvents: RankEvent[];
 	/** The press's whole batch, then every event that waited, in the rules' order. */
 	events: RankEvent[];
 	/** Where the blow falls, from the call's snapshot taken before the rules applied it. */
 	bigMove: { living: string[]; targetId: string | null };
+	/** The traps the press found: the rules may take one before the blow, and its
+	 *  picture holds until the landing replays the spring or the snap. */
+	trapsBefore: { spot: Spot; expiresAt: number }[];
 };
 
 type AllySprite = {
@@ -107,7 +116,8 @@ export class BattleAllies {
 		allyId: RankAllyId,
 		events: RankEvent[],
 		bigMove: { living: string[]; targetId: string | null },
-		before: ReadonlyMap<string, RankFoe>
+		before: ReadonlyMap<string, RankFoe>,
+		trapsBefore: readonly { spot: Spot; expiresAt: number }[]
 	): void {
 		const ally = this.sprites.get(allyId);
 		if (ally) {
@@ -123,8 +133,10 @@ export class BattleAllies {
 		this.landing = {
 			landsAt: this.clock + bigMoveLandMs,
 			foes,
-			events,
-			bigMove
+			pressEvents: events,
+			events: [...events],
+			bigMove,
+			trapsBefore: trapsBefore.map((trap) => ({ ...trap }))
 		};
 		this.before = before;
 	}
@@ -152,10 +164,17 @@ export class BattleAllies {
 			this.landing = null;
 			return {
 				events: landing.events,
+				pressEvents: landing.pressEvents,
 				bigMove: landing.bigMove
 			};
 		}
 		return null;
+	}
+
+	/** The fight clock this frame stepped to: the pose drawn after the step must read
+	 *  the post-step time, or the wind-up frames skip and arrive a frame late. */
+	syncFightClock(fightNow: number): void {
+		this.fightNow = fightNow;
 	}
 
 	/** Events on a landing's foes wait behind the blow; the rest go on as usual. The
@@ -187,6 +206,17 @@ export class BattleAllies {
 	unlandedFoe(unitId: string): RankFoe | null {
 		if (!this.landing?.foes.has(unitId)) return null;
 		return this.before.get(unitId) ?? null;
+	}
+
+	/** Traps the press found that the rules have already taken: a waiting landing keeps
+	 *  them drawn until its blow replays their spring or snap. Live traps win their spot. */
+	unlandedTraps(
+		liveTraps: readonly { spot: Spot; expiresAt: number }[]
+	): { spot: Spot; expiresAt: number }[] {
+		const landing = this.landing;
+		if (!landing) return [];
+		const live = new Set(liveTraps.map((trap) => trap.spot));
+		return landing.trapsBefore.filter((trap) => !live.has(trap.spot));
 	}
 
 	landingPending(): boolean {
@@ -236,7 +266,12 @@ export class BattleAllies {
 			const index =
 				elapsed < bigMoveWindupMs
 					? Math.min(1, Math.floor(elapsed / (bigMoveWindupMs / 2)))
-					: Math.min(3, 2 + Math.floor((elapsed - bigMoveWindupMs) / releaseFrameMs));
+					: // The fourth frame is the impact: it shows from the landing onward,
+						// so the blow and the picture of it land together.
+						Math.min(
+							3,
+							2 + Math.floor((elapsed - bigMoveWindupMs) / (bigMoveLandMs - bigMoveWindupMs))
+						);
 			return battleAllyFrameName(allyId, 'bigMove', index);
 		}
 		if (clock < entry.releaseUntil) {
@@ -254,6 +289,8 @@ export class BattleAllies {
 			const index = Math.min(1, Math.floor(elapsed / windupFrameMs));
 			return battleAllyFrameName(allyId, 'attack', index);
 		}
-		return battleAllyFrameName(allyId, 'idle', 0);
+		// A standing ally breathes through its four idle frames on the module's clock.
+		const idleFrames = battleAlliesAsset.clips[allyId].idle.length;
+		return battleAllyFrameName(allyId, 'idle', Math.floor(clock / idleFrameMs) % idleFrames);
 	}
 }

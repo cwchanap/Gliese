@@ -429,6 +429,25 @@ describe('the keys', () => {
 		expect(fight.state().foes[0]!.hp).toBe(120);
 	});
 
+	it('the gold mark sits over where the foe is after the frame, not where it was', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		const wolf = state.foes[0]!;
+		state.pinnedId = wolf.unitId;
+		// Mid-charge at a far tile: the sprite glides toward it this frame, and the mark
+		// must ride the placement, not lag a frame behind it.
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 5_000;
+		wolf.lit = [theirs(2)];
+		wolf.spot = theirs(2);
+
+		play(fight, frameMs);
+
+		expect(targetMark()).toBeDefined();
+		expect(targetMark()!.x).toBeCloseTo(foeSprite(0).x);
+	});
+
 	it('tell the player that other commands are locked during a fight', () => {
 		openFight();
 
@@ -796,7 +815,7 @@ describe('spears and arrows', () => {
 			)
 		).toBe(true);
 		play(fight, 200);
-		expect(poseOf(lirra())).toBe('lirraIdle0');
+		expect(poseOf(lirra())).toMatch(/^lirraIdle\d$/);
 	});
 });
 
@@ -1230,8 +1249,8 @@ describe('the allies on stage', () => {
 		expect(drogg()).toBeDefined();
 		expect(borak()).toBeDefined();
 		expect(lirra()).toBeUndefined();
-		expect(poseOf(drogg())).toBe('droggIdle0');
-		expect(poseOf(borak())).toBe('borakIdle0');
+		expect(poseOf(drogg())).toMatch(/^droggIdle\d$/);
+		expect(poseOf(borak())).toMatch(/^borakIdle\d$/);
 		expectAt(drogg()!, standingPoint(ours(2, 'back')));
 		expectAt(borak()!, standingPoint(ours(0, 'back')));
 		expect(shadows()).toHaveLength(4);
@@ -1292,8 +1311,8 @@ describe('the allies on stage', () => {
 		expectAt(drogg()!, droggSpot);
 		expectAt(borak()!, borakSpot);
 		play(fight, 200);
-		expect(poseOf(drogg())).toBe('droggIdle0');
-		expect(poseOf(borak())).toBe('borakIdle0');
+		expect(poseOf(drogg())).toMatch(/^droggIdle\d$/);
+		expect(poseOf(borak())).toMatch(/^borakIdle\d$/);
 	});
 
 	it('calls Drogg with 1 for arrow rain on every foe', () => {
@@ -1484,6 +1503,43 @@ describe('the allies on stage', () => {
 		hud.dispatch({ type: 'battle-cycle-order' });
 		expect(dreamState.allies.map((ally) => ally.order)).toEqual(['held', 'held']);
 	});
+
+	it('an undisturbed idle walks its four frames instead of freezing on the first', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		// Hold both allies' shots back: nothing may interrupt the idle.
+		for (const ally of state.allies) ally.nextShotAt = Number.POSITIVE_INFINITY;
+		const seen = new Set<string>();
+		for (let elapsed = 0; elapsed < 800; elapsed += frameMs) {
+			play(fight, frameMs);
+			const pose = poseOf(drogg());
+			if (pose.startsWith('droggIdle')) seen.add(pose);
+		}
+
+		expect(seen).toEqual(new Set(['droggIdle0', 'droggIdle1', 'droggIdle2', 'droggIdle3']));
+	});
+
+	it('the wind-up follows the stepped fight clock: attack frames at 1.0 s and 1.1 s, the release at 1.2 s', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		// Steps of exactly 100 ms — the rules' own max step — so each drawn frame must
+		// read the time its step ended on, not the one before it.
+		const step = 100;
+		const stepFrame = () => {
+			fight.mock.time.now += step;
+			fight.scene.update(fight.mock.time.now, step);
+		};
+
+		for (let elapsed = 0; elapsed < 1_000; elapsed += step) stepFrame();
+		expect(poseOf(lirra())).toBe('lirraAttack0');
+
+		stepFrame();
+		expect(poseOf(lirra())).toBe('lirraAttack1');
+
+		stepFrame();
+		// Her first shot falls due at 1.2 s: the release pose shows on the launching frame.
+		expect(fight.state().shots.some((shot) => shot.by === 'ally')).toBe(true);
+		expect(poseOf(lirra())).toBe('lirraAttack2');
+	});
 });
 
 describe('the big move lands late', () => {
@@ -1626,11 +1682,13 @@ describe('the big move lands late', () => {
 		expect(foeSprite(0).play).toHaveBeenLastCalledWith(clip('forestWolf', 'dead'));
 		expect(foeSprite(1).play).not.toHaveBeenCalledWith(clip('forestWolf', 'dead'));
 		expect(foeSprite(2).play).not.toHaveBeenCalledWith(clip('forestWolf', 'dead'));
-		// The blow sounds what waited behind it: the arrow's hit and the fall, not the rain.
+		// The blow sounds what waited behind it, in the queued batch's own order: the
+		// arrow's hit lands before the fall it caused, and the rain's own hits stay
+		// silent — its sound played at the press.
 		const atBlow = sounds().slice(atPress.length);
-		expect(atBlow).toContain('hit');
-		expect(atBlow).toContain('enemy-defeat');
 		expect(atBlow).not.toContain('drogg-arrow-rain');
+		expect(atBlow.filter((key) => key === 'hit')).toHaveLength(1);
+		expect(atBlow.indexOf('hit')).toBeLessThan(atBlow.indexOf('enemy-defeat'));
 
 		play(fight, 200);
 		// The second wolf's spear number showed when it landed, not held behind the blow.
@@ -1699,7 +1757,7 @@ describe('the big move lands late', () => {
 			play(fight, frameMs);
 			expect(releasePoses('drogg')).not.toContain(poseOf(drogg()));
 		}
-		expect(poseOf(drogg())).toBe('droggIdle0');
+		expect(poseOf(drogg())).toMatch(/^droggIdle\d$/);
 		expect(sounds().filter((key) => key === 'drogg-bow')).toHaveLength(1);
 	});
 
@@ -2085,14 +2143,184 @@ describe('the big move lands late', () => {
 		tap(fight, actionKeys.callFirst);
 
 		expect(state.outcome).toBe('victory');
-		expect(poseOf(borak())).toBe('borakIdle0');
+		expect(poseOf(borak())).toMatch(/^borakIdle\d$/);
 
 		play(fight, blowAt);
-		expect(poseOf(borak())).toBe('borakIdle0');
+		expect(poseOf(borak())).toMatch(/^borakIdle\d$/);
 
 		play(fight, finalImpactHoldMs);
 		expect(fight.mock.scene.restart).toHaveBeenCalledExactlyOnceWith(fight.data);
-		expect(poseOf(borak())).toBe('borakIdle0');
+		expect(poseOf(borak())).toMatch(/^borakIdle\d$/);
+	});
+
+	it('the impact frame shows with the blow: Borak’s fourth frame at the landing, Lirra’s at hers', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callSecond);
+		// Exactly 180 ms after the press — the landing — the clip's fourth frame shows
+		// with the axe, the slam's number and the dust, all on that frame.
+		play(fight, 180);
+		expect(poseOf(borak())).toBe('borakBigMove3');
+		expect(sounds()).toContain('borak-axe');
+		expect(numbers().some((label) => label.text === '-40')).toBe(true);
+		expect(imagesOf(battleEffectAssets.stunDust.key).some((image) => image.tint === gold)).toBe(
+			true
+		);
+
+		const climb = openFight('wildwood-wolves-climb');
+		climb.state().nerve = 3;
+		tap(climb, actionKeys.callFirst);
+		play(climb, 180);
+		expect(poseOf(lirra())).toBe('lirraBigMove3');
+	});
+
+	it('a Nerve crossing behind a landing sounds once, carried by the first queued batch', () => {
+		const fight = openFight('boar-king');
+		const state = fight.state();
+		state.nerve = 5;
+		// The king runs into a set snare 150 ms after the press — inside the landing's
+		// wait. The catch raises Nerve 2 -> 3 behind the landing, where the split gives
+		// the step an empty free half: the crossing belongs to the queued batch alone.
+		const king = state.foes[0]!;
+		const trapSpot = theirs(2);
+		state.traps.push({ spot: trapSpot, expiresAt: state.now + 10_000 });
+		king.stage = 'run';
+		king.stageStartedAt = state.now;
+		king.stageEndsAt = state.now + 160;
+		king.spot = trapSpot;
+		king.lit = [trapSpot];
+
+		tap(fight, actionKeys.callFirst);
+		// The press spent three: 5 -> 2, nothing to announce there.
+		expect(state.nerve).toBe(2);
+		const atPress = sounds().length;
+
+		play(fight, 170);
+
+		// The catch happened behind the landing and raised Nerve to 3 — and the empty
+		// free half announced nothing.
+		expect(king.stage).toBe('held');
+		expect(state.nerve).toBe(3);
+		expect(sounds().slice(atPress)).not.toContain('nerve-ready');
+
+		play(fight, 2 * frameMs);
+
+		// The blow replays the queued batch: its spring and the crossing, exactly once.
+		expect(sounds().filter((key) => key === 'nerve-ready')).toHaveLength(1);
+		expect(sounds().slice(atPress)).toContain('snare-spring');
+	});
+
+	it('a killing shot after the blow does not truncate the rain: every staggered strike still falls', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		// The first wolf is the last one alive: the rain leaves it at 2, and a spear
+		// already in the air fells it on the blow's own frame.
+		const [first, second, third] = state.foes;
+		second!.hp = 0;
+		third!.hp = 0;
+		first!.hp = 42;
+		first!.hpFloor = 0;
+		state.shots.push({
+			by: 'hero',
+			from: state.hero.spot,
+			targetId: first!.unitId,
+			firedAt: state.now,
+			landsAt: state.now + 190
+		});
+
+		tap(fight, actionKeys.callFirst);
+		play(fight, 180);
+
+		// The fight finished on that frame, and the first volley fell with the blow.
+		expect(state.outcome).toBe('victory');
+		expect(isFinished(fight)).toBe(true);
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(1);
+
+		play(fight, 80);
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(2);
+
+		play(fight, 80);
+		// The rain kept falling to its last volley though the fight had finished.
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(3);
+	});
+
+	it('a fresh rain does not double-charge its stagger: 100 ms frames fall one volley per frame', () => {
+		vi.spyOn(console, 'info').mockImplementation(() => {});
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		// The first wolf is the last one alive: the rain leaves it at 2, and a spear
+		// already in the air fells it a frame after the second volley.
+		const [first, second, third] = state.foes;
+		second!.hp = 0;
+		third!.hp = 0;
+		first!.hp = 42;
+		first!.hpFloor = 0;
+		state.shots.push({
+			by: 'hero',
+			from: state.hero.spot,
+			targetId: first!.unitId,
+			firedAt: state.now,
+			landsAt: state.now + 310
+		});
+
+		tap(fight, actionKeys.callFirst);
+		const step = 100;
+		const stepFrame = () => {
+			fight.mock.time.now += step;
+			fight.scene.update(fight.mock.time.now, step);
+		};
+		stepFrame();
+		stepFrame();
+
+		// The blow lands 200 ms in: only the first volley falls on that frame.
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(1);
+
+		stepFrame();
+		// The spear kills here, and the second volley falls — alone, a frame later.
+		expect(state.outcome).toBe('victory');
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(2);
+
+		stepFrame();
+		// And the last volley still falls after the finish.
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(3);
+	});
+
+	it('a snare the rain’s wolf reaches during the wait stays drawn until the blow springs it', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		const wolf = state.foes[0]!;
+		wolf.hp = 100;
+		wolf.hpFloor = 0;
+		// Mid-run at a set snare on its lit tile, arriving 150 ms after the press — the
+		// rules take the trap at once, but the blow has not landed yet.
+		const trapSpot = theirs(1);
+		state.traps.push({ spot: trapSpot, expiresAt: state.now + 10_000 });
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 160;
+		wolf.spot = trapSpot;
+		wolf.lit = [trapSpot];
+
+		tap(fight, actionKeys.callFirst);
+		// Frame by frame through the landing: the snare stays on its tile the whole wait.
+		for (let elapsed = frameMs; elapsed < blowAt - 2 * frameMs; elapsed += frameMs) {
+			play(fight, frameMs);
+			expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(1);
+		}
+
+		play(fight, 2 * frameMs);
+
+		// The blow: the spring and the coil replace it.
+		expect(wolf.stage).toBe('held');
+		expect(shown(battleEffectAssets.snareSpring.key)).toHaveLength(1);
+		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(2);
+		expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(0);
 	});
 });
 
@@ -2386,13 +2614,14 @@ describe('the effects of the design table', () => {
 	it("snaps on the snare's own spot at the snare's size when the captain tears it", () => {
 		const fight = openFight('sun-crest-captain');
 		const scene = fight.scene as unknown as {
-			handleEvents: (events: unknown[]) => void;
+			handleEvents: (events: unknown[], sound: unknown) => void;
 		};
 		const at = standingPoint(start);
 
-		scene.handleEvents([
-			{ type: 'snare-broken', unitId: 'sun-crest-captain:0', spot: start, heldBeast: false }
-		]);
+		scene.handleEvents(
+			[{ type: 'snare-broken', unitId: 'sun-crest-captain:0', spot: start, heldBeast: false }],
+			{ nerveBefore: fight.state().nerve, bigMoveLanding: false }
+		);
 
 		const [snap] = shown(battleEffectAssets.snareSnap.key);
 		expectAt(snap!, at);
