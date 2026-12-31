@@ -252,6 +252,7 @@ type GlieseProbeWindow = Window & {
 	__glieseRainTrace?: Array<{
 		t: number;
 		phase: string | null;
+		status: string | null;
 		hp: number[] | null;
 		nerve: number | null;
 		nerveCost: number | null;
@@ -6908,21 +6909,24 @@ async function openStageFight(page: Page, encounter: string): Promise<Buffer> {
 	return captureBattleCanvas(page);
 }
 
-/** Boxes the blow-pair diff must not read: the allies idle in their corners
- *  through the landing and hold, and their bob would read as a change. Everything
- *  else stays in — Grik is still by the press (the script never presses left or
- *  right, so he stays front rank), and the wolves charge onto his tiles, so any
- *  hero box would hide the very falls the diff looks for. */
+/** The potion's own answers when a q press is NOT ignored: an ungated potion
+ *  would land one of these in the trace's status field (status.noHealCharges,
+ *  status.hpAlreadyFull, status.recoveredHp in i18n/messages/en.ts). */
+const HEAL_STATUSES = ['No heal charges left', 'HP already full', 'Recovered HP'];
+
 /** Grinds the bridge wolves until one arrow rain can fell every living one,
  * Grik is hurt, and Nerve pays for the call; the last held wolf's coil is
  * waited out first so the camera's held-foe lean is settled at the press.
- * The press fires at once, potion/flee/call keys go into the landing wait and
- * again — movement keys included — into the impact hold, and the script reads
- * the canvas in-page around the landing: one frame just after the press (the
- * felled wolves hold the picture they had), one just after the landing publish
- * (the blow drawn, the summary still absent), one 300 ms into the hold (Grik
- * still where the movement keys failed to move him). */
+ * The press fires at once; after the press frame has been read the potion,
+ * flee and call keys go into the landing wait and again — movement keys
+ * included — into the impact hold, and the script snaps the canvas in-page
+ * around the landing: one frame just after the press (the felled wolves hold
+ * the picture they had), one just after the landing publish (the summary
+ * still absent), one 100 ms into the hold. */
 function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScale, 180_000)) {
+	// The budget lives here once: CI's ~3× slower frames scale the grind, and
+	// the 180 s cap keeps the deadline under the test's own 240 s CI timeout —
+	// a dead grind must fail at its deadline, not eat the whole test timeout.
 	return page.evaluate(
 		async ({ maxGrindMs, landMs }) => {
 			const probeWindow = window as GlieseProbeWindow;
@@ -6937,23 +6941,17 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 					await wait(15);
 				}
 			};
-			// One rendered frame off the canvas, read in-page: a Playwright
-			// screenshot roundtrip costs ~300–600 ms on the contended software
-			// renderer — more than the landing wait this pair has to straddle —
-			// while this callback runs after Phaser's in the same frame tick, so
-			// the buffer holds that frame's drawing.
-			const snapFrame = () =>
-				new Promise<string>((resolve) =>
-					requestAnimationFrame(() =>
-						resolve(document.querySelector('canvas')?.toDataURL('image/png') ?? '')
-					)
-				);
+			// One rendered frame off the canvas, read in-page (__glieseSnap): a
+			// Playwright screenshot roundtrip costs ~300–600 ms on the contended
+			// software renderer — more than the landing wait this pair has to straddle.
+			const snap = () => probeWindow.__glieseSnap!();
 			probeWindow.__glieseRainTrace = [];
 			window.addEventListener('gliese:hud-state', (event) => {
-				const { battle, hp, maxHp } = (event as CustomEvent<HudStateSnapshot>).detail;
+				const { battle, hp, maxHp, status } = (event as CustomEvent<HudStateSnapshot>).detail;
 				probeWindow.__glieseRainTrace?.push({
 					t: performance.now(),
 					phase: battle?.phase ?? null,
+					status: status ?? null,
 					hp:
 						battle?.active?.enemies?.map((enemy) => enemy.hp).filter((hp) => hp !== undefined) ??
 						null,
@@ -7079,10 +7077,10 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 					// The press goes out the moment the whole living pack is inside
 					// the rain's reach — after one guard pass: the last hop's step
 					// glide (a buffered step applies up to ~250 ms, then the sprite
-					// glides ~150 ms) must be finished, or the shadow this test reads
-					// around the landing would still be sweeping. The guard costs at
-					// most one pass; ally shots kill a spent wolf in such a window at
-					// worst, and the survivors still satisfy ready().
+					// glides ~150 ms) must be finished, so Grik stands still in the
+					// evidence frames. The guard costs at most one pass; ally shots
+					// kill a spent wolf in such a window at worst, and the survivors
+					// still satisfy ready().
 					if (performance.now() - lastHopAt < 500) {
 						await wait(15);
 						continue;
@@ -7143,11 +7141,9 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 					await hopStep();
 					continue;
 				}
-				const held =
-					!noHelp &&
-					(active.enemies ?? []).find(
-						(enemy) => !enemy.defeated && enemy.status?.kind === 'snared'
-					);
+				const held = (active.enemies ?? []).find(
+					(enemy) => !enemy.defeated && enemy.status?.kind === 'snared'
+				);
 				if (held && (active.targetUnitId ?? null) !== held.unitId) {
 					await tap('e');
 					continue;
@@ -7166,7 +7162,7 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 				// still afterwards keeps him clear while the trap catches.
 				if (!dodgedThisWindup) {
 					dodgedThisWindup = true;
-					if (!noHelp && (active.snares?.carried ?? 0) > 0) await tap(' ');
+					if ((active.snares?.carried ?? 0) > 0) await tap(' ');
 					await tap(lane === 2 ? 'ArrowDown' : 'ArrowUp');
 					lane = lane === 2 ? 1 : 2;
 					continue;
@@ -7177,18 +7173,24 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 			// The rules fell every living wolf at the press and the sim freezes
 			// there: the scene draws the felled as they looked before the press
 			// until their landing lands landMs later and holds the last frame.
-			// The first ignored keys go into that landing wait.
+			// The frame just after the press: the dispatch is read on the next
+			// tick and this snap's rAF follows it, while the landing needs two
+			// more fight ticks (each advances the clock by at most 100 ms) — so
+			// the felled wolves are guaranteed still in their frozen picture.
+			const baseline = await snap();
+			// Potion, flee and another call — the keys the hold must swallow. They
+			// go out only after the baseline frame: fired in the press's own task,
+			// the potion would be read in the press tick, before the fight had
+			// decided, where useFirstHealingItem answers "No heal charges left"
+			// pre-decision — an ungated potion press the trace could not see.
+			// Dispatched this late they land in a read frame of the landing wait,
+			// behind the decided fight's command gate.
 			const pressIgnoredKeys = () => {
 				fire('q');
 				fire('Escape');
 				fire('1');
 			};
 			pressIgnoredKeys();
-			// The frame just after the press: the dispatch is read on the next
-			// tick and this snap's rAF follows it, while the landing needs two
-			// more fight ticks (each advances the clock by at most 100 ms) — so
-			// the felled wolves are guaranteed still in their frozen picture.
-			const baseline = await snapFrame();
 			// The landing publish rides the fight's frame clock, so it can beat
 			// the 180 ms mark by a frame; three quarters of it stays above the
 			// press publish (the next periodic publish is a full interval later).
@@ -7204,23 +7206,24 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 			const landedAt = (probeWindow.__glieseRainTrace ?? []).find(
 				(entry) => entry.t > pressAt && entry.t - pressAt >= landMs * 0.75
 			)!.t;
-			// The hold-moment DOM state, read synchronously with the landing
+			// The hold-moment DOM state, read within one 15 ms poll of the landing
 			// publish: the battle HUD is up and the summary has not published.
 			const holdDom = {
-				hudUp: document.querySelector('[data-testid="battle-hud"]') !== null,
+				hudUp: document.querySelector('[data-testid="battle-hud"]')?.checkVisibility() === true,
 				summaryCount: document.querySelectorAll('[data-testid="battle-summary"]').length
 			};
-			const blow = await snapFrame();
-			// The rest of the ignored keys land inside the impact hold — potion,
-			// flee, call and ally order again, movement keys included: the scene
-			// must ignore them all while it holds. The stillness frame rides 100
-			// ms behind the landing publish, inside the hold and before the
-			// felled wolves' fade begins 500 ms after the landing.
+			const blow = await snap();
+			// The same keys again inside the impact hold, plus movement keys: the
+			// scene returns at the hold before reading any action key, so these
+			// are never even read — and the trace's status and flee fields would
+			// show it if they were. The stillness frame rides 100 ms behind the
+			// landing publish, inside the hold and before the felled wolves' fade
+			// begins 500 ms after the landing.
 			pressIgnoredKeys();
 			fire('ArrowLeft');
 			fire('ArrowDown');
 			await wait(100);
-			const still = await snapFrame();
+			const still = await snap();
 			// The summary comes exactly once, no sooner than the landing and hold;
 			// once it has published, the scene's canvas settles on its last drawn
 			// frame. 250 ms later the rain's kills have faded part-way out of it:
@@ -7228,7 +7231,7 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 			// landing's lasting mark on the picture.
 			await waitFor(summaryAt);
 			await wait(250);
-			const late = await snapFrame();
+			const late = await snap();
 			return { pressAt, landedAt, holdDom, baseline, blow, still, late };
 		},
 		{ maxGrindMs, landMs: bigMoveLandMs }
@@ -7304,26 +7307,23 @@ test("only the dream wolf's stage carries the dream grade, and the fight art loa
 	}
 });
 
-test('a winning big move holds its blow and ignores input before the summary', async ({ page }) => {
+test('a winning big move waits out its landing and impact hold, ignoring input, before the summary', async ({
+	page
+}) => {
 	test.setTimeout(testTimeout(240_000));
 	await page.setViewportSize({ width: BATTLE_VIEWPORT.width, height: BATTLE_VIEWPORT.height });
-	// Motion reduced: the landing's camera shakes would smear every pixel pair
-	// this test diffs around the blow (the shakes die ~220 ms after it, across
-	// the whole canvas), and the fight's art is what the pairs are for.
-	await installInstantPreferences(page, 'reduced');
+	await installInstantPreferences(page);
 	await installHudStateListener(page);
 	await page.goto('/?battleTest=silverpine-wolves-bridge');
-	await expectBattleVisible(page);
+	// 30s: the boot stall observed under repeated runs (task-6 report) outlasts
+	// the shared helper's 15s.
+	await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: expectTimeout(30_000) });
 
 	// The scripted player grinds the three grown wolves until one arrow rain
 	// (40) can fell every living one, Nerve pays for the call, and Grik is hurt
 	// — then presses at once, presses the ignored keys into the landing wait
 	// and again into the hold, and reads the canvas in-page around the landing.
-	const maxGrindMs = Math.min(150_000 * frameScale, 180_000);
-	const { pressAt, landedAt, holdDom, baseline, blow, still, late } = await callRainAndRecord(
-		page,
-		maxGrindMs
-	);
+	const { pressAt, landedAt, holdDom, baseline, blow, still, late } = await callRainAndRecord(page);
 	const baselineFrame = dataUrlBuffer(baseline);
 	const blowFrame = dataUrlBuffer(blow);
 	const stillFrame = dataUrlBuffer(still);
@@ -7334,21 +7334,32 @@ test('a winning big move holds its blow and ignores input before the summary', a
 	writeFileSync(test.info().outputPath('rain-still-held.png'), stillFrame);
 	writeFileSync(test.info().outputPath('rain-after-summary.png'), lateFrame);
 
-	// The hold's DOM, read synchronously at the landing publish, right before
-	// the blow frame was taken: the battle HUD is up and the summary is not.
+	// The hold's DOM, read within one 15 ms poll of the landing publish, right
+	// before the blow frame was taken: the battle HUD is up and the summary is not.
 	expect(holdDom.hudUp, 'the battle HUD at the landing publish').toBe(true);
 	expect(holdDom.summaryCount, 'the summary at the landing publish').toBe(0);
 
-	// The landing's drawn evidence is the frame pair saved below (the press's
-	// frozen picture, the landing publish's hold frame, and the post-summary
-	// picture where the rain's kills have faded): a pixel-diff assertion over
-	// them was built and measured, but the wolves' looping idle clips redraw
-	// about as many pixels between any two frames as a drawn landing does
-	// (real landings 0.008–0.033 changed share, the landing drawing suppressed
-	// 0.003–0.023 — the ranges overlap on every window length and per-pixel
-	// threshold tried, task-6 report), so no threshold both catches a suppressed
-	// landing and never flares on a real one. The landing's own timing and DOM
-	// facts are asserted below instead.
+	// The landing's drawing itself is not browser-asserted — an accepted gap,
+	// measured twice over (task-6 reports). A whole-canvas or foes-half diff
+	// cannot separate a real landing from a suppressed one: the wolves' looping
+	// idle clips redraw about as many pixels between any two frames as the
+	// landing art does (round 1: real landings 0.008–0.033 changed share,
+	// suppressed landings 0.003–0.023, overlapping on every window and
+	// threshold). The round-2 sky-band probe over the foes' home spots read
+	// 0.0000 on a real landing — by the press the bridge wolves have charged
+	// onto the hunters' tiles, so the strikes fall on their charged spots,
+	// whose canvas positions move with the fight and cannot back a fixed band.
+	// The landing's drawing is pinned by the scene-level unit tests; the frames
+	// saved above carry the browser evidence (the press's frozen picture, the
+	// landing's hold frame with the strikes and damage numbers up, and the
+	// post-summary picture with the kills fading).
+	//
+	// What this test does assert about the landing: it publishes (landedAt,
+	// read off the trace) while the battle HUD is up and the summary is still
+	// absent (holdDom), and the summary waits out the landing plus the impact
+	// hold. The suppressed-landing mutation cannot fail a check here because
+	// no drawing check ships; the timing and DOM assertions below hold under
+	// it (the scene ends the hold from the landing's clock either way).
 
 	// The held keys did nothing the fight publishes: the potion, flee channel,
 	// Nerve and hp assertions over the trace below read every publish from the
@@ -7397,6 +7408,9 @@ test('a winning big move holds its blow and ignores input before the summary', a
 	for (const entry of trace) {
 		if (entry.t < pressPublish.t || entry.phase !== 'active') continue;
 		expect(entry.flee === 'channeling').toBe(false);
+		// No potion press was answered either: an ungated q in either ignored
+		// batch would land one of these statuses in a post-press publish.
+		expect(HEAL_STATUSES).not.toContain(entry.status ?? '');
 		expect(entry.heals).toBe(pressPublish.heals);
 		expect(entry.heroHp).toBe(pressPublish.heroHp);
 		expect(entry.nerve ?? 0).toBe(pressPublish.nerve ?? 0);
