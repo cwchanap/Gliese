@@ -791,13 +791,13 @@ async function advanceStoryTo(
 	}).toPass({ timeout: expectTimeout(timeoutMs), intervals: [50] });
 }
 
-async function installInstantPreferences(page: Page, motion: 'on' | 'reduced' = 'on') {
-	await page.addInitScript((motion) => {
+async function installInstantPreferences(page: Page) {
+	await page.addInitScript(() => {
 		window.localStorage.setItem(
 			'gliese.preferences.v1',
-			JSON.stringify({ locale: 'en', textSpeed: 'instant', motion, promptMode: 'auto' })
+			JSON.stringify({ locale: 'en', textSpeed: 'instant', motion: 'on', promptMode: 'auto' })
 		);
-	}, motion);
+	});
 }
 
 /** Seeds the dream wolf faced fight on the trail and walks north into it with W held. */
@@ -6700,9 +6700,9 @@ const FIELD_DEFAULT_VIEWPORT = { width: 1280, height: 720 } as const;
 const HERO_DRAWN_PX = 200;
 
 /**
- * CI's software renderer runs frames and captures several times slower than a
- * dev machine; the in-page deadlines and timing bounds scale the way
- * testTimeout scales the Playwright caps.
+ * CI's shared vCPUs run frames and captures about three times slower than a
+ * dev machine; the in-page deadlines and timing bounds multiply by this in
+ * CI. (testTimeout budgets the test itself and does not scale these.)
  */
 const frameScale = process.env.CI ? 3 : 1;
 
@@ -7183,8 +7183,10 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 			// the potion would be read in the press tick, before the fight had
 			// decided, where useFirstHealingItem answers "No heal charges left"
 			// pre-decision — an ungated potion press the trace could not see.
-			// Dispatched this late they land in a read frame of the landing wait,
-			// behind the decided fight's command gate.
+			// Dispatched this late each key is read on a later frame, and every
+			// state after the press closes the door on them: the decided fight's
+			// command gate during the landing wait, the hold's early return inside
+			// the impact hold, and the finished state once the fight is over.
 			const pressIgnoredKeys = () => {
 				fire('q');
 				fire('Escape');
@@ -7226,9 +7228,8 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 			const still = await snap();
 			// The summary comes exactly once, no sooner than the landing and hold;
 			// once it has published, the scene's canvas settles on its last drawn
-			// frame. 250 ms later the rain's kills have faded part-way out of it:
-			// the felled wolves' silhouettes are gone or going, which is the drawn
-			// landing's lasting mark on the picture.
+			// frame. 250 ms later the rain's kills are part-way through their
+			// 500 ms fade, so the frame doubles as the after-picture of the pair.
 			await waitFor(summaryAt);
 			await wait(250);
 			const late = await snap();
@@ -7339,20 +7340,14 @@ test('a winning big move waits out its landing and impact hold, ignoring input, 
 	expect(holdDom.hudUp, 'the battle HUD at the landing publish').toBe(true);
 	expect(holdDom.summaryCount, 'the summary at the landing publish').toBe(0);
 
-	// The landing's drawing itself is not browser-asserted — an accepted gap,
-	// measured twice over (task-6 reports). A whole-canvas or foes-half diff
-	// cannot separate a real landing from a suppressed one: the wolves' looping
-	// idle clips redraw about as many pixels between any two frames as the
-	// landing art does (round 1: real landings 0.008–0.033 changed share,
-	// suppressed landings 0.003–0.023, overlapping on every window and
-	// threshold). The round-2 sky-band probe over the foes' home spots read
-	// 0.0000 on a real landing — by the press the bridge wolves have charged
-	// onto the hunters' tiles, so the strikes fall on their charged spots,
-	// whose canvas positions move with the fight and cannot back a fixed band.
-	// The landing's drawing is pinned by the scene-level unit tests; the frames
-	// saved above carry the browser evidence (the press's frozen picture, the
-	// landing's hold frame with the strikes and damage numbers up, and the
-	// post-summary picture with the kills fading).
+	// The landing's drawing stays un-asserted in the browser — an accepted
+	// gap, measured three times over (numbers in the task-6 report, fix round
+	// 3): the sprite-free air band over the felled home spots reads 0.0000–
+	// 0.052 on real landings and up to 0.076 on a suppressed one, because the
+	// falling-arrow art — its only signal — shows for two or three drawn
+	// frames, while the persistent landing art sits over the wolves' bodies.
+	// The drawing is pinned by the scene-level unit tests; the frames saved
+	// above carry the browser evidence.
 	//
 	// What this test does assert about the landing: it publishes (landedAt,
 	// read off the trace) while the battle HUD is up and the summary is still
