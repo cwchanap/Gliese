@@ -7075,16 +7075,11 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 				const live = probeWindow.__glieseLastHudState;
 				if (ready(active)) {
 					// The press goes out the moment the whole living pack is inside
-					// the rain's reach — after one guard pass: the last hop's step
-					// glide (a buffered step applies up to ~250 ms, then the sprite
-					// glides ~150 ms) must be finished, so Grik stands still in the
-					// evidence frames. The guard costs at most one pass; ally shots
-					// kill a spent wolf in such a window at worst, and the survivors
-					// still satisfy ready().
-					if (performance.now() - lastHopAt < 500) {
-						await wait(15);
-						continue;
-					}
+					// the rain's reach, with no wall-clock guard before it: the fight
+					// keeps running, so a guard's wait lets Grik's own stillness
+					// throws and the allies' shots fell a spent wolf first (a loaded
+					// machine lost the last wolf 17→9→1→dead inside a 500 ms guard).
+					// A mid-glide press frame is fine evidence; a lost fight is not.
 					pressAt = performance.now();
 					// The press fires without waiting on the renderer: awaiting the
 					// tap's two frame waits cost ~1 s on the contended software
