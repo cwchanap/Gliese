@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   build-and-lint:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     name: Build & Lint
     runs-on: ubuntu-24.04
     steps:
@@ -61,6 +62,7 @@ jobs:
           bun tools/assert-dist-no-dvc-metadata.ts
 
   unit-test:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     name: Unit Tests
     runs-on: ubuntu-24.04
     steps:
@@ -98,6 +100,7 @@ jobs:
           flags: frontend
 
   rust-build-lint:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     name: Rust Build & Lint
     runs-on: ubuntu-24.04
     defaults:
@@ -137,6 +140,7 @@ jobs:
         run: cargo build
 
   rust-test:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     name: Rust Unit Tests
     runs-on: ubuntu-24.04
     needs: rust-build-lint
