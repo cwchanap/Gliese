@@ -482,7 +482,13 @@ export class RankBattleScene extends Phaser.Scene {
 						: null;
 			if (!spot) continue;
 			const consumed = before.find((trap) => sameSpot(trap.spot, spot));
-			if (consumed) this.allies.retainConsumedTrap(consumed);
+			// A snare set and consumed in the same step never existed in the pre-step
+			// snapshot: keep a display trap at the spot so the set snare stays drawn until
+			// the blow replays the spring or snap. Display only — a trap re-set at the
+			// spot wins it, and the entry dies with the landing.
+			this.allies.retainConsumedTrap(
+				consumed ?? { spot, expiresAt: this.state.now + rankTuning.snare.lastsMs }
+			);
 		}
 	}
 
@@ -844,7 +850,8 @@ export class RankBattleScene extends Phaser.Scene {
 		for (const trap of this.allies.unlandedTraps(state.traps)) {
 			this.effects.drawTrap(trap, state.now);
 		}
-		for (const shot of state.shots) this.drawShot(shot); // The spit reads the live fight, not the landing's frozen snapshots: a toad the
+		for (const shot of state.shots) this.drawShot(shot);
+		// The spit reads the live fight, not the landing's frozen snapshots: a toad the
 		// blow will fell still strikes for real during the wait, and its splash must end
 		// the flight then, not at the landing.
 		for (const foe of state.foes) this.drawSpitIfWinding(foe);

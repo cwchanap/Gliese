@@ -272,14 +272,18 @@ export class BattleAllies {
 		if (entry.bigMoveFrom !== null && clock < entry.bigMoveUntil) {
 			const elapsed = clock - entry.bigMoveFrom;
 			const index =
-				elapsed < bigMoveWindupMs
-					? Math.min(1, Math.floor(elapsed / (bigMoveWindupMs / 2)))
-					: // The fourth frame is the impact: it shows from the landing onward,
-						// so the blow and the picture of it land together.
-						Math.min(
-							3,
-							2 + Math.floor((elapsed - bigMoveWindupMs) / (bigMoveLandMs - bigMoveWindupMs))
-						);
+				// The fourth frame is the impact: it shows from the landing onward, chosen by
+				// the same absolute deadline the landing itself uses, so a fractional clock's
+				// rounding cannot leave the pose one frame behind the blow.
+				clock >= entry.bigMoveFrom + bigMoveLandMs
+					? 3
+					: elapsed < bigMoveWindupMs
+						? Math.min(1, Math.floor(elapsed / (bigMoveWindupMs / 2)))
+						: // The third pose holds to the landing.
+							Math.min(
+								2,
+								2 + Math.floor((elapsed - bigMoveWindupMs) / (bigMoveLandMs - bigMoveWindupMs))
+							);
 			return battleAllyFrameName(allyId, 'bigMove', index);
 		}
 		if (clock < entry.releaseUntil) {

@@ -24,7 +24,7 @@ import {
 	type FoeStage,
 	type RankBattleState
 } from '$lib/game/core/rank-battle/battle';
-import type { Lane, Rank, Spot } from '$lib/game/core/rank-battle/board';
+import { sameSpot, type Lane, type Rank, type Spot } from '$lib/game/core/rank-battle/board';
 import { t, type MessageKey } from '$lib/game/i18n/translate';
 import { setAmbience, setMusic, playSfx } from '$lib/game/phaser/audio';
 import { spitFlightMs } from '$lib/game/phaser/battle-effects';
@@ -127,12 +127,20 @@ type Mock = InstanceType<typeof phaserState.SceneMock>;
 type Fight = ReturnType<typeof openFight>;
 
 const isFinished = (fight: Fight) => (fight.scene as unknown as { finished: boolean }).finished;
+const landingPending = (fight: Fight) =>
+	(fight.scene as unknown as { allies: { landingPending(): boolean } }).allies.landingPending();
 
 function play(fight: Fight, ms: number) {
 	for (let elapsed = 0; elapsed < ms; elapsed += frameMs) {
 		fight.mock.time.now += frameMs;
 		fight.scene.update(fight.mock.time.now, frameMs);
 	}
+}
+
+/** One frame of a chosen delta, for clock shapes play's 10 ms frames cannot reach. */
+function playDelta(fight: Fight, delta: number) {
+	fight.mock.time.now += delta;
+	fight.scene.update(fight.mock.time.now, delta);
 }
 
 function until(fight: Fight, done: () => boolean, limit = 15_000) {
@@ -2200,6 +2208,24 @@ describe('the big move lands late', () => {
 		expect(poseOf(lirra())).toBe('lirraBigMove3');
 	});
 
+	it('a fractional press clock still shows the impact pose on the landing frame', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+		// The wolf stays home so the long press frame cannot march it into a bite.
+		state.foes[0]!.readyAt = state.now + 10_000;
+
+		actionKeys.callSecond.keydown(false);
+		actionKeys.callSecond.isDown = false;
+		// The press frame's delta puts the allies' clock on 1000 + 2**-43 — a clock whose
+		// +180 rounds down: the landing's absolute deadline fires one hair before the
+		// pose's subtract-then-floor elapsed reaches 180.
+		playDelta(fight, 1000 + 2 ** -43);
+		// Nine 20 ms frames reach the landing exactly: the fourth pose shows with the blow.
+		for (let frame = 0; frame < 9; frame += 1) playDelta(fight, 20);
+		expect(poseOf(borak())).toBe('borakBigMove3');
+	});
+
 	it('a Nerve crossing behind a landing sounds once, carried by the first queued batch', () => {
 		const fight = openFight('boar-king');
 		const state = fight.state();
@@ -2340,8 +2366,55 @@ describe('the big move lands late', () => {
 
 		play(fight, 2 * frameMs);
 
+		// The wolf is held the whole wait; the blow only replays the picture.
+		expect(wolf.stage).toBe('held');
+		play(fight, 2 * frameMs);
+
 		// The blow: the spring and the coil replace it.
 		expect(wolf.stage).toBe('held');
+		expect(shown(battleEffectAssets.snareSpring.key)).toHaveLength(1);
+		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(2);
+		expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(0);
+	});
+
+	it('a snare set and consumed in the same frame stays drawn until the queued catch springs it', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		const wolf = state.foes[0]!;
+		wolf.hp = 100;
+		wolf.hpFloor = 0;
+		// Mid-run at Grik's own tile, arriving on the frame after the press.
+		const heroSpot = { ...state.hero.spot };
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 20;
+		wolf.spot = heroSpot;
+		wolf.lit = [heroSpot];
+
+		tap(fight, actionKeys.callFirst);
+		// On the arrival frame Grik lays the snare on his tile and steps off — the two
+		// keys of one frame, no direct trap push. The trap exists in neither the pre-step
+		// snapshot nor the live board once the catch takes it.
+		actionKeys.snare.keydown(false);
+		actionKeys.snare.isDown = false;
+		cursorKeys.up.keydown(false);
+		cursorKeys.up.isDown = false;
+		play(fight, frameMs);
+
+		// The rules caught the wolf at once and the trap is really gone.
+		expect(wolf.stage).toBe('held');
+		expect(state.traps.some((trap) => sameSpot(trap.spot, heroSpot))).toBe(false);
+
+		// Frame by frame through the landing: the set snare stays on its tile the whole
+		// wait, and the wolf stays held under it.
+		while (landingPending(fight)) {
+			play(fight, frameMs);
+			expect(wolf.stage).toBe('held');
+			if (landingPending(fight)) expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(1);
+		}
+
+		// The blow: the spring and the coil replace it, exactly one of each.
 		expect(shown(battleEffectAssets.snareSpring.key)).toHaveLength(1);
 		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(2);
 		expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(0);
@@ -2790,8 +2863,9 @@ describe('the effects of the design table', () => {
 
 		tap(fight, actionKeys.callFirst);
 
-		// The strike is free: the splash shows during the wait…
+		// The strike is free: the splash shows during the wait, the landing still pending…
 		until(fight, () => shown(battleEffectAssets.spitSplash.key).length > 0);
+		expect(landingPending(fight)).toBe(true);
 		expect(shown(battleEffectAssets.spitSplash.key)).toHaveLength(1);
 		// …and the spit is gone with it: the live strike, not the frozen wind-up,
 		// ends the flight.
