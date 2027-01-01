@@ -1540,6 +1540,30 @@ describe('the allies on stage', () => {
 		expect(fight.state().shots.some((shot) => shot.by === 'ally')).toBe(true);
 		expect(poseOf(lirra())).toBe('lirraAttack2');
 	});
+
+	it('a fractional scene clock still shows the release frame on the frame that launches the shot', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		const state = fight.state();
+		// A clock reading whose 200 ms release window rounds wider than 200 ms: the naive
+		// `releaseMs - (releaseUntil - clock)` goes a hair negative and floor picks the
+		// wind-up frame on the very frame that launches the shot.
+		let fractional = 0;
+		for (let i = 1; fractional === 0; i += 1) {
+			const candidate = 1000 + i * 0.001;
+			if (candidate + 200 - candidate > 200) fractional = candidate;
+		}
+		// Her shot falls due just past 900 ms, and the launching frame steps there with a
+		// fractional delta, leaving the module clock on that reading.
+		state.allies[0]!.nextShotAt = 901;
+		play(fight, 900);
+
+		const launchDelta = fractional - 900;
+		fight.mock.time.now += launchDelta;
+		fight.scene.update(fight.mock.time.now, launchDelta);
+
+		expect(fight.state().shots.some((shot) => shot.by === 'ally')).toBe(true);
+		expect(poseOf(lirra())).toBe('lirraAttack2');
+	});
 });
 
 describe('the big move lands late', () => {
@@ -2322,6 +2346,90 @@ describe('the big move lands late', () => {
 		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(2);
 		expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(0);
 	});
+
+	it('a snare set after the press stays drawn until the queued catch springs it at the blow', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		const wolf = state.foes[0]!;
+		wolf.hp = 100;
+		wolf.hpFloor = 0;
+		// Mid-run at the tile it lit, arriving 150 ms after the press.
+		const trapSpot = theirs(1);
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 160;
+		wolf.spot = trapSpot;
+		wolf.lit = [trapSpot];
+
+		tap(fight, actionKeys.callFirst);
+		// The snare goes down after the press, on the tile the wolf reaches mid-wait.
+		state.traps.push({ spot: trapSpot, expiresAt: state.now + 10_000 });
+
+		// Frame by frame to the blow: the fresh snare stays on its tile, even once the
+		// rules have taken it for the catch that waits behind the blow.
+		for (let elapsed = frameMs; elapsed < blowAt - 2 * frameMs; elapsed += frameMs) {
+			play(fight, frameMs);
+			expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(1);
+		}
+
+		play(fight, 2 * frameMs);
+
+		// The blow: the spring and the coil replace it.
+		expect(wolf.stage).toBe('held');
+		expect(shown(battleEffectAssets.snareSpring.key)).toHaveLength(1);
+		expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(0);
+	});
+
+	it('a trap re-set at a retained snare’s spot leaves one picture there, not two', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		const wolf = state.foes[0]!;
+		wolf.hp = 100;
+		wolf.hpFloor = 0;
+		const trapSpot = theirs(1);
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 160;
+		wolf.spot = trapSpot;
+		wolf.lit = [trapSpot];
+
+		tap(fight, actionKeys.callFirst);
+		state.traps.push({ spot: trapSpot, expiresAt: state.now + 10_000 });
+		// The wolf reaches the snare mid-wait: the rules take it and the catch waits.
+		play(fight, 150);
+		expect(wolf.stage).toBe('held');
+
+		// A fresh snare is laid on that tile before the blow — a distinct spot object at
+		// the same place. The live snare wins the spot; no second picture under it.
+		state.traps.push({ spot: { ...trapSpot }, expiresAt: state.now + 10_000 });
+		play(fight, frameMs);
+		expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(1);
+	});
+
+	it('a snare a free catch consumes during the wait is not left drawn under its spring', () => {
+		const fight = openFight('wildwood-wolves-climb');
+		const state = fight.state();
+		state.nerve = 3;
+		// Lirra's press owes no foe a blow, so a wolf caught during her wait is caught
+		// for real, spring and coil at once — its snare must not linger as a picture.
+		const wolf = state.foes[0]!;
+		const trapSpot = theirs(1);
+		state.traps.push({ spot: trapSpot, expiresAt: state.now + 10_000 });
+		wolf.stage = 'run';
+		wolf.stageStartedAt = state.now;
+		wolf.stageEndsAt = state.now + 160;
+		wolf.spot = trapSpot;
+		wolf.lit = [trapSpot];
+
+		tap(fight, actionKeys.callFirst);
+		until(fight, () => wolf.stage === 'held');
+
+		expect(shown(battleEffectAssets.snareSpring.key)).toHaveLength(1);
+		expect(shown(battleEffectAssets.ropeCoilWolf.key)).toHaveLength(2);
+		expect(shown(battleEffectAssets.snareSet.key)).toHaveLength(0);
+	});
 });
 
 describe('the still opening', () => {
@@ -2663,6 +2771,30 @@ describe('the effects of the design table', () => {
 		expect(splash).toBeDefined();
 		expectAt(splash!, target);
 		expectPlacementOrigin(splash!, battleEffectAssets.spitSplash);
+		expect(shown(battleEffectAssets.toadSpit.key)).toHaveLength(0);
+	});
+
+	it("a landing toad's spit ends when its live strike splashes, not when the blow lands", () => {
+		const fight = openFight('mistfen-toads-curve');
+		const state = fight.state();
+		state.nerve = 3;
+		// Drogg fights here in place of Lirra, so the press queues the whole pack behind
+		// its blow; the toad survives the rain until after the wait.
+		state.allies[0]!.allyId = 'drogg';
+		const toad = state.foes[0]!;
+		toad.hp = 100;
+		toad.hpFloor = 0;
+		untilStage(fight, 0, 'windup');
+		// Its strike fires about 90 ms into the 180 ms landing wait.
+		toad.stageEndsAt = state.now + 100;
+
+		tap(fight, actionKeys.callFirst);
+
+		// The strike is free: the splash shows during the wait…
+		until(fight, () => shown(battleEffectAssets.spitSplash.key).length > 0);
+		expect(shown(battleEffectAssets.spitSplash.key)).toHaveLength(1);
+		// …and the spit is gone with it: the live strike, not the frozen wind-up,
+		// ends the flight.
 		expect(shown(battleEffectAssets.toadSpit.key)).toHaveLength(0);
 	});
 

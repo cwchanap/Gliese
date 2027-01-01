@@ -6,7 +6,7 @@ import {
 	type BattleAllyFrameName
 } from '$lib/game/content/assets';
 import type { RankAlly, RankEvent, RankFoe } from '$lib/game/core/rank-battle/battle';
-import type { Spot } from '$lib/game/core/rank-battle/board';
+import { sameSpot, type Spot } from '$lib/game/core/rank-battle/board';
 import type { RankAllyId } from '$lib/game/core/rank-battle/tuning';
 import { standingPoint, type StagePoint } from './battle-stage';
 
@@ -45,9 +45,9 @@ type Landing = {
 	events: RankEvent[];
 	/** Where the blow falls, from the call's snapshot taken before the rules applied it. */
 	bigMove: { living: string[]; targetId: string | null };
-	/** The traps the press found: the rules may take one before the blow, and its
-	 *  picture holds until the landing replays the spring or the snap. */
-	trapsBefore: { spot: Spot; expiresAt: number }[];
+	/** Traps a queued catch or tear took during the wait: the blow replays their
+	 *  spring or snap, so their pictures hold here until it does. */
+	heldTraps: { spot: Spot; expiresAt: number }[];
 };
 
 type AllySprite = {
@@ -116,8 +116,7 @@ export class BattleAllies {
 		allyId: RankAllyId,
 		events: RankEvent[],
 		bigMove: { living: string[]; targetId: string | null },
-		before: ReadonlyMap<string, RankFoe>,
-		trapsBefore: readonly { spot: Spot; expiresAt: number }[]
+		before: ReadonlyMap<string, RankFoe>
 	): void {
 		const ally = this.sprites.get(allyId);
 		if (ally) {
@@ -136,7 +135,7 @@ export class BattleAllies {
 			pressEvents: events,
 			events: [...events],
 			bigMove,
-			trapsBefore: trapsBefore.map((trap) => ({ ...trap }))
+			heldTraps: []
 		};
 		this.before = before;
 	}
@@ -208,15 +207,24 @@ export class BattleAllies {
 		return this.before.get(unitId) ?? null;
 	}
 
-	/** Traps the press found that the rules have already taken: a waiting landing keeps
-	 *  them drawn until its blow replays their spring or snap. Live traps win their spot. */
+	/** A queued catch or tear took this trap during the wait: keep it drawn until the
+	 *  blow replays its spring or snap. One picture per spot. */
+	retainConsumedTrap(trap: { spot: Spot; expiresAt: number }): void {
+		const landing = this.landing;
+		if (!landing) return;
+		if (landing.heldTraps.some((held) => sameSpot(held.spot, trap.spot))) return;
+		landing.heldTraps.push({ ...trap });
+	}
+
+	/** Traps the rules took during a landing's wait whose spring or snap the blow will
+	 *  replay: drawn until the landing so the snare does not vanish early. A trap re-set
+	 *  at the same spot is live and wins the spot. */
 	unlandedTraps(
 		liveTraps: readonly { spot: Spot; expiresAt: number }[]
 	): { spot: Spot; expiresAt: number }[] {
-		const landing = this.landing;
-		if (!landing) return [];
-		const live = new Set(liveTraps.map((trap) => trap.spot));
-		return landing.trapsBefore.filter((trap) => !live.has(trap.spot));
+		const held = this.landing?.heldTraps ?? [];
+		if (held.length === 0) return [];
+		return held.filter((trap) => !liveTraps.some((live) => sameSpot(live.spot, trap.spot)));
 	}
 
 	landingPending(): boolean {
@@ -275,7 +283,9 @@ export class BattleAllies {
 			return battleAllyFrameName(allyId, 'bigMove', index);
 		}
 		if (clock < entry.releaseUntil) {
-			const elapsed = releaseMs - (entry.releaseUntil - clock);
+			// The clamp keeps a fractional clock's hair of rounding from reading the
+			// launching frame as elapsed-before-zero, which would floor to the wind-up.
+			const elapsed = Math.max(0, releaseMs - (entry.releaseUntil - clock));
 			const index = Math.min(3, 2 + Math.floor(elapsed / releaseFrameMs));
 			return battleAllyFrameName(allyId, 'attack', index);
 		}

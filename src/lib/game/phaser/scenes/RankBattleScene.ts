@@ -51,6 +51,7 @@ import {
 } from '$lib/game/core/rank-battle/battle';
 import {
 	directions,
+	sameSpot,
 	spotColumn,
 	type Direction,
 	type Spot
@@ -407,6 +408,9 @@ export class RankBattleScene extends Phaser.Scene {
 
 		this.readActionKeys();
 		const nerveBefore = this.state.nerve;
+		// What the traps were before the step, so a queued catch or tear can keep its
+		// snare drawn until the blow replays it.
+		const trapsBeforeStep = this.state.traps.map((trap) => ({ ...trap }));
 		const { fled, events } = stepRankFrame(this.state, this.fleeChannel, this.readInput(), delta);
 		// The step moved the fight clock: the poses drawn below follow the post-step time.
 		this.allies.syncFightClock(this.state.now);
@@ -430,6 +434,7 @@ export class RankBattleScene extends Phaser.Scene {
 			this.waitingSounds.push(
 				battleSounds(queued, this.fightSoundContext(nerveBefore, free.length === 0))
 			);
+			this.retainConsumedTraps(trapsBeforeStep, queued);
 		}
 		this.handleEvents(free, this.fightSoundContext(nerveBefore, free.length > 0));
 		// A defeat decided while a landing waits is shown at once, not after wait and hold.
@@ -457,6 +462,28 @@ export class RankBattleScene extends Phaser.Scene {
 			hasAlly: this.state.allies.length > 0,
 			bigMoveLanding: false
 		};
+	}
+
+	/** A queued catch or tear takes its snare off the board before the blow replays the
+	 *  spring or snap: keep that snare drawn until the landing. Only queued events
+	 *  retain — a snare a free event consumed shows its spring at once, and an expired
+	 *  one is gone for good. */
+	private retainConsumedTraps(
+		before: readonly { spot: Spot; expiresAt: number }[],
+		queued: readonly RankEvent[]
+	) {
+		for (const event of queued) {
+			const spot =
+				event.type === 'held'
+					? // The caught spot is where the beast stands now.
+						this.state.foes.find((foe) => foe.unitId === event.unitId)?.spot
+					: event.type === 'snare-broken' && !event.heldBeast
+						? event.spot
+						: null;
+			if (!spot) continue;
+			const consumed = before.find((trap) => sameSpot(trap.spot, spot));
+			if (consumed) this.allies.retainConsumedTrap(consumed);
+		}
 	}
 
 	/** The blow a landing shows: the press's own batch plays with `bigMoveLanding` true
@@ -817,8 +844,10 @@ export class RankBattleScene extends Phaser.Scene {
 		for (const trap of this.allies.unlandedTraps(state.traps)) {
 			this.effects.drawTrap(trap, state.now);
 		}
-		for (const shot of state.shots) this.drawShot(shot);
-		for (const foe of foes) this.drawSpitIfWinding(foe);
+		for (const shot of state.shots) this.drawShot(shot); // The spit reads the live fight, not the landing's frozen snapshots: a toad the
+		// blow will fell still strikes for real during the wait, and its splash must end
+		// the flight then, not at the landing.
+		for (const foe of state.foes) this.drawSpitIfWinding(foe);
 		this.effects.endFrame();
 
 		this.drawCamera(delta);
@@ -1198,21 +1227,21 @@ export class RankBattleScene extends Phaser.Scene {
 			living: this.state.foes.filter((foe) => foe.hp > 0).map((foe) => foe.unitId),
 			targetId: pickRankTarget(this.state)?.unitId ?? null
 		};
-		// How the foes the blow will fell — and the traps the press found — looked before
-		// the rules applied it: the landing draws them so until the blow lands.
+		// How the foes the blow will fell looked before the rules applied it: the landing
+		// draws them so until the blow lands. Traps the wait consumes are kept by the
+		// queued catch and tear events themselves, as the steps that take them happen.
 		const before = new Map(
 			this.state.foes
 				.filter((foe) => foe.hp > 0)
 				.map((foe) => [foe.unitId, { ...foe, lit: [...foe.lit] }])
 		);
-		const trapsBefore = this.state.traps.map((trap) => ({ ...trap }));
 		const nerveBefore = this.state.nerve;
 		const events = callRankAlly(this.state, slot);
 		const pressed = events.find((event) => event.type === 'big-move');
 		if (!pressed || pressed.type !== 'big-move') return;
 
 		// The clip starts at the press; the rest of the batch waits as one landing.
-		this.allies.beginBigMove(pressed.allyId, events, bigMove, before, trapsBefore);
+		this.allies.beginBigMove(pressed.allyId, events, bigMove, before);
 		// The call's sound plays at the press (Drogg's rain, Lirra's heal); Borak's axe
 		// and every number and fall wait for the blow. The HUD's plates and health bars
 		// change at the press; the one press publish comes from handleHudCommand.
