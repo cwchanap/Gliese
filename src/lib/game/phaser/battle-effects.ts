@@ -19,6 +19,9 @@ export const spitFlightMs = 200;
 const rainArrows = 3;
 /** The pause between two arrows of the rain, on this module's own frame clock. */
 const rainStaggerMs = 80;
+/** How far one volley of the rain sits from the next, at depth scale 1: mockup 5's
+ *  three arrows straddle the foe ±34 px of its own standing point. */
+const rainSpreadPx = 34;
 /** How fast a spinning shot turns over. */
 const spinPeriodMs = 150;
 /** Grik's spear length at depth scale 1, as drawn today. */
@@ -45,6 +48,13 @@ type Rain = {
 	next: number;
 };
 
+/** A placed strip pinned to a moving point: re-read every frame until it ends. */
+type Anchored = {
+	sprite: Phaser.GameObjects.Sprite;
+	asset: ScaledPlacedAsset;
+	anchor: () => StagePoint;
+};
+
 /**
  * The battle's effect drawings: the one-shot placed effects of the design's
  * table, the per-frame pooled pictures (trap, coils, shots), and the effects
@@ -58,6 +68,8 @@ export class BattleEffects {
 	private pool: Phaser.GameObjects.Image[] = [];
 	private used = 0;
 	private rain: Rain | null = null;
+
+	private anchored: Anchored[] = [];
 
 	constructor(private readonly scene: Phaser.Scene) {}
 
@@ -100,6 +112,24 @@ export class BattleEffects {
 			.setDepth(depths.fx);
 		sprite.play(asset.key);
 		sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
+	}
+
+	/** Plays a strip pinned to a moving point: every frame, until the animation
+	 *  ends, it re-reads its anchor's placement point and depth scale. This is
+	 *  how the shield spark stays on a soldier who keeps gliding under it. */
+	playAnchored(asset: ScaledPlacedAsset, anchor: () => StagePoint): void {
+		const at = anchor();
+		const sprite = this.scene.add
+			.sprite(at.x, at.y, asset.key, 0)
+			.setOrigin(asset.placement.x / asset.frameWidth, asset.placement.y / asset.frameHeight)
+			.setScale(asset.drawnScale * at.scale)
+			.setDepth(depths.fx);
+		sprite.play(asset.key);
+		sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+			this.anchored = this.anchored.filter((each) => each.sprite !== sprite);
+			sprite.destroy();
+		});
+		this.anchored.push({ sprite, asset, anchor });
 	}
 
 	// ---- Per-frame drawings -----------------------------------------------
@@ -185,6 +215,12 @@ export class BattleEffects {
 
 	/** Hides the pool pictures this frame did not use; call after the frame's drawings. */
 	endFrame(): void {
+		// After the frame's placements, so an anchored spark reads where its
+		// fighter was put this frame, not where he stood when it played.
+		for (const { sprite, asset, anchor } of this.anchored) {
+			const at = anchor();
+			sprite.setPosition(at.x, at.y).setScale(asset.drawnScale * at.scale);
+		}
 		for (let index = this.used; index < this.pool.length; index += 1) {
 			this.pool[index]!.setVisible(false);
 		}
@@ -211,8 +247,14 @@ export class BattleEffects {
 		const rain = this.rain;
 		if (!rain) return;
 		while (rain.next < rainArrows && this.clock >= rain.from + rain.next * rainStaggerMs) {
+			// Each volley falls one spread further across the pack: left flank, the
+			// foe itself, right flank (mockup 5's ±34 px of depth scale).
+			const volley = rain.next;
 			for (const target of rain.targets) {
-				this.playPlaced(battleEffectAssets.arrowStrike, target);
+				this.playPlaced(battleEffectAssets.arrowStrike, {
+					...target,
+					x: target.x + (volley - 1) * rainSpreadPx * target.scale
+				});
 			}
 			rain.next += 1;
 		}

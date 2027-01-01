@@ -713,8 +713,12 @@ export class RankBattleScene extends Phaser.Scene {
 		const fighter = this.foes.get(unitId);
 		if (!fighter) return;
 		this.blockedUntil.set(unitId, this.state.now + blockedMs);
-		const { x, y, scale } = fighter.at;
-		this.effects.playPlaced(battleEffectAssets.shieldBlock, { x, y: y - 60 * scale, scale });
+		// On the shield in front of him (mockup 6), and it goes where he goes: a
+		// blocked charge keeps gliding under its spark for the animation's length.
+		this.effects.playAnchored(battleEffectAssets.shieldBlock, () => {
+			const { x, y, scale } = fighter.at;
+			return { x: x - 26 * scale, y: y - 76 * scale, scale };
+		});
 		this.popNumber(fighter, 110, t(getActiveLocale(), 'ui.battleBlocked'), '#a9c7ff', false);
 	}
 

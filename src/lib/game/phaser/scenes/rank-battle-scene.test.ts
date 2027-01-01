@@ -2650,10 +2650,11 @@ describe('the shield, the enraged king and the captain', () => {
 		// The shield's glance sounds; no UI sound doubles it.
 		expect(sounds()).toContain('shield-glance');
 		expect(sounds()).not.toContain('ui-select');
-		// The cold steel spark sits on the soldier it stopped.
+		// The cold steel spark sits on the soldier's shield: 26/76 px of depth scale
+		// up-left of his feet (mockup 6's measurement).
 		const soldier = standingPoint(state.foes[0]!.home);
 		const [spark] = shown(battleEffectAssets.shieldBlock.key);
-		expectAt(spark!, { x: soldier.x, y: soldier.y - 60 * soldier.scale });
+		expectAt(spark!, { x: soldier.x - 26 * soldier.scale, y: soldier.y - 76 * soldier.scale });
 		expectPlacementOrigin(spark!, battleEffectAssets.shieldBlock);
 		expect(spark!.scale).toBeCloseTo(0.6 * soldier.scale, 2);
 		expect(spark!.played).toBe(battleEffectAssets.shieldBlock.key);
@@ -2670,6 +2671,40 @@ describe('the shield, the enraged king and the captain', () => {
 			expect(active().enemies.every((plate) => !plate.shieldUp)).toBe(true);
 			expect(marks(shieldBlue, 'strokePath')).toHaveLength(0);
 		}
+	});
+
+	it('carries the shield spark on the moving soldier it stopped', () => {
+		const fight = openFight('raid-soldiers-lane');
+		const fighterAt = () =>
+			(
+				fight.scene as unknown as {
+					foes: Map<string, { at: { x: number; y: number; scale: number } }>;
+				}
+			).foes.get('human-soldier:0')!.at;
+		const onShield = (point: { x: number; y: number; scale: number }) => ({
+			x: point.x - 26 * point.scale,
+			y: point.y - 76 * point.scale
+		});
+
+		// Wait for the soldier's real charge, then stop the run with a spear while
+		// his picture is still gliding across.
+		untilStage(fight, 0, 'run');
+		landSpears(fight, 1, 'human-soldier:0');
+
+		const spark = () => shown(battleEffectAssets.shieldBlock.key)[0];
+		expect(spark()).toBeDefined();
+		const xs = [spark()!.x];
+		expectAt(spark()!, onShield(fighterAt()));
+
+		// Frame after frame of the run, the spark has gone where he went and sits
+		// on the shield of where he is now, not where he stood when it played.
+		for (let frame = 0; frame < 8; frame += 1) {
+			play(fight, frameMs);
+			expectAt(spark()!, onShield(fighterAt()));
+			xs.push(spark()!.x);
+		}
+		// And the spark really travelled: the soldier covered ground under it.
+		expect(Math.min(...xs)).toBeLessThan(xs[0]! - 1);
 	});
 
 	it('enrages the Boar King at half health: roar, enraged colour and a second charge', () => {
@@ -2932,14 +2967,16 @@ describe('the effects of the design table', () => {
 		}
 		play(fight, 2 * frameMs);
 
-		// The landing lands: one strike per living foe, at its own spot.
+		// The landing lands: one strike per living foe, one spread left of its spot
+		// (the first volley straddles left; see the spread test below).
 		expect(strikes()).toHaveLength(3);
 		for (const foe of state.foes) {
 			const at = standingPoint(foe.home);
 			expect(
-				strikes().filter((image) => Math.abs(image.x - at.x) < 3 && Math.abs(image.y - at.y) < 3)
-					.length
-			).toBeGreaterThanOrEqual(1);
+				strikes().filter(
+					(image) => Math.abs(image.x - (at.x - 34 * at.scale)) < 3 && Math.abs(image.y - at.y) < 3
+				).length
+			).toBe(1);
 		}
 		expect(strikes()[0]!.played).toBe(battleEffectAssets.arrowStrike.key);
 		expectPlacementOrigin(strikes()[0]!, battleEffectAssets.arrowStrike);
@@ -2949,6 +2986,55 @@ describe('the effects of the design table', () => {
 		play(fight, 80);
 		expect(strikes()).toHaveLength(9);
 		play(fight, 200);
+		expect(strikes()).toHaveLength(9);
+	});
+
+	it("lays each foe's three volleys a spread apart, straddling its standing point", () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		const strikes = () => imagesOf(battleEffectAssets.arrowStrike.key);
+		const volleyXs = (foe: (typeof state.foes)[number]) => {
+			const at = standingPoint(foe.home);
+			return strikes()
+				.filter((image) => Math.abs(image.y - at.y) < 3)
+				.map((image) => image.x)
+				.sort((a, b) => a - b);
+		};
+
+		tap(fight, actionKeys.callFirst);
+
+		// Frame by frame up to the blow: no arrows yet.
+		for (let elapsed = frameMs; elapsed < 200 - 2 * frameMs; elapsed += frameMs) {
+			play(fight, frameMs);
+			expect(strikes()).toHaveLength(0);
+		}
+		play(fight, 2 * frameMs);
+
+		// The first volley: one strike per foe, one spread (34 px × depth) left.
+		expect(strikes()).toHaveLength(3);
+		for (const foe of state.foes) {
+			const at = standingPoint(foe.home);
+			const [x] = volleyXs(foe);
+			expect(volleyXs(foe)).toHaveLength(1);
+			expect(Math.abs(x! - (at.x - 34 * at.scale))).toBeLessThan(3);
+		}
+
+		play(fight, 80);
+		play(fight, 80);
+
+		// All three volleys: three distinct x per foe — left flank, on it, right
+		// flank — centred on its standing point, 68 px × depth across (mockup 5:
+		// ≈45 px on the far lane, ≈62 on the near one).
+		for (const foe of state.foes) {
+			const at = standingPoint(foe.home);
+			const x = volleyXs(foe);
+			expect(x).toHaveLength(3);
+			expect(new Set(x).size).toBe(3);
+			expect(Math.abs(x[0]! - (at.x - 34 * at.scale))).toBeLessThan(3);
+			expect(Math.abs(x[1]! - at.x)).toBeLessThan(3);
+			expect(Math.abs(x[2]! - (at.x + 34 * at.scale))).toBeLessThan(3);
+		}
 		expect(strikes()).toHaveLength(9);
 	});
 });
