@@ -107,3 +107,4 @@ __pycache__/
 /.dvc/config.local
 
 artifacts/
+.codegraph/
