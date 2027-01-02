@@ -16,7 +16,6 @@ export const HEROIC_UI_ASSET_ROOT = 'public/game/assets/heroic-ui';
 const TITLE_KEY_ART = { file: 'title-key-art.png', width: 1440, height: 900 };
 const GRIK_PORTRAIT = { file: 'grik-portrait.png', width: 1024, height: 1024 };
 const GRIK_PAPER_DOLL = { file: 'grik-paper-doll.png', width: 700, height: 1200 };
-const BATTLE_BACKDROP = { file: 'battle-backdrop.png', width: 1440, height: 900 };
 
 const BUSTS = ['borak', 'drogg', 'mott', 'tikka', 'lirra', 'shopkeeper', 'quartermaster', 'smith'];
 const BUST_WIDTH = 512;
@@ -81,8 +80,8 @@ async function assertNonEmpty(path: string, label: string): Promise<void> {
 export async function validateHeroicUiArt(repositoryRoot = process.cwd()): Promise<void> {
 	const assetRoot = join(repositoryRoot, HEROIC_UI_ASSET_ROOT);
 
-	// Key art, portrait, paper doll, and battle backdrop at their authored sizes.
-	for (const art of [TITLE_KEY_ART, GRIK_PORTRAIT, GRIK_PAPER_DOLL, BATTLE_BACKDROP]) {
+	// Key art, portrait, and paper doll at their authored sizes.
+	for (const art of [TITLE_KEY_ART, GRIK_PORTRAIT, GRIK_PAPER_DOLL]) {
 		await assertDimensions(join(assetRoot, art.file), art.width, art.height, art.file);
 	}
 

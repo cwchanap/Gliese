@@ -246,11 +246,13 @@ describe('BootScene', () => {
 	it('preloads the static and animation sheets', async () => {
 		const {
 			animationPackAsset,
-			battleBackgroundAssets,
+			battleStageAssets,
+			battleEffectAssets,
 			environmentDressingAsset,
 			heroFacingsAsset,
 			interiorPropAsset,
 			npcPackAsset,
+			battleAlliesAsset,
 			starterPackAsset,
 			terrainTilesAsset
 		} = await import('$lib/game/content/assets');
@@ -264,6 +266,7 @@ describe('BootScene', () => {
 		expect(scene.load.image).toHaveBeenCalledWith(animationPackAsset.key, animationPackAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(heroFacingsAsset.key, heroFacingsAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(npcPackAsset.key, npcPackAsset.path);
+		expect(scene.load.image).toHaveBeenCalledWith(battleAlliesAsset.key, battleAlliesAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(interiorPropAsset.key, interiorPropAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(
 			environmentDressingAsset.key,
@@ -272,8 +275,17 @@ describe('BootScene', () => {
 		expect(scene.load.image).toHaveBeenCalledWith(terrainTilesAsset.key, terrainTilesAsset.path);
 		expect(scene.load.image).toHaveBeenCalledWith(GRID_TILESET.key, GRID_TILESET.path);
 		expect(scene.load.image).toHaveBeenCalledWith(GRID_SEA_TILESET.key, GRID_SEA_TILESET.path);
-		for (const asset of Object.values(battleBackgroundAssets)) {
+		for (const asset of Object.values(battleStageAssets)) {
 			expect(scene.load.image).toHaveBeenCalledWith(asset.key, asset.path);
+		}
+		// Every strip with a cell size loads as a spritesheet cut at that cell.
+		expect(Object.values(battleEffectAssets).filter((a) => 'frameWidth' in a)).toHaveLength(14);
+		for (const asset of Object.values(battleEffectAssets)) {
+			if (!('frameWidth' in asset)) continue;
+			expect(scene.load.spritesheet).toHaveBeenCalledWith(asset.key, asset.path, {
+				frameWidth: asset.frameWidth,
+				frameHeight: asset.frameHeight
+			});
 		}
 	});
 

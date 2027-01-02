@@ -91,6 +91,8 @@ export type RankFoe = {
 /** A spear or an arrow in the air; its damage is worked out when it lands. */
 export type RankShot = {
 	by: 'hero' | 'ally';
+	/** Which ally loosed it; hero shots have none. */
+	allyId?: RankAllyId;
 	from: Spot;
 	targetId: string;
 	firedAt: number;
@@ -172,9 +174,12 @@ export type RankEvent =
 	| { type: 'snare-set' }
 	| { type: 'windup'; unitId: string }
 	/** The wind-up ended: a beast sets off for `spot`, or the spit lands on it. */
-	| { type: 'strike'; unitId: string; spot: Spot }
+	| { type: 'strike'; unitId: string; spot: Spot; finisher?: true }
 	| { type: 'held'; unitId: string }
-	| { type: 'throw'; by: RankShot['by']; unitId: string }
+	| { type: 'throw'; by: 'hero'; unitId: string }
+	| { type: 'throw'; by: 'ally'; allyId: RankAllyId; unitId: string }
+	/** A held beast broke free, or a snare-proof foe tore a set snare. */
+	| { type: 'snare-broken'; unitId: string; spot: Spot; heldBeast: boolean }
 	/** `flank`: a held beast hit from outside its lane. */
 	| { type: 'foe-hit'; unitId: string; damage: number; flank: boolean }
 	/** A soldier's shield stopped a hero throw. */
@@ -651,18 +656,25 @@ function stepHero(state: RankBattleState, { press, held }: RankInput) {
 function fire(
 	state: RankBattleState,
 	by: RankShot['by'],
+	allyId: RankAllyId | null,
 	from: Spot,
 	target: RankFoe,
 	events: RankEvent[]
 ) {
-	state.shots.push({
+	const shot: RankShot = {
 		by,
 		from,
 		targetId: target.unitId,
 		firedAt: state.now,
 		landsAt: state.now + tuning.shotMs
-	});
-	events.push({ type: 'throw', by, unitId: target.unitId });
+	};
+	if (allyId) shot.allyId = allyId;
+	state.shots.push(shot);
+	events.push(
+		allyId
+			? { type: 'throw', by: 'ally', allyId, unitId: target.unitId }
+			: { type: 'throw', by: 'hero', unitId: target.unitId }
+	);
 }
 
 function throwSpear(state: RankBattleState, events: RankEvent[]) {
@@ -672,7 +684,7 @@ function throwSpear(state: RankBattleState, events: RankEvent[]) {
 	const target = pickRankTarget(state);
 	if (!target) return;
 
-	fire(state, 'hero', hero.spot, target, events);
+	fire(state, 'hero', null, hero.spot, target, events);
 	hero.nextThrowAt = now + tuning.hero.throwIntervalMs;
 }
 
@@ -684,7 +696,7 @@ function shootArrow(state: RankBattleState, events: RankEvent[]) {
 		const target = pickAllyTarget(state, ally);
 		if (!target) continue;
 
-		fire(state, 'ally', ally.spot, target, events);
+		fire(state, 'ally', ally.allyId, ally.spot, target, events);
 		ally.nextShotAt = now + tuning.ally.intervalMs;
 	}
 }
@@ -821,7 +833,11 @@ function stepFoe(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 			arrive(state, foe, events);
 			return;
 		case 'recovery':
+			enter(foe, 'return', state.now, tuning.returnMs);
+			return;
 		case 'held':
+			// The hold ran out: the beast breaks free of the snare it was caught on.
+			events.push({ type: 'snare-broken', unitId: foe.unitId, spot: foe.spot, heldBeast: true });
 			enter(foe, 'return', state.now, tuning.returnMs);
 			return;
 		case 'return':
@@ -874,6 +890,7 @@ function arrive(state: RankBattleState, foe: RankFoe, events: RankEvent[]) {
 	// It tears through the snare it reaches, even when it lands on Grik standing there.
 	if (caught && snareProof) {
 		state.traps = state.traps.filter((trap) => !sameSpot(trap.spot, caught));
+		events.push({ type: 'snare-broken', unitId: foe.unitId, spot: caught, heldBeast: false });
 	}
 
 	if (isLit(foe, state.hero.spot)) {
@@ -996,7 +1013,7 @@ function triggerFinisher(state: RankBattleState, events: RankEvent[]): boolean {
 		foe.stageEndsAt = state.now;
 		foe.lit = allHunterSpots();
 		events.push({ type: 'windup', unitId: foe.unitId });
-		events.push({ type: 'strike', unitId: foe.unitId, spot: state.hero.spot });
+		events.push({ type: 'strike', unitId: foe.unitId, spot: state.hero.spot, finisher: true });
 
 		const damage = state.hero.hp;
 		state.hero.hp = 0;

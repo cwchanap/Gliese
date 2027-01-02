@@ -1226,6 +1226,7 @@
 		font-weight: 900;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
+		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 	}
 
 	.nerve-pips {

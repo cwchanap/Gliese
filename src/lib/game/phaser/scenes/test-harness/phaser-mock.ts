@@ -197,10 +197,12 @@ export const phaserState = (() => {
 		has: vi.fn(() => false),
 		add: vi.fn()
 	};
-	const battleBackgroundSizes: Record<string, { width: number; height: number }> = {
-		'battle-background-meadow': { width: 1440, height: 900 },
-		'battle-background-ruins': { width: 1280, height: 720 },
-		'battle-background-neutral': { width: 1280, height: 720 }
+	const battleStageSizes: Record<string, { width: number; height: number }> = {
+		'battle-stage-wildwood': { width: 2560, height: 1440 },
+		'battle-stage-mistfen': { width: 2560, height: 1440 },
+		'battle-stage-silverpine': { width: 2560, height: 1440 },
+		'battle-stage-sundrop': { width: 2560, height: 1440 },
+		'battle-stage-tunnel': { width: 2560, height: 1440 }
 	};
 	const regionalBackgroundTextureMock = {
 		key: regionalBackgroundTextureKey,
@@ -279,6 +281,8 @@ export const phaserState = (() => {
 		tint: number | null;
 		width: number;
 		height: number;
+		originX: number;
+		originY: number;
 		crop: number[];
 		played: string | null;
 		filters: unknown;
@@ -589,6 +593,8 @@ export const phaserState = (() => {
 			tint: null as number | null,
 			width: 0,
 			height: 0,
+			originX: 0.5,
+			originY: 0.5,
 			crop: [] as number[],
 			played: null as string | null,
 			filters: null as {
@@ -623,7 +629,11 @@ export const phaserState = (() => {
 				marker.height = height;
 				return marker;
 			}),
-			setOrigin: vi.fn(() => marker),
+			setOrigin: vi.fn((x: number, y?: number) => {
+				marker.originX = x;
+				marker.originY = y ?? x;
+				return marker;
+			}),
 			setAngle: vi.fn(() => marker),
 			setCrop: vi.fn((...crop: number[]) => {
 				marker.crop = crop;
@@ -888,7 +898,7 @@ export const phaserState = (() => {
 				const regional = regionalBackgroundTextureMocks.get(key);
 				if (regional) return regional;
 				if (key === regionalBackgroundTextureKey) return regionalBackgroundTextureMock;
-				const size = battleBackgroundSizes[key];
+				const size = battleStageSizes[key];
 				if (size) {
 					return {
 						key,

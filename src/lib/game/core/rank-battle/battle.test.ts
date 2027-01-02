@@ -705,6 +705,42 @@ describe('snares', () => {
 		expect(stepRankBattle(state, snare, 10)).toEqual([]);
 		expect(state.traps).toEqual([]);
 	});
+
+	it('reports a held beast breaking free on the snare’s spot', () => {
+		const state = fight([foe('forest-wolf', 1)]);
+		disarm(state);
+		runUntil(state, windup);
+		stepRankBattle(state, snare, 10);
+		stepRankBattle(state, press('up'), 10);
+		run(state, wolf.windupMs + rankTuning.runMs);
+		expect(state.foes[0]!.stage).toBe('held');
+		expect(state.foes[0]!.spot).toEqual(ours(1, 'front'));
+
+		const events = runUntil(state, (frame) => frame.some((event) => event.type === 'snare-broken'));
+
+		expect(events).toEqual([
+			{
+				type: 'snare-broken',
+				unitId: state.foes[0]!.unitId,
+				spot: ours(1, 'front'),
+				heldBeast: true
+			}
+		]);
+		expect(state.foes[0]!.stage).toBe('return');
+	});
+
+	it('a trap that simply expires is not a broken snare', () => {
+		const state = fight([foe('forest-wolf', 1)]);
+		disarm(state);
+		state.foes[0]!.readyAt = Number.POSITIVE_INFINITY;
+		stepRankBattle(state, snare, 10);
+		const expiresAt = state.traps[0]!.expiresAt;
+
+		const events = run(state, expiresAt - state.now + 100);
+
+		expect(events.some((event) => event.type === 'snare-broken')).toBe(false);
+		expect(state.traps).toEqual([]);
+	});
 });
 
 describe('a hit', () => {

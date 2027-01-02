@@ -65,20 +65,41 @@ export const terrainFrameOrder: TerrainTileFrameName[] = [
 	'plazaStoneTile'
 ];
 
-export const battleBackgroundAssets = {
-	meadow: {
-		key: 'battle-background-meadow',
-		path: '/game/assets/heroic-ui/battle-backdrop.png'
+/** The five stage paintings behind the two-squad battle; keys mirror `rankStages`. */
+export const battleStageAssets = {
+	wildwood: {
+		key: 'battle-stage-wildwood',
+		path: '/game/assets/battle-stages/wildwood.jpg',
+		width: 2560,
+		height: 1440
 	},
-	ruins: {
-		key: 'battle-background-ruins',
-		path: '/game/assets/battle-ruins.png'
+	mistfen: {
+		key: 'battle-stage-mistfen',
+		path: '/game/assets/battle-stages/mistfen.jpg',
+		width: 2560,
+		height: 1440
 	},
-	neutral: {
-		key: 'battle-background-neutral',
-		path: '/game/assets/battle-neutral.png'
+	silverpine: {
+		key: 'battle-stage-silverpine',
+		path: '/game/assets/battle-stages/silverpine.jpg',
+		width: 2560,
+		height: 1440
+	},
+	sundrop: {
+		key: 'battle-stage-sundrop',
+		path: '/game/assets/battle-stages/sundrop.jpg',
+		width: 2560,
+		height: 1440
+	},
+	tunnel: {
+		key: 'battle-stage-tunnel',
+		path: '/game/assets/battle-stages/tunnel.jpg',
+		width: 2560,
+		height: 1440
 	}
 } as const;
+
+export type BattleStageId = keyof typeof battleStageAssets;
 
 export interface RegionalBackgroundPreloadAsset {
 	readonly key: string;
@@ -86,22 +107,6 @@ export interface RegionalBackgroundPreloadAsset {
 }
 
 export const regionalBackgroundAssets: readonly RegionalBackgroundPreloadAsset[] = [];
-
-export type BattleEnvironmentId = keyof typeof battleBackgroundAssets;
-
-const battleEnvironmentByMapId: Partial<Record<string, BattleEnvironmentId>> = {
-	overworld: 'meadow',
-	'ruins-threshold': 'ruins',
-	'ruins-core': 'ruins'
-};
-
-export function getBattleEnvironmentId(mapId: string): BattleEnvironmentId {
-	return battleEnvironmentByMapId[mapId] ?? 'neutral';
-}
-
-export function getBattleBackgroundAsset(mapId: string) {
-	return battleBackgroundAssets[getBattleEnvironmentId(mapId)];
-}
 
 /** Circular plate art for the Heroic battle HUD enemy plates, one per enemy id. */
 export function getEnemyPlateArtPath(enemyId: string): string {
@@ -300,9 +305,12 @@ function buildActorAnimationAsset(
 }
 
 /**
- * Effect art shared by the two-squad battle (kept in the DVC-managed
- * `snare-battle` asset directory). Each image is stored at twice the size it is
- * drawn; `frameWidth`/`frameHeight` mark a one-row strip of animation frames.
+ * Effect art shared by the two-squad battle: the original pictures in the
+ * DVC-managed `snare-battle` directory, and the placed effects of the design's
+ * table in `battle-effects`. Every strip carries its cell size, frame count,
+ * speed, placement point (from the art brief; the cell centre where it gives
+ * none) and drawn scale (from the plan's starting sizes; snap is drawn to the
+ * target width instead, so it carries null).
  */
 export const battleEffectAssets = {
 	ropeCoilWolf: {
@@ -318,19 +326,137 @@ export const battleEffectAssets = {
 		key: 'snare-hit-spark',
 		path: '/game/assets/snare-battle/hit-spark.png',
 		frameWidth: 96,
-		frameHeight: 96
+		frameHeight: 96,
+		frames: 4,
+		frameRate: 24
 	},
 	backHitSpark: {
 		key: 'snare-back-hit-spark',
 		path: '/game/assets/snare-battle/back-hit-spark.png',
 		frameWidth: 160,
-		frameHeight: 160
+		frameHeight: 160,
+		frames: 4,
+		frameRate: 24
 	},
 	stunDust: {
 		key: 'snare-stun-dust',
 		path: '/game/assets/snare-battle/stun-dust.png',
 		frameWidth: 192,
-		frameHeight: 128
+		frameHeight: 128,
+		frames: 4,
+		frameRate: 12
+	},
+	snareSet: {
+		key: 'battle-effect-snare-set',
+		path: '/game/assets/battle-effects/snare-set.png',
+		frameWidth: 320,
+		frameHeight: 144,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 124, y: 84 },
+		drawnScale: 0.75
+	},
+	snareSpring: {
+		key: 'battle-effect-snare-spring',
+		path: '/game/assets/battle-effects/snare-spring.png',
+		frameWidth: 320,
+		frameHeight: 240,
+		frames: 4,
+		frameRate: 24,
+		placement: { x: 124, y: 180 },
+		drawnScale: 0.75
+	},
+	snareSnap: {
+		key: 'battle-effect-snare-snap',
+		path: '/game/assets/battle-effects/snare-snap.png',
+		frameWidth: 320,
+		frameHeight: 240,
+		frames: 4,
+		frameRate: 24,
+		// The snap's open loop at rest, measured from the art's alpha ink
+		// (frame 0 bounding box centre); the brief gives no placement point.
+		placement: { x: 160, y: 150 },
+		drawnScale: null
+	},
+	toadSpit: {
+		key: 'battle-effect-toad-spit',
+		path: '/game/assets/battle-effects/toad-spit.png',
+		frameWidth: 96,
+		frameHeight: 96,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 48, y: 48 },
+		drawnScale: 0.75
+	},
+	spitSplash: {
+		key: 'battle-effect-spit-splash',
+		path: '/game/assets/battle-effects/spit-splash.png',
+		frameWidth: 256,
+		frameHeight: 192,
+		frames: 4,
+		frameRate: 12,
+		placement: { x: 128, y: 180 },
+		drawnScale: 0.75
+	},
+	arrow: {
+		key: 'battle-effect-arrow',
+		path: '/game/assets/battle-effects/arrow.png',
+		frameWidth: 96,
+		frameHeight: 24,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 48, y: 12 },
+		drawnScale: 0.75
+	},
+	throwingAxe: {
+		key: 'battle-effect-throwing-axe',
+		path: '/game/assets/battle-effects/throwing-axe.png',
+		frameWidth: 96,
+		frameHeight: 96,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 48, y: 48 },
+		drawnScale: 0.5
+	},
+	herbPouch: {
+		key: 'battle-effect-herb-pouch',
+		path: '/game/assets/battle-effects/herb-pouch.png',
+		frameWidth: 64,
+		frameHeight: 64,
+		frames: 1,
+		frameRate: 24,
+		placement: { x: 32, y: 32 },
+		drawnScale: 0.6
+	},
+	arrowStrike: {
+		key: 'battle-effect-arrow-strike',
+		path: '/game/assets/battle-effects/arrow-strike.png',
+		frameWidth: 160,
+		frameHeight: 320,
+		frames: 4,
+		frameRate: 24,
+		placement: { x: 80, y: 307 },
+		drawnScale: 0.75
+	},
+	herbHeal: {
+		key: 'battle-effect-herb-heal',
+		path: '/game/assets/battle-effects/herb-heal.png',
+		frameWidth: 256,
+		frameHeight: 256,
+		frames: 4,
+		frameRate: 12,
+		placement: { x: 128, y: 242 },
+		drawnScale: 0.75
+	},
+	shieldBlock: {
+		key: 'battle-effect-shield-block',
+		path: '/game/assets/battle-effects/shield-block.png',
+		frameWidth: 160,
+		frameHeight: 160,
+		frames: 4,
+		frameRate: 24,
+		placement: { x: 80, y: 80 },
+		drawnScale: 0.6
 	}
 } as const;
 
@@ -352,17 +478,55 @@ function allyRow(row: number) {
 	}));
 }
 
+const battleAllyClips = {
+	borak: { idle: allyRow(0), attack: allyRow(1), bigMove: allyRow(2) },
+	drogg: { idle: allyRow(3), attack: allyRow(4), bigMove: allyRow(5) },
+	lirra: { idle: allyRow(6), attack: allyRow(7), bigMove: allyRow(8) }
+};
+
+type BattleAllyClipPose = keyof typeof battleAllyClips.borak;
+export type BattleAllyFrameName =
+	`${keyof typeof battleAllyClips}${Capitalize<BattleAllyClipPose>}${number}`;
+
+type BattleAllyFrameRect = { x: number; y: number; w: number; h: number };
+
+function buildAllyFrames(): Record<BattleAllyFrameName, BattleAllyFrameRect> {
+	return Object.fromEntries(
+		Object.entries(battleAllyClips).flatMap(([allyId, poses]) =>
+			Object.entries(poses).flatMap(([pose, rects]) =>
+				rects.map((rect, index) => [
+					`${allyId}${pose[0]!.toUpperCase()}${pose.slice(1)}${index}`,
+					rect
+				])
+			)
+		)
+	) as Record<BattleAllyFrameName, BattleAllyFrameRect>;
+}
+
 /** All three attacks release on the third frame (index 2). */
 export const battleAlliesAsset = {
 	key: 'battle-allies',
 	path: '/game/assets/battle-allies.png',
+	cellWidth: 192,
+	cellHeight: 192,
 	groundContactY: 188,
-	clips: {
-		borak: { idle: allyRow(0), attack: allyRow(1), bigMove: allyRow(2) },
-		drogg: { idle: allyRow(3), attack: allyRow(4), bigMove: allyRow(5) },
-		lirra: { idle: allyRow(6), attack: allyRow(7), bigMove: allyRow(8) }
-	}
+	/** Where each ally's shot leaves from, in its 192 px cell, on the release frame. */
+	handPoints: {
+		borak: { x: 176, y: 105 },
+		drogg: { x: 150, y: 100 },
+		lirra: { x: 161, y: 106 }
+	},
+	clips: battleAllyClips,
+	frames: buildAllyFrames()
 } as const;
+
+export function battleAllyFrameName(
+	allyId: keyof typeof battleAlliesAsset.clips,
+	pose: BattleAllyClipPose,
+	index: number
+): BattleAllyFrameName {
+	return `${allyId as string}${pose[0]!.toUpperCase()}${pose.slice(1)}${index}` as BattleAllyFrameName;
+}
 
 export const actorAnimationAssets: Record<ActorAnimationId, ActorAnimationAsset> = {
 	hero: buildActorAnimationAsset(

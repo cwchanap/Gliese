@@ -9,20 +9,19 @@ export const stageSize = { width: 1280, height: 720 };
 
 export type StageRect = { x: number; y: number; width: number; height: number };
 
-/** The painted backdrop's sky and ground strips, as fractions of its own height. */
-const backdropCrop = { skyBottom: 290 / 900, groundTop: 578 / 900 } as const;
+/** The stage paintings are 2560x1440; the single cut splits scenery from ground at row 590. */
+const paintingCut = { row: 590, of: 1440 } as const;
 
-/** Slices the sky and ground strips from a backdrop of any size, so neither asset is clipped. */
+/** The painting's scenery and ground halves: one cut, scaled to a painting of any size. */
 export function backdropSlices(
 	width: number,
 	height: number
 ): { sky: StageRect; ground: StageRect } {
-	const skyBottom = Math.round(height * backdropCrop.skyBottom);
-	const groundTop = Math.round(height * backdropCrop.groundTop);
+	const cut = Math.round((height * paintingCut.row) / paintingCut.of);
 
 	return {
-		sky: { x: 0, y: 0, width, height: skyBottom },
-		ground: { x: 0, y: groundTop, width, height: height - groundTop }
+		sky: { x: 0, y: 0, width, height: cut },
+		ground: { x: 0, y: cut, width, height: height - cut }
 	};
 }
 

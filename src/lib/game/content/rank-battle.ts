@@ -1,4 +1,5 @@
 import type { StoryWindow } from '$lib/game/content/maps/types';
+import type { BattleStageId } from '$lib/game/content/assets';
 import type { StoryProgress } from '$lib/game/core/quests';
 import type { RankBattleSettings, RankFoeSetup } from '$lib/game/core/rank-battle/battle';
 import type { Lane, Rank } from '$lib/game/core/rank-battle/board';
@@ -104,6 +105,33 @@ export const rankPacks: Record<RankEncounterId, readonly RankFoeSetup[]> = {
 export type RankAllyWindow = {
 	window: StoryWindow;
 	allies: readonly RankAllyId[];
+};
+
+/** Each encounter's stage painting (`battleStageAssets` key): the Wildwood clearing, the Mistfen
+ * marsh, the Silverpine ridge, burning Sundrop, or the old tunnel. */
+export const rankStages: Record<RankEncounterId, BattleStageId> = {
+	'dream-wolf': 'wildwood',
+	'wildwood-wolves-mouth': 'wildwood',
+	'wildwood-wolves-climb': 'wildwood',
+	'wildwood-wolves-crossing': 'wildwood',
+	'wildwood-wolves-cave': 'wildwood',
+	'thornback-boar': 'wildwood',
+	'mistfen-toads-entry': 'mistfen',
+	'mistfen-toads-curve': 'mistfen',
+	'mistfen-toads-reeds': 'mistfen',
+	'mistfen-toads-pool': 'mistfen',
+	'mistfen-toads-gate': 'mistfen',
+	'silverpine-wolves-corridor': 'silverpine',
+	'silverpine-wolves-bridge': 'silverpine',
+	'silverpine-wolves-falls': 'silverpine',
+	'silverpine-wolves-terrace': 'silverpine',
+	'boar-king': 'silverpine',
+	'raid-soldiers-lane': 'sundrop',
+	'raid-soldiers-street': 'sundrop',
+	'raid-soldiers-forge': 'sundrop',
+	'sun-crest-captain': 'sundrop',
+	'threshold-crawlers': 'tunnel',
+	'core-crawlers': 'tunnel'
 };
 
 /** Who fights beside Grik, by story window; the first ally is the card's first slot. */

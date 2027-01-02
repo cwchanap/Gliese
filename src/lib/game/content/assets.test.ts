@@ -5,11 +5,9 @@ import {
 	actorAnimationAssets,
 	actorAnimationIds,
 	animationPackAsset,
-	battleBackgroundAssets,
+	battleStageAssets,
 	environmentDressingAsset,
 	getActorAnimationAsset,
-	getBattleBackgroundAsset,
-	getBattleEnvironmentId,
 	getEnemyActorId,
 	getEnemyPlateArtPath,
 	heroClipForFacing,
@@ -72,35 +70,40 @@ describe('starter pack asset frames', () => {
 	});
 });
 
-describe('battle background asset metadata', () => {
-	it('defines map-aware battle background assets', () => {
-		expect(battleBackgroundAssets).toEqual({
-			meadow: {
-				key: 'battle-background-meadow',
-				path: '/game/assets/heroic-ui/battle-backdrop.png'
+describe('battle stage painting metadata', () => {
+	it('defines the five stage paintings', () => {
+		expect(battleStageAssets).toEqual({
+			wildwood: {
+				key: 'battle-stage-wildwood',
+				path: '/game/assets/battle-stages/wildwood.jpg',
+				width: 2560,
+				height: 1440
 			},
-			ruins: {
-				key: 'battle-background-ruins',
-				path: '/game/assets/battle-ruins.png'
+			mistfen: {
+				key: 'battle-stage-mistfen',
+				path: '/game/assets/battle-stages/mistfen.jpg',
+				width: 2560,
+				height: 1440
 			},
-			neutral: {
-				key: 'battle-background-neutral',
-				path: '/game/assets/battle-neutral.png'
+			silverpine: {
+				key: 'battle-stage-silverpine',
+				path: '/game/assets/battle-stages/silverpine.jpg',
+				width: 2560,
+				height: 1440
+			},
+			sundrop: {
+				key: 'battle-stage-sundrop',
+				path: '/game/assets/battle-stages/sundrop.jpg',
+				width: 2560,
+				height: 1440
+			},
+			tunnel: {
+				key: 'battle-stage-tunnel',
+				path: '/game/assets/battle-stages/tunnel.jpg',
+				width: 2560,
+				height: 1440
 			}
 		});
-	});
-
-	it('maps source maps to battle environments with a neutral fallback', () => {
-		expect(getBattleEnvironmentId('overworld')).toBe('meadow');
-		expect(getBattleEnvironmentId('ruins-threshold')).toBe('ruins');
-		expect(getBattleEnvironmentId('ruins-core')).toBe('ruins');
-		expect(getBattleEnvironmentId('hero-house')).toBe('neutral');
-		expect(getBattleEnvironmentId('unknown-map')).toBe('neutral');
-	});
-
-	it('returns the background asset for the resolved environment', () => {
-		expect(getBattleBackgroundAsset('ruins-core')).toBe(battleBackgroundAssets.ruins);
-		expect(getBattleBackgroundAsset('villager-house-1')).toBe(battleBackgroundAssets.neutral);
 	});
 });
 

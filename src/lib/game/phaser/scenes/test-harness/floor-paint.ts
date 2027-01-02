@@ -9,7 +9,13 @@ export const floorSpots: Spot[] = (['ours', 'theirs'] as const).flatMap((side) =
 	)
 );
 
-export const floorColors = { ours: 0x6ee7a0, theirs: 0xff7b7b, lit: 0xffb020, snare: 0xffe08a };
+export const floorColors = {
+	ours: 0x6ee7a0,
+	theirs: 0xff7b7b,
+	lit: 0xffb020,
+	snare: 0xffe08a,
+	edge: 0x0b0d22
+};
 
 type Graphics = (typeof phaserState.graphicsMarkers)[number];
 type Point = { x: number; y: number };

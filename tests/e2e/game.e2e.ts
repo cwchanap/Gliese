@@ -19,7 +19,14 @@ import {
 	startMorningThroughOpening,
 	startNewRunFromTitle
 } from './helpers/game';
+import sharp from 'sharp';
 import { expectTimeout, testTimeout } from '../../tools/e2e-timeout-budget';
+import { audioAssetPath } from '../../src/lib/game/content/audio';
+import {
+	battleEffectAssets,
+	battleStageAssets,
+	type BattleStageId
+} from '../../src/lib/game/content/assets';
 import { blacksmithInteriorMap, maps, overworldMap } from '../../src/lib/game/content/maps';
 import { fieldCameraZoom } from '../../src/lib/game/core/field-camera';
 import {
@@ -45,6 +52,13 @@ import {
 } from '../../src/lib/game/content/maps/layouts/layout-rects';
 import { VILLAGE_INTERIOR_LAYOUTS } from '../../src/lib/game/content/maps/layouts/village-interiors-v2';
 import { anchorPoint } from '../../src/lib/game/content/maps/overworld/world';
+import { bigMoveLandMs } from '../../src/lib/game/phaser/battle-allies';
+import {
+	backdropSlices,
+	fitStage,
+	stageSize,
+	standingPoint
+} from '../../src/lib/game/phaser/battle-stage';
 import { getStoryProgress, type QuestState } from '../../src/lib/game/core/quests';
 import { questStateAt } from '../../src/lib/game/core/quests.fixtures';
 import type { RankLessonStep } from '../../src/lib/game/core/rank-battle/battle';
@@ -75,6 +89,7 @@ type HudStateSnapshot = {
 			drops?: Array<{ itemId?: string; quantity?: number }>;
 		} | null;
 		active?: {
+			targetUnitId?: string | null;
 			enemies?: Array<{
 				unitId: string;
 				enemyId?: string;
@@ -225,8 +240,27 @@ type GlieseProbeWindow = Window & {
 	__glieseLessonSteps?: string[];
 	/** Sends one key press across a rendered frame from inside the page. */
 	__glieseTapKey?: (key: string) => Promise<void>;
+	/** Steps up and drops the snare one read frame apart, from inside the page. */
+	__glieseStepAndSnare?: () => Promise<void>;
+	/** One rendered canvas frame, read in-page (post-render tick). */
+	__glieseSnap?: () => Promise<string>;
+	/** Fires a key press that spans 60 ms without waiting on the renderer. */
+	__glieseFireKey?: (key: string) => void;
 	/** The first HP drop each side took in the fight, read off consecutive active-phase publishes. */
 	__glieseFirstHpDrops?: { wolf: number | null; hero: number | null };
+	/** Every HUD publish of the winning big move check, with its page clock time. */
+	__glieseRainTrace?: Array<{
+		t: number;
+		phase: string | null;
+		status: string | null;
+		hp: number[] | null;
+		nerve: number | null;
+		nerveCost: number | null;
+		heals: number | null;
+		heroHp: number | null;
+		maxHp: number | null;
+		flee: string | null;
+	}>;
 	__glieseWolvesHudPlates?: string[];
 	__glieseWolvesActive?: {
 		attack?: number;
@@ -267,6 +301,7 @@ function installKeyTap(page: Page) {
 			ArrowDown: { code: 'ArrowDown', keyCode: 40 },
 			' ': { code: 'Space', keyCode: 32 },
 			'1': { code: 'Digit1', keyCode: 49 },
+			e: { code: 'KeyE', keyCode: 69 },
 			q: { code: 'KeyQ', keyCode: 81 },
 			z: { code: 'KeyZ', keyCode: 90 },
 			Escape: { code: 'Escape', keyCode: 27 }
@@ -294,6 +329,39 @@ function installKeyTap(page: Page) {
 			dispatchKey('keyup', key);
 			await nextFrame();
 		};
+		// Fires a press without waiting on the renderer: the key stays down for
+		// two frames and at least 60 ms, so it crosses a read frame even when
+		// frames stall, and the caller resumes at once (the tap's two frame waits
+		// can cost a second on a contended software renderer). The blur is skipped
+		// — the battle reads window-dispatched keys, and the callers that need
+		// blur use tap.
+		probeWindow.__glieseFireKey = (key) => {
+			dispatchKey('keydown', key);
+			const minimumHold = new Promise<void>((resolve) => setTimeout(resolve, 60));
+			const twoFrames = new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+			);
+			void Promise.all([minimumHold, twoFrames]).then(() => dispatchKey('keyup', key));
+		};
+		// Step and snare one read frame apart — the snare must land on the
+		// stepped-to tile, never the step's own frame (it would fall behind
+		// him) — so the caller screenshots a young trap instead of paying two
+		// Node-side presses plus a DOM poll after it.
+		probeWindow.__glieseStepAndSnare = async () => {
+			dispatchKey('keydown', 'ArrowUp');
+			await nextFrame();
+			dispatchKey('keyup', 'ArrowUp');
+			await nextFrame();
+			dispatchKey('keydown', ' ');
+			await nextFrame();
+			dispatchKey('keyup', ' ');
+		};
+		probeWindow.__glieseSnap = () =>
+			new Promise<string>((resolve) =>
+				requestAnimationFrame(() =>
+					resolve(document.querySelector('canvas')?.toDataURL('image/png') ?? '')
+				)
+			);
 	});
 }
 
@@ -6228,6 +6296,7 @@ test('rank battle playtest: two wolves open still, and Space spends a snare afte
 	test.setTimeout(testTimeout(90_000));
 	const battle = page.getByRole('region', { name: 'Battle' });
 
+	await installKeyTap(page);
 	await page.goto('/?battleTest=wildwood-wolves-mouth');
 	await expect(battle).toBeVisible({ timeout: expectTimeout(15_000) });
 	await expect(battle.getByTestId('battle-plate')).toHaveCount(2);
@@ -6236,9 +6305,39 @@ test('rank battle playtest: two wolves open still, and Space spends a snare afte
 
 	await pressAcrossFrame(page, ' ');
 	await expect(snares).toHaveAccessibleName('3 of 3 snares');
-	await pressAcrossFrame(page, 'ArrowUp');
-	await pressAcrossFrame(page, ' ');
+	// The fight is still still: keep a rest frame to diff the snare effect against.
+	// Regions come from the live canvas (this test runs at the default viewport).
+	const canvasBox = await page.locator('canvas').boundingBox();
+	const { band, control } = snareRegions({
+		width: Math.round(canvasBox?.width ?? FIELD_DEFAULT_VIEWPORT.width),
+		height: Math.round(canvasBox?.height ?? FIELD_DEFAULT_VIEWPORT.height)
+	});
+	const beforeSnare = dataUrlBuffer(
+		await page.evaluate(() => (window as GlieseProbeWindow).__glieseSnap!())
+	);
+	// Step and snare from inside the page — one read frame apart, so the
+	// snare lands on the stepped-to tile — then capture at once, in-page: a
+	// screenshot roundtrip once landed while the strip's alpha was already
+	// fading (task-6 report), and a Node-side press pair spent the whole
+	// two-fight-second trap before one landed at all.
+	await page.evaluate(() => (window as GlieseProbeWindow).__glieseStepAndSnare!());
+	const afterSnare = dataUrlBuffer(
+		await page.evaluate(() => (window as GlieseProbeWindow).__glieseSnap!())
+	);
 	await expect(snares).toHaveAccessibleName('2 of 3 snares');
+	mkdirSync(test.info().outputPath(), { recursive: true });
+	writeFileSync(test.info().outputPath('snare-before.png'), beforeSnare);
+	writeFileSync(test.info().outputPath('snare-after.png'), afterSnare);
+	// The strip lies on Grik's stepped-to tile. Its band right of Grik — clear
+	// of his sprite in both frames, so his step cannot explain a change —
+	// appears while the foes-side control tile holds still. Measured (task-6
+	// report): the band reads 0.26 changed with the trap young, and the pair's
+	// floor residual sits at 0.02; the old band below his feet read 0.90 —
+	// his body, not the strip. With the strip's drawing stubbed the band falls
+	// to 0.10 (his step's shadow at the band edge) — below the bar, so only
+	// the strip's own art clears it.
+	expect(await changedShare(beforeSnare, afterSnare, band)).toBeGreaterThan(0.15);
+	expect(await changedShare(beforeSnare, afterSnare, control)).toBeLessThan(0.1);
 });
 
 test('the dream wolf opens still, teaches every lesson step and a win moves the story on', async ({
@@ -6592,6 +6691,710 @@ test('the Sun Crest Captain ends the raid in the scripted loss and plays its sce
 			hud.quests?.main?.questId === 'prologue-escape' &&
 			hud.quests.main.objectiveId === 'wake-in-the-shrine'
 	);
+});
+
+// ---- GLIESE-78 battle art and sound acceptance ----------------------------
+
+/** The viewport the stage-fingerprint and winning-move tests run at; their camera math assumes it. */
+const BATTLE_VIEWPORT = { width: 640, height: 360 } as const;
+
+/** The playtest's viewport: Playwright's default, which its captures assume. */
+const FIELD_DEFAULT_VIEWPORT = { width: 1280, height: 720 } as const;
+
+/** The hero's drawn stage size (heroSize in RankBattleScene, private there). */
+const HERO_DRAWN_PX = 200;
+
+/**
+ * CI's shared vCPUs run frames and captures about three times slower than a
+ * dev machine; the in-page deadlines and timing bounds multiply by this in
+ * CI. (testTimeout budgets the test itself and does not scale these.)
+ */
+const frameScale = process.env.CI ? 3 : 1;
+
+/** The fight-event sounds the battle plays; BootScene preloads them all. */
+const FIGHT_SFX_KEYS = [
+	'snare-set',
+	'snare-spring',
+	'snare-break',
+	'shield-glance',
+	'drogg-bow',
+	'drogg-arrow-rain',
+	'borak-axe',
+	'lirra-heal',
+	'nerve-ready'
+] as const;
+
+/** Maps a stage-frame point to canvas pixels for a live canvas size. */
+function stageToCanvas(point: { x: number; y: number }, canvas: { width: number; height: number }) {
+	const { zoom, centerY } = fitStage(canvas);
+	return {
+		x: (point.x - stageSize.width / 2) * zoom + canvas.width / 2,
+		y: (point.y - centerY) * zoom + canvas.height / 2
+	};
+}
+
+/**
+ * The battle canvas's sky band: stage-frame middle strip above every fighter's
+ * head (the far lane's actors peak just below it) and below the timer text.
+ */
+const STAGE_SKY_CROP = { left: 260, top: 4, width: 150, height: 70 } as const;
+
+/**
+ * The painting slice that band shows: the sky half of a painting cut at row 590
+ * (backdropSlices) displayed over the frame's rows 0..295 (battle-backdrop's
+ * horizon.skyBottom), squeezed by the same camera math.
+ */
+const STAGE_SKY_SLICE = (() => {
+	const { zoom, centerY } = fitStage(BATTLE_VIEWPORT);
+	const toStage = (x: number, y: number) => ({
+		x: (x - BATTLE_VIEWPORT.width / 2) / zoom + stageSize.width / 2,
+		y: (y - BATTLE_VIEWPORT.height / 2) / zoom + centerY
+	});
+	const from = toStage(STAGE_SKY_CROP.left, STAGE_SKY_CROP.top);
+	const to = toStage(
+		STAGE_SKY_CROP.left + STAGE_SKY_CROP.width,
+		STAGE_SKY_CROP.top + STAGE_SKY_CROP.height
+	);
+	const painting = battleStageAssets.wildwood;
+	const sky = backdropSlices(painting.width, painting.height).sky;
+	const skyBottom = 295;
+	const scaleY = sky.height / skyBottom;
+	return {
+		left: Math.round((from.x / stageSize.width) * painting.width),
+		top: Math.round(from.y * scaleY),
+		width: Math.round(((to.x - from.x) / stageSize.width) * painting.width),
+		height: Math.round((to.y - from.y) * scaleY)
+	};
+})();
+
+/** Decodes each stage painting's sky slice to the same raw fingerprint shape. */
+async function stageSkyFingerprints(): Promise<Record<BattleStageId, Buffer>> {
+	const fingerprints = {} as Record<BattleStageId, Buffer>;
+	for (const stage of Object.keys(battleStageAssets) as BattleStageId[]) {
+		fingerprints[stage] = await sharp(resolve('public/game/assets/battle-stages', `${stage}.jpg`))
+			.extract({ ...STAGE_SKY_SLICE })
+			.resize(64, 32, { fit: 'fill' })
+			.removeAlpha()
+			.raw()
+			.toBuffer();
+	}
+	return fingerprints;
+}
+
+function skyFingerprint(canvas: Buffer): Promise<Buffer> {
+	return sharp(canvas)
+		.extract({ ...STAGE_SKY_CROP })
+		.resize(64, 32, { fit: 'fill' })
+		.removeAlpha()
+		.raw()
+		.toBuffer();
+}
+
+/** Mean squared per-channel distance between two raw RGB fingerprints. */
+function fingerprintDistance(a: Buffer, b: Buffer): number {
+	let total = 0;
+	for (let i = 0; i < a.length; i += 1) {
+		const d = (a[i] ?? 0) - (b[i] ?? 0);
+		total += d * d;
+	}
+	return total / a.length;
+}
+
+/** Captures the battle canvas with the Svelte HUD hidden, like saveInteriorCanvas. */
+async function captureBattleCanvas(page: Page): Promise<Buffer> {
+	await page.evaluate(() => {
+		const style = document.createElement('style');
+		style.id = 'battle-capture-style';
+		style.textContent = '.game-shell > :not(.game-stage) { visibility: hidden !important; }';
+		document.head.append(style);
+	});
+	try {
+		return await page.locator('canvas').screenshot();
+	} finally {
+		await page.evaluate(() => document.getElementById('battle-capture-style')?.remove());
+	}
+}
+
+async function canvasRegion(
+	canvas: Buffer,
+	region: { left: number; top: number; width: number; height: number }
+): Promise<Buffer> {
+	return sharp(canvas)
+		.extract({ ...region })
+		.removeAlpha()
+		.raw()
+		.toBuffer();
+}
+
+/** Share of a region's pixels whose any-channel change exceeds the noise floor. */
+async function changedShare(
+	before: Buffer,
+	after: Buffer,
+	region: { left: number; top: number; width: number; height: number }
+): Promise<number> {
+	const [a, b] = await Promise.all([canvasRegion(before, region), canvasRegion(after, region)]);
+	let changed = 0;
+	const pixels = region.width * region.height;
+	for (let p = 0; p < pixels; p += 1) {
+		const i = p * 3;
+		const d = Math.max(
+			Math.abs((a[i] ?? 0) - (b[i] ?? 0)),
+			Math.abs((a[i + 1] ?? 0) - (b[i + 1] ?? 0)),
+			Math.abs((a[i + 2] ?? 0) - (b[i + 2] ?? 0))
+		);
+		if (d > 24) changed += 1;
+	}
+	return changed / pixels;
+}
+
+/** Decodes an in-page canvas capture (toDataURL) back to pixels. */
+function dataUrlBuffer(url: string): Buffer {
+	const comma = url.indexOf(',');
+	if (comma < 0) throw new Error('the in-page canvas capture came back empty');
+	return Buffer.from(url.slice(comma + 1), 'base64');
+}
+
+/**
+ * The snare-set strip's right end on Grik's snared spot (lane 2 front): the
+ * block right of Grik's display box, tall enough to take the strip's red
+ * stake, so his sprite never covers it in either frame (at 1280x720 he spans
+ * x 471–603 in the after frame and sits left of it in the before frame; the
+ * band lands at x 605–632, y 305–366) — plus a foes-side back-rank control
+ * tile, which no wind-up ever lights and no fighter stands on. The capture
+ * window is the fight's opening still (the wolves are home until the first
+ * wind-up, a fight-second in), so no charger can wander into either band.
+ */
+function snareRegions(canvas: { width: number; height: number }) {
+	const spot = standingPoint({ side: 'ours', lane: 2, rank: 'front' });
+	const feet = stageToCanvas(spot, canvas);
+	const { zoom } = fitStage(canvas);
+	const asset = battleEffectAssets.snareSet;
+	const width = asset.frameWidth * (asset.drawnScale ?? 1) * spot.scale * zoom;
+	const height = asset.frameHeight * (asset.drawnScale ?? 1) * spot.scale * zoom;
+	const imageLeft = feet.x - (asset.placement.x / asset.frameWidth) * width;
+	const imageRight = imageLeft + width;
+	const imageBottom = feet.y + (1 - asset.placement.y / asset.frameHeight) * height;
+	// The hero draws HERO_DRAWN_PX stage px wide about his feet; the band starts
+	// past his body's right edge and runs the strip's full right end, stake and
+	// all. Measured (task-6 report): the band reads 0.27 changed while the trap
+	// is young; after the trap fades the pair's floor residual sits at 0.02.
+	const bodyRight = feet.x + (HERO_DRAWN_PX * spot.scale * zoom) / 2;
+	const bandLeft = Math.max(imageLeft + 4, bodyRight + 4);
+	const band = {
+		left: Math.round(bandLeft),
+		top: Math.round(imageBottom - height + 6),
+		width: Math.round(imageRight - bandLeft - 4),
+		height: Math.round(height - 12)
+	};
+	const control = stageToCanvas(standingPoint({ side: 'theirs', lane: 1, rank: 'back' }), canvas);
+	return {
+		band,
+		control: {
+			left: Math.round(control.x - 22),
+			top: Math.round(control.y + 3),
+			width: 44,
+			height: band.height
+		}
+	};
+}
+
+/** One fight per painting besides the wildwood's: marsh, ridge, burning village, tunnel. */
+const STAGE_FIGHTS = [
+	{ encounter: 'mistfen-toads-entry', stage: 'mistfen' },
+	{ encounter: 'silverpine-wolves-corridor', stage: 'silverpine' },
+	{ encounter: 'raid-soldiers-lane', stage: 'sundrop' },
+	{ encounter: 'threshold-crawlers', stage: 'tunnel' }
+] as const satisfies ReadonlyArray<{ encounter: string; stage: BattleStageId }>;
+
+async function openStageFight(page: Page, encounter: string): Promise<Buffer> {
+	await page.goto(`/?battleTest=${encounter}`);
+	await expectBattleVisible(page);
+	// The still renders on the first frames; settle so the capture is a drawn one.
+	await page.waitForTimeout(300 * frameScale);
+	return captureBattleCanvas(page);
+}
+
+/** The potion's own answers when a q press is NOT ignored: an ungated potion
+ *  would land one of these in the trace's status field (status.noHealCharges,
+ *  status.hpAlreadyFull, status.recoveredHp in i18n/messages/en.ts). */
+const HEAL_STATUSES = ['No heal charges left', 'HP already full', 'Recovered HP'];
+
+/** Grinds the bridge wolves until one arrow rain can fell every living one,
+ * Grik is hurt, and Nerve pays for the call; the last held wolf's coil is
+ * waited out first so the camera's held-foe lean is settled at the press.
+ * The press fires at once; after the press frame has been read the potion,
+ * flee and call keys go into the landing wait and again — movement keys
+ * included — into the impact hold. */
+function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScale, 180_000)) {
+	// The budget lives here once: CI's ~3× slower frames scale the grind, and
+	// the 180 s cap keeps the deadline under the test's own 240 s CI timeout —
+	// a dead grind must fail at its deadline, not eat the whole test timeout.
+	return page.evaluate(
+		async ({ maxGrindMs }) => {
+			const probeWindow = window as GlieseProbeWindow;
+			const tap = probeWindow.__glieseTapKey!;
+			const fire = (key: string) => probeWindow.__glieseFireKey!(key);
+			const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+			const deadline = performance.now() + maxGrindMs;
+			const waitFor = async (want: () => boolean) => {
+				while (!want()) {
+					if (performance.now() > deadline)
+						throw new Error('the fight never reached its next beat');
+					await wait(15);
+				}
+			};
+			probeWindow.__glieseRainTrace = [];
+			window.addEventListener('gliese:hud-state', (event) => {
+				const { battle, hp, maxHp, status } = (event as CustomEvent<HudStateSnapshot>).detail;
+				probeWindow.__glieseRainTrace?.push({
+					t: performance.now(),
+					phase: battle?.phase ?? null,
+					status: status ?? null,
+					hp:
+						battle?.active?.enemies?.map((enemy) => enemy.hp).filter((hp) => hp !== undefined) ??
+						null,
+					nerve: battle?.active?.nerve?.current ?? null,
+					nerveCost: battle?.active?.nerve?.cost ?? null,
+					heals: battle?.active?.heals ?? null,
+					heroHp: hp ?? null,
+					maxHp: maxHp ?? null,
+					flee: battle?.active?.flee?.status ?? null
+				});
+			});
+			// The rain needs every living wolf within its 40 damage and three Nerve on
+			// the clock: snare each wind-up and step aside (a catch and its first flank
+			// pay Nerve), pin held wolves so Grik's spears flank for threefold damage,
+			// and let standing still throw the rest. The press goes out the moment the
+			// fight is ready — the fight keeps running, so there is no pausing it.
+			const ready = (active: NonNullable<HudStateSnapshot['battle']>['active']) => {
+				if (!active?.started) return false;
+				const living = (active.enemies ?? []).filter((enemy) => !enemy.defeated);
+				const state = probeWindow.__glieseLastHudState;
+				// Grik must be hurt at the press: a potion press that changed nothing
+				// had something to change (the reference save carries no healing items,
+				// so heals stays 0 throughout a dev-link fight — recorded and asserted).
+				return (
+					living.length > 0 &&
+					living.every((enemy) => enemy.hp <= 40) &&
+					(active.nerve?.current ?? 0) >= 3 &&
+					(state?.hp ?? 0) < (state?.maxHp ?? 0)
+				);
+			};
+			let lane: 1 | 2 = 2;
+			let dodgedThisWindup = false;
+			let settled = false;
+			let lastHopAt = 0;
+			let pressAt = 0;
+			let lastPinSwap = 0;
+			let hopDodged = false;
+			let hopDown = false;
+			// Fresh reads off the latest publish, for the phases below.
+			const livingNow = () =>
+				(probeWindow.__glieseLastHudState?.battle?.active?.enemies ?? []).filter(
+					(enemy) => !enemy.defeated
+				);
+			const nerveShort = () =>
+				(probeWindow.__glieseLastHudState?.battle?.active?.nerve?.current ?? 0) < 3;
+			// One beat on hopping feet: dodge a wind-up by step alone — stepping
+			// off the aimed tile leaves the bite hitting it empty — and otherwise
+			// hop, because a step holds the spear arm for throwDelayMs (300 ms;
+			// firing both directions makes one a real step from any lane). A
+			// short Nerve is farmed on the way: the coil lands on the aimed tile
+			// and the catch pays, with Grik stepping off untouched.
+			const hopStep = async () => {
+				lastHopAt = performance.now();
+				const winding = livingNow().some((enemy) => enemy.windup);
+				if (winding && !hopDodged) {
+					hopDodged = true;
+					if (
+						nerveShort() &&
+						(probeWindow.__glieseLastHudState?.battle?.active?.snares?.carried ?? 0) > 0
+					)
+						fire(' ');
+					fire(hopDown ? 'ArrowDown' : 'ArrowUp');
+					hopDown = !hopDown;
+					await wait(80);
+					return;
+				}
+				if (!winding) hopDodged = false;
+				fire(hopDown ? 'ArrowDown' : 'ArrowUp');
+				fire(hopDown ? 'ArrowUp' : 'ArrowDown');
+				hopDown = !hopDown;
+				await wait(120);
+			};
+			while (performance.now() < deadline) {
+				const state = probeWindow.__glieseLastHudState;
+				const phase = state?.battle?.phase ?? 'none';
+				if (phase === 'summary') {
+					const active = state?.battle?.active;
+					const living = (active?.enemies ?? [])
+						.filter((enemy) => !enemy.defeated)
+						.map((enemy) => enemy.hp);
+					const recent = (probeWindow.__glieseRainTrace ?? []).slice(-10).map((entry) => ({
+						phase: entry.phase,
+						foes: entry.hp,
+						nerve: entry.nerve,
+						heals: entry.heals,
+						hero: entry.heroHp === null ? null : `${entry.heroHp}/${entry.maxHp}`
+					}));
+					const cur = probeWindow.__glieseLastHudState?.battle?.active;
+					const diag = cur
+						? {
+								started: cur.started,
+								living: (cur.enemies ?? [])
+									.filter((enemy) => !enemy.defeated)
+									.map((enemy) => enemy.hp),
+								nerve: cur.nerve?.current,
+								hp: probeWindow.__glieseLastHudState?.hp,
+								maxHp: probeWindow.__glieseLastHudState?.maxHp,
+								lastHopAgo: performance.now() - lastHopAt,
+								settled
+							}
+						: null;
+					throw new Error(
+						`the fight ended before the arrow rain: living=${JSON.stringify(
+							living
+						)} diag=${JSON.stringify(diag)} recent=${JSON.stringify(recent)}`
+					);
+				}
+				if (phase !== 'active') {
+					await wait(30);
+					continue;
+				}
+				const active = state?.battle?.active;
+				if (!active) {
+					await wait(30);
+					continue;
+				}
+				if (!active.started) {
+					await tap('ArrowUp');
+					continue;
+				}
+				const live = probeWindow.__glieseLastHudState;
+				if (ready(active)) {
+					// The press goes out the moment the whole living pack is inside
+					// the rain's reach, with no wall-clock guard before it: the fight
+					// keeps running, so a guard's wait lets Grik's own stillness
+					// throws and the allies' shots fell a spent wolf first (a loaded
+					// machine lost the last wolf 17→9→1→dead inside a 500 ms guard).
+					// A mid-glide press frame is fine evidence; a lost fight is not.
+					pressAt = performance.now();
+					// The press fires without waiting on the renderer: awaiting the
+					// tap's two frame waits cost ~1 s on the contended software
+					// renderer and pushed the hold past the summary.
+					probeWindow.__glieseFireKey!('1');
+					break;
+				}
+				const living = (active.enemies ?? []).filter((enemy) => !enemy.defeated);
+				// Once Nerve is banked and the pack is within reach, stop helping:
+				// no new coils (a catch would lean the camera and hold the settle)
+				// and no pins (a pinned wolf takes threefold spears and dies before
+				// the press). From here the wolves fall only to the arrow rain.
+				const noHelp = living.length > 0 && living.every((enemy) => enemy.hp <= 90);
+				if (noHelp && !settled) {
+					settled = true;
+					// Settle before the volley phase begins: farm a short Nerve on
+					// hopping feet (hopStep's coil-and-step), then wait the last
+					// coil out, give the camera's held-foe lean three of its 160 ms
+					// constants, and drain the hop's buffered steps on a quiet beat.
+					// The volley phase only starts after that, on a still hero and a
+					// settled zoom.
+					while (nerveShort() || livingNow().some((enemy) => enemy.status?.kind === 'snared')) {
+						if (performance.now() > deadline) throw new Error('the settle never finished');
+						await hopStep();
+					}
+					const settledBy = performance.now() + 600;
+					while (performance.now() < settledBy) await hopStep();
+					// The hop's buffered steps still walk Grik for a beat: a quiet
+					// drain leaves him standing still. A throw due inside the drain
+					// hits a ~90 hp wolf, so nothing dies in it.
+					await wait(350);
+				}
+				// The potion-press precondition needs Grik hurt, and nothing in a
+				// dev-link fight heals him — hp only ever falls. So take the first
+				// wind-up on the body: stand still on the aimed spot, no snare. The
+				// chip locks in at the fight's full-health start, where the spears
+				// cannot fell a 200-hp wolf inside its wind-up, and every later
+				// publish reads hp below max.
+				if ((live?.hp ?? 0) >= (live?.maxHp ?? 1) && living.some((enemy) => enemy.windup)) {
+					await wait(15);
+					continue;
+				}
+				if (noHelp) {
+					// Volley phase: the pack comes down on the allies' shots alone,
+					// spread evenly by rotating Grik's pin (an ally on 'with Grik'
+					// order shoots his pinned target), so the wolves cross the rain's
+					// reach together and all fall at the press. Grik never stands
+					// still here — a hop step keeps the spears holstered — and no
+					// coil is set, so the camera leans nothing.
+					if (performance.now() - lastPinSwap > 350) {
+						lastPinSwap = performance.now();
+						fire('e');
+					}
+					await hopStep();
+					continue;
+				}
+				const held = (active.enemies ?? []).find(
+					(enemy) => !enemy.defeated && enemy.status?.kind === 'snared'
+				);
+				if (held && (active.targetUnitId ?? null) !== held.unitId) {
+					await tap('e');
+					continue;
+				}
+				const anyWindup = (active.enemies ?? []).some((enemy) => !enemy.defeated && enemy.windup);
+				if (!anyWindup) {
+					dodgedThisWindup = false;
+					await wait(15);
+					continue;
+				}
+				// One step per wind-up: the wolf aims at the spot Grik stood on
+				// when it wound up, so stepping off once leaves the bite hitting an
+				// empty tile — stepping back would put him on the aimed spot for
+				// the bite. The snare goes down with the step while it is still
+				// safe to help (a catch and its first flank pay Nerve); holding
+				// still afterwards keeps him clear while the trap catches.
+				if (!dodgedThisWindup) {
+					dodgedThisWindup = true;
+					if ((active.snares?.carried ?? 0) > 0) await tap(' ');
+					await tap(lane === 2 ? 'ArrowDown' : 'ArrowUp');
+					lane = lane === 2 ? 1 : 2;
+					continue;
+				}
+				await wait(15);
+			}
+			if (!pressAt) throw new Error('the wolves never came within one arrow rain of defeat');
+			// Potion, flee and another call — the keys the hold must swallow. They
+			// go out only after the press's own publish: fired in the press's own
+			// task, the potion would be read in the press tick, before the fight had
+			// decided, where useFirstHealingItem answers "No heal charges left"
+			// pre-decision — an ungated potion press the trace could not see.
+			const pressIgnoredKeys = () => {
+				fire('q');
+				fire('Escape');
+				fire('1');
+			};
+			// The press's own publish reads every plate at 0 (the rules apply at the
+			// key), and the next active publish after it is the landing's: the whole
+			// pack fell at the press, so nothing else can publish in between, and a
+			// delayed press frame cannot be mistaken for the landing.
+			const pressPublishAt = () =>
+				(probeWindow.__glieseRainTrace ?? []).find(
+					(entry) =>
+						entry.t > pressAt &&
+						entry.phase === 'active' &&
+						(entry.hp?.length ?? 0) > 0 &&
+						(entry.hp ?? []).every((hp) => hp === 0)
+				)?.t;
+			const landingAt = () => {
+				const atPress = pressPublishAt();
+				if (atPress === undefined) return false;
+				return (probeWindow.__glieseRainTrace ?? []).some(
+					(entry) => entry.t > atPress && entry.phase === 'active'
+				);
+			};
+			const summaryAt = () =>
+				(probeWindow.__glieseRainTrace ?? []).some(
+					(entry) => entry.t > pressAt && entry.phase === 'summary'
+				);
+			// The publish proves the press frame has been read; the ignored keys go
+			// into the landing wait, never into the press tick itself.
+			await waitFor(() => pressPublishAt() !== undefined);
+			pressIgnoredKeys();
+			await waitFor(landingAt);
+			const pressPublishT = pressPublishAt()!;
+			const landedAt = (probeWindow.__glieseRainTrace ?? []).find(
+				(entry) => entry.t > pressPublishT && entry.phase === 'active'
+			)!.t;
+			// The hold-moment DOM state, read within one 15 ms poll of the landing
+			// publish: the battle HUD is up and the summary has not published.
+			const holdDom = {
+				hudUp: document.querySelector('[data-testid="battle-hud"]')?.checkVisibility() === true,
+				summaryCount: document.querySelectorAll('[data-testid="battle-summary"]').length
+			};
+			// The same keys again inside the impact hold, plus movement keys: the
+			// scene returns at the hold before reading any action key, so these
+			// are never even read — and the trace's status and flee fields would
+			// show it if they were.
+			pressIgnoredKeys();
+			fire('ArrowLeft');
+			fire('ArrowDown');
+			// The summary comes exactly once, no sooner than the landing and hold.
+			await waitFor(summaryAt);
+			return { pressAt, landedAt, holdDom };
+		},
+		{ maxGrindMs }
+	);
+}
+
+test('one fight per stage shows its own painting, ungraded', async ({ page }) => {
+	test.setTimeout(testTimeout(240_000));
+	await page.setViewportSize({ width: BATTLE_VIEWPORT.width, height: BATTLE_VIEWPORT.height });
+	await installInstantPreferences(page);
+	const fingerprints = await stageSkyFingerprints();
+	for (const { encounter, stage } of STAGE_FIGHTS) {
+		const canvas = await openStageFight(page, encounter);
+		const fingerprint = await skyFingerprint(canvas);
+		const stages = Object.keys(fingerprints) as BattleStageId[];
+		const own = fingerprintDistance(fingerprint, fingerprints[stage]);
+		const runnerUp = Math.min(
+			...stages
+				.filter((id) => id !== stage)
+				.map((id) => fingerprintDistance(fingerprint, fingerprints[id]))
+		);
+		// Measured: the render is pixel-exact against its painting (own ≈ 1) and
+		// the runner-up painting sits orders of magnitude further (task-6 report).
+		expect(own, `${encounter} against ${stage}`).toBeLessThan(60);
+		expect(own * 4, `${encounter} runner-up margin`).toBeLessThan(runnerUp);
+	}
+});
+
+test("only the dream wolf's stage carries the dream grade, and the fight art loads", async ({
+	page
+}) => {
+	test.setTimeout(testTimeout(120_000));
+	// Both fights run on BootScene, which preloads every audio and battle-art
+	// asset before the first fight opens: one tracker here checks the nine
+	// fight sounds and the eleven effect paintings without a second wildwood
+	// boot (the standalone load test was folded into this test).
+	const statuses = new Map<string, number>();
+	page.on('response', (response) => {
+		const path = new URL(response.url()).pathname;
+		if (path.startsWith('/game/audio/') || path.startsWith('/game/assets/battle-effects/')) {
+			statuses.set(path, response.status());
+		}
+	});
+	await page.setViewportSize({ width: BATTLE_VIEWPORT.width, height: BATTLE_VIEWPORT.height });
+	await installInstantPreferences(page);
+	const fingerprints = await stageSkyFingerprints();
+	const stages = Object.keys(fingerprints) as BattleStageId[];
+	const distance = (fingerprint: Buffer, stage: BattleStageId) =>
+		fingerprintDistance(fingerprint, fingerprints[stage]);
+
+	// Both fights play the wildwood painting. The mouth fight sits pixel-exact
+	// against it; the dream's colour grade moves the same sky far off it while
+	// keeping the wildwood shape its closest painting (measured in the report).
+	const mouth = await skyFingerprint(await openStageFight(page, 'wildwood-wolves-mouth'));
+	const dream = await skyFingerprint(await openStageFight(page, 'dream-wolf'));
+	const mouthOwn = distance(mouth, 'wildwood');
+	const dreamOwn = distance(dream, 'wildwood');
+	expect(mouthOwn).toBeLessThan(60);
+	expect(dreamOwn).toBeGreaterThan(300);
+	expect(dreamOwn).toBeGreaterThan(mouthOwn * 8);
+	const dreamClosest = [...stages].sort((a, b) => distance(dream, a) - distance(dream, b))[0];
+	expect(dreamClosest).toBe('wildwood');
+
+	for (const key of FIGHT_SFX_KEYS) {
+		expect(statuses.get(audioAssetPath(key)), key).toBe(200);
+	}
+	const effectPaths = Object.values(battleEffectAssets)
+		.filter((asset) => asset.path.startsWith('/game/assets/battle-effects/'))
+		.map((asset) => asset.path);
+	expect(effectPaths).toHaveLength(11);
+	for (const path of effectPaths) {
+		expect(statuses.get(path), path).toBe(200);
+	}
+});
+
+test('a winning big move waits out its landing and impact hold, ignoring input, before the summary', async ({
+	page
+}) => {
+	test.setTimeout(testTimeout(240_000));
+	await page.setViewportSize({ width: BATTLE_VIEWPORT.width, height: BATTLE_VIEWPORT.height });
+	await installInstantPreferences(page);
+	await installHudStateListener(page);
+	await page.goto('/?battleTest=silverpine-wolves-bridge');
+	// 30s: the boot stall observed under repeated runs (task-6 report) outlasts
+	// the shared helper's 15s.
+	await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: expectTimeout(30_000) });
+
+	// The scripted player grinds the three grown wolves until one arrow rain
+	// (40) can fell every living one, Nerve pays for the call, and Grik is hurt
+	// — then presses at once and presses the ignored keys into the landing wait
+	// and again into the hold.
+	const { pressAt, landedAt, holdDom } = await callRainAndRecord(page);
+
+	// The hold's DOM, read within one 15 ms poll of the landing publish: the
+	// battle HUD is up and the summary is not.
+	expect(holdDom.hudUp, 'the battle HUD at the landing publish').toBe(true);
+	expect(holdDom.summaryCount, 'the summary at the landing publish').toBe(0);
+
+	// The landing's drawing stays un-asserted in the browser — an accepted
+	// gap, measured three times over (numbers in the task-6 report, fix round
+	// 3): the sprite-free air band over the felled home spots reads 0.0000–
+	// 0.052 on real landings and up to 0.076 on a suppressed one, because the
+	// falling-arrow art — its only signal — shows for two or three drawn
+	// frames, while the persistent landing art sits over the wolves' bodies.
+	// The drawing is pinned by the scene-level unit tests.
+	//
+	// What this test does assert about the landing: it publishes (landedAt,
+	// read off the trace) while the battle HUD is up and the summary is still
+	// absent (holdDom), and the summary waits out the landing plus the impact
+	// hold. The suppressed-landing mutation cannot fail a check here because
+	// no drawing check ships; the timing and DOM assertions below hold under
+	// it (the scene ends the hold from the landing's clock either way).
+
+	// The held keys did nothing the fight publishes: the potion, flee channel,
+	// Nerve and hp assertions over the trace below read every publish from the
+	// press to the summary, and Escape's ungated effect — a channeling flee —
+	// is exactly what they watch for. The arrow keys cannot move Grik even if
+	// they were read: once the press decided the fight, stepRankBattle returns
+	// before reading input, so his position is frozen by the rules; a pixel
+	// probe of his tiles was tried and dropped — his idle clip moves his feet
+	// pixels as far between two frames as a step would (measured, task-6
+	// report).
+
+	const trace = (await page.evaluate(() => (window as GlieseProbeWindow).__glieseRainTrace)) ?? [];
+	// The press fells every living wolf in the rules: its own publish reads all
+	// plates at 0 within a frame of the key (the rules apply, the picture waits).
+	const pressPublishIndex = trace.findIndex(
+		(entry) =>
+			entry.t > pressAt &&
+			entry.phase === 'active' &&
+			(entry.hp?.length ?? 0) > 0 &&
+			(entry.hp ?? []).every((hp) => hp === 0)
+	);
+	expect(pressPublishIndex).toBeGreaterThan(-1);
+	const pressPublish = trace[pressPublishIndex]!;
+	// The plates change in the press's own tick; the bound rides one slow frame.
+	expect(pressPublish.t - pressAt).toBeLessThanOrEqual(150 * frameScale);
+
+	const summaries = trace.filter((entry) => entry.phase === 'summary');
+	expect(summaries).toHaveLength(1);
+	expect(landedAt).toBeLessThan(summaries[0]!.t);
+	// The landing and the impact hold pass before the summary: bigMoveLandMs
+	// plus the scene's 500ms hold — about 680ms on the frame clocks, more on a
+	// contended software renderer (task-6 report).
+	expect(summaries[0]!.t - pressPublish.t).toBeGreaterThanOrEqual(bigMoveLandMs + 420);
+
+	// Nothing the held keys pressed changed the fight, and the hp precondition is
+	// real: Grik was below max HP at the press (the ready gate required it) and
+	// stays there throughout. The potion count never moves either — the reference
+	// save carries no healing items, so heals stays 0 and a potion press is
+	// doubly inert (nothing to spend, nothing to spend it on); no flee channel
+	// starts, and the spent Nerve stays spent and below the call's cost — a
+	// second call could not pay, and nothing is left alive to pay it back. The
+	// fight still runs under the landing.
+	expect(pressPublish.heroHp ?? 0).toBeLessThan(pressPublish.maxHp ?? 0);
+	expect(pressPublish.heals ?? 0).toBe(0);
+	for (const entry of trace) {
+		if (entry.t < pressPublish.t || entry.phase !== 'active') continue;
+		expect(entry.flee === 'channeling').toBe(false);
+		// No potion press was answered either: an ungated q in either ignored
+		// batch would land one of these statuses in a post-press publish.
+		expect(HEAL_STATUSES).not.toContain(entry.status ?? '');
+		expect(entry.heals).toBe(pressPublish.heals);
+		expect(entry.heroHp).toBe(pressPublish.heroHp);
+		expect(entry.nerve ?? 0).toBe(pressPublish.nerve ?? 0);
+		expect(entry.nerve ?? 0).toBeLessThan(entry.nerveCost ?? Number.POSITIVE_INFINITY);
+	}
+
+	const summary = page.getByTestId('battle-summary');
+	await expect(summary).toBeVisible({ timeout: expectTimeout(5_000) });
+	await dismissBattleSummary(page);
+	// The throwaway fight ends once: it restarts in place with a fresh still.
+	await expect(page.getByTestId('battle-step-to-begin')).toBeVisible({
+		timeout: expectTimeout(10_000)
+	});
 });
 
 test('mobile HUD stacks without overlapping controls', async ({ page }) => {
