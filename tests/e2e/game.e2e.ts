@@ -329,14 +329,19 @@ function installKeyTap(page: Page) {
 			dispatchKey('keyup', key);
 			await nextFrame();
 		};
-		// Fires a press without waiting on the renderer: the key spans 60 ms, so
-		// it crosses at least one read frame even when frames stall, and the
-		// caller resumes at once (the tap's two frame waits can cost a second on
-		// a contended software renderer). The blur is skipped — the battle reads
-		// window-dispatched keys, and the callers that need blur use tap.
+		// Fires a press without waiting on the renderer: the key stays down for
+		// two frames and at least 60 ms, so it crosses a read frame even when
+		// frames stall, and the caller resumes at once (the tap's two frame waits
+		// can cost a second on a contended software renderer). The blur is skipped
+		// — the battle reads window-dispatched keys, and the callers that need
+		// blur use tap.
 		probeWindow.__glieseFireKey = (key) => {
 			dispatchKey('keydown', key);
-			setTimeout(() => dispatchKey('keyup', key), 60);
+			const minimumHold = new Promise<void>((resolve) => setTimeout(resolve, 60));
+			const twoFrames = new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+			);
+			void Promise.all([minimumHold, twoFrames]).then(() => dispatchKey('keyup', key));
 		};
 		// Step and snare one read frame apart — the snare must land on the
 		// stepped-to tile, never the step's own frame (it would fall behind
