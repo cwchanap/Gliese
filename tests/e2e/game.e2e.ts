@@ -6924,10 +6924,7 @@ const HEAL_STATUSES = ['No heal charges left', 'HP already full', 'Recovered HP'
  * waited out first so the camera's held-foe lean is settled at the press.
  * The press fires at once; after the press frame has been read the potion,
  * flee and call keys go into the landing wait and again — movement keys
- * included — into the impact hold, and the script snaps the canvas in-page
- * around the landing: one frame just after the press (the felled wolves hold
- * the picture they had), one just after the landing publish (the summary
- * still absent), one 100 ms into the hold. */
+ * included — into the impact hold. */
 function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScale, 180_000)) {
 	// The budget lives here once: CI's ~3× slower frames scale the grind, and
 	// the 180 s cap keeps the deadline under the test's own 240 s CI timeout —
@@ -6946,10 +6943,6 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 					await wait(15);
 				}
 			};
-			// One rendered frame off the canvas, read in-page (__glieseSnap): a
-			// Playwright screenshot roundtrip costs ~300–600 ms on the contended
-			// software renderer — more than the landing wait this pair has to straddle.
-			const snap = () => probeWindow.__glieseSnap!();
 			probeWindow.__glieseRainTrace = [];
 			window.addEventListener('gliese:hud-state', (event) => {
 				const { battle, hp, maxHp, status } = (event as CustomEvent<HudStateSnapshot>).detail;
@@ -7170,29 +7163,16 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 				await wait(15);
 			}
 			if (!pressAt) throw new Error('the wolves never came within one arrow rain of defeat');
-			// The rules fell every living wolf at the press and the sim freezes
-			// there: the scene draws the felled as they looked before the press
-			// until their landing lands landMs later and holds the last frame.
-			// The frame just after the press: the dispatch is read on the next
-			// tick and this snap's rAF follows it, while the landing needs two
-			// more fight ticks (each advances the clock by at most 100 ms) — so
-			// the felled wolves are guaranteed still in their frozen picture.
-			const baseline = await snap();
 			// Potion, flee and another call — the keys the hold must swallow. They
-			// go out only after the baseline frame: fired in the press's own task,
-			// the potion would be read in the press tick, before the fight had
+			// go out only after the press's own publish: fired in the press's own
+			// task, the potion would be read in the press tick, before the fight had
 			// decided, where useFirstHealingItem answers "No heal charges left"
 			// pre-decision — an ungated potion press the trace could not see.
-			// Dispatched this late each key is read on a later frame, and every
-			// state after the press closes the door on them: the decided fight's
-			// command gate during the landing wait, the hold's early return inside
-			// the impact hold, and the finished state once the fight is over.
 			const pressIgnoredKeys = () => {
 				fire('q');
 				fire('Escape');
 				fire('1');
 			};
-			pressIgnoredKeys();
 			// The press's own publish reads every plate at 0 (the rules apply at the
 			// key), and the next active publish after it is the landing's: the whole
 			// pack fell at the press, so nothing else can publish in between, and a
@@ -7216,6 +7196,10 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 				(probeWindow.__glieseRainTrace ?? []).some(
 					(entry) => entry.t > pressAt && entry.phase === 'summary'
 				);
+			// The publish proves the press frame has been read; the ignored keys go
+			// into the landing wait, never into the press tick itself.
+			await waitFor(() => pressPublishAt() !== undefined);
+			pressIgnoredKeys();
 			await waitFor(landingAt);
 			const pressPublishT = pressPublishAt()!;
 			const landedAt = (probeWindow.__glieseRainTrace ?? []).find(
@@ -7227,26 +7211,16 @@ function callRainAndRecord(page: Page, maxGrindMs = Math.min(150_000 * frameScal
 				hudUp: document.querySelector('[data-testid="battle-hud"]')?.checkVisibility() === true,
 				summaryCount: document.querySelectorAll('[data-testid="battle-summary"]').length
 			};
-			const blow = await snap();
 			// The same keys again inside the impact hold, plus movement keys: the
 			// scene returns at the hold before reading any action key, so these
 			// are never even read — and the trace's status and flee fields would
-			// show it if they were. The stillness frame rides 100 ms behind the
-			// landing publish, inside the hold and before the felled wolves' fade
-			// begins 500 ms after the landing.
+			// show it if they were.
 			pressIgnoredKeys();
 			fire('ArrowLeft');
 			fire('ArrowDown');
-			await wait(100);
-			const still = await snap();
-			// The summary comes exactly once, no sooner than the landing and hold;
-			// once it has published, the scene's canvas settles on its last drawn
-			// frame. 250 ms later the rain's kills are part-way through their
-			// 500 ms fade, so the frame doubles as the after-picture of the pair.
+			// The summary comes exactly once, no sooner than the landing and hold.
 			await waitFor(summaryAt);
-			await wait(250);
-			const late = await snap();
-			return { pressAt, landedAt, holdDom, baseline, blow, still, late };
+			return { pressAt, landedAt, holdDom };
 		},
 		{ maxGrindMs }
 	);
@@ -7335,21 +7309,12 @@ test('a winning big move waits out its landing and impact hold, ignoring input, 
 
 	// The scripted player grinds the three grown wolves until one arrow rain
 	// (40) can fell every living one, Nerve pays for the call, and Grik is hurt
-	// — then presses at once, presses the ignored keys into the landing wait
-	// and again into the hold, and reads the canvas in-page around the landing.
-	const { pressAt, landedAt, holdDom, baseline, blow, still, late } = await callRainAndRecord(page);
-	const baselineFrame = dataUrlBuffer(baseline);
-	const blowFrame = dataUrlBuffer(blow);
-	const stillFrame = dataUrlBuffer(still);
-	const lateFrame = dataUrlBuffer(late);
-	mkdirSync(test.info().outputPath(), { recursive: true });
-	writeFileSync(test.info().outputPath('rain-before-press.png'), baselineFrame);
-	writeFileSync(test.info().outputPath('rain-blow-hold.png'), blowFrame);
-	writeFileSync(test.info().outputPath('rain-still-held.png'), stillFrame);
-	writeFileSync(test.info().outputPath('rain-after-summary.png'), lateFrame);
+	// — then presses at once and presses the ignored keys into the landing wait
+	// and again into the hold.
+	const { pressAt, landedAt, holdDom } = await callRainAndRecord(page);
 
-	// The hold's DOM, read within one 15 ms poll of the landing publish, right
-	// before the blow frame was taken: the battle HUD is up and the summary is not.
+	// The hold's DOM, read within one 15 ms poll of the landing publish: the
+	// battle HUD is up and the summary is not.
 	expect(holdDom.hudUp, 'the battle HUD at the landing publish').toBe(true);
 	expect(holdDom.summaryCount, 'the summary at the landing publish').toBe(0);
 
@@ -7359,8 +7324,7 @@ test('a winning big move waits out its landing and impact hold, ignoring input, 
 	// 0.052 on real landings and up to 0.076 on a suppressed one, because the
 	// falling-arrow art — its only signal — shows for two or three drawn
 	// frames, while the persistent landing art sits over the wolves' bodies.
-	// The drawing is pinned by the scene-level unit tests; the frames saved
-	// above carry the browser evidence.
+	// The drawing is pinned by the scene-level unit tests.
 	//
 	// What this test does assert about the landing: it publishes (landedAt,
 	// read off the trace) while the battle HUD is up and the summary is still
@@ -7394,7 +7358,6 @@ test('a winning big move waits out its landing and impact hold, ignoring input, 
 	// The plates change in the press's own tick; the bound rides one slow frame.
 	expect(pressPublish.t - pressAt).toBeLessThanOrEqual(150 * frameScale);
 
-	// The blow frame was captured at the landing publish, before the summary.
 	const summaries = trace.filter((entry) => entry.phase === 'summary');
 	expect(summaries).toHaveLength(1);
 	expect(landedAt).toBeLessThan(summaries[0]!.t);

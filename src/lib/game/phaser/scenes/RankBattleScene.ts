@@ -9,7 +9,6 @@ import {
 	getEnemyActorId,
 	heroFacingsAsset,
 	heroOriginX,
-	npcPackAsset,
 	battleEffectAssets,
 	type ActorAnimationId,
 	type ActorAnimationKey
@@ -298,7 +297,7 @@ export class RankBattleScene extends Phaser.Scene {
 
 		this.cameras.main.setBackgroundColor('#0b0d22');
 		this.backdrop = paintBattleStage(this, data.fightId);
-		for (const asset of [animationPackAsset, heroFacingsAsset, npcPackAsset, battleAlliesAsset]) {
+		for (const asset of [animationPackAsset, heroFacingsAsset, battleAlliesAsset]) {
 			registerAssetFrames(this, asset);
 		}
 		ensureActorAnimations(this);
@@ -360,14 +359,9 @@ export class RankBattleScene extends Phaser.Scene {
 		this.effects.advance(delta);
 		if (this.finished) {
 			this.updatePendingLeave();
-			// A landing still waiting keeps drawing even after the fight ended (a flee that
-			// wins mid-blow): its numbers and falls must still land. A rain with arrows
-			// due keeps its staggered strikes falling to the last one.
-			const landed = this.allies.update(delta, this.state.now);
-			if (landed) {
-				this.handleLanding(landed);
-				this.draw(delta);
-			} else if (this.allies.landingPending() || this.effects.rainPending()) {
+			// A rain with arrows due keeps its staggered strikes falling to the last one.
+			if (this.effects.rainPending()) {
+				this.allies.update(delta, this.state.now);
 				this.draw(delta);
 			}
 			return;
@@ -399,14 +393,20 @@ export class RankBattleScene extends Phaser.Scene {
 			return;
 		}
 
-		// A flee that completed while a blow was on its way: keep drawing, take no input,
-		// and hold after the blow instead of finishing now.
-		if (this.fledWhileWaiting) {
+		// A fight decided while a blow is on its way: keep drawing, take no input,
+		// and hold after the blow instead of stepping or finishing early.
+		if (fightOver) {
 			this.draw(delta);
 			return;
 		}
 
 		this.readActionKeys();
+		if (this.state.outcome !== null || this.fledWhileWaiting) {
+			// A command can decide the fight before the frame's step: even that frame
+			// takes no step, traps included.
+			this.draw(delta);
+			return;
+		}
 		const nerveBefore = this.state.nerve;
 		// What the traps were before the step, so a queued catch or tear can keep its
 		// snare drawn until the blow replays it.
@@ -1182,14 +1182,9 @@ export class RankBattleScene extends Phaser.Scene {
 			}
 			return;
 		}
-		// The fight ended at a big-move press, or a flee is waiting out a landing: its blow
-		// is still on its way, or the held last picture is waiting out its impact: no more
-		// steps, orders, potions or flee.
-		if (
-			(this.state.outcome || this.fledWhileWaiting) &&
-			(this.allies.landingPending() || this.endHoldAt !== null)
-		)
-			return;
+		// Once the fight is decided, no more steps, orders, potions or flee — however long
+		// its landing picture and impact hold still have to run.
+		if (this.state.outcome || this.fledWhileWaiting) return;
 
 		switch (command.type) {
 			case 'heal':
@@ -1250,6 +1245,8 @@ export class RankBattleScene extends Phaser.Scene {
 		const events = callRankAlly(this.state, slot);
 		const pressed = events.find((event) => event.type === 'big-move');
 		if (!pressed || pressed.type !== 'big-move') return;
+		// A decided fight cannot also flee: the channel does not ride into the landing wait.
+		if (this.state.outcome) this.fleeChannel = cancelFleeChannel();
 
 		// The clip starts at the press; the rest of the batch waits as one landing.
 		this.allies.beginBigMove(pressed.allyId, events, bigMove, before);

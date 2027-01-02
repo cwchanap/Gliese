@@ -1841,6 +1841,29 @@ describe('the big move lands late', () => {
 		}
 	});
 
+	it('a winning big move cancels a fleeing channel before the landing wait', () => {
+		const fight = openFight('silverpine-wolves-bridge');
+		const state = fight.state();
+		state.nerve = 3;
+		for (const foe of state.foes) {
+			foe.hp = 40;
+			foe.hpFloor = 0;
+		}
+
+		tap(fight, actionKeys.flee);
+		expect(active().flee).toMatchObject({ status: 'channeling' });
+		// Almost complete when the winning press lands: if the channel lived on into the
+		// landing wait, it would otherwise cross its deadline there.
+		(fight.scene as unknown as { fleeChannel: FleeChannelState }).fleeChannel = startFleeChannel(
+			state.now - 2_350
+		);
+
+		tap(fight, actionKeys.callFirst);
+
+		expect(state.outcome).toBe('victory');
+		expect(active().flee).toMatchObject({ status: 'idle' });
+	});
+
 	it('a Silverpine win shows its number and fall with the battle HUD up, then one exit, and input in between does nothing', () => {
 		vi.spyOn(console, 'info').mockImplementation(() => {});
 		const fight = openFight('silverpine-wolves-bridge', undefined, { live: true });

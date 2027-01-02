@@ -280,10 +280,7 @@ export class BattleAllies {
 					: elapsed < bigMoveWindupMs
 						? Math.min(1, Math.floor(elapsed / (bigMoveWindupMs / 2)))
 						: // The third pose holds to the landing.
-							Math.min(
-								2,
-								2 + Math.floor((elapsed - bigMoveWindupMs) / (bigMoveLandMs - bigMoveWindupMs))
-							);
+							2;
 			return battleAllyFrameName(allyId, 'bigMove', index);
 		}
 		if (clock < entry.releaseUntil) {
