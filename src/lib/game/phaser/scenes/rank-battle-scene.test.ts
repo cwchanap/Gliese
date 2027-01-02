@@ -1350,6 +1350,25 @@ describe('the allies on stage', () => {
 		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(3);
 	});
 
+	it('lets a second rain start before the first rain has finished falling', () => {
+		const fight = openFight('dream-wolf');
+		const state = fight.state();
+		state.nerve = 3;
+
+		tap(fight, actionKeys.callFirst);
+		play(fight, 200);
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(1);
+
+		// The first rain still has two volleys due when one slow frame carries the
+		// second call all the way to its blow.
+		state.nerve = 3;
+		tap(fight, actionKeys.callFirst);
+		playDelta(fight, 180);
+		play(fight, 200);
+
+		expect(imagesOf(battleEffectAssets.arrowStrike.key)).toHaveLength(6);
+	});
+
 	it('calls Borak with 2 for a ground slam on Grik’s target', () => {
 		const fight = openFight('dream-wolf');
 		const state = fight.state();

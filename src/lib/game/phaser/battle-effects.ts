@@ -67,7 +67,7 @@ export class BattleEffects {
 	clock = 0;
 	private pool: Phaser.GameObjects.Image[] = [];
 	private used = 0;
-	private rain: Rain | null = null;
+	private rains: Rain[] = [];
 
 	private anchored: Anchored[] = [];
 
@@ -231,7 +231,7 @@ export class BattleEffects {
 
 	/** Drogg's rain: three arrow-strikes on each of the landing's living foes. */
 	startArrowRain(targets: StagePoint[]): void {
-		this.rain = targets.length > 0 ? { from: this.clock, targets, next: 0 } : null;
+		if (targets.length > 0) this.rains.push({ from: this.clock, targets, next: 0 });
 	}
 
 	/** Steps the module's frame clock. The scene calls this once per scene frame,
@@ -241,30 +241,33 @@ export class BattleEffects {
 		this.clock += Math.max(0, delta);
 	}
 
-	/** Lays down the rain's due arrows; the scene calls this from its draw, after
+	/** Lays down every rain's due arrows; the scene calls this from its draw, after
 	 *  this frame's advance. */
 	update(): void {
-		const rain = this.rain;
-		if (!rain) return;
-		while (rain.next < rainArrows && this.clock >= rain.from + rain.next * rainStaggerMs) {
-			// Each volley falls one spread further across the pack: left flank, the
-			// foe itself, right flank (mockup 5's ±34 px of depth scale).
-			const volley = rain.next;
-			for (const target of rain.targets) {
-				this.playPlaced(battleEffectAssets.arrowStrike, {
-					...target,
-					x: target.x + (volley - 1) * rainSpreadPx * target.scale
-				});
+		if (this.rains.length === 0) return;
+		const pending: Rain[] = [];
+		for (const rain of this.rains) {
+			while (rain.next < rainArrows && this.clock >= rain.from + rain.next * rainStaggerMs) {
+				// Each volley falls one spread further across the pack: left flank, the
+				// foe itself, right flank (mockup 5's ±34 px of depth scale).
+				const volley = rain.next;
+				for (const target of rain.targets) {
+					this.playPlaced(battleEffectAssets.arrowStrike, {
+						...target,
+						x: target.x + (volley - 1) * rainSpreadPx * target.scale
+					});
+				}
+				rain.next += 1;
 			}
-			rain.next += 1;
+			if (rain.next < rainArrows) pending.push(rain);
 		}
-		if (rain.next >= rainArrows) this.rain = null;
+		this.rains = pending;
 	}
 
 	/** True while a rain still has arrows due, so the scene keeps drawing them even
 	 *  after the fight has finished. */
 	rainPending(): boolean {
-		return this.rain !== null;
+		return this.rains.length > 0;
 	}
 
 	// ---- Pool -------------------------------------------------------------
